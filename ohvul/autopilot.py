@@ -31,6 +31,7 @@ Usage: python -m ohvul.autopilot <source_root> --output <dir> [--min-confidence 
 """
 from __future__ import annotations
 import json, hashlib, os, re, sys, time
+from bisect import bisect_left
 from pathlib import Path
 from datetime import datetime
 from dataclasses import dataclass, field, asdict
@@ -49,9 +50,17 @@ class Finding:
 # ---------------------------------------------------------------------------
 # Shared parser (unchanged from v2)
 # ---------------------------------------------------------------------------
-_FUNC_RE = re.compile(
-    r'(?:(?:static\s+|inline\s+|extern\s+|virtual\s+|unsigned\s+|signed\s+|const\s+|struct\s+)*'
-    r'[\w:<>~\[\]*&\s]{0,80}?)\s*(\w+)\s*\(([^;{}()]{0,800}?)\)\s*\{', re.S)
+_FUNC_RE = re.compile(r'(\w+)\s*\(([^;{}()]{0,800}?)\)\s*\{', re.S)
+# 2026-12-08（A1 重跑）：删掉了原先的前缀组
+#     (?:(?:static\s+|inline\s+|...)* [\w:<>~\[\]*&\s]{0,80}?)
+# 它对"匹配与否"完全冗余——整个组可匹配零长度，且字符类是惰性的，
+# 于是任何 `名字(...)` {` 都能以空前缀匹配成功；它唯一的作用是把每个
+# 匹配的**起点**往前挪，而 _parse_functions 从不读 m.start()（只读
+# m.start(1)/m.end()/两个分组，这三者在前缀长度变化下不变）。
+# 留着它的代价是：正则引擎要在每个字符位置尝试最多 80 次惰性展开，
+# 这就是调用图构建吃掉整轮 85% 时间的原因（dsoftbus 上 814.5s 里
+# 689.6s 花在这里）。dbinder_service_unittest.cpp 实测 0.679s → 0.046s，
+# 捕获到的 155 个函数逐字节相同。
 # 2026-10-15: separator relaxed \s+ -> \s* — out-of-line C++ method
 # definitions (Class::Method(...), the standard OH frameworks style)
 # carry no whitespace after '::' and parsed to ZERO functions before;
@@ -121,6 +130,11 @@ def _parse_functions(text):
     """Split source text into functions (mask → headers → brace match)."""
     masked = _mask_comments_strings(text)
     out = []
+    # 行号表：`text.count('\n', 0, start)` 对每个函数都要从文件头数一遍，
+    # 单文件内是 O(函数数 × 文件长)。大文件（上万行的 unittest/impl）上
+    # 这一项与正则回溯叠加，是调用图卡住的第二个来源。建一次偏移表，
+    # 之后每次查找退化为 O(log n)，取值与原式逐位相同。
+    nl = [i for i, ch in enumerate(text) if ch == '\n']
     for m in _FUNC_RE.finditer(masked):
         name, params = m.group(1), m.group(2)
         if name in _NON_FUNC_KEYWORDS:
@@ -145,7 +159,7 @@ def _parse_functions(text):
                     break
         if end < 0 or end - start > 50000:
             continue
-        line = text.count('\n', 0, start) + 1
+        line = bisect_left(nl, start) + 1
         body = text[start:end + 1]
         cleaned = re.sub(r'//[^\n]*', '', body)
         # keep the newline count so downstream line offsets stay true to
