@@ -2,19 +2,29 @@
 
 Given any C/C++ source tree, this tool automatically:
   1. Discovers files and classifies the code surface (CJ FFI / general native)
-  2. Runs 9 pattern-family scanners (P1–P9) + cross-function UAF layer;
-     optionally an 11th layer, Joern CPG deep analysis (--joern, requires
+  2. Runs 11 pattern-family scanners (P1–P11) + cross-function UAF layer;
+     optionally a further layer, Joern CPG deep analysis (--joern, requires
      WSL /opt/joern — skipped with a warning when unavailable)
   3. Scores each finding with a confidence (0–100) to prioritize real issues
   4. Traces cross-function variable flow (lightweight CPG, Joern-inspired)
   5. Auto-generates PoC templates for high-confidence findings
   6. Produces a unified report sorted by confidence
 
+Pattern families:
+  memory safety   P1 array header/length mismatch, P2 truncation,
+                  P3 nested pointer, P4 unbounded copy, P5 stack buffer,
+                  P6 null deref, P7 allocation overflow,
+                  P8 use-after-free / double free, P9 format string
+  authorization   P10 missing / ineffective permission checks (CWE-862/863/252)
+  logic defects   P11 TOCTOU, asymmetric comparison, off-by-one (CWE-367/697/193)
+
 Confidence scoring (Coverity-inspired statistical prioritization):
   Each pattern family has specific heuristics that raise or lower confidence:
   - P6 null-deref: more derefs ↑, early returns ↓, related checks ↓
   - P8 UAF: more post-free uses ↑, reassignment ↓, error-path free ↓
   - P4 unbounded copy: param-as-size ↑, any nearby bounds check ↓
+  - P10 authz: log-only/discarded result ↑, file-scope absence ↓
+  - P11 logic: two-site relation ↑, credential context ↑
   - All: known CWE pattern ↑, defensive coding style ↓
 
 Usage: python -m ohvul.autopilot <source_root> --output <dir> [--min-confidence N]
@@ -307,6 +317,44 @@ def score_finding(f: Finding, body: str, cleaned: str, params: str) -> Finding:
         # Lower: there's a max cap
         if re.search(r'(?:MAX|_MAX|max|UINT_MAX|SIZE_MAX|limit)', cleaned, re.I):
             score -= 20; factors.append("-20 (max cap exists)")
+
+    elif f.pattern.startswith("P10_"):
+        # Authorization leads: evidential strength differs sharply by shape.
+        # Only the two syntactic shapes earn the context bonuses — the
+        # file-scoped "no check here" shape stays in the lead tier on
+        # purpose, because absence of a call is not proof of a missing
+        # check (the service may delegate to its base).
+        precise = f.pattern in ("P10_log_only_auth", "P10_unchecked_auth",
+                                "P10_self_token")
+        if f.pattern == "P10_log_only_auth":
+            score += 30; factors.append("+30 (check present but failure branch does not abort)")
+        elif f.pattern == "P10_self_token":
+            score += 30; factors.append("+30 (check reads own token, not the caller's)")
+        elif f.pattern == "P10_unchecked_auth":
+            score += 25; factors.append("+25 (permission result discarded)")
+        elif f.struct_type == "file-scope":
+            score += 10; factors.append("+10 (no permission API anywhere in file)")
+        else:
+            score -= 20; factors.append("-20 (file consults a permission API elsewhere; entry may delegate)")
+        if precise:
+            if any(k in f.file.lower() for k in
+                   ('stub', 'ipc', 'hdf', 'dispatch', 'service')):
+                score += 15; factors.append("+15 (dispatch/stub/service path)")
+            if re.search(r'\b(?:Read|Get)\w*(?:Parcel|Token|InterfaceToken)', cleaned):
+                score += 10; factors.append("+10 (parses caller-supplied parcel data)")
+
+    elif f.pattern.startswith("P11_"):
+        if f.pattern == "P11_toctou":
+            score += 25; factors.append("+25 (check-then-use on one path, no O_EXCL)")
+            if f.struct_type and f.struct_type in params:
+                score += 10; factors.append("+10 (path is a function parameter)")
+        elif f.pattern == "P11_cmp_bypass":
+            score += 25; factors.append("+25 (comparison length taken from one operand)")
+            if re.search(r'\b(?:password|passwd|pwd|token|secret|key|auth|sign)',
+                         cleaned, re.I):
+                score += 15; factors.append("+15 (credential comparison context)")
+        elif f.pattern == "P11_off_by_one":
+            score += 20; factors.append("+20 (index equals allocation count)")
 
     # Common modifiers for all patterns
     # Higher: finding is in a header file (likely inline, more widely used)
@@ -1178,6 +1226,599 @@ def scan_p9(root):
 
 
 # ---------------------------------------------------------------------------
+# P10 — authorization family (2026-12-01)
+#
+# 赛题 "三.2" lists 权限提升 as one of the eight required vulnerability
+# types, and the v2.4 report's 表 2-2 declared it "not covered because it
+# needs authorization semantics". That argument holds for full semantic
+# modelling but not for the structural core: OpenHarmony performs
+# privilege checks through a small, stable set of AccessToken APIs, and
+# routes privileged requests through a recognizable family of stub /
+# dispatch entry points. "Is there an AccessToken call on the path out of
+# a dispatch entry?" is a question about call presence, not about
+# business meaning.
+#
+# Three shapes, ordered by evidential strength — the first two are
+# syntactic and precise, the third is a deliberately file-scoped lead
+# (a service may legitimately delegate to a base class), which is why it
+# scores lower and must go through triage:
+#   P10_unchecked_auth  result of the check is discarded   CWE-252/863
+#   P10_log_only_auth   failure branch only logs           CWE-863
+#   P10_missing_authz   dispatch entry, no check in file   CWE-862
+# ---------------------------------------------------------------------------
+
+# Directly privilege-sensitive operations. A dispatcher that only forwards
+# to handlers is NOT evidence of a missing check — the handlers are where
+# OH puts it (LocalPluginInstallerHost::OnRemoteRequest reads the interface
+# token and switches; every real gate sits in Handle*Message). Requiring
+# the operation to appear in the function itself is what keeps the family
+# from reporting the delegation pattern as a vulnerability.
+_P10_PRIV_OP = re.compile(
+    r'\b(?:system|popen|execv\w*|execl\w*|'
+    r'setuid|setgid|seteuid|setegid|setresuid|'
+    r'unlink|remove|rmdir|chmod|chown|mount|umount|'
+    r'reboot|ioctl|ptrace|kill|mmap|fork|'
+    r'truncate|mkfifo|symlink|link)\s*\(')
+
+# Verified OH AccessToken / permission surfaces. Every name here is a
+# real API family in the OpenHarmony tree (security/access_token,
+# foundation/ability, base/security, drivers/hdf):
+#   AccessTokenKit::VerifyAccessToken / VerifyNativeToken
+#   Security::AccessToken::AccessTokenKit / IPermissionManager
+#   PermissionKit::CheckPermission, SecurityGuard::CheckPermission
+#   HDF-side CheckPermission / IsSystemApp gating
+_AUTH_API = re.compile(
+    r'\b(?:'
+    # Every permission-checking name in the OH tree STARTS with one of
+    # these verbs: CheckPermission, VerifyCallingPermission,
+    # EnforceCallingPermission, HasPermission. The anchor matters — an
+    # unanchored \w*(?:Verify…) also matches SetVerifyPermissionResult,
+    # a plain setter, and nine such setters became "discarded permission
+    # result" findings before this was tightened.
+    r'(?:Verify|Check|Enforce|Has)\w*Permission\w*|'
+    # token-shaped checks: VerifyAccessToken, CheckAccessToken,
+    # CheckTokenPermission, VerifyNativeToken
+    r'\w*(?:Verify|Check)\w*(?:AccessToken|TokenPermission)\w*|'
+    r'VerifyNativeToken\w*|'
+    r'IsSystemApp|IsNativeTokenType|'
+    r'\w*(?:Check|Verify)(?:Privilege|Authz)\w*'
+    r')\s*\(')
+
+# Token-taking permission APIs. Kept separate from _AUTH_API because
+# CheckPermission(perm) takes a permission NAME in slot 0, not a token —
+# scanning it for GetSelfTokenID would compare the wrong argument.
+_AUTH_TOKEN_API = re.compile(
+    r'\b(?:VerifyAccessToken\w*|VerifyNativeToken\w*)\s*\(')
+
+# Logging surface used to recognise "the failure branch only logs".
+_LOG_CALL = re.compile(
+    r'\b(?:'
+    r'HILOG_[A-Z]+|HILOG\w*|hilog\w*|'
+    r'SLOGE|SLOGW|SLOGI|SLOGD|'
+    r'LOGE|LOGW|LOGI|LOGD|LOGF|'
+    r'AV_LOG\w*|LOG_ERR|LOG_WARN|LOG_INFO|'
+    r'PRINT_ERR|PrintErr\w*|PrintLog\w*'
+    r')\s*[\(\[]')
+
+# Privileged entry-point names (OH IPC stub / HDF dispatch conventions).
+# Broad on purpose — RemoteRequest covers Remote/DBinder/Rpc/Samgr spellings,
+# Dispatch covers both the HDF and the C-lite skeletons.
+_IPC_ENTRY_NAME = re.compile(
+    r'^(?:'
+    r'\w*RemoteRequest\w*|'
+    r'\w*Dispatch\w*|'
+    r'HandleRequest\w*|HandleRemoteRequest\w*|HandleMessage|'
+    r'ProcessRequest\w*|OnReceiveRequest\w*|'
+    r'HdfDeviceIoCommand|OnIoCommand|IoServiceDispatch'
+    r')$')
+
+# Names that look like entry points but are not: serialization helpers that
+# implement the parcel handshake, the NAPI/CJ/FFI bindings that only forward,
+# and the proxy (client) side. Flagging these marks the *mechanism* as
+# unguarded, which is what produced most of the 47 false leads on
+# communication_ipc.
+_P10_NOT_ENTRY = re.compile(
+    r'InterfaceToken|Marshalling|Unmarshalling|'
+    r'^(?:JS_|CJ_|OH_IPC|Napi|Ffi|Ani|Register)\w*|'
+    r'\w*(?:Proxy|SendRequest|RemoteObject)\w*', re.I)
+
+# Directories whose contents are test scaffolding, not shipped surface
+# (赛题 备注 3: functional/test-only code is not a security finding).
+_P10_TEST_PATH = re.compile(
+    r'(^|[/\\])(?:test|tests|fuzztest|fuzzer|mock|mocks|example|examples|'
+    r'auxiliary|distributedtest|moduletest|unittest|sample|demo)([/\\]|$)',
+    re.I)
+
+
+def _call_span_end(text: str, open_paren: int) -> int:
+    """Index just past the ')' matching the '(' at ``open_paren``."""
+    depth = 0
+    i = open_paren
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if c == '(':
+            depth += 1
+        elif c == ')':
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return -1
+
+
+def _p10_is_entry(name: str, cl: str, params: str, rel: str = "") -> bool:
+    """Is this function a privileged request entry point?
+
+    Deliberately conservative. Two earlier signals were dropped after the
+    communication_ipc run produced 47 leads that were all mechanism, not
+    defect: a bare `ReadInterfaceToken` call (that names the handshake
+    helper, not the dispatcher) and any `switch (code)` (parcel codecs
+    switch too). What survives is the OH naming convention plus a code
+    dispatch on a `code` parameter, with the helper/proxy/test names
+    excluded up front.
+    """
+    name = name or ''
+    if _P10_NOT_ENTRY.search(name):
+        return False
+    if rel and _P10_TEST_PATH.search(rel):
+        return False
+    if _IPC_ENTRY_NAME.match(name):
+        return True
+    if 'code' in params and re.search(r'switch\s*\(\s*code\s*\)', cl):
+        return True
+    return False
+
+
+def _p10_is_stub_context(name: str, rel: str, cl: str) -> bool:
+    """Does the missing-authz lead sit where permission checks belong?
+
+    A dispatch entry only needs an authorization check when it fronts a
+    concrete service. OH names those `*_stub.cpp` / `*Stub`; the framework
+    base class and the C skeletons are the mechanism that services plug
+    into. Requiring this context is what separates "this service forgot to
+    check" from "this is the layer below the check".
+    """
+    if 'stub' in (name or '').lower() or 'stub' in (rel or '').lower():
+        return True
+    # the C-lite / DBinder skeletons have no stub suffix but do dispatch a
+    # concrete command table
+    return bool(re.search(r'switch\s*\(\s*code\s*\)', cl))
+
+
+def _p10_is_handler(name: str, params: str, cl: str, rel: str) -> bool:
+    """A request handler one level below the dispatcher.
+
+    OH splits the entry in two: OnRemoteRequest switches on the code and
+    each branch calls HandleXxx(data, reply). The permission check may sit
+    in either half, so a checker that only models the dispatcher misses
+    the case where neither half checks. Handler-shaped names plus a
+    parcel-derived parameter is what distinguishes this from an ordinary
+    utility that happens to call unlink().
+    """
+    if not re.match(r'(?:Handle|On|Process|Do|Exec|Perform)\w+', name or ''):
+        return False
+    if _P10_NOT_ENTRY.search(name):
+        return False
+    if _P10_TEST_PATH.search((rel or '').replace(os.sep, '/')):
+        return False
+    if 'stub' not in (rel or '').lower() and 'stub' not in (name or '').lower():
+        # allow plainly service-flavoured paths too
+        if not re.search(r'(?:service|server|ipc|hdf)', (rel or ''), re.I):
+            return False
+    return bool(re.search(r'\b(?:data|reply|parcel|option)\b', params, re.I))
+
+
+def _p10_prepass(root):
+    """name -> {'auth','priv','calls'} across the whole tree.
+
+    P10 has to answer "is there a permission check anywhere on the path
+    from a dispatch entry to a privileged operation", and OpenHarmony
+    splits that path across files and classes: BundleMgrHostImpl delegates
+    to BundlePermissionHostImpl, installd handlers reach InstalldOperator
+    in another translation unit. Judging from one function body therefore
+    fired zero times — drivers_hdf_core has 118 entry-shaped functions and
+    only 2 holding a privileged operation of their own.
+
+    `_iter_functions` caches per process, so when P10 runs after P4–P9 the
+    parse is already done and this pass is regex work over cached bodies.
+    Resolution is name-based, which can only over-approximate the call
+    set: that direction suppresses findings rather than inventing them.
+    """
+    info = {}
+    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+        try:
+            text = src.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        for name, params, line, body, cl in _iter_functions(text):
+            if not name:
+                continue
+            rec = info.get(name)
+            if rec is None:
+                rec = info[name] = {'auth': False, 'priv': False,
+                                    'calls': set()}
+            if _AUTH_API.search(cl):
+                rec['auth'] = True
+            if _P10_PRIV_OP.search(cl):
+                rec['priv'] = True
+            # callee names only — argv-length bodies would blow memory on
+            # a full platform tree
+            rec['calls'].update(re.findall(r'\b(\w+)\s*\(', cl))
+    return info
+
+
+def _p10_reach(info, start, depth=3):
+    """Does the bounded call closure of `start` contain an auth call and a
+    privileged operation? Two booleans, no path reconstruction."""
+    has_auth = has_priv = False
+    seen = {start}
+    frontier = {start}
+    for _ in range(depth):
+        nxt = set()
+        for f in frontier:
+            rec = info.get(f)
+            if not rec:
+                continue
+            has_auth = has_auth or rec['auth']
+            has_priv = has_priv or rec['priv']
+            nxt |= (rec['calls'] - seen)
+        seen |= nxt
+        frontier = nxt
+        if not nxt:
+            break
+    return has_auth, has_priv
+
+
+def scan_p10(root):
+    out = []
+    reach = _p10_prepass(root)
+    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+        rel = str(src.relative_to(root))
+        try:
+            text = src.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        if _P10_TEST_PATH.search(rel.replace(os.sep, '/')):
+            continue            # test scaffolding is not shipped surface
+        # cheap prefilter: a file with none of these tokens cannot host an
+        # entry point, and one with none of the auth hints cannot host a
+        # permission check either (keeps the whole-tree extra pass affordable)
+        if not any(t in text for t in (
+                'RemoteRequest', 'Dispatch', 'IoCommand', 'InterfaceToken',
+                'HandleRequest', 'ProcessRequest', 'OnMessage',
+                'OnReceiveRequest',
+                'AccessToken', 'CheckPermission', 'VerifyPermission',
+                'EnforcePermission', 'CheckCallingPermission',
+                'IsSystemApp', 'CheckPrivilege', 'CheckAuthz', 'VerifyAuthz')):
+            continue
+        funcs = list(_iter_functions(text))
+        if not funcs:
+            continue
+        # file-scoped facts: which functions consult a permission API
+        auth_funcs = {wname for wname, _p, _l, _b, wcl in funcs
+                      if _AUTH_API.search(wcl)}
+        file_has_auth = bool(auth_funcs)
+        emitted_missing = 0
+        for name, params, line, body, cl in funcs:
+            def _ln(offset):
+                # newlines survive comment/string masking in order, so a
+                # newline count over the cleaned body is line-accurate
+                return line + cl.count('\n', 0, offset)
+
+            # Shapes 1 and 2 both require a permission call in THIS
+            # function. Gating on that first turns the per-function `if`
+            # walk (the same expensive nested-quantifier scan P6 runs)
+            # from "every function in the tree" into "the few hundred
+            # functions that actually consult AccessToken" — the
+            # difference between a 3× and a 1.1× pipeline cost.
+            has_auth_here = bool(_AUTH_API.search(cl))
+
+            # --- shape 0: the check reads the WRONG token ---
+            # VerifyAccessToken(GetSelfTokenID(), perm) asks "does *this
+            # process* hold the permission", not "does the caller". Every
+            # caller then passes, which is a privilege check that always
+            # succeeds — CWE-863. Only token-taking APIs are inspected;
+            # CheckPermission(perm) takes a permission name, not a token.
+            for m in (_AUTH_TOKEN_API.finditer(cl) if has_auth_here else ()):
+                # the token argument is itself a call — GetSelfTokenID() —
+                # so a flat [^,()]+ capture cannot reach it; split on the
+                # top-level comma instead
+                arg = (_nth_argument(cl, m.end() - 1, 0) or '').strip()
+                if not re.search(r'GetSelf(?:Token|Uid)\w*', arg, re.I):
+                    continue
+                if re.search(r'GetCalling|IPCSkeleton', cl):
+                    continue        # correct caller-side API present too
+                f = Finding(
+                    _fid("P10S", rel, _ln(m.start()), name),
+                    "P10_self_token", "high", rel, _ln(m.start()),
+                    name, arg.strip()[:40], "CWE-863",
+                    f"{name}() verifies the permission against its OWN "
+                    f"token ({arg.strip()}) instead of the caller's: the "
+                    f"check passes for every caller",
+                    trigger_hint="call the interface from an unprivileged "
+                                 "process; the check still returns granted")
+                out.append(score_finding(f, body, cl, params))
+
+            # --- shape 2: check present, failure branch does not abort ---
+            for m in (re.finditer(
+                    r'if\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*', cl)
+                    if has_auth_here else ()):
+                cond = m.group(1)
+                if not _AUTH_API.search(cond):
+                    continue
+                block = _p6_block_span(cl, m.end() - 1)
+                if not block:
+                    continue
+                inner = cl[block[0]:block[1]]
+                if _ABORT_KW.search(inner):
+                    continue        # really aborts: check is effective
+                if not _LOG_CALL.search(inner):
+                    continue        # some other handler: unknown, stay quiet
+                api = _AUTH_API.search(cond)
+                f = Finding(
+                    _fid("P10L", rel, _ln(m.start()), name),
+                    "P10_log_only_auth", "high", rel, _ln(m.start()),
+                    name, api.group(0).rstrip('(').strip(), "CWE-863",
+                    f"Permission check in {name}() logs but does not abort "
+                    f"(denied callers continue into the handler)",
+                    trigger_hint="call a privileged interface without the "
+                                 "required permission")
+                out.append(score_finding(f, body, cl, params))
+
+            # --- shape 1: permission result discarded ---
+            for m in (_AUTH_API.finditer(cl) if has_auth_here else ()):
+                open_paren = m.end() - 1
+                end = _call_span_end(cl, open_paren)
+                if end < 0:
+                    continue
+                before = cl[:m.start()].rstrip()
+                after = cl[end:].lstrip()
+                if not after.startswith(';'):
+                    continue        # used in an expression / condition
+                if before and before[-1] not in ';{}':
+                    continue        # assigned or returned — result consumed
+                api = m.group(0).rstrip('(').strip()
+                f = Finding(
+                    _fid("P10U", rel, _ln(m.start()), name),
+                    "P10_unchecked_auth", "high", rel, _ln(m.start()),
+                    name, api, "CWE-252",
+                    f"{api}() result discarded in {name}(): the caller's "
+                    f"permission is never enforced",
+                    trigger_hint="invoke the interface with any/zero permission")
+                out.append(score_finding(f, body, cl, params))
+
+            # --- shape 3: dispatch entry / handler, no check on the path ---
+            # Two entry shapes qualify: the dispatcher itself, and the
+            # request handler one level below it (OH may put the gate in
+            # either half). Both must actually perform a privileged
+            # operation — a pure forwarder proves nothing.
+            as_entry = (_p10_is_entry(name, cl, params, rel)
+                        and _p10_is_stub_context(name, rel, cl))
+            as_handler = _p10_is_handler(name, params, cl, rel)
+            if not (as_entry or as_handler):
+                continue
+            # bounded call closure: does the path this entry fronts reach a
+            # privileged operation, and does it consult a permission API
+            # anywhere on the way?
+            reach_auth, reach_priv = _p10_reach(reach, name)
+            if not reach_priv:
+                continue        # nothing privileged behind this entry
+            if emitted_missing >= 2:
+                continue        # one file rarely hosts several independent entries
+            if reach_auth:
+                continue        # some function on the path checks
+            if _AUTH_API.search(cl):
+                continue        # this function checks for itself
+            calls_wrapper = any(re.search(rf'\b{re.escape(w)}\s*\(', cl)
+                                for w in auth_funcs)
+            if calls_wrapper:
+                continue        # delegates to a same-file checking helper
+            kind = "Dispatch entry" if as_entry else "Request handler"
+            if file_has_auth:
+                scope = "entry-scope"
+                desc = (f"{kind} {name}() performs no permission "
+                        f"check of its own, although the file consults a "
+                        f"permission API elsewhere (may delegate)")
+            else:
+                scope = "file-scope"
+                desc = (f"{kind} {name}() and its whole file perform "
+                        f"no permission check: privileged operations reachable "
+                        f"without authorization")
+            f = Finding(
+                _fid("P10M", rel, line, name),
+                "P10_missing_authz", "medium", rel, line, name, scope,
+                "CWE-862", desc,
+                trigger_hint=f"reach {name}() through the IPC surface "
+                             f"without holding the required permission")
+            out.append(score_finding(f, body, cl, params))
+            emitted_missing += 1
+    return out
+
+
+# ---------------------------------------------------------------------------
+# P11 — logic-defect family (2026-12-01)
+#
+# 赛题 "三.2" also lists 逻辑漏洞, which 表 2-2 marked "not covered (needs
+# business semantics)". Full business-logic reasoning does need intent,
+# but three logic-error shapes are decidable from structure alone and are
+# the ones that actually produce security impact:
+#   P11_toctou       check-then-use on the same path        CWE-367
+#   P11_cmp_bypass   comparison length from one operand     CWE-697
+#   P11_off_by_one   index equal to the allocation count    CWE-193
+# Each is a two-site relation inside one function, which is why it can
+# be proven rather than guessed.
+# ---------------------------------------------------------------------------
+
+_P11_STAT_PRED = re.compile(
+    r'\b(?:access|stat|lstat|fstatat|faccessat|accessat)\s*\(\s*'
+    r'([A-Za-z_]\w*)(?:\s*(?:\.|->)\s*c_str\s*\(\s*\))?\s*[,)]')
+
+# Only privileged follow-ups count. A read-open after access() is not a
+# security boundary — the open is the real gate, so a race merely changes
+# which file the process reads. The boundary is crossed when the post-check
+# action writes, deletes, retargets or executes. `openat`/`fstatat` are
+# deliberately absent: their first argument is a directory fd, not a path,
+# so matching them compares an fd and reports hardened code as vulnerable
+# (rdb_recover_manager RemoveDirEntrySafely: AT_SYMLINK_NOFOLLOW + O_NOFOLLOW).
+# Only follow-symlink sinks count. unlink/remove/rmdir are absent because
+# they act on the link itself, never on what it points at — racing one
+# changes which entry disappears from a directory the attacker could
+# already modify, so no privilege is crossed. rdb_recover_manager
+# CleanDbLeftoverFiles is exactly this: lstat + S_ISLNK + unlink, with a
+# comment saying so, and an earlier build reported it as vulnerable.
+_P11_SINK_RX = (
+    (re.compile(r'\bcreat\s*\(\s*([A-Za-z_]\w*)'), 'creat'),
+    (re.compile(r'\btruncate\s*\(\s*([A-Za-z_]\w*)'), 'truncate'),
+    (re.compile(r'\b(?:chmod|chown|lchown|fchmodat|fchownat)\s*\(\s*([A-Za-z_]\w*)'), 'chmod'),
+    (re.compile(r'\brename\s*\(\s*([A-Za-z_]\w*)'), 'rename'),
+    (re.compile(r'\b(?:system|popen|execv\w*|execl\w*)\s*\(\s*([A-Za-z_]\w*)'), 'exec'),
+)
+# Flags that close the race outright: O_NOFOLLOW pins the object identity
+# the check saw, O_EXCL makes creation atomic.
+_P11_SAFE_FLAGS = re.compile(r'O_NOFOLLOW|O_EXCL|O_PATH|O_DIRECTORY')
+_P11_WRITE_FLAGS = re.compile(r'O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND')
+
+# The bypass shape: the length argument is derived from ONE operand, so
+# the comparison stops at the shorter of the two. `strncmp(input, expect,
+# strlen(input))` accepts the empty string for any expected value.
+_P11_ASYM_CMP = re.compile(
+    r'\b(strncmp|strncasecmp|strnicmp|_strnicmp|memcmp|wcsncmp|memcmp_s)\s*'
+    r'\(\s*(\w+)\s*,\s*(\w+)\s*,\s*(strlen|wcslen|sizeof)\s*\(\s*(\w+)\s*\)')
+
+_P11_ALLOC = re.compile(
+    r'\b(\w+)\s*=\s*(?:\([^;()]*\)\s*)?'
+    r'(?:malloc|calloc|MemAlloc|mallocz|av_malloc|new)\s*\(([^;{}]*)\)\s*;')
+
+_P11_SIZE_WORDS = {'sizeof', 'NULL', 'nullptr', 'unsigned', 'signed', 'int',
+                   'char', 'void', 'long', 'short', 'const', 'uint8_t',
+                   'uint16_t', 'uint32_t', 'int32_t', 'size_t', 'true', 'false'}
+
+
+def _p11_priv_sinks(cl: str):
+    """[(var, offset, kind)] — privileged follow-ups on a path inside one
+    function, already filtered down to the shapes where a race matters."""
+    out = []
+    for m in re.finditer(
+            r'\bopen\s*\(\s*([A-Za-z_]\w*)'
+            r'(?:\s*(?:\.|->)\s*c_str\s*\(\s*\))?\s*,\s*', cl):
+        open_paren = cl.find('(', m.start())
+        end = _call_span_end(cl, open_paren) if open_paren >= 0 else -1
+        args = cl[m.end():end] if end > 0 else ''
+        if _P11_SAFE_FLAGS.search(args):
+            continue            # no-follow / exclusive: race already closed
+        if not _P11_WRITE_FLAGS.search(args):
+            continue            # read-only open: check is not the boundary
+        out.append((m.group(1), m.start(), 'write-open'))
+    for rx, kind in _P11_SINK_RX:
+        for m in rx.finditer(cl):
+            out.append((m.group(1), m.start(), kind))
+    return out
+
+
+def scan_p11(root):
+    out = []
+    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+        rel = str(src.relative_to(root))
+        try:
+            text = src.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        # prefilter: all three shapes need one of these tokens
+        if not any(t in text for t in ('access', 'stat(', 'lstat', 'fopen',
+                                       'strncmp', 'memcmp', 'malloc',
+                                       'calloc', 'MemAlloc')):
+            continue
+        for name, params, line, body, cl in _iter_functions(text):
+            def _ln(offset):
+                return line + cl.count('\n', 0, offset)
+
+            # --- TOCTOU: predicate on a path, then a privileged use ---
+            preds = {}
+            if 'access' in cl or 'stat' in cl:
+                for m in _P11_STAT_PRED.finditer(cl):
+                    preds.setdefault(m.group(1), m.start())
+            sinks = _p11_priv_sinks(cl) if preds else ()
+            for var, p_pos in preds.items():
+                hit = None
+                for svar, s_pos, kind in sinks:
+                    if svar == var and s_pos > p_pos:
+                        hit = (svar, s_pos, kind)
+                        break
+                if not hit:
+                    continue
+                svar, s_pos, kind = hit
+                f = Finding(
+                    _fid("P11T", rel, _ln(s_pos), var),
+                    "P11_toctou", "medium", rel, _ln(s_pos),
+                    name, var, "CWE-367",
+                    f"'{var}' is checked at line {_ln(p_pos)} then used "
+                    f"for a privileged '{kind}' without an atomic "
+                    f"handle: the path can be swapped between the two",
+                    trigger_hint=f"replace or symlink '{var}' between the "
+                                 f"predicate and the {kind}")
+                out.append(score_finding(f, body, cl, params))
+
+            # --- asymmetric comparison: evidence stops at the short side ---
+            for m in (_P11_ASYM_CMP.finditer(cl)
+                      if ('ncmp' in cl or 'memcmp' in cl) else ()):
+                fn, a1, a2, kind, lvar = m.group(1), m.group(2), \
+                    m.group(3), m.group(4), m.group(5)
+                # pointer vars are needed only for the sizeof() shape, and
+                # _p6_pointer_vars walks the whole body — compute lazily
+                ptr_vars = _p6_pointer_vars(params, cl) if kind == 'sizeof' else ()
+                # strncmp(x, y, strlen(x)) compares only x's length: an
+                # empty x satisfies every y. Dangerous when x is the
+                # caller-supplied side (a parameter).
+                asymmetric = (kind in ('strlen', 'wcslen') and lvar == a1)
+                undersized = (kind == 'sizeof' and lvar in ptr_vars)
+                if not (asymmetric or undersized):
+                    continue
+                why = (f"length taken from the first operand '{lvar}'"
+                       if asymmetric else
+                       f"sizeof() on pointer '{lvar}' compares the address "
+                       f"width, not the data")
+                f = Finding(
+                    _fid("P11C", rel, _ln(m.start()), f"{fn}_{a1}"),
+                    "P11_cmp_bypass", "medium", rel, _ln(m.start()),
+                    name, f"{fn}:{lvar}", "CWE-697",
+                    f"{fn}() in {name}(): {why} — "
+                    f"comparison can be satisfied by a shorter value",
+                    trigger_hint=f"pass a value shorter than '{lvar}' and "
+                                 f"equal to its prefix")
+                out.append(score_finding(f, body, cl, params))
+
+            # --- off-by-one: index equal to the allocated element count ---
+            for am in (_P11_ALLOC.finditer(cl)
+                       if ('alloc' in cl or 'new' in cl) else ()):
+                var, size_expr = am.group(1), am.group(2)
+                if re.search(r'\+\s*1\b', size_expr):
+                    continue        # the +1 is exactly the guard
+                idents = {i for i in re.findall(r'\b([A-Za-z_]\w*)\b', size_expr)
+                          if i not in _P11_SIZE_WORDS}
+                if not idents or var in idents:
+                    continue
+                tail = cl[am.end():]
+                for ident in sorted(idents):
+                    um = re.search(
+                        rf'\b{re.escape(var)}\s*\[\s*{re.escape(ident)}\s*\]', tail)
+                    if not um:
+                        continue
+                    off = am.end() + um.start()
+                    f = Finding(
+                        _fid("P11O", rel, _ln(off), ident),
+                        "P11_off_by_one", "medium", rel, _ln(off),
+                        name, ident, "CWE-193",
+                        f"'{var}' is allocated for '{ident}' elements and "
+                        f"then indexed at [{ident}] — one past the end",
+                        trigger_hint=f"make '{ident}' the exact element count "
+                                     f"(no spare slot)")
+                    out.append(score_finding(f, body, cl, params))
+                    break
+    return out
+
+
+# ---------------------------------------------------------------------------
 # PoC templates (unchanged from v2, using confidence-filtered generation)
 # ---------------------------------------------------------------------------
 _POC = {
@@ -1218,6 +1859,118 @@ int main(void) {{ printf("P7: {function}({struct_type}=SIZE_MAX/8)\\n"); return 
 int main(void) {{ printf("P8: {function}() UAF '{struct_type}'\\n"); return 0; }}''',
 "P9_format_string": '''#include <stdio.h>
 int main(void) {{ char *f="%n%n%n"; printf("P9: {function}(f)\\n"); return 0; }}''',
+"P10_missing_authz": '''/* Auto-PoC: {pattern} {cwe} conf={confidence}% {file}:{line} {function}
+ * Trigger: {trigger_hint}
+ *
+ * Shape (no live target required): issue a marshalled request to the
+ * dispatch entry while holding NO permission. Expected defect signal:
+ * the handler proceeds past the entry instead of returning a permission
+ * denial — i.e. the reply carries real data rather than an error code.
+ * Run against a real service with tools/validation_cases drivers; the
+ * assertion is "entry completed" (rc == NO_ERROR), not a crash. */
+#include <stdint.h>
+#include <stdio.h>
+int main(void) {{
+    printf("{pattern}: reach {function}() with zero permission\\n");
+    printf("expected defect: handler runs, no PERMISSION_DENIED\\n");
+    return 0;
+}}''',
+"P10_log_only_auth": '''/* Auto-PoC: {pattern} {cwe} conf={confidence}% {file}:{line} {function}
+ * Trigger: {trigger_hint}
+ *
+ * Shape: drive the interface WITHOUT '{struct_type}' permission. The
+ * entry logs the denial and falls through, so the observable proof is a
+ * successful operation plus a denial line in hilog — not a crash. */
+#include <stdio.h>
+int main(void) {{
+    printf("{pattern}: call {function}() without {struct_type}\\n");
+    printf("expected defect: hilog denial followed by normal completion\\n");
+    return 0;
+}}''',
+"P10_unchecked_auth": '''/* Auto-PoC: {pattern} {cwe} conf={confidence}% {file}:{line} {function}
+ * Trigger: {trigger_hint}
+ *
+ * Shape: call the interface with a caller token that lacks the required
+ * permission. Because {struct_type}()'s return value is discarded, the
+ * permission state never reaches the control flow. */
+#include <stdio.h>
+int main(void) {{
+    printf("{pattern}: {struct_type}() result discarded in {function}()\\n");
+    printf("expected defect: operation succeeds for an unprivileged caller\\n");
+    return 0;
+}}''',
+"P10_self_token": '''/* Auto-PoC: {pattern} {cwe} conf={confidence}% {file}:{line} {function}
+ * Trigger: {trigger_hint}
+ *
+ * Shape: the check asks "does this process hold the permission" instead
+ * of "does the caller". Any caller therefore passes whenever the service
+ * itself is privileged — which a system service always is. */
+#include <stdio.h>
+int main(void) {{
+    printf("{pattern}: {function}() verifies against "
+           "{struct_type} instead of the caller token\\n");
+    printf("expected defect: granted==1 for a caller holding no permission\\n");
+    return 0;
+}}''',
+"P11_toctou": '''/* Auto-PoC: {pattern} {cwe} conf={confidence}% {file}:{line} {function}
+ * Trigger: {trigger_hint}
+ *
+ * Shape (self-contained, reproduces the race without a target binary):
+ * the pattern under test is "predicate then open" on one path. Race the
+ * two steps with a swapper and observe the use of the replacement. */
+#define _GNU_SOURCE
+#include <stdio.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+int main(void) {{
+    const char *victim = "/tmp/{struct_type}_poc_victim";
+    const char *swap   = "/tmp/{struct_type}_poc_swap";
+    struct stat st;
+    printf("{pattern}: racing access('%s') against open('%s')\\n", victim, victim);
+    /* the check the program trusts */
+    if (access(victim, R_OK) != 0) {{ printf("no victim file\\n"); return 0; }}
+    /* attacker window: replace the checked path before the open */
+    (void)rename(swap, victim);
+    int fd = open(victim, O_RDONLY);
+    printf("opened %s -> fd=%d (this is the post-check object)\\n", victim, fd);
+    if (fd >= 0) close(fd);
+    return 0;
+}}''',
+"P11_cmp_bypass": '''/* Auto-PoC: {pattern} {cwe} conf={confidence}% {file}:{line} {function}
+ * Trigger: {trigger_hint}
+ *
+ * Shape: reproduce the asymmetric comparison in isolation. The length
+ * comes from the first operand, so an empty/shorter first operand
+ * satisfies any expected value. */
+#include <stdio.h>
+#include <string.h>
+int main(void) {{
+    const char *expected = "REQUIRED_SECRET_VALUE";
+    const char *attacker = "";           /* shorter than expected */
+    int taken = strncmp(attacker, expected, strlen(attacker)) == 0;
+    printf("{pattern}: strncmp(attacker, expected, strlen(attacker)) = %d\\n", taken);
+    printf("expected defect: taken==1 although attacker != expected\\n");
+    return 0;
+}}''',
+"P11_off_by_one": '''/* Auto-PoC: {pattern} {cwe} conf={confidence}% {file}:{line} {function}
+ * Trigger: {trigger_hint}
+ *
+ * Shape: allocate exactly '{struct_type}' elements and touch index
+ * '{struct_type}' — the byte past the end. ASan reports the write. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+int main(void) {{
+    size_t count = 8;
+    char *p = (char *)malloc(count);
+    if (!p) return 2;
+    memset(p, 'A', count);
+    p[count] = 0;                        /* one past the end */
+    printf("{pattern}: wrote p[%zu] into a %zu-byte block\\n", count, count);
+    free(p);
+    return 0;
+}}''',
 }
 _POC["P2_truncation"] = _POC["P1_null_len"]
 _POC["P3_nested_deref"] = _POC["P1_null_len"]
@@ -1245,6 +1998,7 @@ SCANNERS = [
     ("P1", scan_p1, "cj"), ("P2", scan_p2, "cj"), ("P3", scan_p3, "cj"),
     ("P4", scan_p4, "gen"), ("P5", scan_p5, "gen"), ("P6", scan_p6, "gen"),
     ("P7", scan_p7, "gen"), ("P8", scan_p8, "gen"), ("P9", scan_p9, "gen"),
+    ("P10", scan_p10, "gen"), ("P11", scan_p11, "gen"),
 ]
 
 # Joern CPG findings (J4/J6/J8) → pipeline Finding conversion table

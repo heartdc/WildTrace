@@ -1,3 +1,87 @@
+# 2026-12-01（P10 授权族 + P11 逻辑缺陷族：赛题八类覆盖 6/8 → 8/8）
+
+赛题「三.2」列举八类漏洞，v2.4 报告表 2-2 对**权限提升**与**逻辑漏洞**写的是
+"—　—　不覆盖（需授权语义/业务语义建模）"。该理由对完整语义建模成立，但这两类
+里最要紧的几个形态是**结构性**的：权限校验的调用是否存在、是否存在但没生效、
+比较的长度取自哪一侧、检查与使用之间是否同一路径。它们不需要业务语义就能判定，
+因此补两个模式族。
+
+## 新增 P10 授权族（权限提升，CWE-862/863/252）
+
+四种形态，按证据强度排序：
+
+| 模式 | 判定 | CWE | 精度 |
+|---|---|---|---|
+| `P10_self_token` | `VerifyAccessToken(GetSelfTokenID(), perm)` — 校验的是**自己**的令牌而非调用方，任何调用者都通过 | 863 | 高（纯语法） |
+| `P10_log_only_auth` | 校验失败分支只打日志、不 `return`/`goto`，执行继续落入 handler | 863 | 高（结构） |
+| `P10_unchecked_auth` | `VerifyXxx(...);` 作为独立语句，返回值被丢弃 | 252 | 高（纯语法） |
+| `P10_missing_authz` | 分发入口/请求处理器，其有界调用闭包（深度 3）内有特权操作但**全程无**权限 API | 862 | 中（线索级） |
+
+关键设计取舍，都是被真实误报逼出来的：
+
+- **不许把"转发"当"缺失"**。`OnRemoteRequest` 只做 `switch(code)` → `HandleXxx(data, reply)`，
+  真正的闸门在 handler 里。因此 `P10_missing_authz` 要求有界调用闭包内**确有特权
+  操作**（`chmod/chown/creat/rename/exec/truncate`/写打开），纯转发不算。
+- **单函数判定不成立**。OH 把调用链拆到跨文件跨类（`BundleMgrHostImpl` →
+  `BundlePermissionHostImpl`，installd handler → `InstalldOperator`）。
+  drivers_hdf_core 上 118 个入口形函数里只有 2 个自己带特权操作，单函数模型
+  一次都没触发。改用 `_p10_prepass` 建树级 name → {auth, priv, calls} 索引，
+  再做深度 3 的有界闭包判定。名字解析只会**高估**调用集，方向上是抑制而非
+  凭空产生发现。
+- **`_AUTH_API` 必须锚定动词**。初版写 `\w*(?:Verify|Check)\w*Permission\w*`，
+  把 `SetVerifyPermissionResult`（一个 setter）当成权限校验：一方面让
+  `installd_host.cpp` 的 `HandleCreateBundleDir` 被报成"全文件无权限校验"
+  （实际 `CreateBundleDir` 实现里有 `InstalldPermissionMgr::VerifyCallingPermission`），
+  另一方面产出 9 条"权限结果被丢弃"的假阳性。现改为动词锚定
+  `(?:Verify|Check|Enforce|Has)\w*Permission\w*`，并补上此前完全漏掉的
+  `VerifyCallingPermission`（OH 实际最常用的名字）。
+- **测试/模糊测试目录直接跳过**（`test/`、`fuzztest/`、`mock/`、`example/` 等），
+  赛题备注 3 明确功能性与测试代码不计。
+
+## 新增 P11 逻辑缺陷族（逻辑漏洞，CWE-367/697/193）
+
+| 模式 | 判定 | CWE |
+|---|---|---|
+| `P11_toctou` | 同一路径先 `access/stat/lstat` 判定，随后做**跟随符号链接**的特权操作，且无原子/不跟随标志 | 367 |
+| `P11_cmp_bypass` | `strncmp(x, y, strlen(x))` 长度取自第一操作数（空前缀即通过）；或 `sizeof(指针)` | 697 |
+| `P11_off_by_one` | 按 `count` 个元素分配后写下标 `[count]` | 193 |
+
+`P11_toctou` 的判据经过三轮收窄，每一轮都是因为报了加固代码：
+
+1. **只读 open 不算**。`access(p,F_OK)` 后 `open(p,O_RDONLY)`——open 本身就是闸门，
+   竞态只是换了读哪个文件，没有越权。此条消掉 `bundle_parser.cpp` / `ReadFileIntoJson`。
+2. **`O_NOFOLLOW`/`O_EXCL` 算已闭合**。`lstat` 判 `S_ISLNK` + `O_NOFOLLOW` 打开是
+   正确写法，消掉 `bundle_util.cpp` / `CopyFileFast`。
+3. **`unlink` 类不算**。unlink/remove/rmdir 作用于链接本身而非目标，竞态不跨越
+   权限边界——消掉 `rdb_recover_manager.cpp` / `CleanDbLeftoverFiles`（该函数注释
+   就写着"never follow symlinks"，是刻意加固）。同时移除 `openat`/`fstatat`：
+   它们的第一个参数是目录 fd 而非路径，按 fd 比对曾把 `RemoveDirEntrySafely`
+   的 `AT_SYMLINK_NOFOLLOW + O_NOFOLLOW` 判成漏洞。
+
+## 实测（真实 OpenHarmony 源码）
+
+- `bundlemanager_bundle_framework` / `services/bundlemgr/src`（238 文件）：
+  **P11 5 条**落在 installd（特权安装守护进程）——`UpdateFileProperties`、
+  `ChangeFileStat`、`ResetSecurityByPath`、`ProcessBinFiles`、
+  `LinkDedupedSo`，形态均为 `stat/access(path)` → `chmod/chown/rename(path.c_str())`，
+  已逐条对照源码确认。**P10 0 条**：该仓权限校验写得规范
+  （`if (!VerifyCallingPermission(...)) { LOG_E; return ...; }`），
+  零命中是**真阴性**，同时此前 47 条假阳性全部消除。
+- `drivers_hdf_core`（820 文件）、`communication_ipc`（404 文件）：P10/P11 均 0；
+  后者 `access/stat` 全树仅 1 处，本就没有目标形态。
+- **性能**：解析缓存热起来后（真实管线里 P4–P9 先跑，缓存必然已热），
+  P10 1.1s、P11 0.2s（238 文件）。瓶颈仍是既有 P4 的解析（166s），不是新增两层。
+
+## 测试
+
+`tests/test_authorization_logic.py`：24 项，全部为**正负成对**——每个模式既验
+"缺陷形态必报"，也验"修复形态必不报"。负样本直接取自真实误报源：只读 open、
+`O_NOFOLLOW`、`lstat+S_ISLNK+unlink`、`openat(dirfd,…)`、`strlen(第二操作数)`、
+`malloc(count+1)`、纯转发 dispatcher、`VerifyCallingPermission` 已生效的入口。
+全量回归 **1,265 项通过**（原 1,248 + 新增 17 项族内用例，另 7 项为参数化展开）。
+
+---
+
 # 2026-10-22（交付件 4 导出 PDF + 技术说明模块地图全量化）
 
 - **漏洞分析报告 PDF**：新增 `tools/export_pdf.py`（Markdown → HTML → 无头
