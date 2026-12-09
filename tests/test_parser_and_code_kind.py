@@ -1,0 +1,143 @@
+"""Regression tests for three v33 corrections (2026-12-09, fifth round).
+
+1. `_FUNC_RE` rejected `T Foo::Bar(X *&a) const {` — the trailing `const`
+   sits between the parameter list and the body, so every const-qualified
+   out-of-line member definition parsed to ZERO functions. 315 of them in
+   `drivers_peripheral` alone, all of them unscanned, and the `T *&` contract
+   they carry was invisible to `_p6_ref_out_params`.
+
+2. A fact born in one `#ifdef` arm was reaching the other arm: `enclosing()`
+   returns the innermost braced block, and for a top-level statement that is
+   the whole function body, so the preprocessor-arm refinement never fired.
+   `linux_adapter.c:1469` assigned `request = NULL` in the deallocation arm
+   and dereferenced it in the live arm.
+
+3. Test-only sources are not shipped, so their defects are classified and
+   demoted rather than either inflating the high count or being dropped.
+"""
+import tempfile
+import unittest
+from pathlib import Path
+
+from ohvul.autopilot import (
+    _FUNC_RE, _code_kind, _iter_functions, _p6_pp_arms, scan_p6, run,
+)
+
+
+class ConstQualifiedDefinitionTests(unittest.TestCase):
+    def test_const_qualified_definition_is_parsed(self):
+        names = [n for n, _p, _l, _b, _c in _iter_functions(
+            "int Foo::Bar(int a) const\n{\n    return a;\n}\n")]
+        self.assertIn("Bar", names)
+
+    def test_noexcept_override_definition_is_parsed(self):
+        names = [n for n, _p, _l, _b, _c in _iter_functions(
+            "void Foo::Baz(int a) const noexcept override\n{\n    (void)a;\n}\n")]
+        self.assertIn("Baz", names)
+
+    def test_plain_definition_still_parsed(self):
+        # the qualifier group must not make the regex greedy about bodies
+        names = [n for n, _p, _l, _b, _c in _iter_functions(
+            "int Qux(int a)\n{\n    return a;\n}\n")]
+        self.assertIn("Qux", names)
+
+    def test_brace_in_qualifier_position_is_not_a_body(self):
+        # a `const` that ends a declaration without a body must not match
+        self.assertIsNone(_FUNC_RE.search("int Foo::Bar(int a) const;\n"))
+
+
+class PreprocessorArmScopeTests(unittest.TestCase):
+    CODE = (
+        "struct R { int a; int b; };\n"
+        "static void FreeR(struct R *r);\n"
+        "int f(struct R *r)\n"
+        "{\n"
+        "    if (r == 0) {\n"
+        "        return -1;\n"
+        "    }\n"
+        "#ifdef USE_POOL\n"
+        "    FreeR(r);\n"
+        "    r = 0;\n"
+        "#else\n"
+        "    int n = r->a + r->b;\n"
+        "    (void)n;\n"
+        "#endif\n"
+        "    return 0;\n"
+        "}\n"
+    )
+
+    def test_arms_are_split(self):
+        body = [c for n, _p, _l, _b, c in _iter_functions(self.CODE) if n == "f"][0]
+        self.assertEqual(len(_p6_pp_arms(body)), 2)
+
+    def test_assignment_in_dead_arm_does_not_taint_live_arm(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a.c").write_text(self.CODE, encoding="utf-8")
+            high = [f for f in scan_p6(root) if f.severity == "high"]
+        self.assertEqual(high, [], [f.description for f in high])
+
+    def test_live_arm_still_reports_a_real_null(self):
+        # the mirror case: the *deref* sits in the deallocation arm
+        code = (
+            "struct R { int a; };\n"
+            "int f(struct R *r)\n"
+            "{\n"
+            "    if (r == 0) {\n"
+            "        return -1;\n"
+            "    }\n"
+            "#ifdef USE_POOL\n"
+            "    r = 0;\n"
+            "    return r->a;\n"
+            "#else\n"
+            "    return 0;\n"
+            "#endif\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a.c").write_text(code, encoding="utf-8")
+            high = [f for f in scan_p6(root) if f.severity == "high"]
+        self.assertTrue(high, "a null written and deref'd in ONE arm is still a bug")
+
+
+class CodeKindTests(unittest.TestCase):
+    def test_test_directories(self):
+        for p in ("user_auth/test/unittest/co_auth/pool_test.cpp",
+                  "camera\\test\\ut\\buffer_manager\\buffer_manager_utest.cpp",
+                  "usb/test/fuzztest/x_fuzzer/x_fuzzer.cpp",
+                  "audio/test/systemtest/supportlibs/a.cpp"):
+            self.assertEqual(_code_kind(p), "test", p)
+
+    def test_product_directories(self):
+        for p in ("usb/ddk/device/src/usbfn_cfg_mgr.c",
+                  "camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp",
+                  "contest/parser.c",          # 'test' as a substring
+                  "src/latest_thing.c",        # 'test' as a substring
+                  "module.c"):                 # tree root
+            self.assertEqual(_code_kind(p), "product", p)
+
+    def test_high_severity_is_demoted_for_test_sources(self):
+        code = (
+            "struct K { int a; };\n"
+            "void f(void)\n"
+            "{\n"
+            "    struct K *k = 0;\n"
+            "    k->a = 1;\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "test").mkdir()
+            (root / "test" / "a.c").write_text(code, encoding="utf-8")
+            out = root / "out"
+            report = run(root, out)
+        self.assertEqual(report["summary"]["high"], 0)
+        self.assertEqual(report["summary"]["code_kind"]["test_high_demoted"], 1)
+        kept = [f for f in report["findings"] if f["severity"] == "low"]
+        self.assertTrue(kept, "demoted, not deleted")
+        self.assertIn("test-only source", kept[0]["description"])
+
+
+if __name__ == "__main__":
+    unittest.main()

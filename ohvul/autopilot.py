@@ -52,12 +52,27 @@ class Finding:
     # Ranking device *and* opt-in filter (--min-provability); see
     # _provability_of() for the 2026-12-09 rationale.
     provability: str = ""
+    # "product" | "test". OpenHarmony builds its `test/` trees into separate
+    # GN targets that never enter the image, so a defect there is not a
+    # shipping vulnerability. It is still reported (and still carries its
+    # evidence), but demoted out of the high bucket — see _code_kind().
+    code_kind: str = "product"
 
 
 # ---------------------------------------------------------------------------
 # Shared parser (unchanged from v2)
 # ---------------------------------------------------------------------------
-_FUNC_RE = re.compile(r'(\w+)\s*\(([^;{}()]{0,800}?)\)\s*\{', re.S)
+_FUNC_RE = re.compile(
+    r'(\w+)\s*\(([^;{}()]{0,800}?)\)\s*'
+    # trailing cv/exception/override qualifiers. `int Foo::Bar(X *&a) const {`
+    # carries `const` between the parameter list and the body, so the plain
+    # `\)\s*\{` anchor rejected the whole definition — 315 definitions across
+    # 82 files of drivers_peripheral alone were never parsed, and their bodies
+    # were never scanned. It is also why `_p6_ref_out_params` could not see
+    # the `T *&` contract that makes those very bodies correct.
+    r'(?:const\s*)?(?:volatile\s*)?'
+    r'(?:noexcept\s*(?:\([^()]*\))?\s*)?(?:override\s*)?(?:final\s*)?'
+    r'\{', re.S)
 # 2026-12-08（A1 重跑）：删掉了原先的前缀组
 #     (?:(?:static\s+|inline\s+|...)* [\w:<>~\[\]*&\s]{0,80}?)
 # 它对"匹配与否"完全冗余——整个组可匹配零长度，且字符类是惰性的，
@@ -1589,15 +1604,25 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
     for a in assigns:
         a["scope"] = enclosing(a["pos"])
     # a preprocessor arm is a branch too: a fact born under `#ifdef A` does
-    # not reach the `#else` arm, and vice versa
+    # not reach the `#else` arm, and vice versa. `enclosing` returns the
+    # *innermost braced block*, and for a statement at function top level
+    # that is the whole body — so every top-level assignment carried a
+    # body-wide scope and this refinement never fired. Narrow it instead:
+    # an arm that sits inside the current scope is a stricter one.
+    #
+    # `usb/ddk/host/src/linux_adapter.c:1469` is the case that exposed it —
+    # `#ifdef USB_EVENT_NOTIFY ... request = NULL; #else ... request->bufLen
+    # #endif` read as a straight line, so the deallocation arm's NULL landed
+    # on the live arm's dereference.
     pp_arms = _p6_pp_arms(cleaned)
     for a in assigns:
-        if a.get("scope") is not None:
-            continue
+        s0_a, e0_a = a["scope"] if a.get("scope") else (None, None)
         for s0, e0 in pp_arms:
-            if s0 <= a["pos"] <= e0:
+            if not s0 <= a["pos"] <= e0:
+                continue
+            if s0_a is None or (s0 >= s0_a and e0 <= e0_a):
                 a["scope"] = (s0, e0)
-                break
+            break
     # unbraced conditional assignment (external review F03): `if (flag)
     # p = &x;` is a scoped fact — it must not project past the statement
     # (the skipped branch keeps the earlier state); give it a self-ending
@@ -1664,11 +1689,15 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
     assigns.sort(key=lambda a: a["pos"])
     for g in neg_aborts:
         g["scope"] = enclosing(g["start"])
-        if g["scope"] is None:
-            for s0, e0 in pp_arms:
-                if s0 <= g["start"] <= e0:
-                    g["scope"] = (s0, e0)
-                    break
+        # same narrowing rule as the assignments above: an aborting guard
+        # inside a preprocessor arm only clears the pointer in that arm
+        s0_g, e0_g = g["scope"] if g.get("scope") else (None, None)
+        for s0, e0 in pp_arms:
+            if not s0 <= g["start"] <= e0:
+                continue
+            if s0_g is None or (s0 >= s0_g and e0 <= e0_g):
+                g["scope"] = (s0, e0)
+            break
     # loop bodies: list-cursor variables are assigned inside traversal
     # macros (LIST_FOR_EACH* et al.) the model cannot see; a Null carried
     # into a loop-body access is 'loop-scope-unknown', never certain —
@@ -3394,6 +3423,25 @@ def _convert_joern_findings(joern_findings) -> list:
     return out
 
 
+# Directories whose sources OpenHarmony builds into test-only GN targets
+# (`ohos_unittest`, `ohos_fuzztest`, `ohos_moduletest`) — they never enter
+# `ohos_images`. Matched by whole path segment lowercased, never by substring:
+# `contest_parser.c` is product code, `test/`, `unittest/`, `fuzztest/` are not.
+_TEST_CODE_DIRS = frozenset({
+    'test', 'tests', 'testing', 'unittest', 'unittests', 'moduletest',
+    'systemtest', 'fuzztest', 'fuzz', 'fuzzer', 'perftest', 'benchmark',
+    'testcases', 'testcase', 'testtools', 'test_utils', 'mock', 'mocks',
+})
+
+
+def _code_kind(rel_path: str) -> str:
+    """'test' when the file sits under a test-only directory, else 'product'."""
+    parts = re.split(r'[\\/]+', rel_path)
+    if len(parts) < 2:          # a file at the tree root is product code
+        return 'product'
+    return 'test' if any(p.lower() in _TEST_CODE_DIRS for p in parts[:-1]) else 'product'
+
+
 def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
         joern: bool = False, progress=None,
         min_provability: str = "T3") -> dict:
@@ -3557,6 +3605,22 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
             lo, hi = max(0, f.line - 6), min(len(lines), f.line + 8)
             f.source_snippet = "\n".join(lines[lo:hi])[:1200]
 
+    # Test-only sources are not shipped: `drivers_peripheral/test/**` and
+    # `user_auth/test/unittest/**` accounted for 28 of the tree's 34 high
+    # findings, every one of them a defect inside a `HWTEST_F` body or a
+    # fuzz harness. Reporting them at `high` inflates the vulnerability
+    # count with code that never reaches a device; dropping them loses
+    # evidence. So they are classified, kept, and demoted — the summary
+    # prints the split so the number that remains `high` is auditable.
+    test_demoted = 0
+    for f in findings:
+        f.code_kind = _code_kind(f.file)
+        if f.code_kind == 'test' and f.severity in ('high', 'medium'):
+            if f.severity == 'high':
+                test_demoted += 1
+            f.severity = 'low'
+            f.description += " [test-only source: not built into ohos_images]"
+
     # Sort by confidence (descending)
     findings.sort(key=lambda f: f.confidence, reverse=True)
 
@@ -3645,6 +3709,11 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
             "confidence_distribution": conf_bins,
             "conf_70plus": sum(1 for f in findings if f.confidence >= 70),
             "min_confidence": min_confidence,
+            "code_kind": {
+                "product": sum(1 for f in findings if f.code_kind == "product"),
+                "test": sum(1 for f in findings if f.code_kind == "test"),
+                "test_high_demoted": test_demoted,
+            },
             "provability": {
                 "tiers": prov_all,
                 "kept": {t: sum(1 for f in findings if f.provability == t)
@@ -3675,6 +3744,17 @@ def _prov_line(s):
             f"T3 {kept['T3']} | 门控 --min-provability {pv.get('min', 'T3')}")
 
 
+def _kind_line(s):
+    """Product/test-code split for findings.md ('' when absent)."""
+    ck = s.get("code_kind") or {}
+    if not ck:
+        return ""
+    return ("代码归属：产品代码 %d 条 / 测试代码 %d 条（其中 %d 条原判高危，"
+            "因所在目录不参与 ohos_images 构建已降为 low）"
+            % (ck.get("product", 0), ck.get("test", 0),
+               ck.get("test_high_demoted", 0)))
+
+
 def _supp_line(s):
     """Suppression ledger summary for findings.md ('' when absent)."""
     sup = s.get("suppressed") or {}
@@ -3702,6 +3782,7 @@ def _md(r):
          joern_line,
          "", f"发现：**{s['total']}** 条（高危 {s['high']} / 中危 {s['medium']}）",
          f"PoC（置信度≥50）：{s['pocs']} 个 | 最低置信度：{s['min_confidence']}",
+         _kind_line(s),
          _prov_line(s),
          _supp_line(s),
          "", "### 置信度分布", "",
