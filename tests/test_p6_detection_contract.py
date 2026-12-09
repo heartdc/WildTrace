@@ -344,7 +344,9 @@ class P6LocalPointerTests(unittest.TestCase):
             "        return;\n"
             "    }")
         self.assertIsNotNone(f)
-        self.assertIn("+10 (author null-check exists but doesn't protect)",
+        # 2026-12-09 方案 B：T2 语义证据统一 +20，不再按 reason 给 +10/+5
+        self.assertEqual(f.provability, "T2")
+        self.assertIn("+20 (T2: author checks, but only after the first deref)",
                       f.confidence_factors)
 
     def test_path_keyword_demoted_below_semantic(self):
@@ -516,7 +518,10 @@ class P6FunctionSummaryTests(unittest.TestCase):
             found = self._finds(root, "use", "p")
         self.assertTrue(found)
         self.assertIn("known-nullable-source", found[0].description)
-        self.assertIn("+10 (known-nullable API", found[0].confidence_factors)
+        # 2026-12-09 方案 B：分层主导取代原来的 +10 散分
+        self.assertEqual(found[0].provability, "T2")
+        self.assertIn("+20 (T2: source API can return NULL (verified contract))",
+                      found[0].confidence_factors)
 
     def test_getter_source_tags_known_nullable(self):
         with tempfile.TemporaryDirectory() as d:
@@ -577,6 +582,69 @@ class P6ScopedGuardTests(unittest.TestCase):
             "    }\n"
             "    proxy->Fire(2);")
         self.assertIsNotNone(f)
+
+
+class P6ProvabilityTierTests(unittest.TestCase):
+    """2026-12-09 方案 B：分层必须是置信度的主导项，而不只是排序提示。
+
+    背景：分层此前只贡献最多 +10，主导项是解引用次数（>=5 次 +20）。dsoftbus
+    实测后果是 12,437 条毫无可空证据的候选刷出 2,035 条 conf>=70，而有可空证据
+    的 1,444 条只有 107 条 —— 置信度在衡量代码形态，不是证据强度。
+
+    这组测试钉住单调性：T1 上限 > T2 上限 > T3 上限，且 T3 结构上到不了 70。
+    """
+
+    def test_reason_maps_to_tier(self):
+        from ohvul.autopilot import _provability_of
+        self.assertEqual(
+            _provability_of("x, access state=Null (assigned-null)"), "T1")
+        for reason in ("known-nullable-source", "reassigned-known-nullable",
+                       "check-after-access", "log-only-check",
+                       "reassigned-after-check", "merged-branches"):
+            self.assertEqual(
+                _provability_of(f"x, access state=MaybeNull ({reason})"),
+                "T2", reason)
+        for reason in ("param-no-contract", "out-param-source",
+                       "assigned-source-unknown", "loop-scope-unknown"):
+            self.assertEqual(
+                _provability_of(f"x, access state=MaybeNull ({reason})"),
+                "T3", reason)
+
+    def test_unprovable_parameter_cannot_reach_high_confidence(self):
+        # 旧评分下这例能顶到 70+：6 次解引用(+20) + auth 路径(+5)，无 early
+        # return 扣分。分层主导后必须被压在 70 以下。
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "auth_probe.c").write_text(
+                "typedef struct Node { int a; } Node;\n"
+                "void use(Node *node) {\n"
+                "    node->a = 1; node->a = 2; node->a = 3;\n"
+                "    node->a = 4; node->a = 5; node->a = 6;\n"
+                "}\n", encoding="utf-8")
+            found = _finds(root, "use", "node")
+        self.assertTrue(found)
+        self.assertEqual(found[0].provability, "T3")
+        self.assertIn("param-no-contract", found[0].description)
+        self.assertLess(found[0].confidence, 70)
+
+    def test_certain_null_stays_at_the_top(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "certain.c").write_text(
+                "typedef struct Node { int a; } Node;\n"
+                "void use(Node *node) {\n"
+                "    node = NULL;\n    node->a = 1;\n}\n",
+                encoding="utf-8")
+            found = _finds(root, "use", "node")
+        self.assertTrue(found)
+        self.assertEqual(found[0].provability, "T1")
+        self.assertEqual(found[0].severity, "high")
+        self.assertGreaterEqual(found[0].confidence, 70)
+
+    def test_tier_order_is_monotone(self):
+        from ohvul.autopilot import _PROV_RANK
+        self.assertGreater(_PROV_RANK["T1"], _PROV_RANK["T2"])
+        self.assertGreater(_PROV_RANK["T2"], _PROV_RANK["T3"])
 
 
 if __name__ == "__main__":

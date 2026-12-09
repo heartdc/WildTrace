@@ -45,6 +45,13 @@ class Finding:
     source_snippet: str = ""; trigger_hint: str = ""
     confidence: int = 0        # 0–100
     confidence_factors: str = ""  # human-readable scoring breakdown
+    # Pointer nullability provability tier (P6 only; other families stay "").
+    #   T1 = state=Null, the pointer was assigned NULL and deref'd unchecked
+    #   T2 = a nullable source or a check that does not protect (evidence)
+    #   T3 = no nullability evidence at all (missing contract / unknown source)
+    # Ranking device *and* opt-in filter (--min-provability); see
+    # _provability_of() for the 2026-12-09 rationale.
+    provability: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -198,6 +205,50 @@ def _has_bound_check(cleaned, var):
 
 
 # ---------------------------------------------------------------------------
+# P6 provability tiers (2026-12-09)
+# ---------------------------------------------------------------------------
+# The P6 state model already records *why* an access was deemed MaybeNull, but
+# until now every reason landed in the same output bucket and the confidence
+# model largely ignored it: the dominant term was the deref count (>=5 -> +20)
+# while the pointer-state evidence added at most +10 through an elif chain.
+# Measured on dsoftbus: the 12,437 candidates with NO nullability evidence
+# produced 2,035 findings at conf>=70, versus only 107 for the 1,444 that do
+# have evidence — i.e. confidence was ranking "code shape", not "proof".
+#
+# Three tiers, ordered by what the evidence actually proves:
+#   T1  assigned-null            the pointer is written NULL and deref'd
+#                                without an intervening check -> certain
+#   T2  nullable source /        the source API can return NULL, or the
+#       broken check             author's check exists but does not protect
+#   T3  missing contract /       nothing establishes nullability either way;
+#       unknown source           genuinely unprovable inside the function
+# T3 is NOT discarded by default — "unchecked pointer parameter" is a real
+# defect surface the task statement cares about. It is demoted, and callers
+# who want the provable subset pass --min-provability T2.
+_PROVABILITY_T2_REASONS = {
+    "known-nullable-source": "source API can return NULL (verified contract)",
+    "reassigned-known-nullable": "reassigned from a nullable API",
+    "check-after-access": "author checks, but only after the first deref",
+    "log-only-check": "author logs the NULL case instead of returning",
+    "reassigned-after-check": "check invalidated by a later reassignment",
+    "merged-branches": "one branch leaves the pointer MaybeNull",
+}
+_PROV_RANK = {"T1": 3, "T2": 2, "T3": 1}
+_PROV_RE = re.compile(r'access state=(\w+)\s*\(([^)]*)\)')
+
+
+def _provability_of(description: str) -> str:
+    """Map a P6 finding's 'access state=...' rationale onto T1/T2/T3."""
+    m = _PROV_RE.search(description or '')
+    if not m:
+        return "T3"
+    state, reason = m.group(1), m.group(2)
+    if state == "Null":
+        return "T1"
+    return "T2" if reason in _PROVABILITY_T2_REASONS else "T3"
+
+
+# ---------------------------------------------------------------------------
 # Confidence scoring engine (Coverity-inspired)
 # ---------------------------------------------------------------------------
 
@@ -238,18 +289,21 @@ def score_finding(f: Finding, body: str, cleaned: str, params: str) -> Finding:
         # leads sort first in the proof funnel.
         if re.match(r'Ffi[A-Z0-9]', f.function or ''):
             score += 15; factors.append("+15 (FFI export: dlopen-provable entry)")
-        # Ranking v2: semantic-class evidence (author believed nullable but
-        # the check doesn't protect) outranks generic no-check — mentor:
-        # "排序依据与真实风险关系" (adjudication round 1)
+        # Provability tier is the dominant term (2026-12-09, 方案 B).
+        # It replaces the old elif chain that awarded +10 for the strongest
+        # evidence (known-nullable-source) and 0 for no evidence at all —
+        # which let T3 outrank T2 by 19:1 above the conf>=70 line.
         desc = f.description or ''
-        if 'check-after-access' in desc or 'log-only-check' in desc:
-            score += 10; factors.append("+10 (author null-check exists but doesn't protect)")
-        elif 'reassigned-after-check' in desc or 'merged-branches' in desc:
-            score += 10; factors.append("+10 (state invalidated by reassignment/merge)")
-        elif 'out-param-source' in desc:
-            score += 5; factors.append("+5 (out-param fill: callee contract)")
-        elif 'known-nullable-source' in desc or 'reassigned-known-nullable' in desc:
-            score += 10; factors.append("+10 (known-nullable API: verified contract)");
+        tier = _provability_of(desc)
+        if tier == "T1":
+            score += 30; factors.append("+30 (T1: assigned null, deref'd unchecked)")
+        elif tier == "T2":
+            _m = _PROV_RE.search(desc)
+            score += 20
+            factors.append("+20 (T2: %s)" % _PROVABILITY_T2_REASONS.get(
+                _m.group(2) if _m else "", "nullable evidence"))
+        else:
+            score -= 20; factors.append("-20 (T3: no nullability evidence)")
         # Lower: very short function (likely just a wrapper with caller-side check)
         if len(cleaned) < 200:
             score -= 10; factors.append("-10 (very short function)")
@@ -1018,6 +1072,8 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                            f"Ptr '{pp}' ×{len(accesses)} deref(s), access state="
                            f"{state} ({reason})",
                            trigger_hint=f"{name}(NULL)")
+                f.provability = "T1" if state == "Null" else (
+                    "T2" if reason in _PROVABILITY_T2_REASONS else "T3")
                 f = score_finding(f, body, cl, params)
                 if state == "Null":
                     f.confidence = min(100, f.confidence + 25)
@@ -2043,7 +2099,8 @@ def _convert_joern_findings(joern_findings) -> list:
 
 
 def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
-        joern: bool = False, progress=None) -> dict:
+        joern: bool = False, progress=None,
+        min_provability: str = "T3") -> dict:
     """Run the full pipeline. ``progress(phase, detail)`` is an optional
     observer (webapp/CI friendly): called with coarse phases
     (surface/callgraph/layer/cross_uaf/joern/report) and never interrupts
@@ -2206,7 +2263,21 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
 
     # Filter by minimum confidence
     all_count = len(findings)
+    # Provability census is taken on the *unfiltered* set so the report can
+    # quote the funnel (T1/T2/T3 of 14,120) and the gated view (T1+T2 of
+    # 1,683) from the same run.
+    prov_all = {t: sum(1 for f in findings if f.provability == t)
+                for t in ("T1", "T2", "T3")}
     findings = [f for f in findings if f.confidence >= min_confidence]
+
+    # Provability gate — applies to P6 only; other families carry "" and are
+    # never gated (P8 cross-function UAF etc. have their own evidence model).
+    if min_provability not in _PROV_RANK:
+        raise ValueError('min_provability must be one of T1/T2/T3')
+    if min_provability != "T3":
+        floor = _PROV_RANK[min_provability]
+        findings = [f for f in findings
+                    if not f.provability or _PROV_RANK[f.provability] >= floor]
 
     # PoC generation only for confidence >= 50
     for f in findings:
@@ -2258,6 +2329,12 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
             "confidence_distribution": conf_bins,
             "conf_70plus": sum(1 for f in findings if f.confidence >= 70),
             "min_confidence": min_confidence,
+            "provability": {
+                "tiers": prov_all,
+                "kept": {t: sum(1 for f in findings if f.provability == t)
+                         for t in ("T1", "T2", "T3")},
+                "min": min_provability,
+            },
             "scanners": executed,
         },
         "findings": [asdict(f) for f in findings],
@@ -2266,6 +2343,17 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
     (output_dir / "findings.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     (output_dir / "findings.md").write_text(_md(report), encoding='utf-8')
     return report
+
+def _prov_line(s):
+    """Human-readable provability line for findings.md ('' when absent)."""
+    pv = s.get("provability") or {}
+    tiers, kept = pv.get("tiers"), pv.get("kept")
+    if not tiers:
+        return ""
+    return (f"可证明性分层（仅 P6）：T1 {tiers['T1']} / T2 {tiers['T2']} / "
+            f"T3 {tiers['T3']} | 保留 T1 {kept['T1']} / T2 {kept['T2']} / "
+            f"T3 {kept['T3']} | 门控 --min-provability {pv.get('min', 'T3')}")
+
 
 def _md(r):
     s = r["summary"]; sf = r["surface"]
@@ -2283,6 +2371,7 @@ def _md(r):
          joern_line,
          "", f"发现：**{s['total']}** 条（高危 {s['high']} / 中危 {s['medium']}）",
          f"PoC（置信度≥50）：{s['pocs']} 个 | 最低置信度：{s['min_confidence']}",
+         _prov_line(s),
          "", "### 置信度分布", "",
          "| 置信度 | 数量 |", "|---|---|"]
     for k, v in s["confidence_distribution"].items():
@@ -2306,16 +2395,26 @@ def main():
     p.add_argument("--output", type=Path, default=Path("autopilot_output"))
     p.add_argument("--min-confidence", type=int, default=0,
                    help="Filter findings below this confidence (0-100)")
+    p.add_argument("--min-provability", default="T3",
+                   choices=("T1", "T2", "T3"),
+                   help="P6 pointer-nullability provability gate. T3 keeps "
+                        "every candidate (default, backwards compatible); "
+                        "T2 keeps only those with nullable evidence; T1 only "
+                        "certain nulls. Other families are unaffected.")
     p.add_argument("--joern", action="store_true",
                    help="Enable the 11th layer: Joern CPG deep analysis "
                         "(requires WSL with /opt/joern; skipped with a "
                         "warning when unavailable)")
     a = p.parse_args()
-    r = run(a.source_root, a.output, a.min_confidence, joern=a.joern)
+    r = run(a.source_root, a.output, a.min_confidence, joern=a.joern,
+            min_provability=a.min_provability)
     s = r["summary"]
+    pv = s.get("provability") or {}
+    tiers = pv.get("tiers") or {}
     print(f"AUTOPILOT v3: {s['total']}/{s['before_filter']} findings "
           f"(H={s['high']} M={s['medium']}) pocs={s['pocs']} "
           f"conf>=70: {s['conf_70plus']} "
+          f"T1/T2/T3: {tiers.get('T1', 0)}/{tiers.get('T2', 0)}/{tiers.get('T3', 0)} "
           f"in {r['elapsed_seconds']}s")
     return 0 if r['status'] == 'completed' else 1
 
