@@ -1249,6 +1249,54 @@ def _p6_nonnull_else_spans(cl, varesc):
     return out
 
 
+_P6_HDR_DECL = re.compile(
+    r'\b(\w+)\s*\(([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*)\)\s*(?:const\s*)?'
+    r'(?:noexcept\s*)?(?:override\s*)?(?:=\s*0\s*)?;')
+# a declaration chunk may spell the operator tight or loose:
+# `BufferHandle *&handle`, `CodecOMXCore* &core`, `const Foo & bar`.
+# A CALL argument like `&x` starts with the operator and is rejected.
+def _p6_is_decl_chunk(chunk: str) -> bool:
+    if any(ch in chunk for ch in '()=,'):
+        return False
+    if chunk.strip().startswith('&'):
+        return False
+    parts = chunk.split()
+    return bool(parts) and bool(re.fullmatch(r'[*&]*\w+', parts[-1]))
+
+
+def _p6_header_sig_map(root) -> dict:
+    """Parameter lists of functions DECLARED in the tree's headers.
+
+    `virtual int32_t AllocMem(const AllocInfo &info, BufferHandle *&handle)`
+    is the contract that makes `BufferHandle *buffer = nullptr;
+    AllocMem(info, buffer);` correct — but the declaration lives in a header
+    while `sig_map` only ever held the functions DEFINED in the same .c file.
+    Every HDI stub in drivers_peripheral therefore read as "assigned NULL,
+    deref'd unchecked" (display x2, camera, distributed_camera, codec).
+
+    Only declaration-shaped chunks are admitted (a type word, the operator,
+    then the name), so an inline call inside a header cannot register a
+    fake out-param contract by passing `&x` as an argument.
+    """
+    out = {}
+    for hdr in list(root.rglob('*.h')) + list(root.rglob('*.hpp')):
+        try:
+            text = hdr.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        for m in _P6_HDR_DECL.finditer(text):
+            name = m.group(1)
+            if name in _C_KEYWORDS or name in out:
+                continue
+            chunks = [c.strip() for c in _split_call_args('(' + m.group(2) + ')', 0)]
+            if not any(re.search(r'&|\*\*', c) for c in chunks):
+                continue
+            if not all(_p6_is_decl_chunk(c) for c in chunks):
+                continue
+            out[name] = chunks
+    return out
+
+
 def _p6_ref_out_params(cl: str, sig_map: dict):
     """(pos, var) where a same-file callee fills `var` through an out-param.
 
@@ -1286,7 +1334,190 @@ def _p6_ref_out_params(cl: str, sig_map: dict):
     return out
 
 
-def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None):
+_P6_DECL_HEAD = re.compile(
+    r'^\s*(?:(?:const|volatile|static|extern|register|thread_local|unsigned|'
+    r'signed|struct|union|enum|class|typename|inline|constexpr)\s+)*'
+    r'[\w:]+(?:<[^<>]*>)?\s*\*+\s*(.+)$')
+_P6_DECL_SKIP = ('static', 'extern', 'thread_local')
+# a statement keyword is never a type name. `void` is deliberately absent:
+# `void *ctx;` is a real uninitialised declaration (it can never be
+# dereferenced with ->, so it costs nothing to keep).
+_P6_DECL_FIRST_SKIP = frozenset({
+    'return', 'else', 'do', 'while', 'for', 'if', 'case', 'goto', 'sizeof',
+    'break', 'continue', 'default', 'switch', 'typedef', 'using', 'delete',
+    'new', 'throw', 'catch', 'try', 'co_return', 'co_await', 'co_yield',
+})
+
+
+def _p6_uninit_locals(cl: str) -> set:
+    """Locals declared as a bare pointer with no initialiser.
+
+    `struct AudioKcontrol *kcontrol;` names an INDETERMINATE pointer: unlike
+    a member (which a constructor may have filled) or a parameter (whose
+    contract the caller knows), nothing outside this function can give it a
+    value. Dereferencing it before the first assignment is undefined, and
+    that is a different claim from "no contract" — so it must not ride the
+    MaybeNull/param-no-contract default that members and globals use.
+
+    Only the no-initialiser form is collected; `T *p = ...;` and
+    `T *p = NULL;` already reach the state machine through their assignment.
+    A `static` local is zero-initialised by C, so it is excluded: it is a
+    null pointer, not an indeterminate one.
+    """
+    out = set()
+    type_spans = _p6_type_def_spans(cl)
+    offset = 0
+    for line in cl.splitlines(keepends=True):
+        line_start = offset
+        offset += len(line)
+        if any(s <= line_start <= e for s, e in type_spans):
+            continue                       # a member of a local struct/union
+        head = line.strip()
+        if not head or head.startswith('#') or '(*' in head:
+            continue
+        # a brace on the line means an initialiser list or a block opener,
+        # never a bare declaration: `const Uint8Buff *inParams[] = { key,
+        # message, outHmac };` would otherwise split on the initialiser
+        # commas and harvest `message` as an uninitialised local — which is
+        # how all fifteen `security_deviceauth` hmac/kdf helpers lit up.
+        if '{' in line or '}' in line:
+            continue
+        # a declaration that does not close on this line continues below,
+        # where the initialiser may be: openssl writes
+        # `THREAD_EVENT_HANDLER **hands \n = init_get_thread_local(...)`,
+        # so the `=` never appeared on the declaration line
+        if not head.endswith(';'):
+            continue
+        if any(re.match(rf'{k}\b', head) for k in _P6_DECL_SKIP):
+            continue
+        m = _P6_DECL_HEAD.match(line)
+        if not m:
+            continue
+        # `return *rc;` / `else *p = NULL;` fit the "type *name" shape
+        # exactly — the first token is what tells a declaration from a
+        # statement, and a keyword is never a type name. Without this,
+        # every `return *rc;` in a driver made the OUTPUT PARAMETER rc look
+        # like an uninitialised local (`gas_bme688_driver.c:843`).
+        first = re.match(r'\s*(\w+)', line)
+        if first and first.group(1) in _P6_DECL_FIRST_SKIP:
+            continue
+        for decl in re.split(r',(?![^()\[\]]*[)\]])', m.group(1)):
+            decl = decl.strip().rstrip(';').strip()
+            if '=' in decl or '[' in decl or '(' in decl or '*' in decl:
+                continue
+            dm = re.fullmatch(r'(\w+)', decl)
+            if dm and dm.group(1) not in _C_KEYWORDS:
+                out.add(dm.group(1))
+    return out
+
+
+_P6_NONWRITE_CALLEES = frozenset({
+    'free', 'SoftBusFree', 'av_free', 'strlen', 'strnlen', 'strcmp', 'strncmp',
+    'memcmp', 'strcpy', 'strncpy', 'memcpy', 'memset', 'printf', 'fprintf',
+    'sprintf', 'snprintf', 'vprintf', 'assert', 'printk', 'close', 'fclose',
+    'dlclose', 'delete', 'sizeof',
+})
+
+
+def _p6_bare_arg_positions(cl: str, sig_map: dict, names: set) -> dict:
+    """Where each of `names` is handed bare to a callee with no visible body.
+
+        CodecOMXCore *core;
+        mgr_->GetCoreOfComponent(core, name_);   /* T* &core, another TU */
+        core->GetRolesOfComponent(name_, roles);
+
+    Whether that writes `core` back depends entirely on the callee's
+    parameter: `T*&`/`T**` fills it, `T*` cannot. Both spellings look
+    identical at the call site and the signature lives in another
+    translation unit, so "indeterminate" would be a guess — the honest
+    state is unknown. A same-file callee is NOT listed here: its parameter
+    spelling is visible, which is what keeps the genuine by-value case
+    (`audio_usb_mixer.c`, `UsbBuildMixerUnitCtlInitKcontrol(T*)`) reportable.
+    """
+    if not names:
+        return {}
+    out = {}
+    for cm in re.finditer(r'\b([A-Za-z_]\w*)\s*\(', cl):
+        callee = cm.group(1)
+        if callee in sig_map or callee in _C_KEYWORDS \
+                or callee in _P6_NONWRITE_CALLEES or callee.isupper():
+            continue
+        for a in _split_call_args(cl, cm.end() - 1):
+            a = a.strip()
+            if re.fullmatch(r'\w+', a) and a in names:
+                out.setdefault(a, []).append(cm.start())
+    return out
+
+
+_P6_PP_DIRECTIVE = re.compile(
+    r'(?m)^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b')
+
+
+def _p6_pp_arms(cl: str):
+    """Spans of each arm of the preprocessor conditionals in this body.
+
+    `#ifdef A ... request = NULL; #else ... request->numIsoPackets ... #endif`
+    is one arm or the other, never both — exactly like an if/else. The
+    scanner does not preprocess, so without this the two arms are read as a
+    straight line and the deallocation arm's `= NULL` lands on the live
+    arm's dereference (`usb/ddk/host/src/linux_adapter.c:1469`).
+    """
+    arms, stack = [], []
+    for m in _P6_PP_DIRECTIVE.finditer(cl):
+        kw = m.group(1)
+        if kw in ('if', 'ifdef', 'ifndef'):
+            stack.append([m.start(), m.start()])
+        elif kw in ('elif', 'else'):
+            if stack:
+                stack[-1][1] = m.start()
+                arms.append((stack[-1][0], stack[-1][1]))
+                stack[-1][0] = m.start()
+        elif stack:
+            stack[-1][1] = m.start()
+            arms.append((stack[-1][0], stack[-1][1]))
+            stack.pop()
+    for start, _end in stack:            # unterminated: run to the end
+        arms.append((start, len(cl)))
+    return arms
+
+
+_P6_TYPE_OPEN = re.compile(r'\b(?:struct|union|enum|class)\b[^;{}]*\{')
+
+
+def _p6_type_def_spans(cl: str):
+    """Brace spans of struct/union/enum definitions written inside the body.
+
+    Their members are NOT locals:
+        union { STACK_OF(...) *s; const ASN1_VALUE *a; } intname = { NULL };
+        struct { void *drbg; int count; } data;
+    reads as two bare pointer declarations to a line-wise parser, and both
+    then get reported as indeterminate locals that are "dereferenced" — via
+    `a->entries` / `drbg->provctx` on the real parameter of the same name
+    (openssl x_name.c:235, drbg.c:321).
+    """
+    spans = []
+    for m in _P6_TYPE_OPEN.finditer(cl):
+        depth, i = 0, m.end() - 1
+        while i < len(cl):
+            if cl[i] == '{':
+                depth += 1
+            elif cl[i] == '}':
+                depth -= 1
+                if depth == 0:
+                    spans.append((m.start(), i))
+                    break
+            i += 1
+    return spans
+
+
+_P6_DECL_PREFIX = re.compile(
+    r'\s*(?:(?:const|volatile|static|extern|register|unsigned|signed|'
+    r'struct|union|enum|class|typename|inline|constexpr)\s+)*'
+    r'[\w:]+(?:\s*<[^<>]*>)?\s*\*+\s*')
+
+
+def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
+                      undefined=frozenset(), unknown_arg=None):
     """Intra-function pointer-state timeline (mentor step 4, Gap A).
 
     Walks the cleaned body as ordered events (guards + assignments) and
@@ -1357,6 +1588,16 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None):
                             "reason": reason})
     for a in assigns:
         a["scope"] = enclosing(a["pos"])
+    # a preprocessor arm is a branch too: a fact born under `#ifdef A` does
+    # not reach the `#else` arm, and vice versa
+    pp_arms = _p6_pp_arms(cleaned)
+    for a in assigns:
+        if a.get("scope") is not None:
+            continue
+        for s0, e0 in pp_arms:
+            if s0 <= a["pos"] <= e0:
+                a["scope"] = (s0, e0)
+                break
     # unbraced conditional assignment (external review F03): `if (flag)
     # p = &x;` is a scoped fact — it must not project past the statement
     # (the skipped branch keeps the earlier state); give it a self-ending
@@ -1423,6 +1664,11 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None):
     assigns.sort(key=lambda a: a["pos"])
     for g in neg_aborts:
         g["scope"] = enclosing(g["start"])
+        if g["scope"] is None:
+            for s0, e0 in pp_arms:
+                if s0 <= g["start"] <= e0:
+                    g["scope"] = (s0, e0)
+                    break
     # loop bodies: list-cursor variables are assigned inside traversal
     # macros (LIST_FOR_EACH* et al.) the model cannot see; a Null carried
     # into a loop-body access is 'loop-scope-unknown', never certain —
@@ -1533,8 +1779,33 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None):
                         state, reason = a["state"], \
                             "reassigned-after-check" if neg_aborts else a["reason"]
         else:
-            state, reason = "MaybeNull", "param-no-contract"
-        if state == "Null" and in_loop(p):
+            # No applicable fact. Three different situations land here and
+            # they must not share one verdict:
+            #  * an assignment exists but sits in a branch that has already
+            #    closed (`if (o == NULL) { o = New(); } else { o = *p; }`
+            #    then use o) — that is the merge rule, NOT an undefined read;
+            #    openssl asn_pack.c/x_name.c/bss_mem.c and curl's six
+            #    auth-output helpers are all this shape
+            #  * a bare local declaration, never assigned anywhere — truly
+            #    indeterminate
+            #  * a member/global/parameter with no contract — merely unknown
+            prior = [a for a in assigns if a["pos"] < p]
+            if prior:
+                state, reason = "MaybeNull", "merged-branches"
+            elif any(re.fullmatch(varesc, u) for u in undefined):
+                state, reason = "Undefined", "local-declared-without-initialiser"
+                # ...unless it was already handed to a callee whose parameter
+                # spelling this file cannot see: then the callee may have
+                # filled it through `T*&` and nothing about the access is
+                # indeterminate any more, only unknown.
+                for u, poss in (unknown_arg or {}).items():
+                    if re.fullmatch(varesc, u) and any(q < p for q in poss):
+                        state = "MaybeNull"
+                        reason = "arg-to-callee-without-visible-signature"
+                        break
+            else:
+                state, reason = "MaybeNull", "param-no-contract"
+        if state in ("Null", "Undefined") and in_loop(p):
             state, reason = "MaybeNull", "loop-scope-unknown"
         if state == "MaybeNull":
             late = [g for g in guards if g["start"] > p]
@@ -1586,6 +1857,7 @@ def _p6_pointer_vars(params: str, cl: str) -> set:
 
 def scan_p6(root, call_graph=None, _suppressed=None):
     out = []
+    hdr_sig = _p6_header_sig_map(root)
     for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
         rel = str(src.relative_to(root))
         try: text = src.read_text(encoding='utf-8', errors='replace')
@@ -1596,8 +1868,15 @@ def scan_p6(root, call_graph=None, _suppressed=None):
         for _n, _p, _l, _b, _c in _iter_functions(text):
             if _p:
                 sig_map.setdefault(_n, [x.strip() for x in _p.split(',')])
+        # header declarations fill in the callees this file only calls; a
+        # definition in THIS file wins, because that is the one the linker
+        # resolves for a static function (the case a real bug lives in)
+        for _n, _chunks in hdr_sig.items():
+            sig_map.setdefault(_n, _chunks)
         for name, params, line, body, cl in _iter_functions(text):
             ref_outs = _p6_ref_out_params(cl, sig_map)
+            undefined = _p6_uninit_locals(cl)
+            unknown_arg = _p6_bare_arg_positions(cl, sig_map, undefined)
             for pp in sorted(_p6_pointer_vars(params, cl)):
                 varesc = re.escape(pp)
                 # access = the variable itself dereferenced; a match
@@ -1605,7 +1884,15 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                 # not an access of the variable — adjudication lead #1
                 # GT3: *MACRO(...) is also an access (macro call deref).
                 def _real_access(m):
-                    return not cl[max(0, m.start() - 2):m.start()].endswith(('->', '.'))
+                    if cl[max(0, m.start() - 2):m.start()].endswith(('->', '.')):
+                        return False
+                    # `sizeof(req->method)` sizes the member without touching
+                    # memory: curl's Curl_http_req_make bounds its copy that
+                    # way before req is assigned, and the access was counted
+                    # as a use of the still-empty pointer (http.c:4045).
+                    # The same guard already covered the bare `*p` form.
+                    return not _P6_UNEVALUATED_HEAD.search(
+                        cl[max(0, m.start() - 20):m.start()])
                 accesses = [m for m in re.finditer(
                     rf'(?:\*{varesc}\s*\(|\b{varesc}\s*(?:->\w+|\[|\.\w))', cl)
                     if _real_access(m)]
@@ -1633,12 +1920,20 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                         continue
                     if (not head or head.endswith('return')
                             or not (head[-1].isalnum() or head[-1] == '_')):
+                        # `OPENSSL_LH_NODE **rn;` — the SECOND star belongs to
+                        # the declaration, and reading it as `*rn` made the
+                        # variable look dereferenced before its assignment
+                        # (openssl lhash.c:164, initthread.c x4, curl http.c x2)
+                        line_head = cl[cl.rfind('\n', 0, m.start()) + 1:m.start()]
+                        if _P6_DECL_PREFIX.fullmatch(line_head):
+                            continue
                         accesses.append(m)
                 accesses.sort(key=lambda m: m.start())
                 if not accesses:
                     continue
                 acc, state, reason = None, None, None
-                for a, st, rs in _p6_access_states(cl, varesc, accesses, ref_outs):
+                for a, st, rs in _p6_access_states(cl, varesc, accesses, ref_outs,
+                                                    undefined, unknown_arg):
                     if st != "NonNull":
                         acc, state, reason = a, st, rs
                         break
@@ -1646,25 +1941,31 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                     # mentor: "这次访问没有出现在最终结果里，原因是什么？"
                     # log the suppression reason for every protected access
                     if _suppressed is not None:
-                        for a, st, rs in _p6_access_states(cl, varesc, accesses, ref_outs):
+                        for a, st, rs in _p6_access_states(cl, varesc, accesses, ref_outs,
+                                                    undefined, unknown_arg):
                             _suppressed.append({
                                 "pattern": "P6",
                                 "file": rel, "function": name, "var": pp,
                                 "line": line, "state": st, "reason": rs,
                             })
                     continue
-                severity = "high" if state == "Null" else "medium"
+                severity = "high" if state in ("Null", "Undefined") else "medium"
                 f = Finding(_fid("P6", rel, line, pp), "P6_null_deref", severity,
                            rel, line, name, pp, "CWE-476",
                            f"Ptr '{pp}' ×{len(accesses)} deref(s), access state="
                            f"{state} ({reason})",
                            trigger_hint=f"{name}(NULL)")
-                f.provability = "T1" if state == "Null" else (
+                f.provability = "T1" if state in ("Null", "Undefined") else (
                     "T2" if reason in _PROVABILITY_T2_REASONS else "T3")
                 f = score_finding(f, body, cl, params)
                 if state == "Null":
                     f.confidence = min(100, f.confidence + 25)
                     f.confidence_factors += "; +25 (access state=Null: certain deref)"
+                elif state == "Undefined":
+                    f.confidence = min(100, f.confidence + 25)
+                    f.confidence_factors += (
+                        "; +25 (local declared without initialiser: "
+                        "indeterminate deref)")
                 # Cross-function: a caller that null-checks the argument
                 # lowers confidence — it must NOT silently drop the finding
                 # (audit P1: name coincidence with a caller param used to
