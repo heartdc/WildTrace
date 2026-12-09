@@ -1062,6 +1062,7 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                     if _suppressed is not None:
                         for a, st, rs in _p6_access_states(cl, varesc, accesses):
                             _suppressed.append({
+                                "pattern": "P6",
                                 "file": rel, "function": name, "var": pp,
                                 "line": line, "state": st, "reason": rs,
                             })
@@ -1224,6 +1225,7 @@ def scan_p8(root, _suppressed=None):
                 if _suppressed is not None:
                     for um, reason in suppressed:
                         _suppressed.append({
+                            "pattern": "P8",
                             "file": rel, "function": name, "var": fv,
                             "line": line, "reason": reason,
                         })
@@ -2166,12 +2168,15 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
     # Run scanners (P6 uses call graph for cross-function filtering)
     findings = []
     executed = []
+    suppressed = []          # every access that did NOT become a finding + why
     for pid, scanner, scope in SCANNERS:
         if scope == "cj" and not has_cj: continue
         _emit("layer", pid)
         try:
             if pid == "P6":
-                results = scanner(source_root, call_graph=cg)
+                results = scanner(source_root, call_graph=cg, _suppressed=suppressed)
+            elif pid == "P8":
+                results = scanner(source_root, _suppressed=suppressed)
             else:
                 results = scanner(source_root)
             findings.extend(results)
@@ -2308,6 +2313,23 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
     if joern_info["available"]:
         executed.append("J_joern_cpg")
 
+    # Suppression ledger (2026-12-09): every access P6/P8 examined and did
+    # NOT report, with the reason. Findings alone cannot show how much was
+    # filtered, so the "governance" split in the report used to be
+    # un-recomputable without re-instrumenting the scanners.
+    supp_counts = {}
+    if suppressed:
+        for rec in suppressed:
+            key = f"{rec.get('pattern', '?')}:{rec.get('reason', '?')}"
+            supp_counts[key] = supp_counts.get(key, 0) + 1
+        (output_dir / "suppressions.json").write_text(json.dumps({
+            "tool": "WildTrace Autopilot v3",
+            "timestamp": datetime.now().isoformat(),
+            "total": len(suppressed),
+            "by_reason": dict(sorted(supp_counts.items(), key=lambda kv: -kv[1])),
+            "records": suppressed,
+        }, ensure_ascii=False, indent=2), encoding='utf-8')
+
     report = {
         "status": "partial" if input_errors else "completed",
         "input_errors": input_errors,
@@ -2336,6 +2358,10 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
                 "min": min_provability,
             },
             "scanners": executed,
+            "suppressed": {
+                "total": len(suppressed),
+                "by_reason": supp_counts,
+            },
         },
         "findings": [asdict(f) for f in findings],
     }
@@ -2355,6 +2381,17 @@ def _prov_line(s):
             f"T3 {kept['T3']} | 门控 --min-provability {pv.get('min', 'T3')}")
 
 
+def _supp_line(s):
+    """Suppression ledger summary for findings.md ('' when absent)."""
+    sup = s.get("suppressed") or {}
+    total = sup.get("total") or 0
+    if not total:
+        return ""
+    top = list((sup.get("by_reason") or {}).items())[:4]
+    return ("抑制记录：%d 处未报警的访问（%s）；明细见 suppressions.json"
+            % (total, "、".join("%s ×%d" % (k, v) for k, v in top)))
+
+
 def _md(r):
     s = r["summary"]; sf = r["surface"]
     jn = r.get("joern") or {}
@@ -2372,6 +2409,7 @@ def _md(r):
          "", f"发现：**{s['total']}** 条（高危 {s['high']} / 中危 {s['medium']}）",
          f"PoC（置信度≥50）：{s['pocs']} 个 | 最低置信度：{s['min_confidence']}",
          _prov_line(s),
+         _supp_line(s),
          "", "### 置信度分布", "",
          "| 置信度 | 数量 |", "|---|---|"]
     for k, v in s["confidence_distribution"].items():

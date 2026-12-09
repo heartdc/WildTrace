@@ -111,5 +111,60 @@ class AutopilotV2Tests(unittest.TestCase):
             self.assertIn("P4", report["summary"]["scanners"])
 
 
+class SuppressionLedgerTests(unittest.TestCase):
+    """2026-12-09: 抑制台账必须落盘。
+
+    只有 findings 时，"某个治理手段消除了多少"无法复算 —— 报告表 3-5 的治理
+    分项因此一直靠一次性插桩得出。suppressions.json 把"看过但没报"的访问连同
+    原因一起写出来，让每一项治理效果都能被第三方核验。
+    """
+
+    SRC = (
+        "typedef struct Node { int a; } Node;\n"
+        "void guarded(Node *p) {\n"
+        "    if (p == NULL) { return; }\n"
+        "    p->a = 1;\n"
+        "}\n"
+        "void keeper(Node *q) {\n"
+        "    q = NULL;\n"
+        "    q->a = 1;\n"
+        "}\n"
+    )
+
+    def test_suppression_ledger_is_written(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "src"
+            root.mkdir()
+            (root / "sample.c").write_text(self.SRC, encoding="utf-8")
+            out = Path(d) / "out"
+            report = run(root, out)
+
+            ledger_path = out / "suppressions.json"
+            self.assertTrue(ledger_path.exists(),
+                            "suppressions.json 未生成，表 3-5 无法复算")
+            ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+
+            self.assertGreater(ledger["total"], 0)
+            self.assertEqual(ledger["total"], len(ledger["records"]))
+            self.assertTrue(any(k.startswith("P6:")
+                                for k in ledger["by_reason"]))
+            self.assertEqual(sum(ledger["by_reason"].values()), ledger["total"])
+            # 每条记录都要能被独立核验：定位到文件/函数/变量/行
+            for rec in ledger["records"]:
+                self.assertIn("file", rec)
+                self.assertIn("function", rec)
+                self.assertIn("reason", rec)
+                self.assertIn(rec["pattern"], ("P6", "P8"))
+
+            # summary 里也要有汇总，避免调用方为了取计数再读一遍大文件
+            self.assertEqual(report["summary"]["suppressed"]["total"],
+                             ledger["total"])
+            # 台账记录的是"没成为候选"的访问：受守卫的函数不应出现在候选里，
+            # 未受保护的函数必须仍在
+            funcs = {f["function"] for f in report["findings"]}
+            self.assertNotIn("guarded", funcs)
+            self.assertIn("keeper", funcs)
+
+
 if __name__ == "__main__":
     unittest.main()
