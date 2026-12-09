@@ -1001,9 +1001,13 @@ def scan_p4(root, _suppressed=None):
                             why = f"dest-capacity-derived ({dst} sized from {size_var})"
                         if why is not None:
                             if _suppressed is not None:
+                                # `kind` is the rule that fired, without the
+                                # variable names: P4 reasons name a destination
+                                # and a length, so grouping on the full string
+                                # left every record at ×1 in the ledger.
                                 _suppressed.append({
                                     "pattern": "P4", "file": rel, "function": name,
-                                    "var": size_var,
+                                    "var": size_var, "kind": why.split(" (")[0],
                                     "line": line + cl.count('\n', 0, m.start()),
                                     "reason": why,
                                 })
@@ -4125,7 +4129,8 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
     supp_counts = {}
     if suppressed:
         for rec in suppressed:
-            key = f"{rec.get('pattern', '?')}:{rec.get('reason', '?')}"
+            kind = rec.get("kind") or rec.get("reason", "?")
+            key = f"{rec.get('pattern', '?')}:{kind}"
             supp_counts[key] = supp_counts.get(key, 0) + 1
         (output_dir / "suppressions.json").write_text(json.dumps({
             "tool": "WildTrace Autopilot v3",
@@ -4228,9 +4233,13 @@ def _supp_line(s):
     total = sup.get("total") or 0
     if not total:
         return ""
-    top = list((sup.get("by_reason") or {}).items())[:4]
-    return ("抑制记录：%d 处未报警的访问（%s）；明细见 suppressions.json"
-            % (total, "、".join("%s ×%d" % (k, v) for k, v in top)))
+    counts = list((sup.get("by_reason") or {}).items())
+    top = counts[:5]
+    line = ("抑制记录：%d 处未报警的访问（%s" % (total,
+            "、".join("%s ×%d" % (k, v) for k, v in top)))
+    if len(counts) > len(top):
+        line += " 等 %d 类规则" % len(counts)
+    return line + "）；明细见 suppressions.json"
 
 
 def _md(r):
