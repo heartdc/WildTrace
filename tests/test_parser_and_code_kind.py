@@ -20,7 +20,8 @@ import unittest
 from pathlib import Path
 
 from ohvul.autopilot import (
-    _FUNC_RE, _code_kind, _iter_functions, _p6_pp_arms, scan_p6, run,
+    _FUNC_RE, _code_kind, _iter_functions, _p6_outparam_chunk, _p6_pp_arms,
+    scan_p6, run,
 )
 
 
@@ -99,6 +100,103 @@ class PreprocessorArmScopeTests(unittest.TestCase):
             (root / "a.c").write_text(code, encoding="utf-8")
             high = [f for f in scan_p6(root) if f.severity == "high"]
         self.assertTrue(high, "a null written and deref'd in ONE arm is still a bug")
+
+
+class OutParamChunkTests(unittest.TestCase):
+    """`const` disqualifies a reference only when the REFEREE is const."""
+
+    def test_pointer_to_const_is_an_out_param(self):
+        # BundleDataMgr::GetInnerBundleInfoForClone: the pointee is read-only,
+        # the pointer is reassigned -> the caller's variable does get filled
+        self.assertTrue(_p6_outparam_chunk("const InnerBundleInfo *&info"))
+        self.assertTrue(_p6_outparam_chunk("const char *&name"))
+
+    def test_plain_pointer_reference_is_an_out_param(self):
+        self.assertTrue(_p6_outparam_chunk("struct AudioHwRender *&hwRender"))
+        self.assertTrue(_p6_outparam_chunk("BufferHandle * &handle"))
+
+    def test_const_object_reference_is_an_input(self):
+        self.assertFalse(_p6_outparam_chunk("const AllocInfo &info"))
+        self.assertFalse(_p6_outparam_chunk("const std::string &permissionName"))
+
+    def test_non_const_object_reference_is_an_out_param(self):
+        self.assertTrue(_p6_outparam_chunk("AllocInfo &info"))
+
+    def test_const_pointer_reference_is_an_input(self):
+        self.assertFalse(_p6_outparam_chunk("const char *const &name"))
+
+    def test_pointer_to_pointer_by_value_is_an_out_param(self):
+        self.assertTrue(_p6_outparam_chunk("struct K **out"))
+        self.assertFalse(_p6_outparam_chunk("struct K *node"))
+
+
+class SwitchArmScopeTests(unittest.TestCase):
+    CODE = (
+        "struct E { int a; int b; };\n"
+        "int f(int step, struct E *e)\n"
+        "{\n"
+        "    if (e == 0) {\n"
+        "        return -1;\n"
+        "    }\n"
+        "    switch (step) {\n"
+        "        case 1:\n"
+        "            e->a = 1;\n"
+        "            break;\n"
+        "        case 2:\n"
+        "            e = 0;\n"
+        "            break;\n"
+        "        default:\n"
+        "            e->b = 2;\n"
+        "            break;\n"
+        "    }\n"
+        "    return 0;\n"
+        "}\n"
+    )
+
+    def test_assignment_in_one_arm_does_not_reach_the_next(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a.c").write_text(self.CODE, encoding="utf-8")
+            high = [f for f in scan_p6(root) if f.severity == "high"]
+        self.assertEqual(high, [], [f.description for f in high])
+
+    def test_deref_inside_the_same_arm_still_reports(self):
+        code = self.CODE.replace("            e->a = 1;\n            break;",
+                                 "            e = 0;\n            e->a = 1;\n            break;")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a.c").write_text(code, encoding="utf-8")
+            high = [f for f in scan_p6(root) if f.severity == "high"]
+        self.assertTrue(high, "null written and deref'd in ONE arm is still a bug")
+
+    def test_fallthrough_arm_keeps_the_fact(self):
+        # without `break` the next arm really does run, so no narrowing
+        code = self.CODE.replace("            e = 0;\n            break;",
+                                 "            e = 0;\n            [[fallthrough]];")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a.c").write_text(code, encoding="utf-8")
+            high = [f for f in scan_p6(root) if f.severity == "high"]
+        self.assertTrue(high, "a fallthrough arm reaches the next one")
+
+
+    def test_origin_is_recorded_and_rendered(self):
+        code = "void f(void) {\n    int x = 0;\n    (void)x;\n}\n"
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a.c").write_text(code, encoding="utf-8")
+            out = root / "out"
+            report = run(root, out, origin="third_party")
+            md = (out / "findings.md").read_text(encoding="utf-8")
+        self.assertEqual(report["summary"]["origin"], "third_party")
+        self.assertIn("第三方引入", md)
+
+    def test_unknown_origin_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "a.c").write_text("void f(void) {}\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                run(root, root / "out", origin="vendor")
 
 
 class CodeKindTests(unittest.TestCase):

@@ -1312,6 +1312,32 @@ def _p6_header_sig_map(root) -> dict:
     return out
 
 
+def _p6_outparam_chunk(chunk: str) -> bool:
+    """Can the callee write the CALLER's pointer through this parameter?
+
+    `const` used to disqualify a chunk outright, which is wrong: `const T *&p`
+    is a reference to a pointer-to-const — the pointee is read-only, the
+    POINTER is an out-parameter and the callee reassigns it freely.
+    `BundleDataMgr::GetInnerBundleInfoForClone(..., const InnerBundleInfo *&info, ...)`
+    is exactly that, and its `info = &innerBundleInfo` was invisible, so
+    `bundle_data_mgr.cpp:7847` dereferenced "a pointer assigned NULL".
+
+    What actually makes a reference an input is `const`-ness of the REFEREE:
+    `const T&` / `T const&` (object) and `const T *const&` (const pointer).
+    """
+    c = chunk.strip()
+    amp = c.find('&')
+    if amp < 0:
+        # by-value `T **p` is still an out-param: the callee writes *p
+        return '**' in c.replace(' ', '')
+    head = c[:amp]
+    if '*' in head:
+        # reference to a pointer — writable unless it is a const pointer
+        return not re.search(r'\*\s*const\s*$', head)
+    # reference to an object — an out-param only when it is not const
+    return 'const' not in c
+
+
 def _p6_ref_out_params(cl: str, sig_map: dict):
     """(pos, var) where a same-file callee fills `var` through an out-param.
 
@@ -1341,7 +1367,7 @@ def _p6_ref_out_params(cl: str, sig_map: dict):
             if i >= len(chunks):
                 break
             chunk = chunks[i]
-            if 'const' in chunk or not re.search(r'&|\*\*', chunk):
+            if not _p6_outparam_chunk(chunk):
                 continue
             a = arg.strip()
             if re.fullmatch(r'\w+', a):
@@ -1496,6 +1522,76 @@ def _p6_pp_arms(cl: str):
     return arms
 
 
+_P6_CASE_LABEL = re.compile(r'(?m)^[ \t]*(?:case\b[^:;]*|default\s*)\s*:')
+# an arm that ends in one of these cannot reach the next label
+_P6_ARM_EXITS = re.compile(r'\b(?:break|return|continue|throw)\b[^;{}]*;\s*$')
+
+
+def _p6_case_arms(cl: str):
+    """Spans of `case`/`default` arms that cannot fall through.
+
+    A `switch` arm is a branch in every way that matters here: the fact
+    `execInfo_ = nullptr; break;` inside `case STEP_TRANS_END:` is dead the
+    moment the arm exits, yet with the whole body as its scope it reached
+    `default:` and every one of the seven `execInfo_->…` in
+    `rdb/src/rdb_perfStat.cpp:110` came out as a certain null dereference
+    under an `if (execInfo_ == nullptr) return;` guard.
+
+    Arms that CAN fall through (`case A: a(); [[fallthrough]];`) are
+    deliberately not returned — the fact really does reach the next arm, and
+    narrowing there would trade a false positive for a false negative.
+    """
+    arms = []
+    for m in re.finditer(r'\bswitch\s*\(', cl):
+        # `_p6_block_span` starts AT the index it is given, so hand it the
+        # switch's opening brace rather than the '(' of the condition
+        brace = cl.find('{', m.end())
+        blk = _p6_block_span(cl, brace) if brace >= 0 else None
+        if not blk:
+            continue
+        lo, hi = blk
+        labels, depth, i = [], 0, lo
+        while i < hi:
+            ch = cl[i]
+            if ch == '{':
+                depth += 1
+            elif ch == '}':
+                depth -= 1
+            elif depth == 1:
+                lm = _P6_CASE_LABEL.match(cl, i)
+                if lm:
+                    labels.append(lm.start())
+                    i = lm.end()
+                    continue
+            i += 1
+        for k, s in enumerate(labels):
+            e = labels[k + 1] if k + 1 < len(labels) else hi
+            if _P6_ARM_EXITS.search(cl[s:e].rstrip()):
+                arms.append((s, e))
+    return arms
+
+
+_P6_BRANCH_CACHE = {}
+
+
+def _p6_branch_spans(cl: str):
+    """Every span that a fact must not escape: preprocessor arms + switch arms.
+
+    `_p6_access_states` runs once per pointer variable of a function, so this
+    is memoised on the body — the switch scan walks characters, and a
+    ten-pointer function would otherwise pay for it ten times.
+    """
+    key = hash(cl)
+    hit = _P6_BRANCH_CACHE.get(key)
+    if hit is not None and hit[0] is cl:
+        return hit[1]
+    spans = _p6_pp_arms(cl) + _p6_case_arms(cl)
+    if len(_P6_BRANCH_CACHE) >= 512:
+        _P6_BRANCH_CACHE.clear()
+    _P6_BRANCH_CACHE[key] = (cl, spans)
+    return spans
+
+
 _P6_TYPE_OPEN = re.compile(r'\b(?:struct|union|enum|class)\b[^;{}]*\{')
 
 
@@ -1614,7 +1710,7 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
     # `#ifdef USB_EVENT_NOTIFY ... request = NULL; #else ... request->bufLen
     # #endif` read as a straight line, so the deallocation arm's NULL landed
     # on the live arm's dereference.
-    pp_arms = _p6_pp_arms(cleaned)
+    pp_arms = _p6_branch_spans(cleaned)
     for a in assigns:
         s0_a, e0_a = a["scope"] if a.get("scope") else (None, None)
         for s0, e0 in pp_arms:
@@ -2657,8 +2753,13 @@ _AUTH_API = re.compile(
     # result" findings before this was tightened.
     r'(?:Verify|Check|Enforce|Has)\w*Permission\w*|'
     # token-shaped checks: VerifyAccessToken, CheckAccessToken,
-    # CheckTokenPermission, VerifyNativeToken
-    r'\w*(?:Verify|Check)\w*(?:AccessToken|TokenPermission)\w*|'
+    # CheckTokenPermission, VerifyNativeToken. The leading \w* was the same
+    # mistake the verb branch above had already been fixed for: it admitted
+    # `InitVerifyAccessToken()`, a void state-initialiser, as a discarded
+    # *permission check* — the only two P10 findings on all fifteen trees
+    # were this shape (`usb/ddk_service/common/src/usb_ddk_permission.cpp:81`
+    # and `:95`, where the very next statement is the `== nullptr` guard).
+    r'(?:Verify|Check)\w*(?:AccessToken|TokenPermission)\w*|'
     r'VerifyNativeToken\w*|'
     r'IsSystemApp|IsNativeTokenType|'
     r'\w*(?:Check|Verify)(?:Privilege|Authz)\w*'
@@ -3444,7 +3545,7 @@ def _code_kind(rel_path: str) -> str:
 
 def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
         joern: bool = False, progress=None,
-        min_provability: str = "T3") -> dict:
+        min_provability: str = "T3", origin: str = "openharmony") -> dict:
     """Run the full pipeline. ``progress(phase, detail)`` is an optional
     observer (webapp/CI friendly): called with coarse phases
     (surface/callgraph/layer/cross_uaf/joern/report) and never interrupts
@@ -3460,6 +3561,8 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
         raise ValueError('Source directory does not exist')
     if not 0 <= min_confidence <= 100:
         raise ValueError('Confidence must be between 0 and 100')
+    if origin not in ('openharmony', 'third_party'):
+        raise ValueError('origin must be openharmony or third_party')
     input_errors = []
     source_hashes = {}
     def walk_error(error):
@@ -3709,6 +3812,13 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
             "confidence_distribution": conf_bins,
             "conf_70plus": sum(1 for f in findings if f.confidence >= 70),
             "min_confidence": min_confidence,
+            # A vendored tree (openssl / curl / cjson are scanned from
+            # `third_party/`) is a different conversation from OpenHarmony's
+            # own code: 43 of the 47 highs on the fifteen-tree sweep are
+            # upstream's C API contracts. The scanner cannot tell them apart
+            # from the path alone — the scan root IS the vendored tree — so
+            # the caller declares it and the report states it.
+            "origin": origin,
             "code_kind": {
                 "product": sum(1 for f in findings if f.code_kind == "product"),
                 "test": sum(1 for f in findings if f.code_kind == "test"),
@@ -3745,13 +3855,15 @@ def _prov_line(s):
 
 
 def _kind_line(s):
-    """Product/test-code split for findings.md ('' when absent)."""
+    """Code origin + product/test split for findings.md ('' when absent)."""
     ck = s.get("code_kind") or {}
     if not ck:
         return ""
-    return ("代码归属：产品代码 %d 条 / 测试代码 %d 条（其中 %d 条原判高危，"
+    origin = s.get("origin") or "openharmony"
+    label = "第三方引入（third_party）" if origin == "third_party" else "OpenHarmony 自研"
+    return ("代码来源：%s | 代码归属：产品代码 %d 条 / 测试代码 %d 条（其中 %d 条原判高危，"
             "因所在目录不参与 ohos_images 构建已降为 low）"
-            % (ck.get("product", 0), ck.get("test", 0),
+            % (label, ck.get("product", 0), ck.get("test", 0),
                ck.get("test_high_demoted", 0)))
 
 
@@ -3818,9 +3930,15 @@ def main():
                    help="Enable the 11th layer: Joern CPG deep analysis "
                         "(requires WSL with /opt/joern; skipped with a "
                         "warning when unavailable)")
+    p.add_argument("--origin", default="openharmony",
+                   choices=("openharmony", "third_party"),
+                   help="Whose code this tree is. A vendored tree scanned "
+                        "from third_party/ (openssl, curl, cjson) is labelled "
+                        "in the report so its C-API-contract findings are not "
+                        "read as OpenHarmony defects.")
     a = p.parse_args()
     r = run(a.source_root, a.output, a.min_confidence, joern=a.joern,
-            min_provability=a.min_provability)
+            min_provability=a.min_provability, origin=a.origin)
     s = r["summary"]
     pv = s.get("provability") or {}
     tiers = pv.get("tiers") or {}
