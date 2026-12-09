@@ -837,6 +837,21 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list):
     enclosing = _p6_block_spans(cleaned)
     assigns = []
     for m in re.finditer(rf'\b{varesc}\s*=\s*([^;=][^;]*);', cleaned):
+        # `*p = 0;` writes THROUGH p, it does not assign NULL to p — but the
+        # bare identifier match above reads it as an assignment (2026-12-09:
+        # 4 of dsoftbus' 14 T1 leads were this, all out-params the function
+        # had already null-checked at entry). Distinguish it from the
+        # declaration form `Type *p = NULL;` by what precedes the `*`:
+        # a type name -> declaration (a real assignment), an operator or
+        # start of statement -> write-through (not an assignment of p).
+        head = cleaned[max(0, m.start() - 40):m.start()].rstrip()
+        if head.endswith('*'):
+            before_star = head[:-1].rstrip()
+            if not (before_star and (before_star[-1].isalnum()
+                                     or before_star[-1] in '_>]')):
+                continue
+        elif head.endswith('->') or head.endswith('.'):
+            continue
         rhs = m.group(1).strip()
         if re.fullmatch(r'(?:NULL|nullptr|0)\b.*', rhs):
             assigns.append({"pos": m.start(), "state": "Null",
@@ -873,6 +888,24 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list):
     for m in re.finditer(rf'\w+\s*\(\s*[^();]*&\s*{varesc}\b', cleaned):
         assigns.append({"pos": m.start(), "state": "MaybeNull",
                         "reason": "out-param-source", "scope": enclosing(m.start())})
+    # macro arguments: a function-like macro may assign to its arguments
+    # (RETURN_IF_GET_NODE_VALID(networkId, buf, info) fills `info` and aborts
+    # on failure), and we do not expand macros. 42 of dsoftbus' 65 T1 leads
+    # were exactly that shape — the lnn_* ledger getters — so a `= NULL`
+    # followed by a macro call carrying the variable no longer proves Null.
+    #
+    # Surgical form on purpose: this only demotes the preceding Null fact, it
+    # does NOT inject a new event. Injecting one would also invalidate a
+    # proven `p = &x` before the macro and re-report every later dereference
+    # (+659 T3 findings on dsoftbus for -49 false highs — measured, rejected).
+    for m in re.finditer(rf'\b[A-Z][A-Z0-9_]{{3,}}\s*\(([^;]*?)\)', cleaned):
+        if not re.search(rf'\b{varesc}\b', m.group(1)):
+            continue
+        prior = [a for a in assigns
+                 if a["pos"] < m.start() and a["state"] == "Null"]
+        if prior:
+            prior[-1]["state"] = "MaybeNull"
+            prior[-1]["reason"] = "macro-arg"
     assigns.sort(key=lambda a: a["pos"])
     for g in neg_aborts:
         g["scope"] = enclosing(g["start"])

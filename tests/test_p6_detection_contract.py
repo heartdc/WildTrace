@@ -646,6 +646,31 @@ class P6ProvabilityTierTests(unittest.TestCase):
         self.assertGreater(_PROV_RANK["T1"], _PROV_RANK["T2"])
         self.assertGreater(_PROV_RANK["T2"], _PROV_RANK["T3"])
 
+    def test_macro_argument_invalidates_null_state(self):
+        """宏可能给实参赋值，且我们不展开宏。
+
+        dsoftbus 的 65 条 T1 里有 42 条是 `NodeInfo *info = NULL;` +
+        `RETURN_IF_GET_NODE_VALID(networkId, buf, info);` 的形状 —— 宏内部
+        既填 info 又在失败时 return。把它当作仍然 Null 就是误报。
+        """
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "m.c").write_text(
+                "typedef struct { int a; } Node;\n"
+                "Node g;\n"
+                "#define GET_NODE(id, p) do { p = &g; } while (0)\n"
+                "int viaMacro(int id)\n"
+                "{\n"
+                "    Node *info = NULL;\n"
+                "    GET_NODE(id, info);\n"
+                "    return info->a;\n"
+                "}\n", encoding="utf-8")
+            found = _finds(root, "viaMacro", "info")
+        self.assertTrue(found)
+        self.assertNotEqual(found[0].provability, "T1")
+        self.assertIn("macro-arg", found[0].description)
+        self.assertNotEqual(found[0].severity, "high")
+
 
 if __name__ == "__main__":
     unittest.main()
