@@ -92,7 +92,12 @@ class P8ExternalReviewTests(unittest.TestCase):
             out = scan_p8(root, _suppressed=sup)
             self.assertTrue([f.struct_type for f in out] == ["p"],
                             "use between free and reset is a live UAF signal")
-            self.assertTrue(any("reset-before-use" in s["reason"] for s in sup))
+            # `p = NULL;` is a rebind, not a use: since `_P8_USE_SUFFIX` lost
+            # the bare '=', the reset no longer reaches the suppression ledger
+            # at all — the earlier `p[0]` stays the only event that matters,
+            # and it is kept. This used to assert a "reset-before-use" note,
+            # which only existed because the reset itself was misread as a use.
+            self.assertEqual([s for s in sup if s["var"] == "p"], [])
 
     def test_f04c_reset_itself_is_not_a_use(self):
         with tempfile.TemporaryDirectory() as tmp:

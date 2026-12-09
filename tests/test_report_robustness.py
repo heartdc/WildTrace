@@ -50,14 +50,20 @@ class DetectionP2Tests(unittest.TestCase):
             self.assertTrue((out / n1).exists() and (out / n2).exists())
 
     def test_p8_scoring_honors_wrapper_free_reassignment(self):
+        # The rebind has to sit AFTER the use: a use at or beyond a rebind
+        # touches the newly bound object, not the freed block, so the scanner
+        # drops it outright (curl `tests/server/rtspd.c:1006`, where `ptr` is
+        # rebound to `cmd` before the loop that advances it). What survives is
+        # the pre-rebind use, and the -30 factor still records that the name
+        # later moves on and so the finding is weaker than it looks.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             _write(root, "t.c",
                    "void SoftBusFree(void *p);\n"
                    "void f(char *msg, char *other) {\n"
                    "    SoftBusFree(msg);\n"
-                   "    msg = other;\n"   # non-NULL reassignment: not suppressed by the scanner
-                   "    msg[0] = 1;\n"
+                   "    msg[0] = 1;\n"   # live use, before the rebind
+                   "    msg = other;\n"   # rebound afterwards
                    "}\n")
             findings = scan_p8(root)
         self.assertTrue(findings)

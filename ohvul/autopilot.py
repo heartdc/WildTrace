@@ -77,6 +77,30 @@ _FUNC_RE = re.compile(r'(\w+)\s*\(([^;{}()]{0,800}?)\)\s*\{', re.S)
 
 _NON_FUNC_KEYWORDS = {'if', 'for', 'while', 'switch', 'else', 'return', 'sizeof'}
 
+# `HWTEST_F`, `LIST_FOR_EACH_ENTRY_SAFE`, `OSSL_TRACE_BEGIN`, `TEST` — an
+# identifier that is entirely upper-case. Every real function in the trees we
+# scan is camelCase or snake_case, none all-caps, which is what makes this a
+# usable discriminator for "this block belongs to a macro, not a definition".
+_ALL_CAPS_MACRO = re.compile(r'[A-Z][A-Z0-9_]{2,}')
+# Test-case declaration macros carry the real test identity in their
+# arguments: HWTEST_F(Suite, Name, TestSize.Level1) / TEST_F(Fixture, Name).
+_TEST_CASE_MACRO = re.compile(r'(?:HWTEST_[FP]|HWTEST|TYPED_TEST|TEST|TEST_[FP])')
+
+
+def _macro_block_name(name, params):
+    """`HWTEST_F(AuthManagerTest, Case001, ...)` -> `AuthManagerTest.Case001`.
+
+    Unit-test files are a flat list of these blocks, so the block has to be
+    kept (dropping it would lose the whole file). Naming it after its case
+    makes a finding point at something a maintainer can navigate to, instead
+    of at the framework macro shared by 2,970 unrelated blocks.
+    """
+    if _TEST_CASE_MACRO.fullmatch(name):
+        parts = [p.strip() for p in params.split(',')]
+        if len(parts) >= 2 and all(re.fullmatch(r'\w+', p) for p in parts[:2]):
+            return f"{parts[0]}.{parts[1]}"
+    return name
+
 
 def _mask_comments_strings(text: str) -> str:
     """Blank out comments and literal contents with spaces (newlines kept).
@@ -134,7 +158,33 @@ _PARSE_CACHE_BUDGET_CHARS = 220 * 1024 * 1024
 
 
 def _parse_functions(text):
-    """Split source text into functions (mask → headers → brace match)."""
+    """Split source text into functions (mask → headers → brace match).
+
+    Two passes since 2026-12-09. A macro invocation followed by a block is
+    syntactically indistinguishable from a function definition —
+
+        LIST_FOR_EACH_ENTRY_SAFE(it, next, &list, T, m) { ... }
+        HWTEST_F(AuthManagerTest, Case001, TestSize.Level1) { ... }
+
+    — so the single-pass version registered `HWTEST_F` and `LIST_FOR_EACH_*`
+    as function names. On dsoftbus that mis-attributed 4,205 of 13,925
+    candidates (29.8%: 2,970 `HWTEST_F`, 1,092 traversal macros), inflated
+    per-variable dereference counts (the block is scanned once for the macro
+    and once inside its real parent) and made the `function` field unusable
+    for a bug ticket.
+
+    Pass 1 collects every candidate with its brace span. Pass 2 sorts them
+    and walks with a stack: a candidate that starts inside a still-open
+    candidate is *nested*, and its bytes are already covered by the parent's
+    body, so it is dropped rather than reported twice. Nesting is what makes
+    this safe — the code inside a macro block is still scanned, by its parent.
+
+    A macro block that is NOT nested (OpenHarmony unit tests are a flat list
+    of `HWTEST_F(...) { ... }`, with no enclosing function) is kept, because
+    dropping it would lose all of that file's coverage. It gets a synthesised
+    name — `AuthManagerTest.Case001` — so a finding still points somewhere
+    meaningful instead of at the macro.
+    """
     masked = _mask_comments_strings(text)
     out = []
     # 行号表：`text.count('\n', 0, start)` 对每个函数都要从文件头数一遍，
@@ -142,6 +192,7 @@ def _parse_functions(text):
     # 这一项与正则回溯叠加，是调用图卡住的第二个来源。建一次偏移表，
     # 之后每次查找退化为 O(log n)，取值与原式逐位相同。
     nl = [i for i, ch in enumerate(text) if ch == '\n']
+    raw = []
     for m in _FUNC_RE.finditer(masked):
         name, params = m.group(1), m.group(2)
         if name in _NON_FUNC_KEYWORDS:
@@ -166,17 +217,38 @@ def _parse_functions(text):
                     break
         if end < 0 or end - start > 50000:
             continue
+        raw.append((start, end, name, params))
+
+    # Pass 2: drop every candidate contained in another one.
+    raw.sort()
+    kept = []
+    stack = []          # spans of the candidates that are still open
+    for start, end, name, params in raw:
+        while stack and stack[-1][1] < start:
+            stack.pop()
+        if stack and end <= stack[-1][1]:
+            # inside an enclosing body: its text is scanned with that parent
+            continue
+        stack.append((start, end))
+        kept.append((start, end, name, params))
+
+    for start, end, name, params in kept:
         line = bisect_left(nl, start) + 1
+        if _ALL_CAPS_MACRO.fullmatch(name):
+            name = _macro_block_name(name, params)
         body = text[start:end + 1]
-        cleaned = re.sub(r'//[^\n]*', '', body)
-        # keep the newline count so downstream line offsets stay true to
-        # the source (block comments used to collapse lines and drift
-        # reported line numbers)
-        cleaned = re.sub(r'/\*.*?\*/',
-                         lambda mm: '\n' * mm.group(0).count('\n'),
-                         cleaned, flags=re.S)
-        cleaned = re.sub(r'"(?:[^"\\]|\\.)*"', '""', cleaned)
-        cleaned = re.sub(r"'(?:[^'\\]|\\.)*'", "''", cleaned)
+        # `cleaned` is a slice of the SAME mask the brace scanner used, not a
+        # fresh scrub of `body`. Re-scrubbing raw text let the string regex
+        # pair quotes across statements: in `e_loader_attic.c:975` the `"//"`
+        # of a strncmp paired with a quote forty lines below, swallowing
+        # everything between them — including `ctx = OPENSSL_zalloc(...)` and
+        # its `if (ctx == NULL) return` — so the surviving `ctx->` accesses
+        # all looked like certain null dereferences with confidence 100.
+        # Slicing the mask keeps byte offsets identical to `body` (so block
+        # spans, suppression reasons and snippet line numbers stop drifting)
+        # and is also cheaper: one mask per file instead of five regex passes
+        # per function.
+        cleaned = masked[start:end + 1]
         out.append((name, params, line, body, cleaned))
     return out
 
@@ -233,8 +305,17 @@ _PROVABILITY_T2_REASONS = {
     "reassigned-after-check": "check invalidated by a later reassignment",
     "merged-branches": "one branch leaves the pointer MaybeNull",
 }
+# Tokens that can precede `*p` in a dereference-assignment but can never be
+# part of a declaration, so `else *p = NULL` is not read as `p = NULL`.
+_C_KEYWORDS = {
+    'else', 'do', 'return', 'while', 'for', 'if', 'case', 'goto', 'sizeof',
+    'break', 'continue', 'default', 'switch', 'void',
+}
 _PROV_RANK = {"T1": 3, "T2": 2, "T3": 1}
 _PROV_RE = re.compile(r'access state=(\w+)\s*\(([^)]*)\)')
+# Contexts where `*p` is a type query, not a memory read
+_P6_UNEVALUATED_HEAD = re.compile(
+    r'\b(?:sizeof|_Alignof|alignof|offsetof|decltype|typeof|__typeof__)\s*\($')
 
 
 def _provability_of(description: str) -> str:
@@ -668,15 +749,32 @@ _ABORT_KW = re.compile(r'\b(?:return|goto|break|continue)\b')
 _COND_LINE_HEAD = re.compile(r'\b(?:if|for|while|else|case)\b')
 
 
-def _p6_abort_confirms(text: str) -> bool:
-    """A guard-block abort confirms fallthrough safety ONLY when it is a
-    standalone unconditional `return` (external review F03): `if (flag)
-    return;` inside the guard is conditional (flag=false still falls
-    through with the variable null); goto/break/continue jump to places
-    that may reach the access anyway, so they never confirm. The return
-    must sit at the guard's own level — depth one inside a braced block,
-    or depth zero for an unbraced `if (!x) return;` guard body."""
-    for m in re.finditer(r'\breturn\b', text):
+def _p6_abort_kind(text: str):
+    """Which terminator (if any) unconditionally leaves `text`'s guard block.
+
+    `return` leaves the function; `continue` leaves the iteration. Both make
+    everything after the guard in the *same* control region unreachable, so
+    both confirm fall-through safety — the difference is only how far that
+    region extends, and the caller's scope check already draws the line.
+
+    `continue` was excluded on the grounds that it "jumps to a place that may
+    reach the access anyway". That is true for an access placed *after the
+    loop*, not for one further down the same iteration, and it cost a certain
+    (confidence 100) null dereference on `bundle_data_mgr.cpp:8280`:
+
+        for (auto &item : bundleInfos_) {
+            const InnerBundleUserInfo *p = nullptr;
+            if (!info.GetInnerBundleUserInfo(uid, p) || !p || p->cloneInfos.empty()) {
+                continue;                       /* p is non-null below */
+            }
+            p->cloneInfos.find(...);            /* reported as deref-of-null */
+        }
+
+    `return` must still sit at the guard's own level (external review F03: a
+    nested `if (flag) return;` is conditional). goto/break stay excluded.
+    """
+    best = None
+    for m in re.finditer(r'\b(return|continue|break)\b', text):
         prefix = text[:m.start()]
         depth = prefix.count('{') - prefix.count('}')
         if depth not in (0, 1):
@@ -686,8 +784,17 @@ def _p6_abort_confirms(text: str) -> bool:
             continue  # guarded on the same logical line
         if line_head.count('(') != line_head.count(')'):
             continue  # inside an unbalanced condition/ternary
-        return True
-    return False
+        kind = m.group(1)
+        if kind == 'return':
+            return 'return'
+        if kind == 'continue' and best is None:
+            best = 'continue'
+    return best
+
+
+def _p6_abort_confirms(text: str) -> bool:
+    """Backwards-compatible predicate: does the guard block abort?"""
+    return _p6_abort_kind(text) is not None
 
 
 def _p6_block_span(text: str, if_end: int):
@@ -819,7 +926,77 @@ def _p6_known_nullable_source(rhs: str) -> bool:
     return False
 
 
-def _p6_access_states(cleaned: str, varesc: str, accesses: list):
+def _p6_nonnull_else_spans(cl, varesc):
+    """Branches where `vares` is provably non-null: the `else` arm of a bare
+    `if (!p)` or `if (p == NULL)`.
+
+    Only the *whole* condition counts. `if (!p && x)` does not qualify — its
+    else arm is `p || !x`, where p may still be NULL — so the test requires
+    the parenthesised condition to be exactly the null test.
+
+    Motivating shape (curl `cookie.c:406`):
+
+        if(!pv) {
+            cookies->cookies[i] = co->next;
+        }
+        else {
+            pv->next = co->next;      /* reported as a null deref, 95% */
+        }
+    """
+    spans = sorted(_p8_block_spans(cl))
+    exact = re.compile(
+        rf'\bif\s*\(\s*(?:!\s*{varesc}|{varesc}\s*==\s*(?:NULL|nullptr|0))\s*\)\s*$')
+    out = []
+    for s, e in spans:
+        if not exact.search(cl[max(0, s - 120):s]):
+            continue
+        for s2, e2 in spans:
+            if s2 <= e:
+                continue
+            if re.fullmatch(r'\s*else\s*', cl[e + 1:s2]):
+                out.append((s2, e2))
+                break
+    return out
+
+
+def _p6_ref_out_params(cl: str, sig_map: dict):
+    """(pos, var) where a same-file callee fills `var` through an out-param.
+
+    The existing out-param rule keys off a literal `&` at the call site
+    (`Func(..., &var, ...)`). C++ has a second spelling — the callee declares
+    the parameter as a reference or a pointer-to-pointer and the caller just
+    passes the name:
+
+        NAPI_MessageSequence *data = nullptr;
+        CheckArgs(env, argv, data, reply, option);   /* T* &data */
+        return Send(..., data->GetMessageParcel(), ...);
+
+    Without the callee's signature that reads as "assigned NULL, deref'd
+    unchecked", which is how all five P6 leads on OpenHarmony `communication_ipc`
+    and `drivers_hdf_core` came out. A `const T&` parameter is an input and
+    stays out of this rule.
+    """
+    out = []
+    if not sig_map:
+        return out
+    for cm in re.finditer(r'\b([A-Za-z_]\w*)\s*\(', cl):
+        chunks = sig_map.get(cm.group(1))
+        if not chunks:
+            continue
+        args = _split_call_args(cl, cm.end() - 1)
+        for i, arg in enumerate(args):
+            if i >= len(chunks):
+                break
+            chunk = chunks[i]
+            if 'const' in chunk or not re.search(r'&|\*\*', chunk):
+                continue
+            a = arg.strip()
+            if re.fullmatch(r'\w+', a):
+                out.append((cm.start(), a))
+    return out
+
+
+def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None):
     """Intra-function pointer-state timeline (mentor step 4, Gap A).
 
     Walks the cleaned body as ordered events (guards + assignments) and
@@ -834,6 +1011,11 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list):
     guards = _p6_guards(cleaned, varesc)
     neg_aborts = [g for g in guards if g["kind"] == "neg-abort"]
     pos_blocks = [g for g in guards if g["kind"] == "pos-block"]
+    # the else arm of a bare `if (!p)` is just as much a non-null block as
+    # `if (p != NULL)` is, so it rides the same machinery below
+    for s0, e0 in _p6_nonnull_else_spans(cleaned, varesc):
+        pos_blocks.append({"kind": "pos-block", "block": (s0, e0),
+                           "start": s0, "end": e0})
     enclosing = _p6_block_spans(cleaned)
     assigns = []
     for m in re.finditer(rf'\b{varesc}\s*=\s*([^;=][^;]*);', cleaned):
@@ -847,8 +1029,23 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list):
         head = cleaned[max(0, m.start() - 40):m.start()].rstrip()
         if head.endswith('*'):
             before_star = head[:-1].rstrip()
-            if not (before_star and (before_star[-1].isalnum()
-                                     or before_star[-1] in '_>]')):
+            # `else *p = NULL;` / `if (x) *p = 1;` write THROUGH p just like
+            # `*p = 0;` does — the token before the star decides whether this
+            # is a declaration (`Type *p = NULL`, a real assignment) or a
+            # dereference-assignment. A trailing keyword is never a type name,
+            # and openssl's `BIO_accept` assigns the out-parameter exactly
+            # this way in an else arm (`bio_sock.c:273`).
+            tail_word = re.search(r'(\w+)$', before_star)
+            # a preprocessor line is never a type: openssl guards a
+            # `*comp = NULL;` with `#endif` directly above it
+            # (`ssl_ciph.c:531`), and `endif` reads as an identifier
+            tail_line = before_star[before_star.rfind('\n') + 1:].lstrip()
+            is_decl = (before_star and (before_star[-1].isalnum()
+                                        or before_star[-1] in '_>]')
+                       and not tail_line.startswith('#')
+                       and not (tail_word
+                                and tail_word.group(1) in _C_KEYWORDS))
+            if not is_decl:
                 continue
         elif head.endswith('->') or head.endswith('.'):
             continue
@@ -882,12 +1079,39 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list):
         if ('{' not in line_head and line_head.count('(') == line_head.count(')')
                 and re.search(r'\b(?:if|else|for|while)\b[^;]*$', line_head)):
             a["scope"] = (a["pos"], a["pos"])
-    # out-param fills: Func(&var, ...) supersedes an earlier NULL init —
+    # out-param fills: Func(..., &var, ...) supersedes an earlier NULL init —
     # the callee's contract decides, so the honest state is MaybeNull
-    # (40/43 of the top-funnel state=Null leads were this pattern)
-    for m in re.finditer(rf'\w+\s*\(\s*[^();]*&\s*{varesc}\b', cleaned):
+    # (40/43 of the top-funnel state=Null leads were this pattern).
+    #
+    # The argument window must tolerate a cast before it: openssl writes
+    # `prov->init_function((OSSL_CORE_HANDLE *)prov, core_dispatch,
+    #                       &provider_dispatch, &tmp_provctx)` and the old
+    # `[^();]*` class stopped at the cast's '(' — so provider_dispatch stayed
+    # "assigned NULL" and every later `provider_dispatch->function_id` in the
+    # dispatch loop was reported as a certain null dereference
+    # (`provider_core.c:939`, confidence 100). Bounded and ';'-free so the
+    # window cannot walk into the next statement.
+    for m in re.finditer(rf'\w+\s*\([^;{{}}]{{0,400}}?&\s*{varesc}\b', cleaned):
         assigns.append({"pos": m.start(), "state": "MaybeNull",
                         "reason": "out-param-source", "scope": enclosing(m.start())})
+    # same contract, C++ spelling: the callee's parameter is declared `T*&`
+    # or `T**`, so the bare name at the call site is still an out-param
+    if ref_outs:
+        for pos, var in ref_outs:
+            if re.fullmatch(varesc, var):
+                assigns.append({"pos": pos, "state": "MaybeNull",
+                                "reason": "out-param-reference",
+                                "scope": enclosing(pos)})
+    # `std::tie(succ, p, len) = obj.ToUTF8String();` — the tuple assignment
+    # writes `p` through the reference std::tie built for it. It is an
+    # out-param fill spelled on the LEFT of the '=', so neither the `p = …`
+    # assignment regex nor the `&p` argument window sees it, and the earlier
+    # `= nullptr` init survived into a confident null deref
+    # (`common_func.cpp:1412`, fdopen's `std::tie` sibling in curl/openssl).
+    for m in re.finditer(r'\bstd::tie\s*\(([^()]*)\)\s*=', cleaned):
+        if re.search(rf'\b{varesc}\b', m.group(1)):
+            assigns.append({"pos": m.start(), "state": "MaybeNull",
+                            "reason": "out-param-tie", "scope": enclosing(m.start())})
     # macro arguments: a function-like macro may assign to its arguments
     # (RETURN_IF_GET_NODE_VALID(networkId, buf, info) fills `info` and aborts
     # on failure), and we do not expand macros. 42 of dsoftbus' 65 T1 leads
@@ -931,11 +1155,30 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list):
         if any(s <= pos <= e for s, e in loop_spans):
             return True
         return bool(traversal_macro) and traversal_macro.start() < pos
+    # short-circuit: in `A || !p || p->x` the deref is only evaluated when the
+    # `!p` operand failed, i.e. when p is non-null — so everything to the
+    # right of a null test in the same `||` chain of one condition is safe.
+    # `bundle_data_mgr.cpp:8290` guards exactly this way and was reported at
+    # confidence 100 with four dereferences.
+    short_circuit = []
+    for m in re.finditer(
+            r'\b(?:if|while)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)', cleaned):
+        cond, base, off, tested = m.group(1), m.start(1), 0, False
+        for part in cond.split('||'):
+            if tested:
+                short_circuit.append((base + off, base + off + len(part)))
+            if (re.fullmatch(rf'\s*!\s*{varesc}\s*', part)
+                    or re.fullmatch(rf'\s*{varesc}\s*==\s*(?:NULL|nullptr|0)\s*', part)):
+                tested = True
+            off += len(part) + 2      # '||'
     out = []
     for acc in accesses:
         p = acc.start()
         in_pos_block = any(g["block"][0] <= p <= g["block"][1]
                            for g in pos_blocks)
+        if any(lo <= p <= hi for lo, hi in short_circuit):
+            out.append((acc, "NonNull", "short-circuit-guard"))
+            continue
         state, reason = None, None
         # latest fact before the access wins (chronological walk); facts
         # born inside a conditional block do NOT project past that block —
@@ -958,7 +1201,13 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list):
             g0 = max((g["block"][0] for g in pos_blocks
                       if g["block"][0] <= p <= g["block"][1]), default=None)
             if g0 is not None:
-                inner = [a for a in assigns if g0 <= a["pos"] < p]
+                # ...but only an assignment whose block still encloses the
+                # access. A Null written inside a NESTED branch that has
+                # already closed does not reach here: openssl's
+                # `if (sess) { if (slen != 0) { SSL_SESSION_free(sess);
+                # sess = NULL; goto end; } memcpy(sess->session_id, ...); }`
+                # kept reporting sess as a certain null deref at 100%.
+                inner = [a for a in assigns if g0 <= a["pos"] < p and _applies(a)]
                 if inner:
                     a = max(inner, key=lambda x: x["pos"])
                     if a["state"] != "NonNull":
@@ -1051,7 +1300,14 @@ def scan_p6(root, call_graph=None, _suppressed=None):
         rel = str(src.relative_to(root))
         try: text = src.read_text(encoding='utf-8', errors='replace')
         except OSError: continue
+        # signatures of every function defined in this file, for the C++
+        # reference / pointer-to-pointer out-param contract (_p6_ref_out_params)
+        sig_map = {}
+        for _n, _p, _l, _b, _c in _iter_functions(text):
+            if _p:
+                sig_map.setdefault(_n, [x.strip() for x in _p.split(',')])
         for name, params, line, body, cl in _iter_functions(text):
+            ref_outs = _p6_ref_out_params(cl, sig_map)
             for pp in sorted(_p6_pointer_vars(params, cl)):
                 varesc = re.escape(pp)
                 # access = the variable itself dereferenced; a match
@@ -1078,6 +1334,13 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                     if not _real_access(m):
                         continue
                     head = cl[max(0, m.start() - 12):m.start()].rstrip()
+                    # sizeof/offsetof/alignof operands are NOT evaluated:
+                    # `sizeof(*polys)` on a just-declared NULL pointer sizes
+                    # the pointee type without touching memory, and openssl
+                    # weighs allocations exactly this way
+                    # (`ml_dsa_sign.c:83` — 100% "certain" null deref, x1).
+                    if _P6_UNEVALUATED_HEAD.search(head):
+                        continue
                     if (not head or head.endswith('return')
                             or not (head[-1].isalnum() or head[-1] == '_')):
                         accesses.append(m)
@@ -1085,7 +1348,7 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                 if not accesses:
                     continue
                 acc, state, reason = None, None, None
-                for a, st, rs in _p6_access_states(cl, varesc, accesses):
+                for a, st, rs in _p6_access_states(cl, varesc, accesses, ref_outs):
                     if st != "NonNull":
                         acc, state, reason = a, st, rs
                         break
@@ -1093,7 +1356,7 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                     # mentor: "这次访问没有出现在最终结果里，原因是什么？"
                     # log the suppression reason for every protected access
                     if _suppressed is not None:
-                        for a, st, rs in _p6_access_states(cl, varesc, accesses):
+                        for a, st, rs in _p6_access_states(cl, varesc, accesses, ref_outs):
                             _suppressed.append({
                                 "pattern": "P6",
                                 "file": rel, "function": name, "var": pp,
@@ -1153,6 +1416,15 @@ def _p8_block_spans(cl):
 
 
 _P8_ESCAPE = re.compile(r'\breturn\b')
+# What counts as "using" the freed pointer: a member/element access or a
+# read-modify-write. A bare `p = x;` is a REBIND, not a use of the freed
+# block — `while (node) { next = node->next; SoftBusFree(node); node = next; }`
+# is the idiomatic list teardown (`lnn_map.c:316`) and `buffer = newBuffer;`
+# after `SoftBusFree(buffer)` is the idiomatic buffer swap
+# (`lnn_compress.c:95`). Both were reported as use-after-free because '='
+# sat in this class. Compound assignment and ++/-- stay: those read the old
+# value, so they do touch the freed block.
+_P8_USE_SUFFIX = r'(?:->|\[|\.|\+\+|--|[-+*/%&|^]=)'
 _P8_LAMBDA_HEAD = re.compile(
     r'\]\s*(?:\([^()]*(?:\([^()]*\)[^()]*)*\))?\s*(?:->\s*[\w:<>,\s\*&]+)?\s*$')
 
@@ -1172,7 +1444,13 @@ def _p8_flat_escape(text):
     (external review F04a: `if (stop) return;` without braces is still a
     CONDITIONAL return — stop=false falls through to the freed use, so it
     must not confirm. goto/break/continue stay excluded: they can jump to
-    a later use)."""
+    a later use).
+
+    The statement must also *end* inside the slice: when the slice is cut
+    at the use, `free(s); return s->len;` truncates to `; return ` and the
+    `return` keyword lies before the use while the use is part of that very
+    return statement. Requiring the closing ';' keeps the case firing.
+    """
     for m in _P8_ESCAPE.finditer(text):
         prefix = text[:m.start()]
         if prefix.count('{') != prefix.count('}'):
@@ -1182,8 +1460,301 @@ def _p8_flat_escape(text):
             continue
         if line_head.count('(') != line_head.count(')'):
             continue
+        if text.find(';', m.end()) < 0:
+            continue
         return True
     return False
+
+
+_P8_LOOP_EXIT = re.compile(r'\b(?:break|continue)\b')
+# `LIST_FOR_EACH_ENTRY_SAFE(it, next, &list, T, m) { ... }` is a for-loop in
+# disguise: the macro expands to `for (it = Head(..); ..; it = next)`. Its
+# body therefore ends an iteration exactly like a real loop, which is what
+# makes `Destroy(it); continue;` inside it safe.
+_P8_LOOP_HEAD = re.compile(
+    r'\b(?:for|while)\s*\([^{}]*\)\s*$|\bdo\s*$|\b\w*FOR_EACH\w*\s*\([^{}]*\)\s*$',
+    re.I)
+
+
+def _p8_flat_loop_exit(text):
+    """A top-level `break;`/`continue;` in this slice — the loop body is
+    left here, so nothing after it in the same iteration runs."""
+    for m in _P8_LOOP_EXIT.finditer(text):
+        prefix = text[:m.start()]
+        if prefix.count('{') != prefix.count('}'):
+            continue
+        line_head = text[text.rfind('\n', 0, m.start()) + 1:m.start()]
+        if _COND_LINE_HEAD.search(line_head):
+            continue
+        if line_head.count('(') != line_head.count(')'):
+            continue
+        if text.find(';', m.end()) < 0:
+            continue
+        return True
+    return False
+
+
+def _p8_enclosing_loop(cl, spans, pos):
+    """Innermost enclosing block whose header is a loop (for/while/do)."""
+    seen = set()
+    cur = _p8_innermost(pos, spans)
+    while cur is not None and cur not in seen:
+        seen.add(cur)
+        if _P8_LOOP_HEAD.search(cl[max(0, cur[0] - 400):cur[0]]):
+            return cur
+        cur = _p8_innermost(cur[0], spans)
+    return None
+
+
+def _p8_return_stmt_end(cl, pos):
+    """If `pos` sits inside a `return ...;` statement, return the index just
+    past that statement's ';' — nothing after it can run on this path.
+
+    The shape that motivated it (`softbus_tcp_connect_manager.c:597`):
+
+        if (fd < 0) {
+            return TcpOpenClientSocketErr(option, requestId, statistics, result);
+        }
+        ...
+        SoftBusFree(statistics);      /* reported as a double free */
+
+    Here the *callee* frees `statistics` and the caller frees it again — but
+    the call is the return expression, so the second free is dead code on
+    that path. Statement boundaries are taken from the nearest preceding
+    ';'/'{'/'}' so an argument list spanning lines still resolves.
+    """
+    head = cl[:pos]
+    stmt_start = max(head.rfind(';'), head.rfind('{'), head.rfind('}')) + 1
+    if not re.search(r'\breturn\b', head[stmt_start:]):
+        return None
+    end = cl.find(';', pos)
+    return end + 1 if end >= 0 else None
+
+
+def _p8_goto_skips(cl, start, use_start):
+    """Does a `goto L;` between `start` and the use land past the use?
+
+    OpenHarmony's error handling is `goto EXIT_ERR` into a tail label, so a
+    free followed by the jump leaves the rest of the function unreachable
+    from that point (`trans_channel_manager.c:751`, `softbus_proxychannel_
+    manager.c:1608`). Only labels that sit *after* the use count — a label
+    before it means control comes back and the use is still reachable, which
+    is why `goto` was excluded from the flat-escape check in the first place.
+    """
+    if use_start <= start:
+        return False
+    for m in re.finditer(r'\bgoto\s+(\w+)\s*;', cl[start:use_start]):
+        lm = re.search(rf'(?m)^[ \t]*{re.escape(m.group(1))}[ \t]*:', cl)
+        if lm is not None and lm.start() > use_start:
+            return True
+    return False
+
+
+def _p8_escape_terminated(cl, spans, free_start, free_end, use_start):
+    """Does every path from the free reach a terminator before the use?
+
+    Walks the block chain *outward* from the free instead of looking at one
+    level only (2026-12-09 P0 fix). The single-level test missed the most
+    common error-handling shape in OpenHarmony:
+
+        if (ProcessSessionKey(...) != SOFTBUS_OK) {
+            if (isNewCreated) {
+                DelAuthManager(auth, ...);     /* free, inner block */
+            }
+            ReleaseAuthLock();
+            return SOFTBUS_AUTH_SESSION_KEY_PROC_ERR;   /* return, OUTER block */
+        }
+        UpdateSessionKeyScheduled(auth, info);          /* only when the call succeeded */
+
+    The `return` is in the parent block, so `cl[free_end:fb[1]]` was empty and
+    the finding stood. Each level is checked only up to the use, so a `return`
+    that sits *after* a reachable use still does not confirm anything
+    (`if (err) { free(p); } p[0] = 1; return 0;` keeps firing — the free falls
+    through to the use).
+
+    `break`/`continue` count as terminators only when the free and the use
+    share the same loop body (leaving the iteration is what makes the rest
+    unreachable) and no `switch` sits between the loop head and the free —
+    a `break` belonging to a switch jumps *to* the following code, not past it.
+    """
+    loop = _p8_enclosing_loop(cl, spans, free_start)
+    same_loop = loop is not None and loop[0] < use_start < loop[1]
+    loop_exit_ok = same_loop and not re.search(
+        r'\bswitch\s*\(', cl[loop[0]:free_start])
+
+    # a free (or a call to a freeing callee) as the value of a `return` ends
+    # the path where it stands — everything textually after it is dead code
+    stmt_end = _p8_return_stmt_end(cl, free_start)
+    if stmt_end is not None and use_start > stmt_end:
+        return "branch-exclusive (return-statement free)"
+
+    if _p8_goto_skips(cl, free_end, use_start):
+        return "branch-exclusive (goto skips the use)"
+
+    pos_end = free_end
+    seen = set()
+    cur = _p8_innermost(free_start, spans)
+    while cur is not None and cur not in seen:
+        seen.add(cur)
+        limit = use_start if use_start < cur[1] else cur[1]
+        seg = cl[pos_end:limit]
+        if _p8_flat_escape(seg):
+            return "branch-exclusive (escape-terminated free branch)"
+        if loop_exit_ok and _p8_flat_loop_exit(seg):
+            return "branch-exclusive (loop-exit free branch)"
+        if use_start < cur[1]:
+            return None      # the use is inside this level: same path
+        # step past this level's closing brace: the outer slice must not
+        # start with it, or the brace balance in _p8_flat_escape is off by one
+        # and every `return` in the parent block looks nested
+        pos_end = cur[1] + 1
+        cur = _p8_innermost(cur[0], spans)
+    return None
+
+
+def _p8_match_char(cl, pos, open_ch, close_ch):
+    """Index just past the bracket matching the one at `pos`, or None."""
+    depth = 0
+    for i in range(pos, len(cl)):
+        c = cl[i]
+        if c == open_ch:
+            depth += 1
+        elif c == close_ch:
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return None
+
+
+# `free(p); /* trailing comment … */ else {` — the comment is masked to
+# spaces, so the `else` can sit a long way past the terminating ';'. Only
+# whitespace may intervene, so a bounded window is safe: any statement in
+# between would show up as non-space and stop the match.
+_P8_ELSE_AFTER = re.compile(r'\s{0,400}?else\b')
+
+
+def _p8_stmt_end(cl, pos, depth=0):
+    """End offset (exclusive) of the single statement starting at `pos`.
+
+    Handles the three statement forms that matter for arm extents: a braced
+    block, an `if…else` chain (recursing so the `else` belongs to the right
+    `if`), and a plain expression statement terminated by a top-level `;`.
+    Returns None when the enclosing block closes first (malformed slice).
+    """
+    if depth > 40:
+        return None
+    n = len(cl)
+    i = pos
+    while i < n and cl[i].isspace():
+        i += 1
+    if i >= n:
+        return None
+    if re.match(r'if\s*\(', cl[i:i + 16]):
+        p = cl.find('(', i)
+        close = _p8_match_char(cl, p, '(', ')')
+        if close is None:
+            return None
+        te = _p8_stmt_end(cl, close, depth + 1)
+        if te is None:
+            return None
+        m = re.match(r'\s*else\b', cl[te:te + 32])
+        if m:
+            return _p8_stmt_end(cl, te + m.end(), depth + 1)
+        return te
+    if cl[i] == '{':
+        return _p8_match_char(cl, i, '{', '}')
+    paren = 0
+    while i < n:
+        c = cl[i]
+        if c in '([':
+            paren += 1
+        elif c in ')]':
+            paren -= 1
+        elif c == '{':
+            return _p8_match_char(cl, i, '{', '}')
+        elif c == '}':
+            if paren == 0:
+                return i          # enclosing block closed: unterminated
+        elif c == ';' and paren == 0:
+            return i + 1
+        i += 1
+    return None
+
+
+def _p8_if_arms(cl):
+    """(kw, then_start, then_end, else_start, else_end) for every if.
+
+    `else_*` are None on an if without an else. This exists because block
+    nesting alone misreads the brace-less arm shape —
+
+        if (cond)
+          free(p);                  /* then-arm: a bare statement   */
+        else {
+          ...
+          p[len] = '\\0';           /* else-arm                     */
+        }
+
+    — where the free's innermost *block* is the enclosing `else{}`, i.e. the
+    same block the use lives in, so the sibling check never fires and a
+    textbook mutual exclusion is reported as a use-after-free
+    (curl `ftp.c:3347`, `ftp_done`).
+    """
+    arms = []
+    for m in re.finditer(r'\bif\s*\(', cl):
+        p = cl.find('(', m.start())
+        close = _p8_match_char(cl, p, '(', ')')
+        if close is None:
+            continue
+        ts = close
+        te = _p8_stmt_end(cl, ts)
+        if te is None or te <= ts:
+            continue
+        es = ee = None
+        m2 = _P8_ELSE_AFTER.match(cl, te)
+        if m2:
+            # .end() is already absolute against `cl` (match started at pos=te)
+            es = m2.end()
+            ee = _p8_stmt_end(cl, es)
+        arms.append((m.start(), ts, te, es, ee))
+    return arms
+
+
+def _p8_arm_exclusive(cl, free_start, use_start):
+    """Are the free and the use in opposite arms of one and the same if?"""
+    for _kw, ts, te, es, ee in _p8_if_arms(cl):
+        in_then_f = ts <= free_start < te
+        in_then_u = ts <= use_start < te
+        in_else_f = es is not None and es <= free_start < ee
+        in_else_u = es is not None and es <= use_start < ee
+        if (in_then_f and in_else_u) or (in_else_f and in_then_u):
+            return True
+    return False
+
+
+def _else_between(gap):
+    """Is `gap` nothing but closing braces followed by the `else` keyword?
+
+    The free and the use are siblings when the only thing separating them is
+    the end of the enclosing blocks. One brace is not enough: an error branch
+    nested inside the `if` closes *its* block and then the outer one —
+
+        if (info->recvFileInfo.timeOut >= TIMEOUT) {
+            if (info->objRefCount == 0) { ...; SoftBusFree(info); }
+        } else {
+            info->recvFileInfo.timeOut++;      /* never runs after the free */
+        }
+
+    — so the closure chain is stripped before looking for `else`. Any real
+    statement in between (`foo();`) breaks the match, which is what keeps a
+    free on one path from suppressing a use that genuinely follows it.
+    """
+    g = gap
+    while True:
+        g2 = re.sub(r'^\s*\}', '', g)
+        if g2 == g:
+            break
+        g = g2
+    return bool(re.match(r'\s*else\b', g))
 
 
 def _p8_use_exclusive_reason(cl, spans, free_start, free_end, use_start):
@@ -1213,15 +1784,18 @@ def _p8_use_exclusive_reason(cl, spans, free_start, free_end, use_start):
 
     if fb is None:
         return None
-    # escape shape: the free's branch terminates before falling through and
-    # the use lies beyond that branch
-    if use_start > fb[1] and _p8_flat_escape(cl[free_end:fb[1]]):
-        return "branch-exclusive (escape-terminated free branch)"
+    reason = _p8_escape_terminated(cl, spans, free_start, free_end, use_start)
+    if reason is not None:
+        return reason
     # else-sibling shape: the use is in the sibling arm of the free's if/else
     if ub is not None and ub != fb and fb[1] < ub[0]:
-        gap = cl[fb[1] + 1:ub[0]]
-        if re.match(r'\s*(?:else\b|else\s+if\b)', gap):
+        if _else_between(cl[fb[1] + 1:ub[0]]):
             return "branch-exclusive (else-sibling use)"
+    # same shape when the arm carries no braces: the free's enclosing block is
+    # then the *parent* (the else block), so the test above cannot see it and
+    # the arms have to be measured from the if itself (curl ftp.c:3347)
+    if _p8_arm_exclusive(cl, free_start, use_start):
+        return "branch-exclusive (opposite arms of one if)"
     return None
 
 
@@ -1236,19 +1810,39 @@ def scan_p8(root, _suppressed=None):
                 fv = fm.group(1)
                 if fv in ('NULL','nullptr'): continue
                 after = cl[fm.end():]
-                # a post-free null reset only kills uses AFTER the reset
-                # (external review F04c: free(p); p[0]=1; p=NULL; keeps the
-                # use between free and reset as a live UAF signal)
+                # A rebind after the free retires it: whatever the name means
+                # from there on is a different object. Two shapes matter —
+                #   `p = NULL;`            (post-free reset, review F04c)
+                #   `p = newBuffer;`       (buffer swap / list advance)
+                # Only accesses AT or AFTER the rebind are killed, so
+                # `free(p); p[0]=1; p=NULL;` still reports the use in between.
+                # Take whichever form comes FIRST: preferring the reset made
+                # `free(ptr); ... ptr = cmd; ... ptr++; ... ptr = NULL;`
+                # (curl `tests/server/rtspd.c:768 send_doc`) resolve the kill
+                # point to the trailing `= NULL` and report the `ptr++` that
+                # actually runs on the freshly bound `cmd` as a UAF.
+                cands = []
                 reset = re.search(
-                    rf'{re.escape(fv)}\s*=\s*(?:NULL|nullptr|0)\s*;', after)
-                reset_at = fm.end() + reset.start() if reset else None
+                    rf'\b{re.escape(fv)}\s*=\s*(?:NULL|nullptr|0)\s*;', after)
+                if reset:
+                    cands.append((fm.end() + reset.start(),
+                                  "reset-before-use (pointer nulled before this access)"))
+                rebind = re.search(rf'\b{re.escape(fv)}\s*=(?!=)', after)
+                if rebind:
+                    cands.append((fm.end() + rebind.start(),
+                                  "rebound-before-use (pointer now names a new object)"))
+                # earliest wins; on a tie `p = NULL` explains it better than
+                # the generic rebind reason, so it is listed first
+                kill_at, kill_why = (min(cands, key=lambda c: c[0])
+                                     if cands else (None, ""))
                 spans = _p8_block_spans(cl)
                 kept, suppressed = [], []
-                for um in re.finditer(rf'\b{re.escape(fv)}\s*(?:->|\[|\.|\+\+|=)', after):
-                    if reset_at is not None and fm.end() + um.start() >= reset_at:
-                        # at-or-after the reset: the reset's own `p = NULL`
-                        # match included (benchmark N02 — the reset is not a use)
-                        suppressed.append((um, "reset-before-use (pointer nulled before this access)"))
+                for um in re.finditer(
+                        rf'\b{re.escape(fv)}\s*{_P8_USE_SUFFIX}', after):
+                    if kill_at is not None and fm.end() + um.start() >= kill_at:
+                        # at-or-after the rebind: the rebind's own assignment
+                        # is not a use (benchmark N02 — the reset is not a use)
+                        suppressed.append((um, kill_why))
                         continue
                     reason = _p8_use_exclusive_reason(cl, spans, fm.start(), fm.end(), fm.end() + um.start())
                     if reason is None:
@@ -1279,6 +1873,28 @@ _P9_FMT_ARG = {
 }
 
 
+def _split_call_args(text: str, open_paren: int):
+    """Every top-level argument of the call whose '(' sits at `open_paren`."""
+    depth = 0
+    args = []
+    cur = open_paren + 1
+    i = open_paren
+    while i < len(text):
+        c = text[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0:
+                args.append(text[cur:i])
+                return args
+        elif c == ',' and depth == 1:
+            args.append(text[cur:i])
+            cur = i + 1
+        i += 1
+    return args
+
+
 def _nth_argument(text: str, open_paren: int, n: int):
     """Return the n-th (0-based) top-level argument of a call whose opening
     '(' sits at `open_paren`; splits on commas at nesting depth 1."""
@@ -1302,6 +1918,30 @@ def _nth_argument(text: str, open_paren: int, n: int):
     return None
 
 
+# <inttypes.h> conversion macros: PRI/SCN + the length/type suffix. They are
+# string literals by construction (`PRIu64` → "lu"), and call sites concatenate
+# them inside the literal: `printf("%" PRIu64 "\n", n)`.
+_P9_INTTYPES_MACRO = re.compile(r'(?:PRI|SCN)[diouxX](?:8|16|32|64|LEAST\d+|FAST\d+'
+                                r'|MAX|PTR|WIDTH)?')
+
+_P9_FMT_PARAM_NAMES = {'format', 'fmt', 'formatstr', 'logformat'}
+
+def _p9_format_forwarder(params, var):
+    """Is `var` this function's own `format` parameter?
+
+    A logging backend takes a format string and forwards it —
+    `DefaultLogImpl(tag, level, const char *format, va_list args)` ends in
+    `vprintf(format, args)`. That is the entire purpose of the signature, so
+    flagging it reports the printf family for being the printf family
+    (`nstackx_log.c:25`, `sys_log.c:24` ×2). The genuine defect is the
+    caller that passes a non-literal through the logging macro, which this
+    family cannot see without expanding macros; the limitation is recorded
+    rather than papered over.
+    """
+    return (var.lower() in _P9_FMT_PARAM_NAMES
+            and re.search(rf'\b{re.escape(var)}\b', params) is not None)
+
+
 def scan_p9(root):
     out = []
     for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
@@ -1321,12 +1961,27 @@ def scan_p9(root):
                 fmt = fmt.strip()
                 if fmt.startswith('"'): continue
                 vm = re.match(r'(\w+)', fmt)
-                if vm and vm.group(1) not in ('NULL','nullptr','sizeof'):
-                    f = Finding(_fid("P9", rel, line, vm.group(1)), "P9_format_string", "high",
-                               rel, line, name, vm.group(1), "CWE-134",
-                               f"Non-literal format '{vm.group(1)}' in {fname}()",
-                               trigger_hint=f"'%n%n%n' as {vm.group(1)}")
-                    out.append(score_finding(f, body, cl, params))
+                if not vm or vm.group(1) in ('NULL', 'nullptr', 'sizeof'):
+                    continue
+                if _p9_format_forwarder(params, vm.group(1)):
+                    continue
+                # `printf(PRIu64, n)` / `fprintf(f, CURL_FORMAT_CURL_OFF_T, n)`
+                # pass a macro that expands to a string literal — we do not
+                # expand macros, so an all-caps identifier in the format slot
+                # is a literal by naming convention, not user data. This is
+                # the same discriminator P11 uses for `strlen(CONST)`.
+                # `<inttypes.h>` breaks the all-caps convention (`PRIu64`,
+                # `PRId32`, `SCNxPTR` carry a lowercase conversion letter), so
+                # it needs its own pattern — three dsoftbus unit tests were
+                # still reported as format-string bugs for `printf(PRIu64 …)`.
+                if (_ALL_CAPS_MACRO.fullmatch(vm.group(1))
+                        or _P9_INTTYPES_MACRO.fullmatch(vm.group(1))):
+                    continue
+                f = Finding(_fid("P9", rel, line, vm.group(1)), "P9_format_string", "high",
+                            rel, line, name, vm.group(1), "CWE-134",
+                            f"Non-literal format '{vm.group(1)}' in {fname}()",
+                            trigger_hint=f"'%n%n%n' as {vm.group(1)}")
+                out.append(score_finding(f, body, cl, params))
     return out
 
 
@@ -1875,7 +2530,22 @@ def scan_p11(root):
                 # strncmp(x, y, strlen(x)) compares only x's length: an
                 # empty x satisfies every y. Dangerous when x is the
                 # caller-supplied side (a parameter).
-                asymmetric = (kind in ('strlen', 'wcslen') and lvar == a1)
+                #
+                # Not dangerous when x is a compile-time constant macro:
+                # `strncmp(CMD_IDLE, line, strlen(CMD_IDLE))` is the CORRECT
+                # spelling (the length of a literal), so the shape only
+                # matters when the left operand is a runtime value. Without
+                # this the whole curl tests/server family (CMD_AUTH_REQUIRED,
+                # CMD_STREAM, CMD_CONNECTIONMONITOR…) reported as bypasses.
+                # ...and not when x is a local pointer bound to a literal:
+                # curl's `static const char *if_prefix = "if!";` is followed
+                # by `strncmp(if_prefix, dev, strlen(if_prefix))`, which
+                # compares exactly the three bytes it means to.
+                is_const_lhs = (bool(re.fullmatch(r'[A-Z][A-Z0-9_]{2,}', a1))
+                                or bool(re.search(
+                                    rf'\b{re.escape(a1)}\s*=\s*[LuU8]*"', cl)))
+                asymmetric = (kind in ('strlen', 'wcslen') and lvar == a1
+                              and not is_const_lhs)
                 undersized = (kind == 'sizeof' and lvar in ptr_vars)
                 if not (asymmetric or undersized):
                     continue
@@ -2233,7 +2903,7 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
         from .cross_uaf import build_facts, scan_cross_uaf
         t_x = time.time()
         xfacts = build_facts(source_root)
-        cross_findings = scan_cross_uaf(source_root, xfacts)
+        cross_findings = scan_cross_uaf(source_root, xfacts, _suppressed=suppressed)
         cross_time = time.time() - t_x
         findings.extend(cross_findings)
         cross_ran = True

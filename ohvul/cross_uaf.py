@@ -9,13 +9,51 @@ Detects three patterns that single-function P8 cannot see:
 Alias resolution: when caller passes `var` to callee at arg position N,
 we look up callee's Nth parameter name to check if that param is freed/deref'd.
 This handles the common case where param names differ between caller and callee.
+
+2026-12-09 (P0 fix): the layer was correct about *which* functions touch a
+pointer but blind to *when* — it paired (callee, variable) and compared
+offsets, never asking whether a free even precedes its use on a live path.
+Measured on dsoftbus: 80 of 170 high-severity findings came from here and
+a spot check穿帮 immediately. `nstackx_dfile.c:600 SendFilesInner`:
+
+    ctx = malloc(...);
+    if (ctx->fileListInfo == NULL) {
+        free(ctx);            /* error arm */
+        return NSTACKX_ENOMEM; /* ... and it leaves the function */
+    }
+    SetVtransInfo(ctx, ...);   /* line 600 — reached only when ctx is ALIVE */
+
+The reported order (free → use) is the reverse of the source order, because
+the free sits in a branch that terminates. curl `cookie.c:413/420` was the
+same shape one level up: `freecookie(co)` in the `if` arm, `co->expires` in
+the `else` arm.
+
+Three fixes, all reusing machinery that already existed for single-function
+P8 (`_p8_use_exclusive_reason`) instead of inventing a second reachability
+model:
+
+  1. argument-position truth — the old code accepted *any* call to the
+     callee, or only a call whose first argument was the variable. Both
+     are wrong when the variable is argument 2+ or when the call passes
+     something else entirely. Every pass now carries the exact offset of
+     the `(` and the position it was found at.
+  2. path reachability — free-at-(fs,fe) → use-at-u is only live when
+     `_p8_use_exclusive_reason` finds no escape (return-terminated branch)
+     and no else-sibling exclusivity between them.
+  3. identity through time — an intervening `var = ...` retires the
+     pointer (free(p); p = malloc(); p->x is not a UAF), and Pattern C
+     additionally requires both frees to be reachable from each other.
 """
 from __future__ import annotations
 import re
+from bisect import bisect_left
 from pathlib import Path
 from dataclasses import dataclass, field
 
-from .autopilot import Finding, _iter_functions, score_finding
+from .autopilot import (
+    Finding, _iter_functions, score_finding,
+    _p8_block_spans, _p8_use_exclusive_reason, _p8_innermost,
+)
 
 
 @dataclass
@@ -27,8 +65,9 @@ class FuncFacts:
     param_list: list = field(default_factory=list)  # ordered param names
     freed: set = field(default_factory=set)     # param names freed
     freed_any: set = field(default_factory=set)  # params AND locals freed
+    param_rebound: set = field(default_factory=set)  # params rebound before their free
     deref: set = field(default_factory=set)     # param names dereferenced
-    passes: list = field(default_factory=list)  # [{callee, arg_pos, var, offset}]
+    passes: list = field(default_factory=list)  # [{callee, arg_pos, var, pos, lp, offset}]
     body_clean: str = ""
 
 
@@ -45,6 +84,9 @@ _TYPE_WORDS = {'const', 'struct', 'unsigned', 'signed', 'int',
                'char', 'long', 'short', 'float', 'double',
                'size_t', 'uint8_t', 'uint16_t', 'uint32_t', 'uint64_t',
                'int8_t', 'int16_t', 'int32_t', 'int64_t', 'bool'}
+
+_FREE_RE = re.compile(r'\b(?:free|SoftBusFree|av_free)\s*\(\s*(\w+)\s*\)')
+_CALL_RE = re.compile(r'\b([A-Za-z_]\w*)\s*\(')
 
 
 def _parse_params(params_str: str) -> list[str]:
@@ -73,6 +115,63 @@ def _parse_params(params_str: str) -> list[str]:
     return names
 
 
+def _split_args(text: str, open_paren: int, limit: int = 4000):
+    """All top-level arguments of the call whose '(' is at `open_paren`.
+
+    Splits on commas at nesting depth 1 so `f(g(a, b), c)` yields two
+    arguments. Returns None when the parenthesis never closes inside
+    `limit` characters (macro soup, truncated bodies).
+    """
+    depth, args, cur = 0, [], open_paren + 1
+    i, n = open_paren, min(len(text), open_paren + limit)
+    while i < n:
+        c = text[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0:
+                args.append(text[cur:i])
+                return args
+        elif c == ',' and depth == 1:
+            args.append(text[cur:i])
+            cur = i + 1
+        i += 1
+    return None
+
+
+def _base_ident(arg: str):
+    """`(Type *)var` / `var` -> 'var'; anything compound -> None.
+
+    Only a bare identifier can be followed through an alias table: `&var`,
+    `arr[i]`, `p->field` and `var + 1` all name something the callee's
+    parameter facts do not describe.
+    """
+    a = arg.strip()
+    while True:
+        m = re.match(r'^\(\s*[^()]*?\s*\)\s*(.+)$', a, re.S)
+        if not m:
+            break
+        a = m.group(1).strip()
+    if re.fullmatch(r'[A-Za-z_]\w*', a):
+        return a
+    return None
+
+
+def _call_close(text: str, open_paren: int, limit: int = 4000) -> int:
+    """Index just past the ')' matching the '(' at `open_paren`."""
+    depth = 0
+    for i in range(open_paren, min(len(text), open_paren + limit)):
+        c = text[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return open_paren + 1
+
+
 def build_facts(root: Path) -> dict[str, FuncFacts]:
     """Scan all C/C++ files and build per-function facts.
 
@@ -97,40 +196,57 @@ def build_facts(root: Path) -> dict[str, FuncFacts]:
             ff.param_list = _parse_params(params)
 
             # Classify parameters
+            freed_sites = _free_sites(cleaned)
             for pn in ff.param_list:
                 if not pn or len(pn) < 1:
                     continue
-                if re.search(rf'\b(?:free|SoftBusFree|av_free)\s*\(\s*{re.escape(pn)}\s*\)', cleaned):
+                pe = re.escape(pn)
+                if freed_sites.get(pn):
                     ff.freed.add(pn)
-                if re.findall(rf'\b{re.escape(pn)}\s*(?:->\w+|\[|\.\w)', cleaned):
+                    # `newurl = strdup(newurl); … free(newurl);` retires the
+                    # parameter before the free: what gets released is the
+                    # callee's own copy, never the caller's object, so neither
+                    # a caller-side use nor a caller-side second free can be a
+                    # UAF/double-free on this pointer (curl `Curl_follow`,
+                    # `lib/transfer.c:776`, called from `lib/multi.c:2300`).
+                    if _reassigned(cleaned, pn, 0, freed_sites[pn][0][0]):
+                        ff.param_rebound.add(pn)
+                if re.search(rf'\b{pe}\s*(?:->\w+|\[|\.\w)', cleaned):
                     ff.deref.add(pn)
 
             # Track freed LOCAL variables too: `T *loc = malloc(..);
             # free(loc); sink(loc);` is a real UAF shape the param-only
             # classification used to miss entirely (audit B7)
-            for fv in re.findall(r'\b(?:free|SoftBusFree|av_free)\s*\(\s*(\w+)\s*\)', cleaned):
+            for fv in _FREE_RE.findall(cleaned):
                 ff.freed_any.add(fv)
             ff.freed_any |= ff.freed
 
-            # Find call sites that pass local variables/params
-            for cm in re.finditer(r'(\w+)\s*\(([^)]{1,300})\)', cleaned):
+            # Find call sites, with the argument position each variable
+            # actually occupies. The line offset is computed against a
+            # prebuilt newline table: `cleaned[:pos].count('\n')` is O(n)
+            # per call and on a 20k-line file that alone was minutes.
+            nl = [i for i, ch in enumerate(cleaned) if ch == '\n']
+            for cm in _CALL_RE.finditer(cleaned):
                 callee = cm.group(1)
                 if callee in _SKIP or callee == fname:
                     continue
-                args = [a.strip() for a in cm.group(2).split(',')]
+                lp = cm.end() - 1
+                args = _split_args(cleaned, lp)
+                if not args:
+                    continue
                 for arg_pos, arg in enumerate(args):
-                    # Strip casts: "(type*)var" → "var"
-                    arg_base = re.sub(r'^\([^)]*\)\s*', '', arg).strip()
-                    # Match exact param name or any identifier that's a local var
-                    if arg_base and re.match(r'^\w+$', arg_base):
-                        offset = cleaned[:cm.start()].count('\n')
-                        ff.passes.append({
-                            'callee': callee,
-                            'arg_pos': arg_pos,
-                            'var': arg_base,
-                            'offset': offset,
-                            'call': cm.group(0)[:60],
-                        })
+                    base = _base_ident(arg)
+                    if base is None:
+                        continue
+                    ff.passes.append({
+                        'callee': callee,
+                        'arg_pos': arg_pos,
+                        'var': base,
+                        'pos': cm.start(),
+                        'lp': lp,
+                        'offset': bisect_left(nl, cm.start()),
+                        'call': cleaned[cm.start():cm.start() + 60],
+                    })
 
             if not (ff.freed or ff.freed_any or ff.deref or ff.passes):
                 continue
@@ -139,6 +255,7 @@ def build_facts(root: Path) -> dict[str, FuncFacts]:
                 same = (existing.param_list == ff.param_list
                         and existing.freed == ff.freed
                         and existing.freed_any == ff.freed_any
+                        and existing.param_rebound == ff.param_rebound
                         and existing.deref == ff.deref
                         and {(p['callee'], p['arg_pos'], p['var'])
                              for p in existing.passes}
@@ -171,7 +288,89 @@ def _pos_all(body: str, pattern: str) -> list[int]:
     return [m.start() for m in re.finditer(pattern, body)]
 
 
-def scan_cross_uaf(root: Path, facts: dict | None = None) -> list[Finding]:
+def _free_sites(cl: str) -> dict:
+    """variable -> [(start, end)] of every `free(var)` in the body."""
+    sites = {}
+    for m in _FREE_RE.finditer(cl):
+        sites.setdefault(m.group(1), []).append((m.start(), m.end()))
+    return sites
+
+
+def _reassigned(cl: str, var: str, start: int, end: int) -> bool:
+    r"""Was `var` rebound anywhere in [start, end)?
+
+    `var = ...` retires the pointer: whatever it names afterwards is a
+    different object, so a use on the far side is not a use of the freed
+    block. `var == NULL` and `var->f = x` are not rebinds — the `[^=]`
+    after `=` rejects the comparison, and `\bvar\s*=` does not match
+    `var->`.
+
+    A traversal macro's cursor counts as a rebind: `LIST_FOR_EACH_ENTRY_SAFE`
+    expands to `for (it = Head(list); ...; it = next)`, so the loop assigns
+    `it` again on every iteration. Without this, a free inside one traversal
+    and an access in the *next* traversal of the same list (`auth_manager.c`
+    walks g_authClientList, then g_authServerList, both with `item`) read as
+    one pointer's lifetime.
+    """
+    if end <= start:
+        return False
+    seg = cl[start:end]
+    if re.search(rf'\b{re.escape(var)}\s*=[^=]', seg):
+        return True
+    return bool(re.search(rf'\b\w*FOR_EACH\w*\s*\(\s*{re.escape(var)}\s*[,)]',
+                          seg, re.I))
+
+
+def _note(_suppressed, rel, name, var, line, reason):
+    if _suppressed is not None:
+        _suppressed.append({
+            "pattern": "P8_cross", "file": rel, "function": name,
+            "var": var, "line": line, "reason": reason,
+        })
+
+
+# "frees it and reports success" — an ownership transfer, not a double free
+_CONSUME_RETURN = re.compile(
+    r'\s*;\s*return\s+(?:SOFTBUS_OK|EOK|NSTACKX_EOK|AV_OK|OK|0|true)\s*;')
+_FAIL_GUARD = re.compile(
+    r'\bif\s*\([^)]*(?:!=\s*(?:SOFTBUS_OK|EOK|NSTACKX_EOK|AV_OK|OK)\b'
+    r'|\bret\b\s*!=|<\s*0\b)[^)]*\)')
+
+
+def _callee_consumes_on_success(callee_f: FuncFacts, param: str) -> bool:
+    """Does the callee free `param` and return a success code straight after?
+
+    `TransSessionServerAddItem` (`trans_session_manager.c:169`) is the
+    canonical shape:
+
+        SoftBusFree(newNode);
+        return SOFTBUS_OK;
+
+    That is an ownership transfer on the success path — the callee takes the
+    object and destroys it. Its caller (`trans_session_service.c:190`) frees
+    `newNode` only when the return value is not OK, so the two frees are on
+    disjoint paths and the "double free" is not one. Without the return value
+    in the model, both frees look like two unconditional frees of one pointer.
+    """
+    cl = callee_f.body_clean
+    for m in _FREE_RE.finditer(cl):
+        if m.group(1) != param:
+            continue
+        if _CONSUME_RETURN.match(cl[m.end():m.end() + 120]):
+            return True
+    return False
+
+
+def _guarded_by_failure(cl: str, spans, pos: int) -> bool:
+    """Is `pos` inside an `if (ret != OK)` / `if (ret < 0)` failure arm?"""
+    b = _p8_innermost(pos, spans)
+    if b is None:
+        return False
+    head = cl[max(0, b[0] - 200):b[0]].rstrip()
+    return bool(_FAIL_GUARD.search(head[-160:]))
+
+
+def scan_cross_uaf(root: Path, facts: dict | None = None, _suppressed=None) -> list[Finding]:
     """Detect cross-function UAF / double-free using positional alias resolution."""
     if facts is None:
         facts = build_facts(root)
@@ -179,88 +378,135 @@ def scan_cross_uaf(root: Path, facts: dict | None = None) -> list[Finding]:
     findings = []
 
     for caller_name, cf in facts.items():
-        # Each pattern is a property of the (callee, variable) pair: emit
-        # it once instead of once per call site (audit P1: 3000 sink()
-        # calls produced 3000 identical findings and dominated the 889
-        # count).
-        seen_a, seen_b, seen_c = set(), set(), set()
+        cl = cf.body_clean
+        if not cl:
+            continue
+        spans = _p8_block_spans(cl)
+        sites = _free_sites(cl)
+        # (pattern, callee, variable) is the identity of a report: 3000
+        # sink() calls used to produce 3000 identical findings (audit P1)
+        used = set()
+
         for p in cf.passes:
             var = p['var']               # variable name in caller
             callee_name = p['callee']
             arg_pos = p['arg_pos']       # position in callee's args
+            call_pos = p['pos']
+            call_end = _call_close(cl, p['lp'])
+            line_no = cf.line + p['offset']
 
             # Resolve what this variable maps to in the callee
             callee_param = _param_at(facts, callee_name, arg_pos)
             callee_f = facts.get(callee_name)
-            if not callee_f:
+            if not callee_f or not callee_param:
                 continue
 
+            # The callee released its *own* object, not the caller's: a param
+            # rebound before its free (`newurl = strdup(newurl)`) never gives
+            # the callee custody of the caller's pointer. Patterns B and C
+            # both rest on that custody, so both drop out.
+            # Pattern A is left alone — a deref can still precede the rebind.
+            callee_owns_own = callee_param in callee_f.param_rebound
+            if callee_owns_own and callee_param in callee_f.freed and var in cf.freed_any:
+                _note(_suppressed, cf.file, caller_name, var, line_no,
+                      "callee-rebound-param (callee frees its own copy)")
+
             # --- Pattern A: caller frees var, then passes to callee that derefs ---
-            # caller-side freeing counts locals too (freed_any)
-            if var in cf.freed_any and (callee_name, var) not in seen_a:
-                seen_a.add((callee_name, var))
-                free_pos = _pos_of(cf.body_clean,
-                    rf'\b(?:free|SoftBusFree|av_free)\s*\(\s*{re.escape(var)}\s*\)')
-                # any call site after the free counts — the first call may
-                # legitimately precede it (audit P1: first-occurrence-only
-                # missed the free-then-pass ordering)
-                pass_poss = _pos_all(cf.body_clean, rf'\b{re.escape(callee_name)}\s*\(')
-                if free_pos >= 0 and any(pp > free_pos for pp in pass_poss) \
-                        and callee_param and callee_param in callee_f.deref:
-                    f = Finding(
-                        finding_id=f"P8A_{cf.file}_{cf.line + p['offset']}",
+            if (var in cf.freed_any and callee_param in callee_f.deref
+                    and ("A", callee_name, var) not in used):
+                for fs, fe in sites.get(var, ()):
+                    if fs > call_pos:
+                        continue        # this free happens after the call
+                    reason = _p8_use_exclusive_reason(cl, spans, fs, fe, call_pos)
+                    if reason is not None:
+                        _note(_suppressed, cf.file, caller_name, var, line_no, reason)
+                        continue
+                    if _reassigned(cl, var, fe, call_pos):
+                        _note(_suppressed, cf.file, caller_name, var, line_no,
+                              "reassigned-between-free-and-call")
+                        continue
+                    used.add(("A", callee_name, var))
+                    findings.append(Finding(
+                        finding_id=f"P8A_{cf.file}_{line_no}",
                         pattern="P8_cross_uaf", severity="high",
-                        file=cf.file, line=cf.line + p['offset'],
+                        file=cf.file, line=line_no,
                         function=caller_name, struct_type=var, cwe="CWE-416",
                         description=(f"'{var}' freed in {caller_name}() then passed to "
                                      f"{callee_name}() which derefs its param '{callee_param}'"),
                         trigger_hint=f"{caller_name}() frees '{var}' → {callee_name}() derefs",
-                        reachability=f"{caller_name} → {callee_name}")
-                    findings.append(f)
+                        reachability=f"{caller_name} → {callee_name}"))
+                    break
 
             # --- Pattern B: callee frees, caller uses after the call ---
-            if callee_param and callee_param in callee_f.freed:
-                key = (callee_name, var)
-                if key not in seen_b:
-                    seen_b.add(key)
-                    # calls that pass THIS variable (other arguments to the
-                    # same callee are irrelevant for this pair)
-                    call_poss = _pos_all(cf.body_clean,
-                                         rf'\b{re.escape(callee_name)}\s*\(\s*{re.escape(var)}\b')
-                    if not call_poss:
+            if (not callee_owns_own
+                    and callee_param in callee_f.freed
+                    and ("B", callee_name, var) not in used):
+                for um in re.finditer(rf'\b{re.escape(var)}\s*(?:->\w+|\[|\.\w)', cl[call_end:]):
+                    u_pos = call_end + um.start()
+                    # a rebind between the freeing call and the use means
+                    # the use names a new object — and so does every later
+                    # use, so stop scanning rather than skip one
+                    if _reassigned(cl, var, call_end, u_pos):
+                        _note(_suppressed, cf.file, caller_name, var, line_no,
+                              "reassigned-after-freeing-call")
+                        break
+                    reason = _p8_use_exclusive_reason(cl, spans, call_pos, call_end, u_pos)
+                    if reason is not None:
+                        _note(_suppressed, cf.file, caller_name, var, line_no, reason)
                         continue
-                    after = cf.body_clean[call_poss[-1]:]
-                    # a NULL reset after the freeing call retires the
-                    # pointer — same rule single-function P8 applies
-                    if re.search(rf'\b{re.escape(var)}\s*=\s*(?:NULL|nullptr|0)\s*;', after):
-                        continue
-                    post = re.findall(rf'\b{re.escape(var)}\s*(?:->\w+|\[)', after)
-                    if post:
-                        f = Finding(
-                            finding_id=f"P8B_{cf.file}_{cf.line + p['offset']}",
-                            pattern="P8_cross_uaf", severity="high",
-                            file=cf.file, line=cf.line + p['offset'],
-                            function=caller_name, struct_type=var, cwe="CWE-416",
-                            description=(f"'{var}' freed by {callee_name}() (param '{callee_param}'), "
-                                         f"then used {len(post)}× after the call in {caller_name}()"),
-                            trigger_hint=f"{caller_name}() calls {callee_name}() → frees → uses",
-                            reachability=f"{caller_name} → {callee_name} → {caller_name}")
-                        findings.append(f)
+                    post = re.findall(
+                        rf'\b{re.escape(var)}\s*(?:->\w+|\[)', cl[call_end:u_pos + 1])
+                    used.add(("B", callee_name, var))
+                    findings.append(Finding(
+                        finding_id=f"P8B_{cf.file}_{line_no}",
+                        pattern="P8_cross_uaf", severity="high",
+                        file=cf.file, line=line_no,
+                        function=caller_name, struct_type=var, cwe="CWE-416",
+                        description=(f"'{var}' freed by {callee_name}() (param '{callee_param}'), "
+                                     f"then used {max(1, len(post))}× after the call in {caller_name}()"),
+                        trigger_hint=f"{caller_name}() calls {callee_name}() → frees → uses",
+                        reachability=f"{caller_name} → {callee_name} → {caller_name}"))
+                    break
 
             # --- Pattern C: double-free (both caller and callee free) ---
-            if var in cf.freed_any and callee_param and callee_param in callee_f.freed \
-                    and (callee_name, var) not in seen_c:
-                seen_c.add((callee_name, var))
-                f = Finding(
-                    finding_id=f"P8C_{cf.file}_{cf.line + p['offset']}",
-                    pattern="P8_double_free", severity="high",
-                    file=cf.file, line=cf.line + p['offset'],
-                    function=caller_name, struct_type=var, cwe="CWE-415",
-                    description=(f"Double-free: '{var}' freed in both "
-                                 f"{caller_name}() and {callee_name}() (as '{callee_param}')"),
-                    trigger_hint=f"{caller_name}() and {callee_name}() both free '{var}'",
-                    reachability=f"{caller_name} ↔ {callee_name}")
-                findings.append(f)
+            if (not callee_owns_own and var in cf.freed_any
+                    and callee_param in callee_f.freed
+                    and ("C", callee_name, var) not in used):
+                consume = _callee_consumes_on_success(callee_f, callee_param)
+                for fs, fe in sites.get(var, ()):
+                    if consume and _guarded_by_failure(cl, spans, fs):
+                        _note(_suppressed, cf.file, caller_name, var, line_no,
+                              "ownership-transfer (callee frees on the success path)")
+                        continue
+                    if fs < call_pos:
+                        # caller frees, then hands the dead pointer over;
+                        # a rebind in between means a different object
+                        if _reassigned(cl, var, fe, call_pos):
+                            _note(_suppressed, cf.file, caller_name, var, line_no,
+                                  "reassigned-between-free-and-call")
+                            continue
+                        reason = _p8_use_exclusive_reason(cl, spans, fs, fe, call_pos)
+                    else:
+                        # callee frees it first, caller frees it again
+                        if _reassigned(cl, var, call_end, fs):
+                            _note(_suppressed, cf.file, caller_name, var, line_no,
+                                  "reassigned-between-call-and-free")
+                            continue
+                        reason = _p8_use_exclusive_reason(cl, spans, call_pos, call_end, fs)
+                    if reason is not None:
+                        _note(_suppressed, cf.file, caller_name, var, line_no, reason)
+                        continue
+                    used.add(("C", callee_name, var))
+                    findings.append(Finding(
+                        finding_id=f"P8C_{cf.file}_{line_no}",
+                        pattern="P8_double_free", severity="high",
+                        file=cf.file, line=line_no,
+                        function=caller_name, struct_type=var, cwe="CWE-415",
+                        description=(f"Double-free: '{var}' freed in both "
+                                     f"{caller_name}() and {callee_name}() (as '{callee_param}')"),
+                        trigger_hint=f"{caller_name}() and {callee_name}() both free '{var}'",
+                        reachability=f"{caller_name} ↔ {callee_name}"))
+                    break
 
     for f in findings:
         score_finding(f, "", "", "")
