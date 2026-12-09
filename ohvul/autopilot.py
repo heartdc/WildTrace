@@ -273,7 +273,21 @@ def _has_null_check(cleaned, var):
         cleaned, re.I))
 
 def _has_bound_check(cleaned, var):
-    return bool(re.search(rf'if\s*\([^)]*{var}\s*(?:[<>]=?|==)\s*\d', cleaned))
+    """Is there an `if` that bounds a write by this buffer?
+
+    Two idioms carry the same meaning. The literal one compares against a
+    hard-coded size (`if (n < 16)`); the capacity one compares against the
+    declaration itself (`if (len >= sizeof(buf))`), which is the safer of
+    the two. Only the first was recognised, so curl's websocket key got
+    reported with its guard four lines above
+    (`if(randlen >= sizeof(keyval))` at ws.c:721, `strcpy` at 725), and so
+    did socks_gssapi.c's three copies, each sitting directly under a
+    `if(sizeof(buf) > len + ...)` — the mirror image of the same guard."""
+    if re.search(rf'if\s*\([^)]*{var}\s*(?:[<>]=?|==)\s*\d', cleaned):
+        return True
+    cap = rf'(?:sizeof\s*\(\s*{var}\s*\)|sizeof\s+{var}(?!\w))'
+    return bool(re.search(
+        rf'if\s*\([^)]*(?:[<>]=?\s*{cap}|{cap}\s*[<>]=?)', cleaned))
 
 
 # ---------------------------------------------------------------------------
@@ -428,7 +442,7 @@ def score_finding(f: Finding, body: str, cleaned: str, params: str) -> Finding:
         # the copy-function name, so these factors never tested the size).
         size_var = f.struct_type
         # Higher: size is directly a function parameter
-        if size_var and size_var in params:
+        if _has_named_param(params, size_var):
             score += 20; factors.append("+20 (size is direct parameter)")
         # Lower: any bounds check anywhere in function
         if size_var and _has_bound_check(cleaned, re.escape(size_var)):
@@ -459,7 +473,7 @@ def score_finding(f: Finding, body: str, cleaned: str, params: str) -> Finding:
         if re.search(rf'{re.escape(f.struct_type)}\s*=\s*"', cleaned):
             score -= 20; factors.append("-20 (assigned literal string)")
         # Higher: variable comes from parameter (external input)
-        if f.struct_type in params:
+        if _has_named_param(params, f.struct_type):
             score += 20; factors.append("+20 (from function parameter)")
 
     elif f.pattern == "P7_alloc_overflow":
@@ -495,7 +509,7 @@ def score_finding(f: Finding, body: str, cleaned: str, params: str) -> Finding:
     elif f.pattern.startswith("P11_"):
         if f.pattern == "P11_toctou":
             score += 25; factors.append("+25 (check-then-use on one path, no O_EXCL)")
-            if f.struct_type and f.struct_type in params:
+            if _has_named_param(params, f.struct_type):
                 score += 10; factors.append("+10 (path is a function parameter)")
         elif f.pattern == "P11_cmp_bypass":
             score += 25; factors.append("+25 (comparison length taken from one operand)")
@@ -606,7 +620,8 @@ def scan_p1(root):
         try: text = src.read_text(encoding='utf-8', errors='replace')
         except OSError: continue
         for name, params, line, body, cl in _iter_functions(text):
-            for tn, pf, lf in [(t, *CJ_TYPES[t]) for t in CJ_TYPES if t in params]:
+            for tn, pf, lf in [(t, *CJ_TYPES[t]) for t in CJ_TYPES
+                               if re.search(rf'\b{re.escape(t)}\b', params)]:
                 if not (re.search(r'(?:->|\.)' + pf + r'\s*(?:\[|->|\.|\s*\+)', cl)
                         and re.search(r'(?:->|\.)' + lf + r'\b', cl)):
                     continue
@@ -658,13 +673,118 @@ def scan_p3(root):
 # ---------------------------------------------------------------------------
 # General C/C++ patterns (P4–P9)
 # ---------------------------------------------------------------------------
+_PARAM_TYPE_WORDS = {
+    'const', 'volatile', 'struct', 'union', 'enum', 'unsigned', 'signed',
+    'int', 'char', 'long', 'short', 'float', 'double', 'void', 'bool',
+    'size_t', 'ssize_t', 'auto', 'register', 'restrict', 'static',
+}
+
+
+def _split_param_chunks(params: str):
+    """Top-level comma split that respects (), [] and <>. A naive
+    `params.split(',')` cuts `void (*cb)(int, int)` and
+    `std::map<int, int> m` in half, inventing parameters that never were."""
+    chunks, cur = [], []
+    depth = tmpl = 0
+    for ch in params:
+        if ch in '([':
+            depth += 1
+        elif ch in ')]':
+            depth = max(0, depth - 1)
+        elif ch == '<':
+            tmpl += 1
+        elif ch == '>':
+            tmpl = max(0, tmpl - 1)
+        if ch == ',' and depth == 0 and tmpl == 0:
+            chunks.append(''.join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    if cur:
+        chunks.append(''.join(cur))
+    return [c.strip() for c in chunks if c.strip()]
+
+
+def _param_names(params: str) -> set:
+    """Identifiers a function actually declares as parameters.
+
+    Array dimensions are NOT parameters. `uint8_t out[32]` declares `out`,
+    and `entropy[ML_KEM_RANDOM_BYTES]` declares `entropy` — substring
+    matching against the raw signature text made `'32' in params` true and
+    P4 reported a literal constant as attacker-controlled size input
+    (openssl curve25519 x4, ml_kem x7, modes/*.c x6). Same defect let any
+    name that merely appeared inside a longer identifier count as a param."""
+    names = set()
+    for chunk in _split_param_chunks(params or ''):
+        m = re.search(r'\(\s*\*+\s*(\w+)\s*\)', chunk)   # void (*cb)(int)
+        if m:
+            names.add(m.group(1))
+            continue
+        bare = re.sub(r'\[[^\[\]]*\]', '', chunk)        # drop dimensions
+        ids = re.findall(r'\b([A-Za-z_]\w*)\b', bare)
+        if not ids:
+            continue
+        last = ids[-1]
+        if last in _PARAM_TYPE_WORDS:
+            continue                                     # unnamed param
+        if re.fullmatch(r'\d+', last):
+            continue                                     # `int [16]` style
+        names.add(last)
+    return names
+
+
+def _has_named_param(params: str, name: str) -> bool:
+    """Exact-declarator membership, not substring containment."""
+    return bool(name) and name in _param_names(params)
+
+
 _DANGEROUS_COPY = [
-    (r'\bmemcpy\s*\(\s*\w+\s*,\s*\w+\s*,\s*(\w+)\s*\)', 'memcpy', 'CWE-120'),
-    (r'\bmemmove\s*\(\s*\w+\s*,\s*\w+\s*,\s*(\w+)\s*\)', 'memmove', 'CWE-120'),
-    (r'\bstrcpy\s*\(\s*\w+\s*,\s*(\w+)\s*\)', 'strcpy', 'CWE-121'),
-    (r'\bstrcat\s*\(\s*\w+\s*,\s*(\w+)\s*\)', 'strcat', 'CWE-121'),
-    (r'\bsprintf\s*\(\s*\w+\s*,\s*(\w+)\s*[^"]', 'sprintf', 'CWE-134'),
+    (r'\bmemcpy\s*\(\s*(\w+)\s*,\s*\w+\s*,\s*(\w+)\s*\)', 'memcpy', 'CWE-120'),
+    (r'\bmemmove\s*\(\s*(\w+)\s*,\s*\w+\s*,\s*(\w+)\s*\)', 'memmove', 'CWE-120'),
+    (r'\bstrcpy\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)', 'strcpy', 'CWE-121'),
+    (r'\bstrcat\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)', 'strcat', 'CWE-121'),
+    (r'\bsprintf\s*\(\s*(\w+)\s*,\s*(\w+)\s*[^"]', 'sprintf', 'CWE-134'),
 ]
+
+# Tail of an allocator whose first/size argument decides the buffer's
+# capacity. `strdup` is here because `dst = strdup(src)` is exactly
+# `strlen(src)+1` — the copy that follows cannot overflow.
+_ALLOC_CALL = re.compile(
+    r'(?:OPENSSL_malloc|OPENSSL_zalloc|OPENSSL_realloc|CRYPTO_malloc'
+    r'|CRYPTO_zalloc|CRYPTO_realloc|CRYPTO_strdup|CRYPTO_memdup'
+    r'|av_malloc|av_strdup|strdup|strndup|malloc|calloc|realloc|memdup|dup)\s*\(')
+
+
+def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int) -> bool:
+    """Was `dst` allocated inside this function with a capacity derived from
+    the very length the copy uses?
+
+    `ret = OPENSSL_malloc(strlen(str) + 1); strcpy(ret, str);` is the
+    strdup idiom; `merged = OPENSSL_malloc(strlen(a) + strlen(b) + 2)` then
+    two `strcpy` is the path-merge idiom; `ret = OPENSSL_realloc(str,
+    old_len + num)` then `memcpy(ret, str, old_len)` is clear_realloc. In all
+    of them the length argument is the contract, not a defect, and the
+    allocated capacity is the proof."""
+    de = re.escape(dst)
+    se = re.escape(size_var)
+    # Only the closest assignment before the copy counts: a `merged =
+    # OPENSSL_strdup(a)` in a sibling branch says nothing about the copy
+    # taken in the other branch.
+    last = None
+    for m in re.finditer(rf'\b{de}\s*=(?!=)\s*(?:\([^()]*\)\s*)?', cl[:copy_pos]):
+        last = m
+    if last is None:
+        return False
+    am = _ALLOC_CALL.match(cl, last.end())
+    if not am:
+        return False
+    end = _p5_close_paren(cl, am.end() - 1)
+    if end < 0:
+        return False
+    args = cl[am.end():end]
+    return bool(re.search(rf'\b{se}\b', args)
+                or re.search(rf'\bstrlen\s*\(\s*{se}\s*\)', args))
+
 
 def scan_p4(root):
     out = []
@@ -675,14 +795,183 @@ def scan_p4(root):
         for name, params, line, body, cl in _iter_functions(text):
             for regex, fname, cwe in _DANGEROUS_COPY:
                 for m in re.finditer(regex, cl):
-                    size_var = m.group(1) if m.lastindex else None
-                    if size_var and size_var in params and not _has_bound_check(cl, re.escape(size_var)):
+                    dst, size_var = m.group(1), m.group(2)
+                    if size_var and _has_named_param(params, size_var) \
+                            and not _has_bound_check(cl, re.escape(size_var)):
+                        # `strcat` accumulates onto whatever the buffer
+                        # already held, so a matching allocation proves
+                        # nothing; the rest are safe when the capacity was
+                        # derived from the same length.
+                        if fname != 'strcat' and _p4_dest_sized_from(
+                                cl, dst, size_var, m.start()):
+                            continue
                         f = Finding(_fid("P4", rel, line, size_var), "P4_unbounded_copy", "high",
                                    rel, line, name, size_var, cwe,
                                    f"{fname}() size from param '{size_var}'",
                                    trigger_hint=f"oversized {size_var}")
                         out.append(score_finding(f, body, cl, params))
     return out
+
+# --- P5: literal-bound reasoning -------------------------------------------
+# A literal write is bounded by construction, so "unchecked write into a
+# stack buffer" is the wrong verdict for it. `strcpy(group, "unknown group")`
+# into `char group[80]` and `sprintf(tmp_buf, "rounds=%u", rounds)` into
+# `char tmp_buf[80]` were both reported high; the copy cannot exceed the
+# buffer no matter what the process does.
+_P5_CONV = re.compile(
+    r'%([-+ #0]*)(\d+|\*)?(?:\.(\d+|\*))?(hh|h|ll|l|j|z|t|L)?'
+    r'([diouxXeEfgGaAcspn%])')
+
+# C guarantees the printed width from the conversion's own type, so the
+# bound is valid for every possible argument value. 11 covers a signed
+# 32-bit int including the sign; the long family gets 20.
+_P5_INT_LEN = {'d': 11, 'i': 11, 'u': 11, 'o': 11, 'x': 11, 'X': 11}
+_P5_LONG_MODS = {'l', 'll', 'j', 'z', 't'}
+
+
+def _p5_literal_body(expr):
+    """Body of a single C string literal, or None if `expr` is not one."""
+    if expr is None:
+        return None
+    e = expr.strip()
+    if len(e) < 2 or not (e.startswith('"') and e.endswith('"')):
+        return None
+    body = e[1:-1]
+    if '"' in body.replace('\\"', ''):
+        return None                      # adjacent literals / concatenation
+    return body
+
+
+def _p5_literal_bytes(body: str) -> int:
+    """Decoded byte length of a literal body.
+
+    Escapes are decoded, not counted source-character-by-source-character:
+    curl writes `strcpy(buf, "\\x3D\\x0D\\x0A")` into `char buf[4]`, which is
+    exactly 3 bytes plus the terminator. Counting `\\x3D` as three characters
+    made a buffer that fits look like an overflow."""
+    n = i = 0
+    while i < len(body):
+        if body[i] != '\\' or i + 1 >= len(body):
+            i += 1; n += 1; continue
+        nxt = body[i + 1]
+        if nxt == 'x':
+            j = i + 2
+            while j < len(body) and body[j] in '0123456789abcdefABCDEF':
+                j += 1
+            i = j if j > i + 2 else i + 2
+        elif nxt in '01234567':
+            j = i + 1
+            while j < len(body) and j < i + 4 and body[j] in '01234567':
+                j += 1
+            i = j
+        else:
+            i += 2
+        n += 1
+    return n
+
+
+def _p5_close_paren(text: str, open_paren: int):
+    depth = 0
+    for i in range(open_paren, len(text)):
+        if text[i] == '(':
+            depth += 1
+        elif text[i] == ')':
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _p5_format_bound(fmt: str):
+    """Worst-case bytes a literal printf format can emit, or None when it
+    is unbounded. `%s` without precision, `%f`, `%p`, `%*d` and `%n` all
+    return None, which keeps the finding."""
+    total = i = 0
+    n = len(fmt)
+    while i < n:
+        ch = fmt[i]
+        if ch == '\\' and i + 1 < n:
+            total += 1; i += 2; continue
+        if ch != '%':
+            total += 1; i += 1; continue
+        m = _P5_CONV.match(fmt, i)
+        if not m:
+            return None
+        width, prec, length, conv = m.group(2), m.group(3), m.group(4), m.group(5)
+        i = m.end()
+        if conv == '%':
+            total += 1; continue
+        if width == '*' or prec == '*':
+            return None
+        w = int(width) if width else 0
+        if conv in _P5_INT_LEN:
+            base = 20 if length in _P5_LONG_MODS else _P5_INT_LEN[conv]
+            total += max(w, base); continue
+        if conv == 'c':
+            total += max(w, 1); continue
+        if conv == 's' and prec:
+            total += max(w, int(prec)); continue
+        return None
+    return total
+
+
+def _p5_provably_bounded(cl: str, raw: str, buf: str, size: int) -> bool:
+    """True when every write this rule is about is bounded below `size`
+    before it happens, purely from literal arguments.
+
+    The claim stays inside the finding's own evidence: P5 says "this
+    function writes into a stack buffer without a bound", so a buffer whose
+    in-function copies are all literal-bounded does not support that claim.
+    What a callee later does with the buffer is a different finding, and a
+    write we cannot bound (`memcpy(dst, src, n)`, `gets`, `strcpy` from a
+    variable, an offset destination) keeps this one.
+
+    `cl` is the masked body (strings blanked out) and drives the structural
+    matching; `raw` is the same text with literals intact and the same
+    offsets, so argument text is read from there."""
+    be = re.escape(buf)
+    writes = []
+    for m in _P5_WRITE_RE.finditer(cl):
+        op = _p5_close_paren(cl, m.end() - 1)
+        dst = _nth_argument(raw, m.end() - 1, 0) if op > 0 else None
+        if dst is None:
+            continue
+        if not re.search(rf'\b{be}\b', dst):
+            continue
+        if dst.strip() != buf:
+            return False                 # `strcpy(buf + off, ...)`: offset unknown
+        if m.group(1) == 'sprintf':
+            body = _p5_literal_body(_nth_argument(raw, m.end() - 1, 1))
+            writes.append((m.start(), 'sprintf',
+                           _p5_format_bound(body) if body is not None else None))
+        else:
+            body = _p5_literal_body(_nth_argument(raw, m.end() - 1, 1))
+            writes.append((m.start(), m.group(1),
+                           _p5_literal_bytes(body) if body is not None else None))
+    # Writes this layer cannot bound at all: any byte-count copy, plus the
+    # libc calls that overflow on purpose.
+    for m in _P5_OPAQUE_WRITE.finditer(cl):
+        op = _p5_close_paren(cl, m.end() - 1)
+        dst = _nth_argument(raw, m.end() - 1, 0) if op > 0 else None
+        if dst is not None and re.search(rf'\b{be}\b', dst):
+            return False
+    if not writes:
+        return False
+    cur = 0
+    for _pos, kind, bound in sorted(writes):
+        if bound is None:
+            return False
+        cur = bound if kind in ('strcpy', 'sprintf') else cur + bound
+        if cur + 1 > size:               # +1 for the terminator
+            return False
+    return True
+
+
+_P5_WRITE_RE = re.compile(r'\b(strcpy|strcat|sprintf)\s*\(')
+_P5_OPAQUE_WRITE = re.compile(
+    r'\b(?:memcpy|memmove|memset|gets|wcscpy|wcscat|stpcpy|strncpy'
+    r'|vsprintf|fgets)\s*\(')
+
 
 def scan_p5(root):
     out = []
@@ -694,8 +983,9 @@ def scan_p5(root):
             for bm in re.finditer(r'\b(?:char|uint8_t)\s+(\w+)\s*\[\s*(\d+)\s*\]', cl):
                 buf, sz = bm.group(1), int(bm.group(2))
                 if sz > 4096: continue
-                if re.search(rf'(?:strcpy|strcat|sprintf)\s*\(\s*{re.escape(buf)}\b', cl):
-                    if not _has_bound_check(cl, re.escape(buf)):
+                if re.search(rf'\b(?:strcpy|strcat|sprintf)\s*\(\s*{re.escape(buf)}\b', cl):
+                    if not _has_bound_check(cl, re.escape(buf)) \
+                            and not _p5_provably_bounded(cl, body, buf, sz):
                         f = Finding(_fid("P5", rel, line, buf), "P5_stack_overflow", "high",
                                    rel, line, name, f"char[{sz}]", "CWE-121",
                                    f"Stack buf {buf}[{sz}] + unchecked write",
@@ -1394,7 +1684,7 @@ def scan_p7(root):
         for name, params, line, body, cl in _iter_functions(text):
             for m in re.finditer(r'(?:malloc|calloc|av_malloc)\s*\(\s*(?:sizeof\s*\([^)]+\)\s*\*\s*(\w+)|(\w+)\s*\*\s*sizeof)', cl):
                 sv = m.group(1) or m.group(2)
-                if not sv or sv not in params: continue
+                if not sv or not _has_named_param(params, sv): continue
                 if re.search(r'OVERFLOW|overflow|MAX|_MAX|UINT_MAX|SIZE_MAX', cl, re.I): continue
                 f = Finding(_fid("P7", rel, line, sv), "P7_alloc_overflow", "medium",
                            rel, line, name, sv, "CWE-680",
@@ -2125,7 +2415,7 @@ def _p10_is_entry(name: str, cl: str, params: str, rel: str = "") -> bool:
         return False
     if _IPC_ENTRY_NAME.match(name):
         return True
-    if 'code' in params and re.search(r'switch\s*\(\s*code\s*\)', cl):
+    if _has_named_param(params, 'code') and re.search(r'switch\s*\(\s*code\s*\)', cl):
         return True
     return False
 
