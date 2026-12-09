@@ -100,5 +100,49 @@ class CrossUafTests(unittest.TestCase):
             self.assertLessEqual(f.confidence, 100)
 
 
+class CrossFlagGuardTests(unittest.TestCase):
+    """dsoftbus `lnn_net_builder_init.c:252/259`, reduced.
+
+    The failure arm falls through (no `return`), so the escape rule finds
+    nothing; what makes the later use dead is the return-code assignment
+    sitting on the same arm as the freeing call.
+    """
+
+    SRC = (
+        "void LnnDestroyConnectionFsm(int *p) { free(p); }\n"
+        "int PostJoinRequestToConnFsm(int *connFsm, int bad)\n"
+        "{\n"
+        "    int rc = 0;\n"
+        "    if (connFsm == 0 || bad) {\n"
+        "        LnnDestroyConnectionFsm(connFsm);\n"
+        "        rc = -1;\n"
+        "    }\n"
+        "    if (rc == 0) {\n"
+        "        connFsm[0] = 1;\n"
+        "    }\n"
+        "    return rc;\n"
+        "}\n")
+
+    def _run(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.c").write_text(text, encoding="utf-8")
+            suppressed = []
+            found = scan_cross_uaf(root, None, _suppressed=suppressed)
+            return found, suppressed
+
+    def test_use_behind_flag_guard_suppressed(self):
+        found, suppressed = self._run(self.SRC)
+        self.assertFalse([f for f in found if f.function == "PostJoinRequestToConnFsm"])
+        self.assertTrue(any("flag-exclusive" in s["reason"] for s in suppressed),
+                        f"expected a flag-exclusive note, got {suppressed}")
+
+    def test_use_behind_matching_guard_still_fires(self):
+        found, _ = self._run(
+            self.SRC.replace("if (rc == 0) {", "if (rc == -1) {"))
+        hits = [f for f in found if f.function == "PostJoinRequestToConnFsm"]
+        self.assertTrue(hits, "the guard now selects the freeing path — live UAF")
+
+
 if __name__ == "__main__":
     unittest.main()

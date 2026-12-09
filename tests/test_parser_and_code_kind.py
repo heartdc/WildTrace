@@ -21,8 +21,54 @@ from pathlib import Path
 
 from ohvul.autopilot import (
     _FUNC_RE, _code_kind, _iter_functions, _p6_outparam_chunk, _p6_pp_arms,
-    scan_p6, run,
+    _platform_gate, scan_p6, run,
 )
+
+
+class PlatformGateTests(unittest.TestCase):
+    """openssl keeps one implementation per OS; the whole file is guarded.
+
+    `crypto/dso/dso_vms.c` opens with `#ifdef OPENSSL_SYS_VMS` at line 12 and
+    closes at EOF, `apps/lib/vms_term_sock.c` with `__VMS`. Nothing in them is
+    compiled for an ELF target, so their findings describe OpenVMS.
+    """
+
+    def test_whole_file_guard_is_detected(self):
+        code = ('#include "dso_local.h"\n'
+                '\n'
+                '#ifdef OPENSSL_SYS_VMS\n'
+                '# include <rms.h>\n'
+                '# if __INITIAL_POINTER_SIZE == 64\n'
+                'void f(char *s) { }\n'
+                '# endif\n'
+                '#endif\n')
+        self.assertEqual(_platform_gate(code), "OPENSSL_SYS_VMS")
+
+    def test_guard_around_one_function_is_not_a_file_gate(self):
+        code = ('void f(char *s) { }\n'
+                '#ifdef _WIN32\n'
+                'void g(char *s) { }\n'
+                '#endif\n'
+                'void h(char *s) { }\n')
+        self.assertIsNone(_platform_gate(code), "the file is built on this target")
+
+    def test_include_guard_around_the_file_is_not_a_platform(self):
+        code = ("#ifndef SOME_HEADER_H\n#define SOME_HEADER_H\nvoid f(void);\n#endif\n")
+        self.assertIsNone(_platform_gate(code))
+
+    def test_findings_are_demoted_and_reported(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "vms.c").write_text(
+                "#ifdef __VMS\nvoid g(char *s){ char b[8]; strcpy(b, s); }\n#endif\n",
+                encoding="utf-8")
+            report = run(root, root / "out")
+            md = (root / "out" / "findings.md").read_text(encoding="utf-8")
+        self.assertEqual(report["summary"]["platform"]["high_demoted"], 2)
+        self.assertEqual(report["summary"]["high"], 0)
+        self.assertTrue(all(f["severity"] == "low" for f in report["findings"]))
+        self.assertIn("平台宏", md)
+        self.assertIn("__VMS", md)
 
 
 class ConstQualifiedDefinitionTests(unittest.TestCase):

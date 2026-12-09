@@ -767,10 +767,165 @@ _DANGEROUS_COPY = [
 _ALLOC_CALL = re.compile(
     r'(?:OPENSSL_malloc|OPENSSL_zalloc|OPENSSL_realloc|CRYPTO_malloc'
     r'|CRYPTO_zalloc|CRYPTO_realloc|CRYPTO_strdup|CRYPTO_memdup'
-    r'|av_malloc|av_strdup|strdup|strndup|malloc|calloc|realloc|memdup|dup)\s*\(')
+    r'|av_malloc|av_strdup|strdup|strndup|malloc|calloc|realloc|memdup|dup'
+    r'|_alloca|alloca|_malloca)\s*\(')
 
 
-def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int) -> bool:
+# ---------------------------------------------------------------------------
+# P4 destination-capacity proofs (2026-12-09)
+# ---------------------------------------------------------------------------
+# `memcpy(dst, src, n)` with `n` a parameter is a defect only when nothing in
+# the function proves `n <= capacity(dst)`. Until now the only proof accepted
+# was a literal `if (n < 16)` or an allocation whose argument mentioned `n`,
+# so 33 of openssl's 36 high-severity hits were "length comes from a
+# parameter" — true of every well-formed buffer API in the tree.
+#
+# Three shapes carry the proof, all read off openssl's own code:
+#
+#   guard     `if (!ossl_assert(mac_secret_length <= sizeof(hmac_pad)))`
+#             `if (len > (int)(sizeof(name) - 1)) return 1;`
+#             `if (len > sizeof(hmac_key)) { ...hash... } else { memcpy(...) }`
+#   identity  `copy_integer(dest, dest_len, ...)` then `memcpy(dest, ..,
+#             dest_len)` — the length *is* the declared capacity
+#   alloc     `ret = OPENSSL_malloc(num)` under `if (num < old_len) return str;`
+#
+# The capacity of `dst` is read from two places: `sizeof(dst)` when it is an
+# array in scope, and a parameter whose name is `dst` plus a size word
+# (`dest_len`, `outsize`, `data_size`). The second is a naming convention, so
+# it is only trusted when the stem matches exactly — no keyword matching.
+_P4_CAST = re.compile(
+    r'\(\s*(?:const\s+)?(?:unsigned\s+|signed\s+)?'
+    r'(?:int|long|short|char|size_t|ssize_t|uint\d+_t|int\d+_t|DWORD|WORD|BYTE)'
+    r'\s*\**\s*\)')
+_P4_CAP_SUFFIX = re.compile(r'^_?(?:len|length|size|sz|bytes|capacity|capa)$', re.I)
+_P4_ASSIGN = re.compile(r'(?<![\w.>])(\w+)\s*=(?!=)\s*([^;{}]{1,160});')
+
+
+def _p4_capacity_tokens(dst, params):
+    """(regex, label) for every name that denotes the capacity of `dst`."""
+    toks = [(rf'sizeof\s*\(\s*{re.escape(dst)}\s*\)', f"sizeof({dst})"),
+            (rf'sizeof\s+{re.escape(dst)}(?!\w)', f"sizeof({dst})")]
+    for p in _param_names(params):
+        if p != dst and p.startswith(dst) and _P4_CAP_SUFFIX.match(p[len(dst):]):
+            toks.append((rf'\b{re.escape(p)}\b', p))
+    return toks
+
+
+def _p4_cmp_direction(cond, sv, tok):
+    """'le' when `cond` asserts `sv <= tok`, 'gt' when it asserts `sv > tok`.
+
+    Casts are stripped (`(int)sizeof(x)` and `(size_t)len` are still about the
+    same two quantities) and a trailing `- 1` is dropped: `len <= sizeof(b)-1`
+    and `len > sizeof(b)-1` keep their direction when the offset goes away,
+    and the byte it reserves is the NUL slot, which is exactly the bound
+    strcpy needs. `!ossl_assert(c)` inverts whatever `c` said.
+    """
+    c = _P4_CAST.sub('', cond)
+    c = re.sub(r'\s*-\s*1\b', '', c)
+    # redundant parentheses around an operand are noise for this comparison
+    # (`(int)(sizeof(name) - 1)` leaves `( sizeof(name) )` behind)
+    sep = r'[\s()]*'
+    le = (re.search(rf'\b{sv}\b{sep}(?:<=|<){sep}{tok}', c)
+          or re.search(rf'{tok}{sep}(?:>=|>){sep}\b{sv}\b', c))
+    gt = (re.search(rf'\b{sv}\b{sep}(?:>=|>){sep}{tok}', c)
+          or re.search(rf'{tok}{sep}(?:<=|<){sep}\b{sv}\b', c))
+    if not le and not gt:
+        return None
+    direction = 'le' if le else 'gt'
+    if re.search(r'!\s*(?:ossl_assert\s*)?\(', c):
+        direction = 'gt' if direction == 'le' else 'le'
+    return direction
+
+
+def _p4_guard_bounds(cl, size_var, tokens, copy_pos):
+    """Is the copy provably inside a guard that bounds it by `dst`'s capacity?
+
+    Propability is entirely syntactic — the guard must be an `if` in this
+    function that ends before the copy, and the copy must sit on the arm the
+    guard leaves safe:
+      - `if (sv <= cap) { ...copy... }`      the arm asserts the bound
+      - `if (sv > cap) { ...jump... }`       reaching the copy means sv <= cap
+      - `if (sv > cap) { ... } else { copy }` the else arm asserts the bound
+    An `if (sv > cap)` whose then-arm merely logs, with the copy after it, is
+    NOT a proof and stays a finding.
+    """
+    sv = re.escape(size_var)
+    for if_pos, ts, te, es, ee in _p8_if_arms(cl):
+        if ts > copy_pos:
+            continue
+        lp = cl.find('(', if_pos)
+        if lp < 0 or lp > ts:
+            continue
+        cond = cl[lp:ts + 1]
+        for tok, label in tokens:
+            d = _p4_cmp_direction(cond, sv, tok)
+            if d is None:
+                continue
+            if d == 'le' and ts <= copy_pos < te:
+                return f"guard-in-arm ({size_var} bounded by {label} in the guarded arm)"
+            if d == 'gt' and es is not None and es <= copy_pos < ee:
+                return f"guard-else-arm ({size_var} overflows only in the if arm)"
+            if d == 'gt' and te <= copy_pos and _P8_JUMP.search(cl[ts:te]):
+                return f"guard-bail ({size_var} over {label} leaves the function)"
+    return None
+
+
+def _p4_expand(cl, pos, expr, depth=3):
+    """Substitute local definitions into `expr` (nearest assignment wins).
+
+    `merged = OPENSSL_malloc(len + 2)` says nothing on its own; `len =
+    filespec1_len + filespec2_len + 1` and `filespec2_len = strlen(filespec2)`
+    turn the capacity into a statement about the string being copied. Three
+    levels is enough for the idioms in this tree and keeps the expansion from
+    wandering into unrelated code.
+    """
+    defs = {}
+    for m in _P4_ASSIGN.finditer(cl[:pos]):
+        defs[m.group(1)] = m.group(2)
+    for _ in range(depth):
+        grew = False
+        for name, val in defs.items():
+            if len(name) < 2:
+                continue
+            pat = rf'(?<![\w.>]){re.escape(name)}\b(?!\s*\()'
+            if re.search(pat, expr):
+                expr = re.sub(pat, lambda _m, v=val: '(' + v + ')', expr, count=1)
+                grew = True
+        if not grew:
+            break
+    return expr
+
+
+def _p4_guard_floor(cl, name, other, copy_pos):
+    """Is `name >= other` established by a bail-out guard before the copy?
+
+    `CRYPTO_clear_realloc` is the shape:
+
+        if (num < old_len) { OPENSSL_cleanse(...); return str; }
+        ret = CRYPTO_malloc(num);
+        memcpy(ret, str, old_len);
+
+    Nothing in the malloc argument mentions `old_len`; the capacity is large
+    enough because the small case already left the function.
+    """
+    ne, oe = re.escape(name), re.escape(other)
+    for if_pos, ts, te, _es, _ee in _p8_if_arms(cl):
+        if te > copy_pos:
+            continue
+        lp = cl.find('(', if_pos)
+        if lp < 0 or lp > ts:
+            continue
+        c = _P4_CAST.sub('', cl[lp:ts + 1])
+        if not (re.search(rf'\b{ne}\b\s*(?:<=|<)\s*\b{oe}\b', c)
+                or re.search(rf'\b{oe}\b\s*(?:>=|>)\s*\b{ne}\b', c)):
+            continue
+        if _P8_JUMP.search(cl[ts:te]):
+            return True
+    return False
+
+
+def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int,
+                        fname: str = "") -> bool:
     """Was `dst` allocated inside this function with a capacity derived from
     the very length the copy uses?
 
@@ -779,7 +934,12 @@ def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int) -> bool
     two `strcpy` is the path-merge idiom; `ret = OPENSSL_realloc(str,
     old_len + num)` then `memcpy(ret, str, old_len)` is clear_realloc. In all
     of them the length argument is the contract, not a defect, and the
-    allocated capacity is the proof."""
+    allocated capacity is the proof.
+
+    String copies carry one extra byte of requirement, so a capacity of
+    exactly `strlen(src)` is an off-by-one rather than a proof — the "+1"
+    is checked for the strcpy family and not for the length-counted ones.
+    """
     de = re.escape(dst)
     se = re.escape(size_var)
     # Only the closest assignment before the copy counts: a `merged =
@@ -796,12 +956,20 @@ def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int) -> bool
     end = _p5_close_paren(cl, am.end() - 1)
     if end < 0:
         return False
-    args = cl[am.end():end]
-    return bool(re.search(rf'\b{se}\b', args)
-                or re.search(rf'\bstrlen\s*\(\s*{se}\s*\)', args))
+    args = _p4_expand(cl, last.start(), cl[am.end():end])
+    if fname in ('strcpy', 'strcat', 'sprintf'):
+        if not re.search(rf'strlen\s*\(\s*{se}\s*\)', args):
+            return False
+        return bool(re.search(r'\+\s*[1-9]', args))
+    if re.search(rf'\b{se}\b', args):
+        return True
+    for ident in set(re.findall(r'\b([A-Za-z_]\w*)\b', args)):
+        if ident != size_var and _p4_guard_floor(cl, ident, size_var, copy_pos):
+            return True
+    return False
 
 
-def scan_p4(root):
+def scan_p4(root, _suppressed=None):
     out = []
     for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
         rel = str(src.relative_to(root))
@@ -813,16 +981,44 @@ def scan_p4(root):
                     dst, size_var = m.group(1), m.group(2)
                     if size_var and _has_named_param(params, size_var) \
                             and not _has_bound_check(cl, re.escape(size_var)):
+                        why = None
+                        # the copy length is the buffer's declared capacity:
+                        # `copy_integer(dest, dest_len, ...)` then
+                        # `memcpy(dest, src, dest_len)` fills but never overruns
+                        caps = _p4_capacity_tokens(dst, params)
+                        if any(re.fullmatch(t, size_var) for t, _l in caps):
+                            why = f"length-is-capacity ({size_var} sizes {dst})"
+                        # a guard in this function bounds the copy by that
+                        # capacity, on the arm the copy sits on
+                        if why is None:
+                            why = _p4_guard_bounds(cl, size_var, caps, m.start())
                         # `strcat` accumulates onto whatever the buffer
                         # already held, so a matching allocation proves
                         # nothing; the rest are safe when the capacity was
                         # derived from the same length.
-                        if fname != 'strcat' and _p4_dest_sized_from(
-                                cl, dst, size_var, m.start()):
+                        if why is None and fname != 'strcat' and _p4_dest_sized_from(
+                                cl, dst, size_var, m.start(), fname):
+                            why = f"dest-capacity-derived ({dst} sized from {size_var})"
+                        if why is not None:
+                            if _suppressed is not None:
+                                _suppressed.append({
+                                    "pattern": "P4", "file": rel, "function": name,
+                                    "var": size_var,
+                                    "line": line + cl.count('\n', 0, m.start()),
+                                    "reason": why,
+                                })
                             continue
-                        f = Finding(_fid("P4", rel, line, size_var), "P4_unbounded_copy", "high",
-                                   rel, line, name, size_var, cwe,
-                                   f"{fname}() size from param '{size_var}'",
+                        # The copy's own line, not the definition's: a
+                        # 400-line function reported at its signature is
+                        # untriageable, and two copies into different
+                        # destinations (ffc_params_generate.c:405/406 —
+                        # `buf` and `buf2`, one of them a 32-byte array)
+                        # used to collapse into one row on the id.
+                        cline = line + cl.count('\n', 0, m.start())
+                        f = Finding(_fid("P4", rel, cline, f"{dst}_{size_var}"),
+                                   "P4_unbounded_copy", "high",
+                                   rel, cline, name, size_var, cwe,
+                                   f"{fname}() into '{dst}' with param size '{size_var}'",
                                    trigger_hint=f"oversized {size_var}")
                         out.append(score_finding(f, body, cl, params))
     return out
@@ -2473,6 +2669,72 @@ def _else_between(gap):
     return bool(re.match(r'\s*else\b', g))
 
 
+# A statement-level `flag = <literal>;` / `flag = SYMBOL;`. The lookbehind
+# keeps member writes (`s->ret = x`) and array stores out of the match.
+_P8_FLAG_ASSIGN = re.compile(r'(?<![\w.>])(\w+)\s*=(?!=)\s*(-?[A-Za-z_]\w*|-?\d+)\s*;')
+_P8_FLAG_CMP = re.compile(r'\bif\s*\(\s*(!?)\s*(\w+)\s*(==|!=)\s*(-?\w+)\s*\)\s*$')
+_P8_FLAG_TEST = re.compile(r'\bif\s*\(\s*(!?)\s*(\w+)\s*\)\s*$')
+_P8_JUMP = re.compile(r'\b(?:return|goto|break|continue)\b')
+
+
+def _p8_enclosing_chain(pos, spans):
+    """Every block containing `pos`, innermost first."""
+    return sorted((s for s in spans if s[0] < pos < s[1]),
+                  key=lambda s: -s[0])
+
+
+def _p8_flag_kill_exclusive(cl, spans, free_start, free_end, use_start):
+    """`free(p); rc = ERR;` … `if (rc == OK) { p->x }` — the use cannot run.
+
+    The escape-terminated and else-sibling rules both compare *block shapes*;
+    this one reads a data fact instead. dsoftbus `PostJoinRequestToConnFsm`
+    (`lnn_net_builder_init.c:252/259`) frees on the failure arm of
+    `LnnSendJoinRequestToConnFsm`, sets `rc` to the error code right after,
+    and the only use sits behind `if (rc == SOFTBUS_OK)`. Nothing escapes —
+    the arm falls through — but the flag makes the guard unsatisfiable.
+
+    Claiming exclusion needs three things, and each is checked rather than
+    assumed: the flag write must run whenever the free runs (it sits at the
+    level of a block that already contains the free, with no jump in
+    between), the guard must be a literal comparison on that same flag, and
+    the flag must not be rewritten before the use.
+    """
+    chain = _p8_enclosing_chain(use_start, spans)
+    if not chain:
+        return None
+    for m in _P8_FLAG_ASSIGN.finditer(cl, free_end, use_start):
+        flag, val = m.group(1), m.group(2)
+        # the write has to be unconditional on the free path
+        b = _p8_innermost(m.start(), spans)
+        if b is not None and not (b[0] <= free_start < b[1]):
+            continue
+        if _P8_JUMP.search(cl[free_end:m.start()]):
+            continue
+        # a later write to the same flag retires this one
+        if re.search(rf'(?<![\w.>]){re.escape(flag)}\s*=(?!=)', cl[m.end():use_start]):
+            continue
+        for s, _e in chain:
+            head = cl[max(0, s - 200):s].rstrip()[-160:]
+            mc = _P8_FLAG_CMP.search(head)
+            if mc and mc.group(2) == flag:
+                neg, op, rhs = mc.group(1), mc.group(3), mc.group(4)
+                if op == '==' and not neg and rhs != val:
+                    return ("flag-exclusive guard (if %s == %s, flag set to %s on the free path)"
+                            % (flag, rhs, val))
+                if op == '!=' and not neg and rhs == val:
+                    return ("flag-exclusive guard (if %s != %s, flag set to %s on the free path)"
+                            % (flag, rhs, val))
+                continue
+            mt = _P8_FLAG_TEST.search(head)
+            if mt and mt.group(2) == flag:
+                neg = mt.group(1)
+                if not neg and val in ('0', 'NULL', 'nullptr', 'false'):
+                    return f"flag-exclusive guard (if {flag}, flag cleared to {val} on the free path)"
+                if neg and re.fullmatch(r'-?\d+', val) and val != '0':
+                    return f"flag-exclusive guard (if !{flag}, flag set to {val} on the free path)"
+    return None
+
+
 def _p8_use_exclusive_reason(cl, spans, free_start, free_end, use_start):
     """Why `use_start` is unreachable from the free at (free_start, free_end)
     on the same-function level — or None if the use is a live signal.
@@ -2501,6 +2763,9 @@ def _p8_use_exclusive_reason(cl, spans, free_start, free_end, use_start):
     if fb is None:
         return None
     reason = _p8_escape_terminated(cl, spans, free_start, free_end, use_start)
+    if reason is not None:
+        return reason
+    reason = _p8_flag_kill_exclusive(cl, spans, free_start, free_end, use_start)
     if reason is not None:
         return reason
     # else-sibling shape: the use is in the sibling arm of the free's if/else
@@ -3543,6 +3808,66 @@ def _code_kind(rel_path: str) -> str:
     return 'test' if any(p.lower() in _TEST_CODE_DIRS for p in parts[:-1]) else 'product'
 
 
+# Whole-file platform wrapping: openssl keeps one implementation of each
+# portability layer per OS and `#ifdef`s the entire body —
+# `crypto/dso/dso_vms.c` opens with `#ifdef OPENSSL_SYS_VMS` at line 12 and
+# closes at EOF; `apps/lib/vms_term_sock.c` does the same with `__VMS`.
+# Nothing in those files is compiled for an ELF target, so a defect there is
+# evidence about OpenVMS, not about the shipped binary. Detected from the
+# guard rather than the file name, and demoted (not dropped) the same way
+# test-only sources are.
+_PLATFORM_GATE = re.compile(
+    r'^\s*#\s*if(?:def|\s+defined)?\s*\(?\s*('
+    r'OPENSSL_SYS_VMS|__VMS|OPENSSL_SYS_WINDOWS|_WIN32|_WIN64|WIN32'
+    r'|_MSC_VER|__APPLE__|OPENSSL_SYS_MACOSX|__sun|_AIX'
+    r'|__FreeBSD__|__NetBSD__|__OpenBSD__)\b')
+_PP_IF = re.compile(r'^\s*#\s*if(?:n?def|\s+defined)?\b')
+_PP_ENDIF = re.compile(r'^\s*#\s*endif\b')
+
+
+def _platform_gate(text: str):
+    """The platform macro wrapping this whole file, or None.
+
+    Requires the guard to open at depth 1 and be the last `#if` closed in the
+    file, with nothing but comments after it — a guard around one function
+    says the function is conditional, not that the file is another platform's.
+    """
+    lines = text.split('\n')
+    depth = 0
+    gate = None
+    gate_close = None
+    for i, ln in enumerate(lines):
+        if _PP_IF.match(ln):
+            depth += 1
+            if gate is None and depth == 1:
+                m = _PLATFORM_GATE.match(ln)
+                if m:
+                    gate = m.group(1)
+        elif _PP_ENDIF.match(ln):
+            if gate is not None and depth == 1 and gate_close is None:
+                gate_close = i
+            depth = max(0, depth - 1)
+    if gate is None or gate_close is None:
+        return None
+    for ln in lines[gate_close + 1:]:
+        s = ln.strip()
+        if s and not s.startswith(('/*', '*', '//')):
+            return None
+    return gate
+
+
+def _platform_of(source_root, rel, cache):
+    """Cached `_platform_gate` for one file of the scanned tree."""
+    if rel not in cache:
+        try:
+            text = (Path(source_root) / rel).read_text(encoding='utf-8',
+                                                       errors='replace')
+            cache[rel] = _platform_gate(text)
+        except OSError:
+            cache[rel] = None
+    return cache[rel]
+
+
 def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
         joern: bool = False, progress=None,
         min_provability: str = "T3", origin: str = "openharmony") -> dict:
@@ -3620,7 +3945,7 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
         try:
             if pid == "P6":
                 results = scanner(source_root, call_graph=cg, _suppressed=suppressed)
-            elif pid == "P8":
+            elif pid in ("P4", "P8"):
                 results = scanner(source_root, _suppressed=suppressed)
             else:
                 results = scanner(source_root)
@@ -3724,6 +4049,25 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
             f.severity = 'low'
             f.description += " [test-only source: not built into ohos_images]"
 
+    # Whole-file platform guards (`#ifdef OPENSSL_SYS_VMS` … EOF) are the
+    # same kind of non-signal: the file is not compiled for this target at
+    # all. Checked only for what survived the test split, so this costs one
+    # read per remaining finding rather than a second pass over the tree.
+    platform_demoted = 0
+    platform_hits = {}
+    gate_cache = {}
+    for f in findings:
+        if f.severity not in ('high', 'medium'):
+            continue
+        gate = _platform_of(source_root, f.file, gate_cache)
+        if gate:
+            if f.severity == 'high':
+                platform_demoted += 1
+            platform_hits[gate] = platform_hits.get(gate, 0) + 1
+            f.severity = 'low'
+            f.description += (f" [platform-exclusive source: whole file under "
+                              f"#ifdef {gate}, not built for this target]")
+
     # Sort by confidence (descending)
     findings.sort(key=lambda f: f.confidence, reverse=True)
 
@@ -3824,6 +4168,10 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
                 "test": sum(1 for f in findings if f.code_kind == "test"),
                 "test_high_demoted": test_demoted,
             },
+            "platform": {
+                "guards": platform_hits,
+                "high_demoted": platform_demoted,
+            },
             "provability": {
                 "tiers": prov_all,
                 "kept": {t: sum(1 for f in findings if f.provability == t)
@@ -3861,10 +4209,17 @@ def _kind_line(s):
         return ""
     origin = s.get("origin") or "openharmony"
     label = "第三方引入（third_party）" if origin == "third_party" else "OpenHarmony 自研"
-    return ("代码来源：%s | 代码归属：产品代码 %d 条 / 测试代码 %d 条（其中 %d 条原判高危，"
+    line = ("代码来源：%s | 代码归属：产品代码 %d 条 / 测试代码 %d 条（其中 %d 条原判高危，"
             "因所在目录不参与 ohos_images 构建已降为 low）"
             % (label, ck.get("product", 0), ck.get("test", 0),
                ck.get("test_high_demoted", 0)))
+    pf = s.get("platform") or {}
+    if pf.get("high_demoted"):
+        guards = "、".join(f"#ifdef {g}" for g in sorted(pf.get("guards") or {}))
+        line += ("；另有 %d 条原判高危位于整文件被平台宏包住的实现里（%s），"
+                 "该目标上不参与编译，同降为 low"
+                 % (pf["high_demoted"], guards))
+    return line
 
 
 def _supp_line(s):
