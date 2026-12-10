@@ -1,0 +1,2 @@
+[run] handle_wait, child already exited (pid=42)
+[dbg] Process (pid=42, proc=0x7b7efd90a000) exits with 7

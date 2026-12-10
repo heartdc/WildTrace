@@ -1,0 +1,17 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[run] handle_wait, child already exited (pid=42)
+[dbg] Process (pid=42, proc=0x7ffff7fb9000) exits with 7
+
+Program received signal SIGSEGV, Segmentation fault.
+___pthread_mutex_unlock (mutex=0x7ffff7fb9048) at ./nptl/pthread_mutex_unlock.c:368
+warning: 368	./nptl/pthread_mutex_unlock.c: No such file or directory
+#0  ___pthread_mutex_unlock (mutex=0x7ffff7fb9048) at ./nptl/pthread_mutex_unlock.c:368
+#1  0x00005555555553a8 in run_fragment (child=0x7ffff7fb9000, pr=0x7fffffffd7b0, ipc_msg=0x0, out=0x7fffffffd7a0) at /home/beichen/wt_rt/tee/handle_wait_frag.inc:23
+#2  0x000055555555551f in main () at harness.c:101
