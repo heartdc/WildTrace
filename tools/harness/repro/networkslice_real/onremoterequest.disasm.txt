@@ -1,0 +1,91 @@
+
+/home/beichen/wt_rt/networkslice/obj/networkslice_stub.o:	file format elf64-x86-64
+
+Disassembly of section .text:
+
+0000000000001ab0 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)>:
+    1ab0: 55                           	pushq	%rbp
+    1ab1: 41 57                        	pushq	%r15
+    1ab3: 41 56                        	pushq	%r14
+    1ab5: 41 55                        	pushq	%r13
+    1ab7: 41 54                        	pushq	%r12
+    1ab9: 53                           	pushq	%rbx
+    1aba: 48 83 ec 48                  	subq	$72, %rsp
+    1abe: 4c 89 c3                     	movq	%r8, %rbx
+    1ac1: 48 89 0c 24                  	movq	%rcx, (%rsp)
+    1ac5: 49 89 d7                     	movq	%rdx, %r15
+    1ac8: 89 f5                        	movl	%esi, %ebp
+    1aca: 49 89 fd                     	movq	%rdi, %r13
+    1acd: bf 60 00 00 00               	movl	$96, %edi
+    1ad2: e8 00 00 00 00               	callq	0x1ad7 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x27>
+    1ad7: 49 89 c6                     	movq	%rax, %r14
+    1ada: 48 89 44 24 08               	movq	%rax, 8(%rsp)
+    1adf: 48 89 44 24 40               	movq	%rax, 64(%rsp)
+    1ae4: 48 c7 44 24 30 31 00 00 00   	movq	$49, 48(%rsp)
+    1aed: 48 c7 44 24 38 2c 00 00 00   	movq	$44, 56(%rsp)
+    1af6: 48 b8 76 00 69 00 63 00 65 00	movabsq	$28429397856419958, %rax # imm = 0x65006300690076
+    1b00: 49 89 46 50                  	movq	%rax, 80(%r14)
+    1b04: 0f 10 05 00 00 00 00         	movups	(%rip), %xmm0           # 0x1b0b <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x5b>
+    1b0b: 41 0f 11 46 40               	movups	%xmm0, 64(%r14)
+    1b10: 0f 10 05 00 00 00 00         	movups	(%rip), %xmm0           # 0x1b17 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x67>
+    1b17: 41 0f 11 46 30               	movups	%xmm0, 48(%r14)
+    1b1c: 0f 10 05 00 00 00 00         	movups	(%rip), %xmm0           # 0x1b23 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x73>
+    1b23: 41 0f 11 46 20               	movups	%xmm0, 32(%r14)
+    1b28: 0f 10 05 00 00 00 00         	movups	(%rip), %xmm0           # 0x1b2f <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x7f>
+    1b2f: 41 0f 11 46 10               	movups	%xmm0, 16(%r14)
+    1b34: 0f 10 05 00 00 00 00         	movups	(%rip), %xmm0           # 0x1b3b <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x8b>
+    1b3b: 41 0f 11 06                  	movups	%xmm0, (%r14)
+    1b3f: 66 41 c7 46 58 00 00         	movw	$0, 88(%r14)
+    1b46: 48 8d 7c 24 10               	leaq	16(%rsp), %rdi
+    1b4b: 4c 89 fe                     	movq	%r15, %rsi
+    1b4e: e8 00 00 00 00               	callq	0x1b53 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0xa3>
+    1b53: 44 0f b6 64 24 30            	movzbl	48(%rsp), %r12d
+    1b59: 44 89 e0                     	movl	%r12d, %eax
+    1b5c: d0 e8                        	shrb	%al
+    1b5e: 41 f6 c4 01                  	testb	$1, %r12b
+    1b62: 0f b6 c0                     	movzbl	%al, %eax
+    1b65: b9 2c 00 00 00               	movl	$44, %ecx
+    1b6a: 0f 44 c8                     	cmovel	%eax, %ecx
+    1b6d: 0f b6 c1                     	movzbl	%cl, %eax
+    1b70: 0f b6 4c 24 10               	movzbl	16(%rsp), %ecx
+    1b75: f6 c1 01                     	testb	$1, %cl
+    1b78: 74 0c                        	je	0x1b86 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0xd6>
+    1b7a: 48 8b 54 24 18               	movq	24(%rsp), %rdx
+    1b7f: 48 39 c2                     	cmpq	%rax, %rdx
+    1b82: 74 0d                        	je	0x1b91 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0xe1>
+    1b84: eb 5c                        	jmp	0x1be2 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x132>
+    1b86: 48 89 ca                     	movq	%rcx, %rdx
+    1b89: 48 d1 ea                     	shrq	%rdx
+    1b8c: 48 39 c2                     	cmpq	%rax, %rdx
+    1b8f: 75 51                        	jne	0x1be2 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x132>
+    1b91: 48 85 c0                     	testq	%rax, %rax
+    1b94: 74 7a                        	je	0x1c10 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x160>
+    1b96: 49 89 d8                     	movq	%rbx, %r8
+    1b99: f6 c1 01                     	testb	$1, %cl
+    1b9c: 74 07                        	je	0x1ba5 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0xf5>
+    1b9e: 48 8b 4c 24 20               	movq	32(%rsp), %rcx
+    1ba3: eb 05                        	jmp	0x1baa <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0xfa>
+    1ba5: 48 8d 4c 24 12               	leaq	18(%rsp), %rcx
+    1baa: 41 f6 c4 01                  	testb	$1, %r12b
+    1bae: 48 8d 54 24 32               	leaq	50(%rsp), %rdx
+    1bb3: 4c 0f 44 f2                  	cmoveq	%rdx, %r14
+    1bb7: 48 ff c8                     	decq	%rax
+    1bba: 31 d2                        	xorl	%edx, %edx
+    1bbc: 0f 1f 40 00                  	nopl	(%rax)
+    1bc0: 41 0f b7 34 56               	movzwl	(%r14,%rdx,2), %esi
+    1bc5: 0f b7 3c 51                  	movzwl	(%rcx,%rdx,2), %edi
+    1bc9: 66 39 f7                     	cmpw	%si, %di
+    1bcc: 75 0c                        	jne	0x1bda <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x12a>
+    1bce: 48 8d 5a 01                  	leaq	1(%rdx), %rbx
+    1bd2: 48 39 d0                     	cmpq	%rdx, %rax
+    1bd5: 48 89 da                     	movq	%rbx, %rdx
+    1bd8: 75 e6                        	jne	0x1bc0 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x110>
+    1bda: 66 39 f7                     	cmpw	%si, %di
+    1bdd: 4c 89 c3                     	movq	%r8, %rbx
+    1be0: 74 2e                        	je	0x1c10 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x160>
+    1be2: bb 89 92 21 00               	movl	$2200201, %ebx          # imm = 0x219289
+    1be7: 48 8d 0d 00 00 00 00         	leaq	(%rip), %rcx            # 0x1bee <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x13e>
+    1bee: 4c 8d 05 00 00 00 00         	leaq	(%rip), %r8             # 0x1bf5 <OHOS::NetManagerStandard::NetworkSliceStub::OnRemoteRequest(unsigned int, OHOS::MessageParcel&, OHOS::MessageParcel&, OHOS::MessageOption&)+0x145>
+    1bf5: bf 03 00 00 00               	movl	$3, %edi
+    1bfa: be 06 00 00 00               	movl	$6, %esi
+    1bff: ba b0 15 00 0d               	movl	$218109360, %edx        # imm = 0xD0015B0
