@@ -129,8 +129,41 @@ if (!NetworkSlicePermission::IsSystemCaller()) {
 
 1. 解析全树 73 个 SA 模块的 `sa_profile/*.json`（146 个文件、109 个 SA 条目），确认 schema 无权限字段；
 2. 枚举每个 SA 的 stub，取 `OnRemoteRequest` 与分发表，判三层闸门（分发表权限 / 体内校验 / 身份门控）；
-3. 剩下「文件内零鉴权」的服务侧 stub 112 个，再按模块粒度筛到 31 个，逐个读实现。
+3. 剩下「文件内零鉴权」的服务侧 stub，再逐个读实现。
 
-脚本：`_scratch/_sa_gate_sweep.py`。
+脚本：`_scratch/_sa_gate_sweep.py`（分发表闸门枚举）、`_scratch/_sa_triage.py`（模块级 perm/ident 计数）、`_scratch/_sa_impl_gate.py`（按继承关系定位实现类）。
 
-需要说明的是，模块粒度这一步只对 `services/` 子树计数，会漏判把校验放在别的目录的模块（`window_manager` 的校验就在 `interfaces/kits/` 的 NAPI 层与 `dmserver`，不在 `wm/src/`），也会误判。所以最终 31 个是**候选池**，不是结论；本条的结论来自逐行读实现。
+### 判据经过两次修正，数字随之变化
+
+第一版判据给出「112 个服务侧零鉴权 stub、31 个两头皆空」，那两组数字**是错的**，错在两处：
+
+- **权限正则漏了主写法。** 第一版只匹配 `CheckPermission`，而 OpenHarmony 最常用的是 `CheckCallingPermission`、`Permission::IsSystemCalling()`、`Permission::X`——`CheckPermission` 匹配不到它们（中间夹着 `Calling`）。窗口管理就是因此被误判为无闸门，实际 `WindowManagerService::CreateWindow` 第一件事就是 `CheckSystemWindowPermission(property)`。修正后候选从 112 降到 107。
+- **模块边界取窄了。** 第一版取「最近的 BUILD.gn 目录」，于是蓝牙 stub 所在的 `services/bluetooth/ipc/` 与校验所在的 `services/bluetooth/server/` 被算成两个模块，hidumper 的 `services/zidl/` 更是全仓共享目录。改成锚定 `services/<模块>` 这一级，并把判定换成「谁继承了 `<X>Stub`」——因为真正标识模块的是继承关系（`class DumpManagerService final : public SystemAbility, public DumpBrokerStub` 一句话同时给出了 SA 与 stub），不是路径。
+
+### 还有第三层闸门：URI 授权
+
+修完上面两处仍有 20 个候选，逐个读完才发现漏了一类授权。OpenHarmony 的 SA 授权实际有三种形态：
+
+| 形态 | 写法 | 例子 |
+|---|---|---|
+| 令牌权限 | `CheckCallingPermission` / 分发表 `{Permission::X}` | `DumpManagerService::Request` 查 `ohos.permission.DUMP` |
+| 调用者身份 | `IsSystemCalling()` / `IsSystemApp()` | `CheckSystemWindowPermission` |
+| **URI 授权** | `UriPermissionManagerClient::CheckUriAuthorization(uris, flags, tokenId)` | `ObjectEditorManagerSystemAbility::CheckClientFileValid` |
+
+前两版判据只覆盖前两种，所以文件类服务（对象编辑器）被误判为「两头皆空」，实际它对调用者持有的每一个 URI 都逐个核对了读写授权。
+
+### 逐个读的结论
+
+20 个候选里，只有网络切片这一条三种授权全无。其余：
+
+| 候选 | 结论 |
+|---|---|
+| `dump_broker_stub`（hidumper SA） | 有闸门：`VerifyAccessToken(tokenID, "ohos.permission.DUMP")` |
+| `pin_auth_stub`（SA） | 有闸门：`CheckPermission(ACCESS_PIN_AUTH)` |
+| `intention_stub`（msdp） | 有闸门：`intention_service.cpp` 内 33 处权限判定 |
+| `object_editor_manager_stub`（SA） | 有闸门：`CheckUriAuthorization` 逐 URI 核对 |
+| `aot_compiler_interface_stub`（SA 5300） | **无调用者鉴别**，但有 30 余项参数校验（路径穿越、`/data/app/el1/\d+/aot_compiler/ark_profile` 正则、fs-verity、bundle uid/gid、appIdentifier）。残余风险限于资源消耗，不构成越权 |
+| `devicestatus_srv_stub`、`medical_client_stub`、`sensor_client_stub`、`distributed_extension_stub`、`form_supply_stub` | 空壳：`OnRemoteRequest` 只比对描述符，所有事务码一律转 `IPCObjectStub`，即未接线的存根 |
+| `*_client_stub`、`*_callback_stub`、`*_observer_stub`、`inputer_*`、`form_host`/`form_provider` | 回调方向：服务端回调客户端，信任方向相反，本就不该有鉴权 |
+| `session_manager_service_stub`（SCB，SA 4607） | 仅 2 个事务，且 SCB 为独立进程的会话板，其调用方由 `WindowManagerService` 经系统侧建立，未继续深挖 |
+
