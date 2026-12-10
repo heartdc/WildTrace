@@ -7,6 +7,10 @@
     "CWE-476",
     "CWE-125"
   ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 FFI 入口，空数组触发空指针解引用",
   "confirmed_vulnerability": false,
   "candidate": {
     "source": "foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp",

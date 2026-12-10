@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-66036",
   "cwe_candidate": "CWE-122",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss_score": 8.8,
+  "severity_rationale": "动态尺寸变化后按旧尺寸访问，堆越界",
   "discovery_method": "kb_gap_audit.py pipeline + batch L4 (l4_batch_ffmpeg.py gap_likely) + manual L4: OH vf_hqdn3d.c lacks even the master-era EINVAL guard (67-line drift vs master pre-fix), config_input allocates line buffers by link width while do_denoise runs by frame dimensions",
   "new_discovery": false,
   "public_upstream": {

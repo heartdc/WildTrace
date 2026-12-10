@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-66041",
   "cwe_candidate": "CWE-787",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss_score": 8.8,
+  "severity_rationale": "二维码缓冲区重设尺寸后越界写",
   "discovery_method": "kb_gap_audit.py four-signal pipeline (L1 cve-grep negative + L2 disclosure 2026-07-04 > snapshot 2026-06-01 + L3 baseline 7.1.1 in [7.0, 8.1.2) + L4 source signature confirmed)",
   "new_discovery": false,
   "public_upstream": {

@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-64832",
   "cwe_candidate": "CWE-415",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss_score": 8.8,
+  "severity_rationale": "引用计数分离后二次释放",
   "discovery_method": "kb_gap_audit.py four-signal pipeline (L1 cve-grep negative + L2 disclosure 2026-07-04 > snapshot 2026-06-01 + L3 baseline 7.1.1 in [4.4, 8.1.2] + L4 source signature confirmed)",
   "new_discovery": false,
   "public_upstream": {
@@ -81,5 +85,10 @@
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'}；kb[cvelistV5] 受影响区间 ≥4.4；分支钉住 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'} 位于上游修复之前（CVE-2026-64832）"
     }
+  },
+  "runtime_blocker": {
+    "dependency": "decoder:h264_nvdec",
+    "probe": "tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）",
+    "reason": "NVDEC 硬件解码器未编入本机构建的 libohosffmpeg.z.so（avcodec_find_decoder_by_name(\"h264_nvdec\") 返回 NULL）"
   }
 }

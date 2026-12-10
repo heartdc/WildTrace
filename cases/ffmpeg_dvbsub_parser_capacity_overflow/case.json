@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-70628",
   "cwe_candidate": "CWE-190 (leading to CWE-787)",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss_score": 8.8,
+  "severity_rationale": "解析器容量计算整数溢出后越界写",
   "discovery_method": "kb_gap_audit.py pipeline + manual L4 2026-09-22; gap_l4_batch row for this CVE used the wrong reference commit (c6ec28b1 = 2005 introducer) and was corrected by hand: real fix is 93f2a525 (= branch backport 02fc47e1, diffs identical)",
   "new_discovery": false,
   "public_upstream": {

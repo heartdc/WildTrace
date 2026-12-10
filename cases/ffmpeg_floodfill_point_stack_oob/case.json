@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-65705",
   "cwe_candidate": "CWE-787",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss_score": 8.8,
+  "severity_rationale": "点栈索引越界，栈越界读写",
   "discovery_method": "batch L4 + ref triage (real fix 24c322fd; first-cited f186c50 is a same-day cleanup commit)",
   "new_discovery": false,
   "public_upstream": {

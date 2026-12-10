@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-66037",
   "cwe_candidate": "CWE-400 (unbounded allocation DoS)",
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H",
+  "cvss_score": 6.5,
+  "severity_rationale": "按帧内计数无界分配，仅造成拒绝服务",
   "discovery_method": "kb_gap_audit pipeline + batch L4 (initially misjudged already_fixed by generic-line collision; recalibrated tool re-flagged, manual L4 confirmed)",
   "new_discovery": false,
   "public_upstream": {
@@ -73,5 +77,10 @@
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'}；钉住版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'} 含 iamf_parse.c，位于上游修复（2026-06-28 8670835）之前（CVE-2026-66037）"
     }
+  },
+  "runtime_blocker": {
+    "dependency": "demuxer:iamf",
+    "probe": "tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）",
+    "reason": "IAMF 解复用器未编入本机构建的 libohosffmpeg.z.so（av_find_input_format(\"iamf\") 返回 NULL）"
   }
 }

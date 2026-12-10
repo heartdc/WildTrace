@@ -4,6 +4,10 @@
   "component": "third_party/curl",
   "cve_reference": "CVE-2026-82209",
   "cwe_candidate": "CWE-201",
+  "severity": "Low",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+  "cvss_score": 3.7,
+  "severity_rationale": "公共后缀判定错误导致 cookie 作用域扩大，属信息暴露，C:L",
   "discovery_method": "middle-form version probe + source-level fix-gap verification (see docs/analysis/CURL_MIDDLEFORM_VERIFY_20260921.md)",
   "new_discovery": false,
   "public_upstream": {

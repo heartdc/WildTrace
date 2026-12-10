@@ -86,6 +86,9 @@ def project_case(record: dict, name: str) -> dict:
         'component': _first(record, 'component') or 'unknown',
         'cve': _first(record, 'cve_reference', 'public_cve_reference') or 'none',
         'cwe': _as_list(record.get('cwe_candidate')) or ['unknown'],
+        'severity': record.get('severity') or 'unknown',
+        'cvss_score': record.get('cvss_score'),
+        'cvss_vector': record.get('cvss_vector') or '',
         'new_discovery': bool(record.get('new_discovery', False)),
         'discovery_method': _first(record, 'discovery_method') or 'unknown',
         'runtime_status': record.get('runtime_status')
@@ -142,8 +145,18 @@ def render_markdown(report: dict) -> str:
     lines.append(f"- 已提交工单：{len(report['submitted_tickets'])} 张"
                  + (f"（{', '.join(report['submitted_tickets'])}）" if report['submitted_tickets'] else ''))
     lines.append(f"- 官方接受：{report['official_acceptance'] or '无记录（未知）'}")
-    lines.append(f"- 确认产品漏洞数：{report['confirmed_vulnerabilities']}"
-                 '（仅投影各案 confirmed_vulnerability 字段，不做推断）')
+    lines.append(f"- 供应商/平台确认数：{report['confirmed_vulnerabilities']}"
+                 '（仅投影各案 confirmed_vulnerability 字段，不做推断；'
+                 '本项目自证的运行时复现见下方完整度矩阵“等价/运行时复现”列）')
+    tally = {}
+    for case in report['cases']:
+        tally[case['severity']] = tally.get(case['severity'], 0) + 1
+    if tally:
+        ordered = sorted(tally.items(), key=lambda kv: ('Critical', 'High', 'Medium', 'Low',
+                                                        'None', 'unknown').index(kv[0])
+                         if kv[0] in ('Critical', 'High', 'Medium', 'Low', 'None', 'unknown') else 99)
+        lines.append('- 严重程度分布（CVSS 3.1）：'
+                     + '，'.join(f'{k} {v}' for k, v in ordered))
     lines.append('')
     lines.append('## 证据完整度矩阵')
     lines.append('')

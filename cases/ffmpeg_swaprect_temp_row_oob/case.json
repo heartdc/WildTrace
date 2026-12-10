@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-65706",
   "cwe_candidate": "CWE-787",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss_score": 8.8,
+  "severity_rationale": "尺寸变化后按旧行缓冲读写，堆越界",
   "discovery_method": "batch L4 (gap_likely, recalibrated tool) + manual L4",
   "new_discovery": false,
   "public_upstream": {

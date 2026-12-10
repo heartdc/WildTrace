@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-52296",
   "cwe_candidate": "CWE-125",
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N",
+  "cvss_score": 6.5,
+  "severity_rationale": "extradata 不足时越界读",
   "discovery_method": "kb_gap_audit.py pipeline + batch L4 (gap_likely) + manual L4: wmaenc.c encode_init still allocates extradata without AV_INPUT_BUFFER_PADDING_SIZE",
   "new_discovery": false,
   "public_upstream": {

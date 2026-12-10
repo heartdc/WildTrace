@@ -9,6 +9,10 @@
     "cJSON_Utils.c": "09c85ee09b1cb79260559e003c33e6785e842f0e51fd658a4bc72c995c8fc372"
   },
   "cwe_candidate": "CWE-416",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "cvss_score": 8.1,
+  "severity_rationale": "库 API 被应用以不可信 JSON 调用；触发需别名模式与调用方持有双指针，AC:H",
   "discovery_method": "manual source review informed by public upstream report",
   "new_discovery": false,
   "runtime_status": "library_level_reproduced",

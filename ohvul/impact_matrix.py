@@ -301,6 +301,9 @@ def evaluate_case(record: dict, kb_records: dict | None = None, *, strict_eviden
                    for k in TIER_KEYS}
     return {
         "cve": cve,
+        "severity": record.get("severity") or "unknown",
+        "cvss_score": record.get("cvss_score"),
+        "cvss_vector": record.get("cvss_vector") or "",
         "component": component,
         "component_type": comp_type,
         "introduced_version": introduced or (observed or "unknown"),
@@ -360,13 +363,15 @@ def render_matrix_md(matrix: dict) -> str:
         "",
         f"生成日期：{date.today().isoformat()}（工具 `ohvul.impact_matrix` 从 cases/ 自动生成）",
         "",
-        "| 案例 | CVE | 组件 | 引入版本 | 上游修复 | " + " | ".join(short_branch(b) for b in branches) + " | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |",
-        "|" + "---|" * (5 + len(branches) + 5),
+        "| 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | " + " | ".join(short_branch(b) for b in branches) + " | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |",
+        "|" + "---|" * (6 + len(branches) + 5),
     ]
     total_affected = total_unknown = total_not_affected = 0
     for name, info in matrix.items():
+        score = info.get("cvss_score")
+        sev_cell = info["severity"] if score is None else f"{info['severity']} ({score:.1f})"
         row = [
-            _md_cell(name), _md_cell(info["cve"] or "—"), _md_cell(info["component_type"]),
+            _md_cell(name), _md_cell(info["cve"] or "—"), _md_cell(sev_cell), _md_cell(info["component_type"]),
             _md_cell(info["introduced_version"]), _md_cell(info["fixed_upstream"]),
         ]
         for b in branches:

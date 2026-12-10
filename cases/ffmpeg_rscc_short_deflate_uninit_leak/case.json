@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-70629",
   "cwe_candidate": "CWE-908",
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N",
+  "cvss_score": 6.5,
+  "severity_rationale": "短 deflate 输出未初始化，泄露堆内容",
   "discovery_method": "kb_gap_audit pipeline + batch L4 (newest-ref picked the 2015 introducing commit 533a6198; manual triage identified cd1f545c/a5fe21a1 as the real fixes) + L4 confirmed",
   "new_discovery": false,
   "public_upstream": {
@@ -73,5 +77,10 @@
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'}；kb[cvelistV5] 受影响区间 ≥3.0；分支钉住 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'} 位于上游修复之前（CVE-2026-70629）"
     }
+  },
+  "runtime_blocker": {
+    "dependency": "decoder:rscc",
+    "probe": "tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）",
+    "reason": "RSCC 解码器未编入本机构建的 libohosffmpeg.z.so（avcodec_find_decoder_by_name(\"rscc\") 返回 NULL）"
   }
 }

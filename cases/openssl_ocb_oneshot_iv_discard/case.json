@@ -4,6 +4,10 @@
   "component": "third_party/openssl",
   "cve_reference": "CVE-2026-45445",
   "cwe_candidate": "CWE-325",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+  "cvss_score": 7.4,
+  "severity_rationale": "OCB 单次接口丢弃 IV，密钥流复用，破坏机密性与完整性",
   "discovery_method": "kb_gap_audit.py on third_party_openssl (only gap_candidate out of 81 CVEs — the repo has 31 explicit backports, showing active maintenance) + L4",
   "new_discovery": false,
   "public_upstream": {

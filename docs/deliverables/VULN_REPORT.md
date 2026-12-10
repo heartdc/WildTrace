@@ -7,6 +7,11 @@
 > **PoC 列同时标证据层级**：✅ 真库＝有可执行 PoC，且在真实 `.so` 上复现崩溃（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`）；✅ 等价＝有 PoC，在 ASan 等价环境复现（KV 受 AbilityRuntime 上下文隔离，未进真库）；源级＝只给源码级对照、无可执行触发器（4 个 ffmpeg 案，原因见各案第 3 节）。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
+> **源级案例的直接原因（2026-12-10 实测）**：OH 版 ffmpeg 是裁剪构建。`tools/harness/repro/ffmpeg/probe_cases.c` 在已构建的
+> `libohosffmpeg.z.so` 上探测：`cfhd`、`rscc`、`h264_nvdec` 三个解码器与 `iamf`、`ty` 两个解复用器**全部 MISSING**，
+> 对照组 `h264` 解码器与 `matroska` 解复用器均 present。这几条案例所需的编解码器不在本机构建的库里，属构建裁剪
+> 导致的环境边界，而非未着手；要产出可执行 PoC 需先重建 ffmpeg 并打开对应编解码器。
+
 ## 分析对象与版本窗口
 
 本报告的分析对象是 OpenHarmony 主干代码的逐组件检出，而非某一个全量提交：各组件的
@@ -41,28 +46,28 @@
 
 ## 案例总览
 
-| # | 案例 | CVE | CWE | 组件 | 发现方式 | PoC / 运行证据 |
-|---|---|---|---|---|---|---|
-| 1 | cjson_merge_alias | CVE-2026-87933 | CWE-416 | third_party/cJSON | 缺口回验 | ✅ |
-| 2 | curl_native_ca_reuse | CVE-2026-80231 | CWE-488 | third_party/curl | 缺口回验 | 源级 |
-| 3 | curl_psl_supercookie | CVE-2026-82209 | CWE-201 | third_party/curl | 缺口回验 | ✅ |
-| 4 | ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | CWE-787 | third_party/ffmpeg | 缺口回验 | 源级 |
-| 5 | ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | CWE-190 (leading to CWE-787) | third_party/ffmpeg | 缺口回验 | ✅ |
-| 6 | ffmpeg_floodfill_point_stack_oob | CVE-2026-65705 | CWE-787 | third_party/ffmpeg | 缺口回验 | ✅ |
-| 7 | ffmpeg_hqdn3d_dynamic_size_oob | CVE-2026-66036 | CWE-122 | third_party/ffmpeg | 缺口回验 | ✅ |
-| 8 | ffmpeg_iamf_count_label_dos | CVE-2026-66037 | CWE-400 (unbounded allocation DoS) | third_party/ffmpeg | 缺口回验 | 源级 |
-| 9 | ffmpeg_lcldec_zlib_tail_disclosure | CVE-2026-66038 | CWE-908 | third_party/ffmpeg | 缺口回验 | ✅ |
-| 10 | ffmpeg_nvdec_sep_ref_doublefree | CVE-2026-64832 | CWE-415 | third_party/ffmpeg | 缺口回验 | 源级 |
-| 11 | ffmpeg_quirc_resize_oob | CVE-2026-66041 | CWE-787 | third_party/ffmpeg | 缺口回验 | ✅ |
-| 12 | ffmpeg_rscc_short_deflate_uninit_leak | CVE-2026-70629 | CWE-908 | third_party/ffmpeg | 缺口回验 | 源级 |
-| 13 | ffmpeg_swaprect_temp_row_oob | CVE-2026-65706 | CWE-787 | third_party/ffmpeg | 缺口回验 | ✅ |
-| 14 | ffmpeg_ty_ac3_trim_underflow | CVE-2026-65704 | CWE-191 (underflow leading to CWE-787) | third_party/ffmpeg | 缺口回验 | ✅ |
-| 15 | ffmpeg_wmaenc_extradata_padding | CVE-2026-52296 | CWE-125 | third_party/ffmpeg | 缺口回验 | ✅ |
-| 16 | hiappevent_ffi_watcher_null_filter | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | 缺口回验 | ✅ 真库（归档） |
-| 17 | ipc_cj_array_null_validation | 新发现 | CWE-476 | foundation/communication/ipc/interfaces/innerkits/cj | 缺口回验 | ✅ 真库 |
-| 18 | kv_ffi_array_validation | 新发现 | CWE-476 | foundation/distributeddatamgr/kv_store | 缺口回验 | ✅ 等价（ASan） |
-| 19 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | CWE-325 | third_party/openssl | 缺口回验 | ✅ |
-| 20 | udmf_ffi_setproperties_null_tag | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 缺口回验 | ✅ 真库 |
+| # | 案例 | CVE | CWE | 组件 | 发现方式 | 严重程度 | PoC / 运行证据 |
+|---|---|---|---|---|---|---|---|
+| 1 | cjson_merge_alias | CVE-2026-87933 | CWE-416 | third_party/cJSON | 缺口回验 | High (8.1) | ✅ |
+| 2 | curl_native_ca_reuse | CVE-2026-80231 | CWE-488 | third_party/curl | 缺口回验 | Medium (4.8) | 源级 |
+| 3 | curl_psl_supercookie | CVE-2026-82209 | CWE-201 | third_party/curl | 缺口回验 | Low (3.7) | ✅ |
+| 4 | ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级 |
+| 5 | ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | CWE-190 (leading to CWE-787) | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
+| 6 | ffmpeg_floodfill_point_stack_oob | CVE-2026-65705 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
+| 7 | ffmpeg_hqdn3d_dynamic_size_oob | CVE-2026-66036 | CWE-122 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
+| 8 | ffmpeg_iamf_count_label_dos | CVE-2026-66037 | CWE-400 (unbounded allocation DoS) | third_party/ffmpeg | 缺口回验 | Medium (6.5) | 源级 |
+| 9 | ffmpeg_lcldec_zlib_tail_disclosure | CVE-2026-66038 | CWE-908 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | ✅ |
+| 10 | ffmpeg_nvdec_sep_ref_doublefree | CVE-2026-64832 | CWE-415 | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级 |
+| 11 | ffmpeg_quirc_resize_oob | CVE-2026-66041 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
+| 12 | ffmpeg_rscc_short_deflate_uninit_leak | CVE-2026-70629 | CWE-908 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | 源级 |
+| 13 | ffmpeg_swaprect_temp_row_oob | CVE-2026-65706 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
+| 14 | ffmpeg_ty_ac3_trim_underflow | CVE-2026-65704 | CWE-191 (underflow leading to CWE-787) | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级（PoC 为占位） |
+| 15 | ffmpeg_wmaenc_extradata_padding | CVE-2026-52296 | CWE-125 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | ✅ |
+| 16 | hiappevent_ffi_watcher_null_filter | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | 缺口回验 | Medium (5.5) | ✅ 真库（归档） |
+| 17 | ipc_cj_array_null_validation | 新发现 | CWE-476 | foundation/communication/ipc/interfaces/innerkits/cj | 缺口回验 | Medium (5.5) | ✅ 真库 |
+| 18 | kv_ffi_array_validation | 新发现 | CWE-476 | foundation/distributeddatamgr/kv_store | 缺口回验 | Medium (5.5) | ✅ 等价（ASan） |
+| 19 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | CWE-325 | third_party/openssl | 缺口回验 | High (7.4) | ✅ |
+| 20 | udmf_ffi_setproperties_null_tag | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 缺口回验 | Medium (5.5) | ✅ 真库 |
 
 ## cjson-merge-nonobject-alias
 
@@ -75,6 +80,8 @@
 | 关键行号 | 1325-1330 |
 | CVE 编号 | CVE-2026-87933 |
 | CWE 分类 | CWE-416 |
+| 严重程度 | High（CVSS 3.1 基础分 8.1，`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 库 API 被应用以不可信 JSON 调用；触发需别名模式与调用方持有双指针，AC:H |
 
 > 源码片段：见 `cJSON_Utils.c`（关键行号 1325-1330）。源码级证据记录：consume_target_before_duplicate: cJSON_Utils.c:1325-1330；recursive_child_deallocation: cJSON.c:253-280
 
@@ -231,6 +238,8 @@ int main(int argc, char **argv)
 | 关键行号 | 176 |
 | CVE 编号 | CVE-2026-80231 |
 | CWE 分类 | CWE-488 |
+| 严重程度 | Medium（CVSS 3.1 基础分 4.8，`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N`） |
+| 评级依据 | TLS 证书校验走复用路径；攻击者需能提供证书链，AC:H，影响限于信道可信度 |
 
 > 源码片段：见 `lib/vtls/vtls.c`（关键行号 176）。源码级证据记录：native_ca_store appears only in setopt.c:2470/2485 (option assignment) and urldata.h:340 (field definition) plus legitimate backend reads (gtls.c/openssl.c/wolfssl.c/doh.c); the connection-reuse comparison match_ssl_primary_config() at lib/vtls/vtls.c:176 lists every other ssl_primary_config field but omits native_ca_store
 
@@ -304,6 +313,8 @@ if(data->set.ssl.native_ca_store != candidate->native_ca_store_cached)
 | 关键行号 | 1049 |
 | CVE 编号 | CVE-2026-82209 |
 | CWE 分类 | CWE-201 |
+| 严重程度 | Low（CVSS 3.1 基础分 3.7，`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N`） |
+| 评级依据 | 公共后缀判定错误导致 cookie 作用域扩大，属信息暴露，C:L |
 
 > 源码片段：见 `lib/cookie.c`（关键行号 1049）。源码级证据记录：upstream fix 2026-08-28 postdates the 20260819 snapshot; no backport commit found (grep CVE id + recent log); OH's lib/cookie.c retains the pre-refactor PSL structure without the tailmatch-clearing logic at the psl_is_cookie_domain_acceptable call site (line ~1049)
 
@@ -544,6 +555,8 @@ After psl_is_cookie_domain_acceptable() accepts, clear co->tailmatch when the co
 | 关键行号 | 969 |
 | CVE 编号 | CVE-2026-70632 |
 | CWE 分类 | CWE-787 |
+| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 解码器按帧内声明的宽度写样本，堆越界写 |
 
 > 源码片段：见 `cfhd.c`（关键行号 969）。源码级证据记录：cfhd.c:969 and :1010 plane-size checks lack 'lowpass_width * 2 > s->plane[plane].width'; the similar check at :1049 is pre-existing code on another path. Both upstream fix diffs apply clean
 
@@ -654,6 +667,8 @@ index 4d430e32efd94..128362ac62dcf 100644
 | 关键行号 | [106] |
 | CVE 编号 | CVE-2026-70628 |
 | CWE 分类 | CWE-190 (leading to CWE-787) |
+| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 解析器容量计算整数溢出后越界写 |
 
 > 源码片段：见 `libavcodec/dvbsub_parser.c`（关键行号 [106]）。源码级证据记录：dvbsub_parse() capacity guard at line 106 is still the signed-overflow-prone three-term form 'buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE'; upstream one-line rewrite applies clean to OH checkout (git apply --check pass 2026-09-22)
 
@@ -849,6 +864,8 @@ index 4527e4dd75624..a93f39bfe034a 100644
 | 关键行号 | [274] |
 | CVE 编号 | CVE-2026-65705 |
 | CWE 分类 | CWE-787 |
+| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 点栈索引越界，栈越界读写 |
 
 > 源码片段：见 `libavfilter/vf_floodfill.c`（关键行号 [274]）。源码级证据记录：config_input allocates s->points = av_calloc(inlink->w * inlink->h, 4 * sizeof(Points)) once; filter_frame pushes points with frame->width/height bounds — OOB write when frame exceeds config size. Upstream diff applies clean
 
@@ -1081,6 +1098,8 @@ index 6d89963e71582..e569d5f586352 100644
 | 关键行号 | [98] |
 | CVE 编号 | CVE-2026-66036 |
 | CWE 分类 | CWE-122 |
+| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 动态尺寸变化后按旧尺寸访问，堆越界 |
 
 > 源码片段：见 `libavfilter/vf_hqdn3d.c`（关键行号 [98]）。源码级证据记录：7.1.1 filter_frame has no size check at all (upstream added an EINVAL guard only after 7.1.1, then full dynamic support in the fix); config_input allocates s->line[i] = av_malloc_array(inlink->w) while do_denoise uses AV_CEIL_RSHIFT(in->width/height)
 
@@ -1294,6 +1313,8 @@ avfilter.c 动态尺寸白名单）。短期可先落`patches/ffmpeg_hqdn3d_dyna
 | 关键行号 | 864 |
 | CVE 编号 | CVE-2026-66037 |
 | CWE 分类 | CWE-400 (unbounded allocation DoS) |
+| 严重程度 | Medium（CVSS 3.1 基础分 6.5，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 按帧内计数无界分配，仅造成拒绝服务 |
 
 > 源码片段：见 `iamf_parse.c`（关键行号 864）。源码级证据记录：iamf_parse.c:864: count_label = ffio_read_leb(pbc) then av_calloc with no remaining-bytes check; upstream diff applies clean
 
@@ -1376,6 +1397,8 @@ index d74a8677d68d5..4c2df2c9e686d 100644
 | 关键行号 | [121] |
 | CVE 编号 | CVE-2026-66038 |
 | CWE 分类 | CWE-908 |
+| 严重程度 | Medium（CVSS 3.1 基础分 6.5，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N`） |
+| 评级依据 | 短解压后尾部未清零，泄露堆内容 |
 
 > 源码片段：见 `libavcodec/lcldec.c`（关键行号 [121]）。源码级证据记录：mszh_decomp returns without zeroing destptr..destptr_end (~line 121); zlib_decomp short-inflation path returns without zeroing decomp_buf tail (~lines 155-156); upstream diff applies clean to OH checkout (git apply --check pass 2026-09-22)
 
@@ -1576,6 +1599,8 @@ diff --git a/libavcodec/lcldec.c b/libavcodec/lcldec.c
 | 关键行号 | 616 |
 | CVE 编号 | CVE-2026-64832 |
 | CWE 分类 | CWE-415 |
+| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 引用计数分离后二次释放 |
 
 > 源码片段：见 `libavcodec/nvdec.c`（关键行号 616）。源码级证据记录：OH ff_nvdec_start_frame_sep_ref (nvdec.c:599) keeps 'ret = AVERROR(ENOMEM); goto fail;' at the decoder_pool exhaustion branch and the trailing 'fail: nvdec_fdd_priv_free(cf); return ret;' block — exactly what upstream removed. Naming-era note: OH uses ff_refstruct_pool_get, upstream patch context shows av_refstruct_pool_get (same API after the ff_->av_ rename); structure equivalent
 
@@ -1664,6 +1689,8 @@ nvdec hardware decode: when decoder surfaces are exhausted inside ff_nvdec_start
 | 关键行号 | [102] |
 | CVE 编号 | CVE-2026-66041 |
 | CWE 分类 | CWE-787 |
+| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 二维码缓冲区重设尺寸后越界写 |
 
 > 源码片段：见 `libavfilter/vf_quirc.c`（关键行号 [102]）。源码级证据记录：OH vf_quirc.c has quirc_resize only in config_input (initial size); filter_frame copies into the quirc buffer with no dimension-change check and QuircContext carries no width/height fields — the exact pre-fix structure upstream 4da9812 changed
 
@@ -1909,6 +1936,8 @@ index 59dc84caa8d4c..d2ba48e7bcbad 100644
 | 关键行号 | — |
 | CVE 编号 | CVE-2026-70629 |
 | CWE 分类 | CWE-908 |
+| 严重程度 | Medium（CVSS 3.1 基础分 6.5，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N`） |
+| 评级依据 | 短 deflate 输出未初始化，泄露堆内容 |
 
 > 源码片段：见 `—`（关键行号 —）。源码级证据记录：rscc.c deflate branch has no 'len < pixel_size' zero-fill (grep zero hits); both upstream fix diffs apply clean
 
@@ -2009,6 +2038,8 @@ index 3715e1c6d42a8..5fde30ec35070 100644
 | 关键行号 | [223] |
 | CVE 编号 | CVE-2026-65706 |
 | CWE 分类 | CWE-787 |
+| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 尺寸变化后按旧行缓冲读写，堆越界 |
 
 > 源码片段：见 `libavfilter/vf_swaprect.c`（关键行号 [223]）。源码级证据记录：vf_swaprect.c:223 allocates the temp row buffer as av_malloc_array(inlink->w, pixsteps[0]) — plane 0's step only; upstream fix sizes it across all planes (width<<shift * pixstep max, with INT_MAX check). Applies clean
 
@@ -2233,6 +2264,8 @@ index 5d93f51c30f5e..fe007ee5e77dc 100644
 | 关键行号 | [576] |
 | CVE 编号 | CVE-2026-65704 |
 | CWE 分类 | CWE-191 (underflow leading to CWE-787) |
+| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
+| 评级依据 | 帧长减法下溢后按巨量长度处理 |
 
 > 源码片段：见 `libavformat/ty.c`（关键行号 [576]）。源码级证据记录：ty.c:576 is the pre-fix form; upstream diff applies clean to the OH checkout (git apply --check OK, no adaptation needed). Boundary note: the sibling 'pkt->size -= 2' at ty.c:640 is guarded by pkt->size > AC3_PKT_LENGTH and is NOT affected — upstream fix leaves it unchanged
 
@@ -2430,6 +2463,8 @@ index 9be027fcca35b..842d97038cb6b 100644
 | 关键行号 | [67] |
 | CVE 编号 | CVE-2026-52296 |
 | CWE 分类 | CWE-125 |
+| 严重程度 | Medium（CVSS 3.1 基础分 6.5，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N`） |
+| 评级依据 | extradata 不足时越界读 |
 
 > 源码片段：见 `libavcodec/wmaenc.c`（关键行号 [67]）。源码级证据记录：encode_init allocates av_malloc(4) (WMAV1) / av_mallocz(10) (WMAV2) without AV_INPUT_BUFFER_PADDING_SIZE; upstream diff applies clean to OH checkout
 
@@ -2616,6 +2651,8 @@ index b419694c51aad..35a3c6f6e35aa 100644
 | 关键行号 | [372, 385] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
+| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 本地 FFI 入口，空指针解引用，仅影响自身进程 |
 
 > 源码片段：见 `base/hiviewdfx/hiappevent/frameworks/cj/ffi/src/hiappevent_ffi.cpp`（关键行号 [372, 385]）。源码级证据记录：L4 Tier C 链路（L4_TIER_C_20260929.md #1）：FFI 导出 FfiOHOSHiAppEventAddWatcher 直传 CWatcher（含 CArrAppEventFilter），C++ 侧 hiappevent_ffi.cpp:372-385 嵌套循环 for(i<size){head[i]...} 无 head 判空——链路预判与真库崩溃位置逐行一致。HiAppEvent 打点 API 应用侧直接可达、无前置对象创建（Tier C 评级：验证最易）。
 
@@ -2814,6 +2851,8 @@ AddWatcher 入口对 appEventFilters.head 判空（head==NULL 且 size>0 时返�
 | 关键行号 | [367, 386] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
+| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 本地 FFI 入口，空数组触发空指针解引用 |
 
 > 源码片段：见 `foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp`（关键行号 [367, 386]）。源码级证据记录：L4 链路（L4_TIER_A/B + REAL_BUILD_PROBE_20260925）：FFI 导出入口 FfiOHOSIPCWriteByteArray(const CJByteArray* array) 直传 CArray 指针，无 head/size 校验；调用链进入 IPC 序列化前对 array->head 解引用遍历（head==NULL 即空指针解引用）。真库级证实（2026-09-28）：隔离构建 libcj_ipc_ffi.z.so 正常导出符号路径下，len=0/空数组输入触发 SIGSEGV（run.exit=139，崩溃帧归属 libcj_ipc_ffi.z.so）；正常字节对照组通过。基础运行库带补丁、非完整产品服务环境（隔离构建口径红线三条如实声明）。
 
@@ -2963,6 +3002,8 @@ int main(int argc, char **argv)
 | 关键行号 | [373, 378] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476, CWE-125 |
+| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 本地 FFI 入口，空数组触发空指针解引用 |
 
 > 源码片段：见 `foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp`（关键行号 [373, 378]）。源码级证据记录：L4 源级定位（L4_TIER_C + kv_null_entry 执行件）：FFI 侧以 CArray/CJByteArray 形态传入键值数据，C++ 侧 distributed_kv_store 接口在 entry/data 为空数组时未做空校验即遍历。 pinned 树的 FfiOHOSDistributedKVStoreCreateKVManager ABI 为 (const char*, Context*)——无错误出参且 Context 无法在纯 C 侧构造（2026-09-28 真库实测：历史 ABI 形态调用即 SIGSEGV），记录为隔离限制并以 tools/validation_cases/kv_null_entry.c 执行件保留 malformed 入口矩阵（run_malformed.sh）。
 
@@ -3148,6 +3189,8 @@ int main(int argc, char **argv)
 | 关键行号 | [497] |
 | CVE 编号 | CVE-2026-45445 |
 | CWE 分类 | CWE-325 |
+| 严重程度 | High（CVSS 3.1 基础分 7.4，`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N`） |
+| 评级依据 | OCB 单次接口丢弃 IV，密钥流复用，破坏机密性与完整性 |
 
 > 源码片段：见 `providers/implementations/ciphers/cipher_aes_ocb.c`（关键行号 [497]）。源码级证据记录：aes_ocb_cipher (cipher_aes_ocb.c:497) lacks the key_set/update_iv head check; narrow patch (source-file part of upstream diff) applies clean
 
@@ -3353,6 +3396,8 @@ index 1f6da4b212296..329d4bfa3e17c 100644
 | 关键行号 | [134] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
+| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 本地 FFI 入口，空 tag 触发空指针解引用 |
 
 > 源码片段（`foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp` 关键行号 [134]，摘自案例目录 `source_snippet.c`）：
 

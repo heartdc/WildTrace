@@ -4,6 +4,10 @@
   "component": "third_party/curl",
   "cve_reference": "CVE-2026-80231",
   "cwe_candidate": "CWE-488",
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+  "cvss_score": 4.8,
+  "severity_rationale": "TLS 证书校验走复用路径；攻击者需能提供证书链，AC:H，影响限于信道可信度",
   "discovery_method": "middle-form version probe + source-level fix-gap verification (same gap window as CVE-2026-82209; see docs/analysis/CURL_MIDDLEFORM_VERIFY_20260921.md)",
   "new_discovery": false,
   "public_upstream": {

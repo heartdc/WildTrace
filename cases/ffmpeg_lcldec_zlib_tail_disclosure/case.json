@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-66038",
   "cwe_candidate": "CWE-908",
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N",
+  "cvss_score": 6.5,
+  "severity_rationale": "短解压后尾部未清零，泄露堆内容",
   "discovery_method": "kb_gap_audit.py pipeline + batch L4 (gap_likely) + manual L4 2026-09-22: mszh_decomp/zlib_decomp short-output return paths lack tail memset; upstream diff applies clean",
   "new_discovery": false,
   "public_upstream": {

@@ -4,6 +4,10 @@
   "component": "third_party/ffmpeg",
   "cve_reference": "CVE-2026-65704",
   "cwe_candidate": "CWE-191 (underflow leading to CWE-787)",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+  "cvss_score": 8.8,
+  "severity_rationale": "帧长减法下溢后按巨量长度处理",
   "discovery_method": "kb_gap_audit.py pipeline + batch L4 (gap_likely) + manual L4: ty.c:576 retains the pre-fix 'pkt->size -= 2;' in the Series2 AC3 branch",
   "new_discovery": false,
   "public_upstream": {
@@ -73,5 +77,10 @@
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'}；kb[cvelistV5] 受影响区间 ≥0；分支钉住 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'} 位于上游修复之前（CVE-2026-65704）"
     }
+  },
+  "runtime_blocker": {
+    "dependency": "demuxer:ty",
+    "probe": "tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）",
+    "reason": "TY 解复用器未编入本机构建的 libohosffmpeg.z.so（av_find_input_format(\"ty\") 返回 NULL）；仓库内 poc.c 为占位实现，早退未真正驱动解析"
   }
 }
