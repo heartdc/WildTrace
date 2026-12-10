@@ -1,0 +1,286 @@
+"""Paired true/false baselines for the four false-positive shapes found on
+the whole-tree OpenHarmony sweep (2026-12-10).
+
+Every case here came out of a real repository, was read by hand, and was
+proved to be a non-issue; the true-positive twin sits next to it so the fix
+cannot be "suppress everything that looks like this".
+
+    switch arm     communication_bluetooth_service, 7 findings
+    out-param      multimedia_midi_framework, 2 findings
+    `||` chain     multimedia_camera_framework, 1 finding
+    deleter lambda telephony_core_service, 2 findings
+    error-path     drivers_peripheral, 1 finding
+"""
+import tempfile
+import unittest
+from pathlib import Path
+
+from ohvul.autopilot import scan_p6, scan_p8
+from ohvul.cross_uaf import scan_cross_uaf
+
+
+def _scan_tree(fn, sources):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for name, text in sources.items():
+            p = root / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        return fn(root)
+
+
+def _hits(findings, needle):
+    return [f for f in findings
+            if f.severity == "high" and needle in f.file.replace("\\", "/")]
+
+
+class SwitchArmFreeTests(unittest.TestCase):
+    """A `free` in one case arm cannot reach the next arm's code."""
+
+    SRC = """\
+struct Ch { int dlci; int state; };
+struct Sess { int id; };
+void RfcommRemoveChannel(struct Ch *c) { free(c); }
+
+void Recv(struct Ch *ch, struct Sess *s, int result)
+{
+    switch (ch->state) {
+        case 1:
+            if (result != 0) {
+                RfcommRemoveChannel(ch);
+                Touch(s);
+                break;
+            }
+            ch->state = 2;
+            break;
+        case 2:
+            ch->dlci = 4;
+            break;
+        default:
+            break;
+    }
+}
+"""
+
+    def test_cross_arm_use_is_not_a_uaf(self):
+        findings = _scan_tree(scan_cross_uaf, {"a.c": self.SRC})
+        self.assertEqual(_hits(findings, "a.c"), [],
+                         "the next case arm is a different execution")
+
+    def test_arm_without_break_still_fires(self):
+        src = self.SRC.replace("                Touch(s);\n                break;\n",
+                               "                Touch(s);\n")
+        findings = _scan_tree(scan_cross_uaf, {"a.c": src})
+        self.assertTrue(_hits(findings, "a.c"),
+                        "a falling-through arm DOES reach the next arm")
+
+
+class OutParamOverloadTests(unittest.TestCase):
+    """A same-named local overload must not hide the header's out-param."""
+
+    HDR = """\
+class Device {
+public:
+    int OpenInputPort(std::shared_ptr<Conn> &inputConnection, long deviceId, int idx);
+};
+"""
+    CPP = """\
+int Controller::OpenInputPort(unsigned id, std::shared_ptr<Ring> &buffer, long d, int i)
+{
+    return 0;
+}
+
+int Controller::Create(unsigned clientId, long deviceId, int portIndex)
+{
+    std::shared_ptr<Conn> inputConnection = nullptr;
+    auto ret = deviceManager_->OpenInputPort(inputConnection, deviceId, portIndex);
+    if (ret != 0) {
+        return ret;
+    }
+    return inputConnection->AddClientConnection(clientId, deviceId);
+}
+"""
+
+    def test_arity_mismatch_falls_back_to_header(self):
+        findings = _scan_tree(scan_p6, {"inc/device.h": self.HDR,
+                                        "src/controller.cpp": self.CPP})
+        self.assertEqual(_hits(findings, "controller.cpp"), [],
+                         "the header declares the out-param")
+
+    def test_out_param_still_needs_a_guard_when_not_filled(self):
+        src = self.CPP.replace(
+            "    auto ret = deviceManager_->OpenInputPort(inputConnection, deviceId, portIndex);\n", "")
+        findings = _scan_tree(scan_p6, {"inc/device.h": self.HDR,
+                                        "src/controller.cpp": src})
+        self.assertTrue(_hits(findings, "controller.cpp"),
+                        "never filled -> the deref is real")
+
+
+class OrChainGuardTests(unittest.TestCase):
+    """`p == nullptr || p->x` evaluates the right side only when p is set."""
+
+    def test_or_chain_in_an_initialiser_is_safe(self):
+        src = """\
+struct D { int width; };
+void f(const struct D *d, struct D *best)
+{
+    std::shared_ptr<D> maxSizeProfile = nullptr;
+    bool bigger = maxSizeProfile == nullptr || d->width > maxSizeProfile->width;
+    (void)bigger;
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.cpp": src})
+        self.assertEqual(_hits(findings, "a.cpp"), [])
+
+    def test_plain_deref_after_null_init_still_fires(self):
+        src = """\
+struct D { int width; };
+void f(struct D *d)
+{
+    struct D *best = NULL;
+    int w = best->width;
+    (void)w;
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.cpp": src})
+        self.assertTrue(_hits(findings, "a.cpp"))
+
+
+class DeleterLambdaTests(unittest.TestCase):
+    """A custom deleter body runs at destruction, not at construction."""
+
+    SRC = """\
+std::shared_ptr<unsigned char> HexStringConvertToBytes(int outlen)
+{
+    unsigned char *cache = (unsigned char *)calloc(outlen + 1, sizeof(unsigned char));
+    if (cache == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<unsigned char> ptr(cache, [](unsigned char *ptr) { free(ptr); });
+    unsigned char *ret = ptr.get();
+    ret[0] = 1;
+    return ptr;
+}
+"""
+
+    def test_deleter_is_not_an_immediate_free(self):
+        findings = _scan_tree(scan_p8, {"a.cpp": self.SRC})
+        self.assertEqual(_hits(findings, "a.cpp"), [])
+
+    def test_immediately_invoked_lambda_still_fires(self):
+        src = """\
+void f(int *p)
+{
+    [&]() { free(p); }();
+    p[0] = 1;
+}
+"""
+        findings = _scan_tree(scan_p8, {"a.cpp": src})
+        self.assertTrue(_hits(findings, "a.cpp"),
+                        "a lambda that runs in place really does free")
+
+
+class MemberNameCollisionTests(unittest.TestCase):
+    """A local and a member may share a name; `.reset()` on the member
+    is not a reset of the local."""
+
+    SRC = """\
+void ParseSheetStyle(JSObject *paramObj, SheetStyle &sheetStyle)
+{
+    auto placement = paramObj->GetProperty("placement");
+    sheetStyle.placement.reset();
+    if (placement->IsNumber()) {
+        sheetStyle.placement = placement->ToNumber<int32_t>();
+    }
+}
+"""
+
+    def test_member_reset_does_not_null_the_local(self):
+        findings = _scan_tree(scan_p6, {"a.cpp": self.SRC})
+        self.assertEqual(_hits(findings, "a.cpp"), [])
+
+    def test_reset_of_the_local_itself_still_fires(self):
+        src = """\
+void ParseSheetStyle(SheetStyle &sheetStyle)
+{
+    std::unique_ptr<int> placement = std::make_unique<int>(1);
+    placement.reset();
+    int v = placement->size();
+    (void)v;
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.cpp": src})
+        self.assertTrue(_hits(findings, "a.cpp"),
+                        "reset() with no argument really does null the pointer")
+
+
+class DeferredCallbackTests(unittest.TestCase):
+    """A named lambda frees when it is called, not where it is written."""
+
+    SRC = """\
+struct CmdInfo { unsigned magic; char data[64]; };
+
+std::string SendLeakCmdInfo(int fd)
+{
+    CmdInfo *cmdInfo = static_cast<CmdInfo *>(calloc(1, sizeof(CmdInfo)));
+    if (cmdInfo == nullptr) {
+        return "";
+    }
+    auto cleanup = [cmdInfo, fd]() {
+        if (cmdInfo) {
+            free(cmdInfo);
+        }
+        close(fd);
+    };
+    cmdInfo->magic = 1;
+    std::string data = cmdInfo->data;
+    cleanup();
+    return data;
+}
+"""
+
+    def test_callback_body_is_not_an_immediate_free(self):
+        findings = _scan_tree(scan_p8, {"a.cpp": self.SRC})
+        self.assertEqual(_hits(findings, "a.cpp"), [])
+
+
+class CalleeFreesOnErrorTests(unittest.TestCase):
+    """Callee frees on its error arm; caller returns before its own free."""
+
+    SRC = """\
+static int CheckTokenAndLog(char *token, char *buf)
+{
+    if (token == NULL) {
+        free(buf);
+        return -1;
+    }
+    return 0;
+}
+
+static int GetSignalInfo(void)
+{
+    char *buf = (char *)calloc(16, sizeof(char));
+    char *token = strtok_r(buf, "=", NULL);
+    while (token != NULL) {
+        if (CheckTokenAndLog(token, buf) != 0) { return -1; }
+        token = strtok_r(NULL, "=", NULL);
+    }
+    free(buf);
+    return 0;
+}
+"""
+
+    def test_caller_returns_before_its_own_free(self):
+        findings = _scan_tree(scan_cross_uaf, {"a.c": self.SRC})
+        self.assertEqual(_hits(findings, "a.c"), [])
+
+    def test_caller_that_ignores_the_result_still_fires(self):
+        src = self.SRC.replace("if (CheckTokenAndLog(token, buf) != 0) { return -1; }",
+                               "CheckTokenAndLog(token, buf);")
+        findings = _scan_tree(scan_cross_uaf, {"a.c": src})
+        self.assertTrue(_hits(findings, "a.c"),
+                        "the result is ignored, both frees run")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -31,6 +31,7 @@ Usage: python -m ohvul.autopilot <source_root> --output <dir> [--min-confidence 
 """
 from __future__ import annotations
 import json, hashlib, os, re, sys, time
+from functools import lru_cache
 from bisect import bisect_left
 from pathlib import Path
 from datetime import datetime
@@ -562,7 +563,7 @@ class CallGraph:
 
     def build(self, root: Path):
         """Scan all C/C++ files and build the call graph."""
-        for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+        for src in _src_files(root):
             try:
                 text = src.read_text(encoding='utf-8', errors='replace')
             except OSError:
@@ -629,7 +630,7 @@ CJ_TYPES = {
 
 def scan_p1(root):
     out = []
-    for src in root.rglob('*.cpp'):
+    for src in _cpp_files(root):
         rel = str(src.relative_to(root))
         if '/cj/' not in rel.replace(os.sep, '/'): continue
         try: text = src.read_text(encoding='utf-8', errors='replace')
@@ -652,7 +653,7 @@ def scan_p1(root):
 
 def scan_p2(root):
     out = []
-    for src in root.rglob('*.cpp'):
+    for src in _cpp_files(root):
         rel = str(src.relative_to(root))
         if '/cj/' not in rel.replace(os.sep, '/'): continue
         try: text = src.read_text(encoding='utf-8', errors='replace')
@@ -671,7 +672,7 @@ def scan_p2(root):
 
 def scan_p3(root):
     out = []
-    for src in root.rglob('*.cpp'):
+    for src in _cpp_files(root):
         rel = str(src.relative_to(root))
         if '/cj/' not in rel.replace(os.sep, '/'): continue
         try: text = src.read_text(encoding='utf-8', errors='replace')
@@ -971,7 +972,7 @@ def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int,
 
 def scan_p4(root, _suppressed=None):
     out = []
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try: text = src.read_text(encoding='utf-8', errors='replace')
         except OSError: continue
@@ -1190,7 +1191,7 @@ _P5_OPAQUE_WRITE = re.compile(
 
 def scan_p5(root):
     out = []
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try: text = src.read_text(encoding='utf-8', errors='replace')
         except OSError: continue
@@ -1251,6 +1252,16 @@ def _fid(prefix, rel, line, var):
 # ---------------------------------------------------------------------------
 
 _ABORT_KW = re.compile(r'\b(?:return|goto|break|continue)\b')
+# Not every effective denial is an abort. The IPC service convention is to
+# latch an error code and let the caller's `if (ret != ERR_OK) return ret;`
+# do the leaving — `filemanagement_app_file_service/…/module_ipc/service.cpp`
+# writes `ret = BError(BError::Codes::SA_REFUSED_ACT);` inside the denied
+# branch and was still reported as "logs but does not abort", which is the
+# one shape where this pattern would have been a genuine finding.
+_FAIL_LATCH = re.compile(
+    r'\b\w*(?:ret|err|res|code|result|status)\w*\s*=\s*[^;]{0,120}?'
+    r'(?:ERR|Error|error|REFUSED|Refused|DENI|Denied|DENIED|FAIL|Fail|'
+    r'INVALID|Invalid|REJECT|Reject|PERMISSION_DENIED|NOT_ALLOWED)')
 _COND_LINE_HEAD = re.compile(r'\b(?:if|for|while|else|case)\b')
 
 
@@ -1467,9 +1478,28 @@ def _p6_nonnull_else_spans(cl, varesc):
 _P6_HDR_DECL = re.compile(
     r'\b(\w+)\s*\(([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*)\)\s*(?:const\s*)?'
     r'(?:noexcept\s*)?(?:override\s*)?(?:=\s*0\s*)?;')
-# a declaration chunk may spell the operator tight or loose:
-# `BufferHandle *&handle`, `CodecOMXCore* &core`, `const Foo & bar`.
-# A CALL argument like `&x` starts with the operator and is rejected.
+# Not every contract in a header is a `;`-terminated declaration. A C++
+# constructor has no return type and is often DEFINED inline, in either of
+# two shapes that _P6_HDR_DECL cannot see:
+#
+#     explicit CameraNapiParamParser(napi_env env, napi_callback_info info,
+#                                    T*& nativeObjPointer)
+#         : CameraNapiParamParser(env, info, 0, nativeObjPointer, nullptr) {}
+#
+#     explicit CameraNapiParamParser(...) { if (napiError != napi_ok) ... }
+#
+# The first ends in `: base(...)`, the second in `{`. Both are followed by
+# an argument member-init or a body, so neither terminates with `;`.
+# `camera_manager_napi.cpp` opens every NAPI entry with
+# `CameraManagerNapi* cameraManagerNapi = nullptr;` then
+# `CameraNapiParamParser(env, info, cameraManagerNapi, cameraInfoObj)` —
+# the `T*&` fills it, but the contract was invisible and 145 sites in
+# multimedia_camera_framework alone came out as certain null dereferences.
+_P6_HDR_INLINE = re.compile(
+    r'\b(\w+)\s*\(([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*)\)\s*(?:const\s*)?'
+    r'(?:noexcept\s*)?(?::|\{)')
+
+
 def _p6_is_decl_chunk(chunk: str) -> bool:
     if any(ch in chunk for ch in '()=,'):
         return False
@@ -1494,21 +1524,37 @@ def _p6_header_sig_map(root) -> dict:
     fake out-param contract by passing `&x` as an argument.
     """
     out = {}
-    for hdr in list(root.rglob('*.h')) + list(root.rglob('*.hpp')):
+    for hdr in _walk_files(root, ('.h', '.hpp')):
         try:
             text = hdr.read_text(encoding='utf-8', errors='replace')
         except OSError:
             continue
-        for m in _P6_HDR_DECL.finditer(text):
-            name = m.group(1)
-            if name in _C_KEYWORDS or name in out:
-                continue
-            chunks = [c.strip() for c in _split_call_args('(' + m.group(2) + ')', 0)]
-            if not any(re.search(r'&|\*\*', c) for c in chunks):
-                continue
-            if not all(_p6_is_decl_chunk(c) for c in chunks):
-                continue
-            out[name] = chunks
+        # Cheap pre-filter: a header with no reference operator cannot state
+        # an out-param contract, and the regexes below are expensive enough
+        # that running them over Linux' 16k headers cost 187 s per kernel
+        # repository.
+        if '&' not in text and '**' not in text:
+            continue
+        for rx in (_P6_HDR_DECL, _P6_HDR_INLINE):
+            for m in rx.finditer(text):
+                name = m.group(1)
+                if name in _C_KEYWORDS:
+                    continue
+                chunks = [c.strip() for c in _split_call_args('(' + m.group(2) + ')', 0)]
+                if not any(re.search(r'&|\*\*', c) for c in chunks):
+                    continue
+                if not all(_p6_is_decl_chunk(c) for c in chunks):
+                    continue
+                # Overloads are kept, not first-wins. `Find(name, data)` and
+                # `Find(transport, name, data)` differ in ARITY, so a single
+                # stored list puts the out-param at position 1 for one caller
+                # and position 2 for the other; keeping only the first made
+                # `startedProfiles_.Find(profileName, profile)` read as a
+                # call that cannot fill `profile`
+                # (communication_bluetooth/profile_service_manager.cpp:609).
+                alts = out.setdefault(name, [])
+                if chunks not in alts:
+                    alts.append(chunks)
     return out
 
 
@@ -1538,7 +1584,27 @@ def _p6_outparam_chunk(chunk: str) -> bool:
     return 'const' not in c
 
 
-def _p6_ref_out_params(cl: str, sig_map: dict):
+def _p6_sig_alternatives(sig_map: dict, callee: str, argc: int = -1):
+    """Candidate parameter lists for `callee`, best arity match first.
+
+    A name may map to a single chunk list (a plain function) or to a list of
+    chunk lists (overloads / several declarations of the same helper). When
+    the call's arity picks exactly one candidate, that narrows the guess;
+    otherwise every candidate participates and an out-param in ANY of them
+    counts, because the caller-facing hazard is the same either way.
+    """
+    v = sig_map.get(callee)
+    if not v:
+        return []
+    alts = v if isinstance(v[0], list) else [v]
+    if argc >= 0:
+        exact = [c for c in alts if len(c) == argc]
+        if exact:
+            return exact
+    return alts
+
+
+def _p6_ref_out_params(cl: str, sig_map: dict, hdr_sig: dict = None):
     """(pos, var) where a same-file callee fills `var` through an out-param.
 
     The existing out-param rule keys off a literal `&` at the call site
@@ -1556,22 +1622,48 @@ def _p6_ref_out_params(cl: str, sig_map: dict):
     stays out of this rule.
     """
     out = []
-    if not sig_map:
+    if not sig_map and not hdr_sig:
         return out
-    for cm in re.finditer(r'\b([A-Za-z_]\w*)\s*\(', cl):
-        chunks = sig_map.get(cm.group(1))
-        if not chunks:
-            continue
+    # Two call spellings reach the same contract. The plain one is
+    # `Callee(a, b, var)`. The C++ one declares-and-constructs in a single
+    # statement — `CameraNapiParamParser jsParamParser(env, info, var, obj)`
+    # — where the name before `(` is the VARIABLE, not the callee, so the
+    # signature lookup has to skip over it to the type.
+    for cm in re.finditer(r'\b([A-Za-z_]\w*)\s*\(|\b([A-Za-z_]\w*)\s+\w+\s*\(', cl):
+        callee = cm.group(1) or cm.group(2)
         args = _split_call_args(cl, cm.end() - 1)
-        for i, arg in enumerate(args):
-            if i >= len(chunks):
-                break
-            chunk = chunks[i]
-            if not _p6_outparam_chunk(chunk):
-                continue
-            a = arg.strip()
-            if re.fullmatch(r'\w+', a):
-                out.append((cm.start(), a))
+        # A definition in THIS file is the contract the linker resolves for
+        # a static helper, so it wins outright — the header's same-named
+        # overload must not re-open a by-value parameter as an out-param
+        # (that is the `_p6_is_decl_chunk` / audio_usb_mixer.c guarantee).
+        # Only when the file does not define the callee do the header's
+        # declarations (all of them, arity-matched) decide.
+        #
+        # "Defines the callee" has to mean "defines THIS overload of it".
+        # `MidiServiceController::OpenInputPort(clientId, buffer, deviceId,
+        # portIndex)` lives in midi_service_controller.cpp, while the call
+        # `deviceManager_->OpenInputPort(inputConnection, deviceId,
+        # portIndex)` in the same file resolves to
+        # `MidiDeviceManager::OpenInputPort(shared_ptr<…> &inputConnection,
+        # …)` declared in midi_device_mananger.h. Taking any same-named
+        # local definition as the contract read the out-pointer as
+        # by-value, so `inputConnection` kept its `= nullptr` state and
+        # `inputConnection->AddClientConnection` came out as a certain null
+        # dereference (midi_service_controller.cpp:600/691).
+        src_sig = sig_map.get(callee)
+        exact = [c for c in (src_sig or []) if len(c) == len(args)]
+        for chunks in (exact
+                       if exact else _p6_sig_alternatives(hdr_sig or {}, callee,
+                                                         len(args))):
+            for i, arg in enumerate(args):
+                if i >= len(chunks):
+                    break
+                chunk = chunks[i]
+                if not _p6_outparam_chunk(chunk):
+                    continue
+                a = arg.strip()
+                if re.fullmatch(r'\w+', a):
+                    out.append((cm.start(), a))
     return out
 
 
@@ -1590,23 +1682,44 @@ _P6_DECL_FIRST_SKIP = frozenset({
 })
 
 
-def _p6_uninit_locals(cl: str) -> set:
-    """Locals declared as a bare pointer with no initialiser.
+_P6_SMART_PTR_HEADS = frozenset({
+    'sptr', 'wptr', 'sp', 'wp', 'OHOS::sptr', 'OHOS::wptr',
+    'shared_ptr', 'unique_ptr', 'std::shared_ptr', 'std::unique_ptr',
+    'AutoPtr', 'RefPtr', 'ref_ptr', 'WeakPtr', 'SkRefCntPtr',
+})
+# C++ spells a null pointer without a star when the type is a smart pointer:
+# `sptr<SurfaceBuffer> buffer = nullptr;`. _P6_DECL_HEAD requires the `*`, so
+# these declarations were invisible to the state machine and the following
+# `surface->AcquireBuffer(buffer, ...)` read as a certain null dereference.
+_P6_SMART_NULL_DECL = re.compile(
+    r'^\s*(?:(?:const|static|constexpr|mutable)\s+)*'
+    r'([\w:]+)\s*(?:<[^<>;]*>)?\s+(\w+)\s*=\s*(?:NULL|nullptr|0)\s*;\s*$', re.M)
 
-    `struct AudioKcontrol *kcontrol;` names an INDETERMINATE pointer: unlike
-    a member (which a constructor may have filled) or a parameter (whose
-    contract the caller knows), nothing outside this function can give it a
-    value. Dereferencing it before the first assignment is undefined, and
-    that is a different claim from "no contract" — so it must not ride the
-    MaybeNull/param-no-contract default that members and globals use.
 
-    Only the no-initialiser form is collected; `T *p = ...;` and
-    `T *p = NULL;` already reach the state machine through their assignment.
-    A `static` local is zero-initialised by C, so it is excluded: it is a
-    null pointer, not an indeterminate one.
+def _p6_decl_locals(cl: str):
+    """(bare declarations, declarations initialised to null).
+
+    Both sets come from the same parse — the difference is only whether an
+    initialiser is present:
+
+        struct AudioKcontrol *kcontrol;            -> uninit
+        sptr<SurfaceBuffer> buffer = nullptr;      -> null_init
+
+    They answer different questions. The first is "nothing can ever have
+    given this a value". The second is "it held null until something
+    wrote it", which is where a callee's out-parameter contract decides —
+    and that contract is often in ANOTHER repository's header
+    (`surface->AcquireBuffer(buffer, fence, ...)` lives in
+    graphic_graphic_2d while the caller is in camera_framework), so the
+    scan cannot see it and must not call the dereference certain.
     """
-    out = set()
+    uninit, null_init = set(), set()
     type_spans = _p6_type_def_spans(cl)
+    for m in _P6_SMART_NULL_DECL.finditer(cl):
+        typ = m.group(1).rsplit('::', 1)[-1]
+        if typ in _P6_SMART_PTR_HEADS or m.group(1) in _P6_SMART_PTR_HEADS:
+            if m.group(2) not in _C_KEYWORDS:
+                null_init.add(m.group(2))
     offset = 0
     for line in cl.splitlines(keepends=True):
         line_start = offset
@@ -1644,12 +1757,39 @@ def _p6_uninit_locals(cl: str) -> set:
             continue
         for decl in re.split(r',(?![^()\[\]]*[)\]])', m.group(1)):
             decl = decl.strip().rstrip(';').strip()
-            if '=' in decl or '[' in decl or '(' in decl or '*' in decl:
+            if '[' in decl or '(' in decl or '*' in decl:
+                continue
+            if '=' in decl:
+                # only an explicit null counts; `p = GetX()` already reaches
+                # the state machine as an assignment
+                lhs, rhs = decl.split('=', 1)
+                if re.fullmatch(r'\s*(?:NULL|nullptr|0)\s*', rhs):
+                    nm = re.fullmatch(r'\s*(\w+)\s*', lhs)
+                    if nm and nm.group(1) not in _C_KEYWORDS:
+                        null_init.add(nm.group(1))
                 continue
             dm = re.fullmatch(r'(\w+)', decl)
             if dm and dm.group(1) not in _C_KEYWORDS:
-                out.add(dm.group(1))
-    return out
+                uninit.add(dm.group(1))
+    return uninit, null_init
+
+
+def _p6_uninit_locals(cl: str) -> set:
+    """Locals declared as a bare pointer with no initialiser.
+
+    `struct AudioKcontrol *kcontrol;` names an INDETERMINATE pointer: unlike
+    a member (which a constructor may have filled) or a parameter (whose
+    contract the caller knows), nothing outside this function can give it a
+    value. Dereferencing it before the first assignment is undefined, and
+    that is a different claim from "no contract" — so it must not ride the
+    MaybeNull/param-no-contract default that members and globals use.
+
+    Only the no-initialiser form is collected; `T *p = ...;` and
+    `T *p = NULL;` already reach the state machine through their assignment.
+    A `static` local is zero-initialised by C, so it is excluded: it is a
+    null pointer, not an indeterminate one.
+    """
+    return _p6_decl_locals(cl)[0]
 
 
 _P6_NONWRITE_CALLEES = frozenset({
@@ -1660,7 +1800,7 @@ _P6_NONWRITE_CALLEES = frozenset({
 })
 
 
-def _p6_bare_arg_positions(cl: str, sig_map: dict, names: set) -> dict:
+def _p6_bare_arg_positions(cl: str, known: set, names: set) -> dict:
     """Where each of `names` is handed bare to a callee with no visible body.
 
         CodecOMXCore *core;
@@ -1680,7 +1820,7 @@ def _p6_bare_arg_positions(cl: str, sig_map: dict, names: set) -> dict:
     out = {}
     for cm in re.finditer(r'\b([A-Za-z_]\w*)\s*\(', cl):
         callee = cm.group(1)
-        if callee in sig_map or callee in _C_KEYWORDS \
+        if callee in known or callee in _C_KEYWORDS \
                 or callee in _P6_NONWRITE_CALLEES or callee.isupper():
             continue
         for a in _split_call_args(cl, cm.end() - 1):
@@ -1943,7 +2083,16 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
     # dispatch loop was reported as a certain null dereference
     # (`provider_core.c:939`, confidence 100). Bounded and ';'-free so the
     # window cannot walk into the next statement.
-    for m in re.finditer(rf'\w+\s*\([^;{{}}]{{0,400}}?&\s*{varesc}\b', cleaned):
+    #
+    # Braces must be tolerated too, not treated as an end: a braced-init
+    # argument is common in the graphics stack —
+    # `NativeWindowLockBuffer(nativeWindow, {}, &buffer)` — and excluding
+    # `{}` truncated the window right before the `&buffer` that proves the
+    # parameter is an out-param (`graphic_graphic_2d/…/canvas_utils.cpp:35`).
+    # a parenthesised address is the same out-param: `(const bt_interface_t**)
+    # &(bluetoothInterface)` passes the address of the variable through a cast
+    # (`communication_bluetooth/pan_service_impl.cpp:56`)
+    for m in re.finditer(rf'\w+\s*\([^;]{{0,400}}?&\s*(?:\(\s*)?{varesc}\b', cleaned):
         assigns.append({"pos": m.start(), "state": "MaybeNull",
                         "reason": "out-param-source", "scope": enclosing(m.start())})
     # same contract, C++ spelling: the callee's parameter is declared `T*&`
@@ -1954,6 +2103,38 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
                 assigns.append({"pos": pos, "state": "MaybeNull",
                                 "reason": "out-param-reference",
                                 "scope": enclosing(pos)})
+    # smart-pointer rebinding: `std::unique_ptr<X> p = nullptr;
+    # p.reset(X::Create());` is an ASSIGNMENT spelled as a member call, so
+    # neither the `p = …` regex nor the `&p` window sees it and the earlier
+    # `= nullptr` survives as a certain null dereference. Every
+    # `ForegroundWindowWithInsightIntent` in ability_runtime writes its async
+    # callback exactly this way (5 files × several entry points = the largest
+    # remaining P6 cluster on the whole-tree sweep).
+    # A no-argument reset() releases the pointer, i.e. writes null.
+    #
+    # `placement` is a very ordinary local name, and `sheetStyle.placement`
+    # is a very ordinary member name. `sheetStyle.placement.reset()` resets
+    # the MEMBER, not the local, so the local keeps whatever GetProperty
+    # gave it — but the bare name matched and handed the local a "reset to
+    # null" fact, making the next `placement->IsNumber()` a certain null
+    # dereference (arkui_ace_engine js_popups.cpp:2914, twice).
+    for m in re.finditer(rf'\b{varesc}\s*\.\s*reset\s*\(', cleaned):
+        if cleaned[max(0, m.start() - 2):m.start()].endswith(('->', '.')):
+            continue          # someone else's member, not this variable
+        end = _p5_close_paren(cleaned, m.end() - 1)
+        empty = end > 0 and not cleaned[m.end():end].strip()
+        assigns.append({"pos": m.start(),
+                        "state": "Null" if empty else "MaybeNull",
+                        "reason": "smart-ptr-reset",
+                        "scope": enclosing(m.start())})
+    # `p.assign(...)` / `p.swap(...)` on a smart pointer or a container of
+    # pointers rebinds `p` no less than `p =` does.
+    for m in re.finditer(rf'\b{varesc}\s*\.\s*(?:assign|reset|swap)\s*\(', cleaned):
+        if any(a["pos"] == m.start() for a in assigns):
+            continue
+        assigns.append({"pos": m.start(), "state": "MaybeNull",
+                        "reason": "smart-ptr-reset",
+                        "scope": enclosing(m.start())})
     # `std::tie(succ, p, len) = obj.ToUTF8String();` — the tuple assignment
     # writes `p` through the reference std::tie built for it. It is an
     # out-param fill spelled on the LEFT of the '=', so neither the `p = …`
@@ -2008,8 +2189,15 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
     # a macro defined elsewhere — no literal for/while appears at the call
     # site, so match the invocation shape (adjudication lead #15:
     # cJSON_ArrayForEach)
+    #
+    # The cursor is not always the FIRST argument: OpenHarmony's vector
+    # macros put the container first and the cursor last —
+    # `FOR_EACH_HC_VECTOR(g_sessionInfoList, index, ptr) { ptr->session->…
+    # }` (`security_device_auth/…/dev_session_mgr.c:131`). Requiring the
+    # name right after `(` missed that spelling entirely, so the loop cursor
+    # read as an uninitialised local dereferenced on the first iteration.
     traversal_macro = re.search(
-        rf'\b\w*(?:LIST|FOR_EACH|FOREACH|ITER|TRAVERSE)\w*\s*\(\s*{varesc}\s*[,)]',
+        rf'\b\w*(?:LIST|FOR_EACH|FOREACH|ITER|TRAVERSE)\w*\s*\([^;]{{0,200}}?\b{varesc}\b',
         cleaned, re.I)
 
     def in_loop(pos):
@@ -2032,6 +2220,48 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
                     or re.fullmatch(rf'\s*{varesc}\s*==\s*(?:NULL|nullptr|0)\s*', part)):
                 tested = True
             off += len(part) + 2      # '||'
+        # `&&` is the mirror image and just as binding a proof: in
+        # `head && !head->UnmarshalTrailers(parcel)` the right operand only
+        # runs when `head` is non-null, so the dereference is guarded. Only
+        # conditions without `||` are handled here, because mixing the two
+        # operators in one split would shift the byte offsets.
+        # (`graphic_graphic_2d/…/rs_render_shader_base.cpp:202`)
+        if '||' in cond:
+            continue
+        off, tested = 0, False
+        for part in cond.split('&&'):
+            if tested:
+                short_circuit.append((base + off, base + off + len(part)))
+            if (re.fullmatch(rf'\s*{varesc}\s*', part)
+                    or re.fullmatch(rf'\s*{varesc}\s*!=\s*(?:NULL|nullptr|0)\s*', part)):
+                tested = True
+            off += len(part) + 2      # '&&'
+    # Not every `&&` guard sits in an if-condition: the shader unmarshaller
+    # writes it as a plain initialiser —
+    #     bool trailerFailed = head && !head->UnmarshalTrailers(parcel);
+    # — where `head &&` alone proves the right-hand dereference safe. Scope
+    # the proof to the rest of that statement (`;`), never beyond it.
+    for m in re.finditer(rf'\b{varesc}\s*&&', cleaned):
+        end = cleaned.find(';', m.start())
+        short_circuit.append((m.start(), len(cleaned) if end < 0 else end))
+    # The mirror image of that `&&` initialiser: a `||` chain living in a
+    # plain statement rather than an if-condition —
+    #     bool isNewSizeProfile = maxSizeProfile == nullptr ||
+    #         detailInfo.width > maxSizeProfile->width;
+    # — proves the same thing about its right-hand side. `hcamera_preconfig.cpp:81`
+    # reads the size of the profile it is about to replace, exactly like this,
+    # and came out as a certain null dereference because the `||` split above
+    # only ever looked inside `if (…)` / `while (…)`.
+    # The window stops at the first `)` so that a chain closed early and then
+    # combined with `&&` (`(p == NULL || q) && p->x`, where p CAN be null at
+    # the deref) is not swept in.
+    for m in re.finditer(
+            rf'(?:!\s*{varesc}\b|{varesc}\s*==\s*(?:NULL|nullptr|0))\s*\|\|', cleaned):
+        end = cleaned.find(';', m.start())
+        rp = cleaned.find(')', m.start())
+        if rp >= 0 and (end < 0 or rp < end):
+            end = rp
+        short_circuit.append((m.start(), len(cleaned) if end < 0 else end))
     out = []
     for acc in accesses:
         p = acc.start()
@@ -2119,19 +2349,26 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
                 state, reason = "MaybeNull", "merged-branches"
             elif any(re.fullmatch(varesc, u) for u in undefined):
                 state, reason = "Undefined", "local-declared-without-initialiser"
-                # ...unless it was already handed to a callee whose parameter
-                # spelling this file cannot see: then the callee may have
-                # filled it through `T*&` and nothing about the access is
-                # indeterminate any more, only unknown.
-                for u, poss in (unknown_arg or {}).items():
-                    if re.fullmatch(varesc, u) and any(q < p for q in poss):
-                        state = "MaybeNull"
-                        reason = "arg-to-callee-without-visible-signature"
-                        break
             else:
                 state, reason = "MaybeNull", "param-no-contract"
         if state in ("Null", "Undefined") and in_loop(p):
             state, reason = "MaybeNull", "loop-scope-unknown"
+        # ...unless it was already handed bare to a callee whose parameter
+        # spelling this tree cannot see: then the callee may have filled it
+        # through `T*&` and nothing about the access is indeterminate any
+        # more, only unknown. This MUST run for the `= nullptr` shape too —
+        # `sptr<SurfaceBuffer> buffer = nullptr; surface->AcquireBuffer(
+        # buffer, fence, ...)` reaches the state machine as a plain Null
+        # assignment, so keeping the check inside the undefined branch left
+        # every cross-repository out-param reading as a certain dereference
+        # (145 sites in multimedia_camera_framework, 3 of them surviving
+        # every other refinement).
+        if state in ("Null", "Undefined"):
+            for u, poss in (unknown_arg or {}).items():
+                if re.fullmatch(varesc, u) and any(q < p for q in poss):
+                    state = "MaybeNull"
+                    reason = "arg-to-callee-without-visible-signature"
+                    break
         if state == "MaybeNull":
             late = [g for g in guards if g["start"] > p]
             non_abort_checks = len(guards) - len(neg_aborts)
@@ -2183,25 +2420,30 @@ def _p6_pointer_vars(params: str, cl: str) -> set:
 def scan_p6(root, call_graph=None, _suppressed=None):
     out = []
     hdr_sig = _p6_header_sig_map(root)
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try: text = src.read_text(encoding='utf-8', errors='replace')
         except OSError: continue
-        # signatures of every function defined in this file, for the C++
-        # reference / pointer-to-pointer out-param contract (_p6_ref_out_params)
+        # A definition in THIS file wins over any header declaration of the
+        # same name, so the two sources stay separate all the way to the
+        # lookups: `sig_map` is local-only, `hdr_sig` is the fallback.
         sig_map = {}
         for _n, _p, _l, _b, _c in _iter_functions(text):
             if _p:
-                sig_map.setdefault(_n, [x.strip() for x in _p.split(',')])
-        # header declarations fill in the callees this file only calls; a
-        # definition in THIS file wins, because that is the one the linker
-        # resolves for a static function (the case a real bug lives in)
-        for _n, _chunks in hdr_sig.items():
-            sig_map.setdefault(_n, _chunks)
+                chunks = [x.strip() for x in _p.split(',')]
+                alts = sig_map.setdefault(_n, [])
+                if chunks not in alts:
+                    alts.append(chunks)
+        known = set(sig_map) | set(hdr_sig)
         for name, params, line, body, cl in _iter_functions(text):
-            ref_outs = _p6_ref_out_params(cl, sig_map)
-            undefined = _p6_uninit_locals(cl)
-            unknown_arg = _p6_bare_arg_positions(cl, sig_map, undefined)
+            ref_outs = _p6_ref_out_params(cl, sig_map, hdr_sig)
+            undefined, null_init = _p6_decl_locals(cl)
+            # A null-initialised local is as indeterminate as an uninitialised
+            # one when it is handed bare to a callee whose signature lives in
+            # another repository — the scan cannot see whether that parameter
+            # is `T*&` (fills it) or `T*` (cannot).
+            unknown_arg = _p6_bare_arg_positions(cl, known,
+                                                undefined | null_init)
             for pp in sorted(_p6_pointer_vars(params, cl)):
                 varesc = re.escape(pp)
                 # access = the variable itself dereferenced; a match
@@ -2210,6 +2452,17 @@ def scan_p6(root, call_graph=None, _suppressed=None):
                 # GT3: *MACRO(...) is also an access (macro call deref).
                 def _real_access(m):
                     if cl[max(0, m.start() - 2):m.start()].endswith(('->', '.')):
+                        return False
+                    # `p.reset(x)` / `p.assign(x)` / `p.swap(q)` are member
+                    # CALLS on the smart pointer itself, not dereferences of
+                    # what it points at — the whole point of the idiom is that
+                    # they are safe on a null pointer. Reading `.reset` as a
+                    # member access reported 52 sites in ability_runtime as
+                    # "deref of a pointer assigned null" even though the very
+                    # next statement null-checks it.
+                    tail = cl[m.start():m.start() + 24]
+                    if re.match(rf'{varesc}\s*\.\s*(?:reset|assign|swap|get|use_count|'
+                                r'operator\s*\w+|release)\s*\(', tail):
                         return False
                     # `sizeof(req->method)` sizes the member without touching
                     # memory: curl's Curl_http_req_make bounds its copy that
@@ -2303,7 +2556,7 @@ def scan_p6(root, call_graph=None, _suppressed=None):
 
 def scan_p7(root):
     out = []
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try: text = src.read_text(encoding='utf-8', errors='replace')
         except OSError: continue
@@ -2466,6 +2719,111 @@ def _p8_goto_skips(cl, start, use_start):
     return False
 
 
+_P8_ANY_LAMBDA_HEAD = re.compile(
+    r'\[[^\]]*\]\s*(?:\([^)]*\))?\s*(?:mutable\s*)?(?:->\s*[\w:<>*&\s]{1,40}?)?\{')
+
+
+def _p8_deferred_lambda_spans(cl):
+    """Bodies of lambdas that are NOT invoked where they are written.
+
+    Two shapes matter and both are ordinary C++:
+
+        std::shared_ptr<unsigned char> ptr(cache, [](unsigned char *p) { free(p); });
+        auto cleanup = [p, fd]() { free(p); close(fd); };   … later … cleanup();
+
+    The first frees when the last owner drops the buffer, the second when the
+    lambda is called — never at the point of definition. Scanning either body
+    as an immediate release made the equally ordinary `ptr.get()` after it
+    (telephony `sim_utils.cpp:61`) and `cmdInfo->data` after it (hiview
+    `dfr_util_dump.cpp:145`) read as use-after-free.
+
+    A lambda that IS invoked on the spot (`[&]{ free(p); }();`) runs in this
+    execution and keeps its free — the trailing `(` is what tells them apart.
+    """
+    spans = []
+    for m in _P8_ANY_LAMBDA_HEAD.finditer(cl):
+        blk = _p6_block_span(cl, m.end() - 1)
+        if not blk:
+            continue
+        lo, hi = blk
+        if cl[hi:hi + 12].lstrip().startswith('('):
+            continue
+        spans.append((lo, hi))
+    return spans
+
+
+_P8_ARM_CACHE = {}
+
+
+def _p8_switch_arms(cl):
+    """`_p6_case_arms` memoised for the P8 reachability tests.
+
+    `_p8_escape_terminated` runs once per candidate use, and the arm scan
+    walks the body character by character — a state machine with forty
+    `case` labels would otherwise pay for it forty times.
+    """
+    key = hash(cl)
+    hit = _P8_ARM_CACHE.get(key)
+    if hit is not None and hit[0] is cl:
+        return hit[1]
+    arms = _p6_case_arms(cl)
+    if len(_P8_ARM_CACHE) >= 512:
+        _P8_ARM_CACHE.clear()
+    _P8_ARM_CACHE[key] = (cl, arms)
+    return arms
+
+
+_P8_SWITCH_CACHE = {}
+
+
+def _p8_switch_blocks(cl):
+    """Spans of every `switch` body. Memoised — see `_p8_switch_arms`."""
+    key = hash(cl)
+    hit = _P8_SWITCH_CACHE.get(key)
+    if hit is not None and hit[0] is cl:
+        return hit[1]
+    blocks = []
+    for m in re.finditer(r'\bswitch\s*\(', cl):
+        brace = cl.find('{', m.end())
+        if brace < 0:
+            continue
+        blk = _p6_block_span(cl, brace)
+        if blk:
+            blocks.append(blk)
+    if len(_P8_SWITCH_CACHE) >= 512:
+        _P8_SWITCH_CACHE.clear()
+    _P8_SWITCH_CACHE[key] = (cl, blocks)
+    return blocks
+
+
+def _p8_switch_arm_exclusive(cl, free_start, use_start):
+    """Is the free sealed inside a `switch` arm that the use lies outside of?
+
+    An arm that ends in `break` leaves the switch there, so the code that
+    follows it *in source order* — the next `case` — never runs on the
+    path that took this arm. Reading the body as one flat character stream
+    made every RFCOMM state machine entry look like a use-after-free:
+
+        case ST_CHANNEL_DISC_REQ_WAIT_UA:
+            RfcommRemoveChannel(channel);   /* frees */
+            RfcommCloseInvalidSession(session);
+            break;
+        case ST_CHANNEL_WAIT_RESTART:
+            ... channel->dlci ...           /* "used 1× after the call" */
+
+    `_p8_flat_loop_exit` refused the `break` because a `switch` sat
+    between the loop head and the free (a switch `break` normally jumps
+    *to* the code after the switch), and no other test covered the arm
+    boundary, so seven findings in `communication_bluetooth_service` stood
+    on nothing. An arm that falls through is not returned by
+    `_p6_case_arms`, so real cross-arm reachability is left alone.
+    """
+    for s, e in _p8_switch_arms(cl):
+        if s <= free_start < e:
+            return not (s <= use_start < e)
+    return False
+
+
 def _p8_escape_terminated(cl, spans, free_start, free_end, use_start):
     """Does every path from the free reach a terminator before the use?
 
@@ -2497,12 +2855,26 @@ def _p8_escape_terminated(cl, spans, free_start, free_end, use_start):
     same_loop = loop is not None and loop[0] < use_start < loop[1]
     loop_exit_ok = same_loop and not re.search(
         r'\bswitch\s*\(', cl[loop[0]:free_start])
+    # a `break` inside a switch body leaves the SWITCH, so the rest of the
+    # arm after it is unreachable for this path. The RFCOMM state machines
+    # free the channel in an error `if` that ends in `break;` and then
+    # `return` to touch the same struct a few lines lower in the same arm —
+    # seven findings in communication_bluetooth_service stood on that.
+    # Requires the use to sit INSIDE the same switch: after the switch the
+    # `break` lands exactly there and the use is reachable again.
+    switch_exit_ok = any(blk[0] <= free_start < use_start < blk[1]
+                         for blk in _p8_switch_blocks(cl))
 
     # a free (or a call to a freeing callee) as the value of a `return` ends
     # the path where it stands — everything textually after it is dead code
     stmt_end = _p8_return_stmt_end(cl, free_start)
     if stmt_end is not None and use_start > stmt_end:
         return "branch-exclusive (return-statement free)"
+
+    # the free sits in a switch arm that exits there; the use is in another
+    # arm, so it is only reached by a different dispatch value
+    if _p8_switch_arm_exclusive(cl, free_start, use_start):
+        return "branch-exclusive (switch-arm free, use in a neighbouring arm)"
 
     if _p8_goto_skips(cl, free_end, use_start):
         return "branch-exclusive (goto skips the use)"
@@ -2518,6 +2890,8 @@ def _p8_escape_terminated(cl, spans, free_start, free_end, use_start):
             return "branch-exclusive (escape-terminated free branch)"
         if loop_exit_ok and _p8_flat_loop_exit(seg):
             return "branch-exclusive (loop-exit free branch)"
+        if switch_exit_ok and _p8_flat_loop_exit(seg):
+            return "branch-exclusive (switch-break free branch)"
         if use_start < cur[1]:
             return None      # the use is inside this level: same path
         # step past this level's closing brace: the outer slice must not
@@ -2766,6 +3140,16 @@ def _p8_use_exclusive_reason(cl, spans, free_start, free_end, use_start):
 
     if fb is None:
         return None
+    # the mirror of the shape above: a free written inside a lambda that is
+    # not invoked in place does not run here either — a custom deleter or a
+    # named `cleanup` callback releases later. A use inside the SAME body
+    # still matters (the callback does free and then touch it), so only the
+    # cross-boundary pair is suppressed.
+    for lo, hi in _p8_deferred_lambda_spans(cl):
+        if lo <= free_start < hi:
+            if not (lo <= use_start < hi):
+                return "closure-body free (lambda runs when called)"
+            break
     reason = _p8_escape_terminated(cl, spans, free_start, free_end, use_start)
     if reason is not None:
         return reason
@@ -2786,7 +3170,7 @@ def _p8_use_exclusive_reason(cl, spans, free_start, free_end, use_start):
 
 def scan_p8(root, _suppressed=None):
     out = []
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try: text = src.read_text(encoding='utf-8', errors='replace')
         except OSError: continue
@@ -2929,7 +3313,7 @@ def _p9_format_forwarder(params, var):
 
 def scan_p9(root):
     out = []
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try: text = src.read_text(encoding='utf-8', errors='replace')
         except OSError: continue
@@ -3176,7 +3560,7 @@ def _p10_prepass(root):
     set: that direction suppresses findings rather than inventing them.
     """
     info = {}
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         try:
             text = src.read_text(encoding='utf-8', errors='replace')
         except OSError:
@@ -3223,7 +3607,7 @@ def _p10_reach(info, start, depth=3):
 def scan_p10(root):
     out = []
     reach = _p10_prepass(root)
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try:
             text = src.read_text(encoding='utf-8', errors='replace')
@@ -3303,6 +3687,10 @@ def scan_p10(root):
                 inner = cl[block[0]:block[1]]
                 if _ABORT_KW.search(inner):
                     continue        # really aborts: check is effective
+                if _FAIL_LATCH.search(inner):
+                    # latches a failure code the caller must honour; the
+                    # denial itself is not swallowed
+                    continue
                 if not _LOG_CALL.search(inner):
                     continue        # some other handler: unknown, stay quiet
                 api = _AUTH_API.search(cond)
@@ -3468,7 +3856,7 @@ def _p11_priv_sinks(cl: str):
 
 def scan_p11(root):
     out = []
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try:
             text = src.read_text(encoding='utf-8', errors='replace')
@@ -3793,6 +4181,48 @@ def _convert_joern_findings(joern_findings) -> list:
     return out
 
 
+# Directory names that never carry product source. Pruned while walking, not
+# filtered after: a whole-tree scan holds 509 shallow clones, and every
+# scanner walking their .git object stores again is pure waste — the walk
+# happens fifteen times per repository.
+_SKIP_DIRS = frozenset({
+    '.git', '.svn', '.hg', '.repo', '.gitmodules', 'node_modules',
+    '__pycache__', '.ccache', '.cache', 'oh_modules',
+})
+
+
+@lru_cache(maxsize=24)
+def _walk_cached(root_str, suffixes):
+    """One directory walk per (root, extension set).
+
+    Fifteen scanners each enumerate the same tree; on a whole-tree scan that
+    is 509 repositories walked fifteen times over. The filesystem does not
+    change during a run, so the listing is cached and cleared by `run()`."""
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root_str):
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        for fn in filenames:
+            if fn.endswith(suffixes):
+                out.append(Path(dirpath) / fn)
+    return tuple(out)
+
+
+def _walk_files(root, suffixes):
+    """Yield source files under `root` with the given suffixes, pruning
+    VCS and build-cache directories. `root.rglob` cannot prune, so a tree
+    of shallow clones pays for every .git store on every scanner."""
+    return _walk_cached(str(Path(root)), tuple(suffixes))
+
+
+def _src_files(root):
+    """Every .c/.cpp under `root` — the input of the pattern scanners."""
+    return list(_walk_files(root, ('.c', '.cpp')))
+
+
+def _cpp_files(root):
+    return list(_walk_files(root, ('.cpp',)))
+
+
 # Directories whose sources OpenHarmony builds into test-only GN targets
 # (`ohos_unittest`, `ohos_fuzztest`, `ohos_moduletest`) — they never enter
 # `ohos_images`. Matched by whole path segment lowercased, never by substring:
@@ -3804,9 +4234,32 @@ _TEST_CODE_DIRS = frozenset({
 })
 
 
-def _code_kind(rel_path: str) -> str:
-    """'test' when the file sits under a test-only directory, else 'product'."""
-    parts = re.split(r'[\\/]+', rel_path)
+# OpenHarmony names its unit tests `<subject>_test.cpp` and keeps them in the
+# same directory as the code under test, so the DIRECTORY says "product"
+# while the FILE says "built into ohos_unittest". `rs_dirty_rects_dfx.cpp`
+# and `rs_dirty_rects_dfx_test.cpp` sit side by side in graphic_2d.
+_TEST_FILE_SUFFIX = re.compile(r'_(?:test|unittest|fuzztest|moduletest)$', re.I)
+_TEST_FILE_PREFIX = re.compile(r'^(?:test|unittest|fuzztest)_', re.I)
+
+
+def _is_test_file(rel_path: str) -> bool:
+    stem = re.split(r'[\\/]+', rel_path)[-1].rsplit('.', 1)[0]
+    return bool(_TEST_FILE_SUFFIX.search(stem) or _TEST_FILE_PREFIX.match(stem))
+
+
+def _code_kind(rel_path: str, repo_path: str = '') -> str:
+    """'test' when the file sits under a test-only directory, else 'product'.
+
+    `repo_path` is where the repository sits inside the checkout (e.g.
+    `test/xts/acts`). A whole-tree scan makes it load-bearing: `xts_acts` is
+    entirely test code, but every path inside it is relative to the repo
+    root, so the `test/` segment is only visible in the repository's own
+    location. Scanning one repository at a time hides this; scanning the
+    tree does not."""
+    if _is_test_file(rel_path):
+        return 'test'
+    parts = [p for p in re.split(r'[\\/]+', repo_path) if p]
+    parts += re.split(r'[\\/]+', rel_path)
     if len(parts) < 2:          # a file at the tree root is product code
         return 'product'
     return 'test' if any(p.lower() in _TEST_CODE_DIRS for p in parts[:-1]) else 'product'
@@ -3874,11 +4327,14 @@ def _platform_of(source_root, rel, cache):
 
 def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
         joern: bool = False, progress=None,
-        min_provability: str = "T3", origin: str = "openharmony") -> dict:
+        min_provability: str = "T3", origin: str = "openharmony",
+        repo_path: str = "") -> dict:
     """Run the full pipeline. ``progress(phase, detail)`` is an optional
     observer (webapp/CI friendly): called with coarse phases
     (surface/callgraph/layer/cross_uaf/joern/report) and never interrupts
     the scan when it raises."""
+    source_root = Path(source_root)
+    _walk_cached.cache_clear()      # the tree may have changed since last run
     def _emit(phase, detail=""):
         if progress is None:
             return
@@ -3914,8 +4370,8 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
     _emit("surface")
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "pocs").mkdir(exist_ok=True)
-    all_cpp = list(source_root.rglob('*.cpp'))
-    all_c = list(source_root.rglob('*.c'))
+    all_cpp = _cpp_files(source_root)
+    all_c = list(_walk_files(source_root, ('.c',)))
     cj = [p for p in all_cpp if '/cj/' in str(p).replace(os.sep, '/')]
     has_cj = len(cj) > 0
     # Deterministic sample, closed handles, OSError-proof (a directory
@@ -4046,7 +4502,7 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
     # prints the split so the number that remains `high` is auditable.
     test_demoted = 0
     for f in findings:
-        f.code_kind = _code_kind(f.file)
+        f.code_kind = _code_kind(f.file, repo_path)
         if f.code_kind == 'test' and f.severity in ('high', 'medium'):
             if f.severity == 'high':
                 test_demoted += 1
@@ -4168,6 +4624,11 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
             # from the path alone — the scan root IS the vendored tree — so
             # the caller declares it and the report states it.
             "origin": origin,
+            # Where this repository sits inside the checkout. Findings carry
+            # repository-relative paths, so without this the full-tree report
+            # cannot say `test/xts/acts/...` — the segment that decides
+            # whether a finding is product code at all.
+            "repo_path": repo_path,
             "code_kind": {
                 "product": sum(1 for f in findings if f.code_kind == "product"),
                 "test": sum(1 for f in findings if f.code_kind == "test"),
@@ -4300,9 +4761,15 @@ def main():
                         "from third_party/ (openssl, curl, cjson) is labelled "
                         "in the report so its C-API-contract findings are not "
                         "read as OpenHarmony defects.")
+    p.add_argument("--repo-path", default="",
+                   help="Where this repository sits inside the checkout "
+                        "(`test/xts/acts`). Findings carry repo-relative "
+                        "paths, so this is the only way the run can tell "
+                        "that an entire repository is test code.")
     a = p.parse_args()
     r = run(a.source_root, a.output, a.min_confidence, joern=a.joern,
-            min_provability=a.min_provability, origin=a.origin)
+            min_provability=a.min_provability, origin=a.origin,
+            repo_path=a.repo_path)
     s = r["summary"]
     pv = s.get("provability") or {}
     tiers = pv.get("tiers") or {}

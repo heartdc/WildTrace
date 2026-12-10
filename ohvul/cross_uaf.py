@@ -51,7 +51,7 @@ from pathlib import Path
 from dataclasses import dataclass, field
 
 from .autopilot import (
-    Finding, _iter_functions, score_finding,
+    Finding, _iter_functions, score_finding, _src_files,
     _p8_block_spans, _p8_use_exclusive_reason, _p8_innermost,
 )
 
@@ -183,7 +183,7 @@ def build_facts(root: Path) -> dict[str, FuncFacts]:
     definition seen (audit P1)."""
     facts = {}
     ambiguous = set()
-    for src in list(root.rglob('*.c')) + list(root.rglob('*.cpp')):
+    for src in _src_files(root):
         rel = str(src.relative_to(root))
         try:
             text = src.read_text(encoding='utf-8', errors='replace')
@@ -289,7 +289,13 @@ def _pos_all(body: str, pattern: str) -> list[int]:
 
 
 def _free_sites(cl: str) -> dict:
-    """variable -> [(start, end)] of every `free(var)` in the body."""
+    """variable -> [(start, end)] of every `free(var)` in the body.
+
+    A `free` inside a deferred lambda body is kept: whether it counts
+    depends on where the *use* sits, which `_p8_use_exclusive_reason`
+    decides. Dropping it here would also drop the genuine case of a free
+    and its use inside the same callback.
+    """
     sites = {}
     for m in _FREE_RE.finditer(cl):
         sites.setdefault(m.group(1), []).append((m.start(), m.end()))
@@ -368,6 +374,66 @@ def _guarded_by_failure(cl: str, spans, pos: int) -> bool:
         return False
     head = cl[max(0, b[0] - 200):b[0]].rstrip()
     return bool(_FAIL_GUARD.search(head[-160:]))
+
+
+def _callee_frees_on_error(callee_f: FuncFacts, param: str) -> bool:
+    """Does the callee free `param` and leave straight away — on every free?
+
+    The mirror image of `_callee_consumes_on_success`. `CheckTokenAndLog`
+    (drivers_peripheral `wpa_supplicant_hal.c:1487`) releases the caller's
+    buffer only when the token it was handed is NULL:
+
+        if (token == NULL) { …; free(buf); return -1; }
+
+    Its caller does `if (CheckTokenAndLog(token, buf) != 0) { return -1; }`
+    and frees `buf` at the end of its own body. Both frees are real, but
+    they sit on different paths — the caller's `free(buf)` is only reached
+    when the callee returned 0, which is exactly the arm where the callee
+    did NOT free. Reading the callee's free as unconditional reported
+    `WpaCliCmdGetSignalInfo` as a double free.
+
+    A callee that also frees on the success path (ownership transfer) or
+    frees without returning fails the test, so the guard stays narrow.
+    """
+    cl = callee_f.body_clean
+    hits = 0
+    for m in _FREE_RE.finditer(cl):
+        if m.group(1) != param:
+            continue
+        if not re.match(r'\s*;\s*return\b', cl[m.end():m.end() + 80]):
+            return False
+        hits += 1
+    return hits > 0
+
+
+def _call_guards_later_free(cl: str, call_pos: int, call_end: int, free_pos: int) -> bool:
+    """Does an `if (...callee(...)...)` arm ending in `return` sit in between?
+
+    `if (CheckTokenAndLog(token, buf) != 0) { return -1; }` — the callee's
+    error arm leaves the caller before the `free(buf)` further down, so a
+    free inside the callee and a free at the end of the caller never run in
+    one execution. Only an arm that *returns* counts: an arm that logs and
+    falls through still reaches the caller's free, and that is a genuine
+    double free.
+    """
+    for m in re.finditer(r'\bif\s*\(', cl[:call_end]):
+        lp = m.end() - 1
+        if lp > call_pos:
+            continue                    # this if starts after the call
+        rp = _call_close(cl, lp)
+        if rp < call_end:
+            continue                    # the condition does not cover the call
+        i = rp
+        while i < len(cl) and cl[i] in ' \t\r\n':
+            i += 1
+        if i >= len(cl) or cl[i] != '{':
+            continue
+        b1 = _call_close(cl, i)
+        if b1 > free_pos:
+            continue                    # the arm still straddles the free
+        if re.search(r'\breturn\b', cl[i:b1]):
+            return True
+    return False
 
 
 def scan_cross_uaf(root: Path, facts: dict | None = None, _suppressed=None) -> list[Finding]:
@@ -473,10 +539,19 @@ def scan_cross_uaf(root: Path, facts: dict | None = None, _suppressed=None) -> l
                     and callee_param in callee_f.freed
                     and ("C", callee_name, var) not in used):
                 consume = _callee_consumes_on_success(callee_f, callee_param)
+                error_only = (not consume
+                              and _callee_frees_on_error(callee_f, callee_param))
                 for fs, fe in sites.get(var, ()):
                     if consume and _guarded_by_failure(cl, spans, fs):
                         _note(_suppressed, cf.file, caller_name, var, line_no,
                               "ownership-transfer (callee frees on the success path)")
+                        continue
+                    # callee frees on its error arm only, and the caller bails
+                    # out of that same failure before reaching its own free
+                    if (error_only and fs > call_pos
+                            and _call_guards_later_free(cl, call_pos, call_end, fs)):
+                        _note(_suppressed, cf.file, caller_name, var, line_no,
+                              "callee-frees-on-error (caller returns first)")
                         continue
                     if fs < call_pos:
                         # caller frees, then hands the dead pointer over;

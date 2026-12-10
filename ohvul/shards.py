@@ -1,8 +1,24 @@
 """Deterministic local source shard manifests; does not read source contents."""
 from pathlib import Path
 import hashlib
+import os
 
 EXTENSIONS = {'.c', '.h', '.cc', '.cpp', '.cxx', '.hpp'}
+
+# Same prune set as autopilot._SKIP_DIRS: a whole-tree scan carries 509
+# shallow clones and their .git stores must not enter the file list.
+_SKIP_DIRS = frozenset({
+    '.git', '.svn', '.hg', '.repo', 'node_modules', '__pycache__',
+    '.ccache', '.cache', 'oh_modules',
+})
+
+
+def _iter_sources(root):
+    for dirpath, dirnames, filenames in os.walk(str(root)):
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        for fn in filenames:
+            if os.path.splitext(fn)[1].lower() in EXTENSIONS:
+                yield Path(dirpath) / fn
 
 def scan_shard(root, shard):
     """Scan only paths from one validated manifest shard."""
@@ -61,7 +77,7 @@ def build_manifest(root, shard_size=1000, max_files=1000000):
         raise ValueError('shard_size must be positive')
     if max_files < 1:
         raise ValueError('max_files must be positive')
-    paths = sorted((p for p in root.rglob('*') if p.is_file() and p.suffix.lower() in EXTENSIONS),
+    paths = sorted(_iter_sources(root),
                    key=lambda p: p.relative_to(root).as_posix())
     if len(paths) > max_files:
         raise ValueError(f'source exceeds max_files={max_files}')

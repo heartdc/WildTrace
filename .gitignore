@@ -35,3 +35,5 @@ docs/deliverables/WORKS_REPORT_DRAFT.pdf
 
 # 交付打包产物
 dist/
+# Local scratch: ad-hoc scan drivers and one-off debugging scripts
+_scratch/
