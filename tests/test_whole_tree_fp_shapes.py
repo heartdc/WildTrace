@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ohvul.autopilot import scan_p4, scan_p6, scan_p8, scan_p10
+from ohvul.autopilot import scan_p3, scan_p4, scan_p6, scan_p8, scan_p10
 from ohvul.cross_uaf import scan_cross_uaf
 
 
@@ -731,6 +731,48 @@ void cipher(unsigned char *out, const unsigned char *in, int inl)
 """
         self.assertTrue(_hits(_scan_tree(scan_p4, {"a.c": src}), "a.c"),
                         "this function invents an unbounded length")
+
+
+class SeverityCalibrationTests(unittest.TestCase):
+    """Two rules whose `high` was never earned by evidence."""
+
+    def test_nested_head_is_a_shape_hint_not_a_verdict(self):
+        src = """\
+void f(CArrX arr)
+{
+    for (int i = 0; i < arr.size; i++) {
+        free(arr.head[i].pssh.head);
+    }
+}
+"""
+        findings = _scan_tree(scan_p3, {"src/cj/a.cpp": src})
+        self.assertTrue(findings, "the shape is still reported")
+        self.assertEqual({f.severity for f in findings}, {"medium"},
+                         "a regex match cannot claim a defect")
+
+    def test_self_token_under_napi_is_the_caller_token(self):
+        src = """\
+int Check(const char *perm)
+{
+    return VerifyAccessToken(GetSelfTokenID(), perm);
+}
+"""
+        self.assertEqual(
+            _hits(_scan_tree(scan_p10, {"interfaces/kits/napi/a.cpp": src}),
+                  "a.cpp"), [],
+            "a NAPI module runs inside the calling app")
+
+    def test_self_token_outside_napi_still_fires(self):
+        src = """\
+int Check(const char *perm)
+{
+    return VerifyAccessToken(GetSelfTokenID(), perm);
+}
+"""
+        hits = _hits(_scan_tree(scan_p10, {"services/foo/src/a.cpp": src}),
+                     "a.cpp")
+        self.assertTrue(hits, "a system service must check the CALLER's token")
+        self.assertEqual(hits[0].pattern, "P10_self_token")
 
 
 if __name__ == "__main__":

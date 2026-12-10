@@ -106,3 +106,18 @@ python -m unittest tests.test_cross_uaf -v
 ## 九、严重程度定位
 
 按「能否被攻击者主动触发」排，这条低于已提交的第一单（USB DDK 属性注册必然空指针）和第四单（Camera HAL RequestBuffer），属于**错误路径的可靠性缺陷**而非可主动利用的内存破坏。若平台只收可主动触发的内存安全问题，这一单可能被评为低危或不予受理 —— 提交前应如实标注触发条件，不夸大为「可远程触发」。
+
+## 十、提交表单要点
+
+| 字段 | 内容 |
+|---|---|
+| 仓库 / 构建提交 | `systemabilitymgr_samgr_lite` @ `4ec0d916e3d5d94a4621672e6d983c2784d8869a` |
+| 漏洞类型 | 内存破坏与执行类 / 释放后使用（UAF） |
+| CWE | CWE-416 |
+| 受影响组件 | `samgr_server/source/samgr_server.c`，`ParseSysCap` 的系统能力注册失败分支 |
+| 攻击面 | 启动期 `InitializeRegistry` → `ParseSysCap`，解析 `syscap.json` |
+| 触发条件 | `VECTOR_Add` 返回 `INVALID_INDEX`（扩容 `SAMGR_Malloc` 失败，或 int16 容量溢出） |
+| 影响 | 读已释放堆块 128 字节；日志内容不可信，块被复用后可能崩溃 `samgr` |
+| 修复 | 把 `HILOG_ERROR` 移到 `SAMGR_Free` 之前 |
+
+建议排在日历那单之后提交：两单都是「错误路径写错」，但这一条的利用面更窄（读而非写，且只进日志），评审优先级预计更低。

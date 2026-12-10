@@ -8,6 +8,8 @@
 |---|---|---|---|---|
 | v3 | 全树（`D:/oh_full`，509 仓） | 509 | 2,829,907 | 4,758 |
 | v5 | 自研非内核子集（46 仓 + 4 个 `_lite` 前缀匹配） | 50 | 546,693 | 104 |
+| v10 | 同一子集，第二轮误报收敛后 | 50 | 546,630 | 50 |
+| 合并 v10/v11 | 同一子集，最终代码 | 50 | — | **33** |
 
 v3 的 4,758 条 high 里，`kernel_linux_5.10/6.6` 占 2,885、`third_party_*` 占 1,723，两者合计 4,608。真正落在 **OpenHarmony 自研非内核产品代码**上的只有 115 条（v3），v5 重扫后是 104 条——这 115/104 才是可以成单的池子。
 
@@ -178,14 +180,50 @@ int *ptr = nullptr;
 
 详见 `applications_photos_imageeditor_format_string_20261210.md`。
 
+### 3. TEE OS procmgr 释放后解锁互斥量（正常路径必然命中）
+
+`tee_os_kernel` `procmgr.c` 的 `handle_wait`：`pthread_mutex_lock(&child->wait_lock)` 之后，在「子进程已退出」分支里 `free(child)`，然后紧接着 `pthread_mutex_unlock(&child->wait_lock)` —— 对已释放块内嵌的互斥量解锁，是**对已释放内存的写**。`wait()` 命中已退出的子进程正是常规返回条件，不需要内存吃紧也不需要异常时序，这是本轮唯一一条非错误路径可达的内存安全问题。
+
+详见 `tee_os_kernel_procmgr_unlock_after_free_20261210.md`。
+
+### 4. samgr_lite 系统能力注册失败路径 UAF
+
+`samgr_lite` `samgr_server.c` 的 `ParseSysCap`：`VECTOR_Add` 失败分支里先 `SAMGR_Free(impl)`，再用 `impl->name` 打日志，两行之间没有分支也没有重新赋值。同函数 633 行的对照写法（释放后立即 `continue`）说明这是把顺序写反了。触发需要向量扩容分配失败。
+
+详见 `systemabilitymgr_samgr_lite_syscap_uaf_20261210.md`。
+
 ## 五、还没收敛、但已判明不值的
 
-- **`P10_self_token`（5 条，全在 `security_dlp_permission_service`）**：`GetSelfTokenID()` 出现在 `interfaces/kits/*/napi/` 下。NAPI 接口本来就跑在调用者进程里，self token 就是调用者 token，这个写法是对的。要压掉得加“NAPI 语境豁免”，本轮没做。
 - **`P10_unchecked_auth`（4 条，`ability_ability_runtime` uripermmgr）**：`CheckUriPermission()` 的返回值（`CHECK_PERMISSION_FAILED` / `ERR_OK`）被丢弃，但逐 URI 的检查结果是通过 `BatchUri &` 出参回传的，调用方紧接着 `batchUri.SetCheckUriAuthorizationResult(funcResult)` 取用。功能上等价，不是绕过。
-- **`arkcompiler_*` 的 23 条 P6**：几乎全是“依赖循环不变式”的形态——`ifRoot == nullptr` 分支里赋 `ifCurrent`，下一轮才解引用 `ifCurrent`。要证明非空需要循环不变式推理，当前模型给不出，误报为确定解引用。
-- **`P3_nested_deref` 10 条**：规则本身是 `x.head[i].y.head` 的正则，没有任何语义判断，命中的代码人工看过都是正常的“判空后释放元素内数组”。规则应当降级或重写。
+- **`arkcompiler_*` 的 10 条 P6**：几乎全是“依赖循环不变式”的形态——`ifRoot == nullptr` 分支里赋 `ifCurrent`，下一轮才解引用 `ifCurrent`。要证明非空需要循环不变式推理，当前模型给不出，误报为确定解引用。
 - **`multimedia_image_framework` `post_proc.cpp`**：`ctx.m` 是引用成员，`PrepareSLRTargets` 通过 `ctx` 整包填充，守卫写成 `cond = ctx.m == nullptr; CHECK_ERROR_RETURN_RET_LOG(cond, ...)`。要做对需要“聚合结构体传递出参 + 宏包装守卫”两层建模，成本高、只剩 1 条，暂时留着。
 - **`sensors_medical_sensor` `medical_service_client.cpp` 的 `afeServer_`**：`TransferDataChannel` / `DestroyDataChannel` 先调 `InitServiceClient()`，`ret != ERR_OK` 就返回，随后直接 `afeServer_->...`。读过 `InitServiceClient`：`afeServer_` 在 61 行被赋值，只有拿到非空句柄才 `return ERR_OK`，所以 `ret == ERR_OK` 蕴含 `afeServer_ != nullptr` —— 这是**跨函数契约**，当前模型没有函数摘要，看不出来。要压制得建“`Init` 成功 ⇒ 成员非空”的摘要，只剩 1 条，先记账。
+- **`P1_null_len` 5 条（`account` / `kv_store` / `hiappevent` / `common_event_service` / `work_scheduler` 的 `*/cj/` 桥接层）**：形态统一是 `for (i < params.size) { params.head[i]… }`，`head` 未判空。仓颉侧构造 `CArr*` 时 `head` 与 `size` 成对赋值，只有分配失败才会出现 `size > 0 && head == nullptr`，与日历那单同源。作为「FFI 边界防御性缺口」记账，不当缺陷成单。
+- **`tee_os_kernel` 的 3 条 P4**：`tlogger.c` 的容量证明是「守卫一个派生尺寸」（`item_size` 由 `len` 加出来，`if (item_size >= LOG_ITEM_SIZE) return`）；`fs_client.c:186` 的 `strcat` 累积写入被明确排除在容量证明之外；`fs_wrapper_ops.c:77` 的守卫是 `BUG_ON(strlen(path) > FS_FEQ_PATH_BUF_LEN)`，宏包守卫未建模，而且边界取 `>` 本身可能就差一字节。
+
+## 五之三、第二轮收敛（v10 / v11）
+
+第一轮之后剩下的 93 条又逐条看过一遍，五类判定错误 + 两类口径问题，全部配成对用例（`tests/test_whole_tree_fp_shapes.py` 现 38 个）：
+
+| 形态 | 现场 | 处理 |
+|---|---|---|
+| void 函数被当成「丢弃了权限判定」 | `pbap_pse_service_impl.cpp` 的 `VerifyPermissionResult`（它是结果**上报者**，发事件） | 同文件里声明为 void 的被调方不能算检查 |
+| 正向条件被当成「拒绝后只记日志」 | `if (IsSystemApp() && type == TEMPLATE) { LOGI }` | 条件必须是否定式（`!` / `!=` / `== false` / `< 0`） |
+| 被调方只在失败时释放、调用方从同一失败臂返回 | `if (!GetServerIpAddress(f, infos, idx)) { return; }` | 极性 + 臂末必须跳转；条件带 `&&` 不算 |
+| 目标容量来自项目自有分配器 / 出参契约 | `x = HmcMalloc(n+1)`、`napi_create_arraybuffer(env, size, &native, &box)` | `_ALLOC_CALL` 认 `*Malloc/*Alloc`；新增出参容量证明 |
+| 日志后端转发调用方的格式串 | `string originalStr(format); vprintf(originalStr.c_str(), args)` | 签名有 `va_list`/变参 + 格式变量确实从形参派生 |
+| `SendCommand(…, &p)` 之后再用 `p->x` | telephony `ModemInit` | `&p` 是出参重绑，不是使用过期指针（只在 Pattern B 启用） |
+| `hvb_memcpy` 就是 memcpy | `hvb_sysdeps.c` | 函数名以被调名结尾的直通绑定不报 |
+
+另外两处口径修正：`P3_nested_deref` 从 high 降为 medium（纯正则无语义，日历那四条命中恰恰都是正确代码）；`napi/` 目录下的 `P10_self_token` 不再报（NAPI 跑在调用者进程里，self token 就是调用者 token）。
+
+| 复扫 | 范围 | 结果 |
+|---|---|---|
+| v10 | 自研子集 50 仓 / 546,630 文件 | high **93 → 50** |
+| v11 | 受最后三项修复影响的 13 仓 | 该批 20 → 10 |
+| 合并 | 50 仓 | high **33** |
+
+从 v3 的 115 条到 33 条，其中 **2 条是已提交工单本身**（`usbfn_cfg_mgr.c:1265`、`audio_usb_mixer.c:1663`），其余按上面「已判明」逐条记账。
 
 ## 五之二、本轮收敛的验证
 
@@ -203,6 +241,7 @@ int *ptr = nullptr;
 |---|---|
 | 全树原始扫描（v3，509 仓） | `D:/cve_data/v3_full/` |
 | 自研子集重扫（v5，50 仓） | `D:/cve_data/v5_full/` |
-| 定点复扫（v6/v7/v8） | `D:/cve_data/v6_full/`、`v7_full/`、`v8_full/` |
+| 定点复扫（v6/v7/v8/v11） | `D:/cve_data/v6_full/` … `v8_full/`、`v11_full/` |
+| 第二轮全量（v10，50 仓） | `D:/cve_data/v10_full/` |
 | 聚合脚本 / 现场取证工具 | `_scratch/_agg.py`、`_scratch/_peek.py`、`_scratch/_full_scan.py` |
-| 误报回归测试 | `tests/test_whole_tree_fp_shapes.py` |
+| 误报回归测试 | `tests/test_whole_tree_fp_shapes.py`（38 个用例） |

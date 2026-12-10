@@ -671,6 +671,16 @@ def scan_p2(root):
     return out
 
 def scan_p3(root):
+    """Shape hint, not a verdict — hence `medium`, not `high`.
+
+    The rule is one regular expression over `*/cj/*` files:
+    `x.head[i].y.head`. It proves nothing about whether either level can be
+    NULL; the calendar FFI case that motivated the rewrite
+    (`cj_calendar.cpp:289–294`) turned out to be four CORRECT lines — the
+    real defect was `free(&arr.head[i])` three lines below, which this
+    pattern never looks at. Reporting a regex match at `high` inflated the
+    whole-tree count by ten and taught triage to skip the rule entirely.
+    """
     out = []
     for src in _cpp_files(root):
         rel = str(src.relative_to(root))
@@ -679,7 +689,7 @@ def scan_p3(root):
         except OSError: continue
         for m in re.finditer(r'\w+\s*\.\s*head\s*\[\s*\w+\s*\]\s*\.\s*\w+\s*\.\s*head', text, re.I):
             line = text.count('\n', 0, m.start()) + 1
-            f = Finding(_fid("P3", rel, line, ""), "P3_nested_deref", "high", rel, line,
+            f = Finding(_fid("P3", rel, line, ""), "P3_nested_deref", "medium", rel, line,
                        "", "nested", "CWE-476", "Multi-level pointer chain",
                        trigger_hint="Inner head=NULL")
             out.append(score_finding(f, "", text[max(0,m.start()-50):m.end()], ""))
@@ -963,17 +973,56 @@ def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int,
     end = _p5_close_paren(cl, am.end() - 1)
     if end < 0:
         return False
-    args = _p4_expand(cl, last.start(), cl[am.end():end])
+    raw_args = cl[am.end():end]
+    args = _p4_expand(cl, last.start(), raw_args)
+    # A size computed one statement earlier is still the size: ChCore's
+    # `path_join` does
+    #     size = strlen(dir) + strlen(file) + 2;
+    #     buf = malloc(size * sizeof(char));
+    #     strcpy(buf, dir); strcat(buf, "/"); strcat(buf, file);
+    # and the capacity is exactly `size`. Without following `size` back to
+    # its definition the malloc argument says nothing about `dir`. The
+    # identifiers come from the RAW argument list: `_p4_expand` substitutes
+    # macro arguments and leaves `strlen(( ))` behind, which would erase the
+    # very name being looked for.
+    exprs = [args, raw_args]
+    for ident in set(re.findall(r'\b([A-Za-z_]\w*)\b', raw_args)):
+        d = _p4_local_def(cl, ident, last.start())
+        if d:
+            exprs.append(d)
     if fname in ('strcpy', 'strcat', 'sprintf'):
-        if not re.search(rf'strlen\s*\(\s*{se}\s*\)', args):
-            return False
-        return bool(re.search(r'\+\s*[1-9]', args))
+        for ex in exprs:
+            if (re.search(rf'strlen\s*\(\s*{se}\s*\)', ex)
+                    and re.search(r'\+\s*[1-9]', ex)):
+                return True
+        return False
     if re.search(rf'\b{se}\b', args):
         return True
     for ident in set(re.findall(r'\b([A-Za-z_]\w*)\b', args)):
         if ident != size_var and _p4_guard_floor(cl, ident, size_var, copy_pos):
             return True
     return False
+
+
+def _p4_local_def(cl: str, ident: str, before: int) -> str:
+    """The right-hand side of the last `ident = …` before `before`.
+
+    Returns '' when there is none, when the assignment is a comparison, or
+    when the expression subtracts or divides — a capacity of `n - 8` is not
+    a proof that `n` fits.
+    """
+    last = None
+    for m in re.finditer(rf'\b{re.escape(ident)}\s*=(?!=)', cl[:before]):
+        last = m
+    if last is None:
+        return ''
+    end = cl.find(';', last.end())
+    if end < 0:
+        return ''
+    expr = cl[last.end():end]
+    if re.search(r'[-\/]', expr):
+        return ''
+    return expr
 
 
 def _p4_passthrough(cl: str, m, name: str = '', fname: str = '') -> bool:
@@ -2809,7 +2858,17 @@ def _p8_block_spans(cl):
     return spans
 
 
-_P8_ESCAPE = re.compile(r'\breturn\b')
+_P8_ESCAPE = re.compile(
+    r'\breturn\b'
+    # A noreturn call ends the path where it stands, exactly like `return`.
+    # `tee_os_framework …/drv_thread.c:190` does
+    #     if (ret != 0) { free(info); tee_abort("init pthread attr failed\n"); }
+    # and then initialises `info` again further down; without this the free
+    # was read as falling through into the next use. `assert` is NOT here —
+    # it returns when the condition holds.
+    r'|\b(?:abort|exit|_exit|_Exit|quick_exit|panic|tee_abort|TeeAbort|'
+    r'CHECK_FATAL|FATAL_ERROR|__builtin_unreachable|__builtin_trap|'
+    r'Die|die|PANIC|BUG_ON|BUG)\s*\(')
 # What counts as "using" the freed pointer: a member/element access or a
 # read-modify-write. A bare `p = x;` is a REBIND, not a use of the freed
 # block — `while (node) { next = node->next; SoftBusFree(node); node = next; }`
@@ -3451,8 +3510,14 @@ def scan_p8(root, _suppressed=None):
                             "line": line, "reason": reason,
                         })
                 if kept:
-                    f = Finding(_fid("P8", rel, line, fv), "P8_use_after_free", "high",
-                               rel, line, name, fv, "CWE-416",
+                    # The free's own line, not the definition's: a 200-line
+                    # handler with two frees of the same variable used to
+                    # collapse onto one id, and every P8 in the tree read as
+                    # "function head" — `tee_os_kernel procmgr.c` reported
+                    # `handle_wait` at 182 while the defect sits at 233.
+                    fline = line + cl.count('\n', 0, fm.start())
+                    f = Finding(_fid("P8", rel, fline, fv), "P8_use_after_free", "high",
+                               rel, fline, name, fv, "CWE-416",
                                f"'{fv}' freed then used ({len(kept)}×)",
                                trigger_hint=f"UAF path in {name}()")
                     out.append(score_finding(f, body, cl, params))
@@ -3674,6 +3739,10 @@ _AUTH_API = re.compile(
 # Declarations/definitions of a void function, keyed on the name.
 # `void *Foo(` deliberately does not match (the `*` breaks the \w+ run).
 _P10_VOID_DECL = re.compile(r'\bvoid\s+(?:[\w:]+::)?(\w+)\s*\(')
+
+# A `napi/` directory segment: code that only ever runs inside the calling
+# application's process.
+_NAPI_PATH = re.compile(r'(?:^|/)napi(?:/|$)', re.I)
 
 
 def _p10_denial_condition(cond: str) -> bool:
@@ -3962,8 +4031,18 @@ def scan_p10(root):
             # process* hold the permission", not "does the caller". Every
             # caller then passes, which is a privilege check that always
             # succeeds — CWE-863. Only token-taking APIs are inspected;
-            # CheckPermission(perm) takes a permission name, not a token.
-            for m in (_AUTH_TOKEN_API.finditer(cl) if has_auth_here else ()):
+            # CheckPermission(perm) takes a permission NAME, not a token.
+            #
+            # Except under a `napi/` directory: a NAPI module is loaded into
+            # the CALLING application's process, so there the self token IS
+            # the caller's token and the check is written the only way it
+            # can be. All five remaining findings on the whole tree were
+            # this shape (security_dlp_permission_service
+            # `napi_dlp_connection_plugin.cpp` ×4, `napi_dlp_permission.cpp`
+            # ×1).
+            napi_surface = _NAPI_PATH.search(rel.replace(os.sep, '/')) is not None
+            for m in (_AUTH_TOKEN_API.finditer(cl)
+                      if has_auth_here and not napi_surface else ()):
                 # the token argument is itself a call — GetSelfTokenID() —
                 # so a flat [^,()]+ capture cannot reach it; split on the
                 # top-level comma instead
