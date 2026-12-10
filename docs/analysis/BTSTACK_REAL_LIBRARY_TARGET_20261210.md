@@ -69,7 +69,21 @@ memcpy_s(name, length, bufferInfo->buffer + offset, length);    /* 但 offset �
 
 已具备的能力：真库可加载、Packet 可构造、解析器可驱动、变异循环 11 万轮/秒。缺的是**一个能真正打崩的缺陷假设**。
 
-三个方向，按可行性排：
+### 追加：ATT/EATT 人工核查结果（2026-12-10 23:10）
+
+按建议转看 ATT，三条最可疑的路径都核过，**结论是这段代码写得比 SDP 严谨，没有可打崩的点**：
+
+| 函数 | 计数来源 | 核查结果 |
+|---|---|---|
+| `AttReadByGroupTypeResponse` | `num = (dataLen-1)/len`，且 `(dataLen-1) % len` 不整除即报错 | 分配 `sizeof(...)*num` 与循环次数一致，无越界 |
+| `AttReadByTypeResponse` | `valueNum = (dataLen-1)/len`，且要求 `len > 2`，否则计数置 0 | `len - STEP_TWO` 恒 ≥ 1，无下溢 |
+| `AttFindInformationResponse` | `inforNum = (dataLen-1)/inforLen`，格式非法则 `inforLen=0` 走错误分支 | `handleUuidPairs` 按 `inforNum` 分配，无越界 |
+
+唯一一处瑕疵：`att_receive.c:604` 分配 `handleUuidPairs` 后未判空，`inforNum>0` 且分配失败会空指针解引用。但 `inforNum ≤ 127`、单次分配仅 KB 量级，除非堆已耗尽否则不会失败——**不构成可触发漏洞**，属健壮性瑕疵。
+
+`AttReadByGroupTypeResponse`、`BufferMalloc`、`BufferPtr`、`BufferGetSize` 均已导出，若要继续需要先 `ATT_ConnectRegister` 拿到有效 `AttConnectInfo`，比 SDP 的纯 `Packet` 入口多一层装配。
+
+### 若要继续，三个方向，按可行性排：
 
 1. **ATT / EATT**：`att_eatt.c` 里 handle-value 列表按对端给出的数量遍历，长度与数量的关系更直接；`ATT_ReadBlobResponseCid` 等入口已导出。
 2. **SDP 的写路径**：`SdpGetAttributeForUint/Bool` 等在 `SDP_ATTRIBUTE_COUNT` 上界检查，但 `attributeValue` 是 `alloc(length)` 后按 `length` 拷贝——若某处 `length` 与 alloc 尺寸不一致即为写越界，需要逐个核。
