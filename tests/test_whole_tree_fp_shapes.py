@@ -656,5 +656,82 @@ void PrivilegedHandler()
         self.assertEqual(hits[0].pattern, "P10_log_only_auth")
 
 
+class OutParamRebindTests(unittest.TestCase):
+    """`SendCommand(…, &p)` rebinds `p`; the AT-command path does this."""
+
+    FNS = """\
+struct Response { int success; };
+void FreeResponseInfo(struct Response *resp)
+{
+    if (resp == NULL) {
+        return;
+    }
+    free(resp);
+}
+int SendCommandLock(const char *cmd, void *unused, int n, struct Response **out)
+{
+    *out = AllocateResponse();
+    return 0;
+}
+"""
+
+    def test_outparam_rebind_retires_the_pointer(self):
+        src = self.FNS + """
+int ModemInit(void)
+{
+    struct Response *pResponse = NULL;
+    int err = SendCommandLock("ATE0Q0V1", NULL, 0, &pResponse);
+    FreeResponseInfo(pResponse);
+    err = SendCommandLock("AT+CREG=2", NULL, 0, &pResponse);
+    if (err != 0 || !pResponse->success) {
+        return -1;
+    }
+    return 0;
+}
+"""
+        self.assertEqual(_scan_tree(scan_cross_uaf, {"a.c": src}), [],
+                         "the second call writes a fresh pointer into p")
+
+    def test_use_without_rebind_still_fires(self):
+        src = self.FNS + """
+int ModemInit(void)
+{
+    struct Response *pResponse = NULL;
+    int err = SendCommandLock("ATE0Q0V1", NULL, 0, &pResponse);
+    FreeResponseInfo(pResponse);
+    if (err != 0 || !pResponse->success) {
+        return -1;
+    }
+    return 0;
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_cross_uaf, {"a.c": src}), "a.c"),
+                        "nothing wrote a new pointer, so the read is of the freed one")
+
+
+class AliasBindingTests(unittest.TestCase):
+    """`hvb_memcpy` IS memcpy — there is no capacity here to check."""
+
+    def test_alias_binding_is_not_a_copy_site(self):
+        src = """\
+void *hvb_memcpy(void *dest, const void *src, size_t n)
+{
+    return memcpy(dest, src, n);
+}
+"""
+        self.assertEqual(_scan_tree(scan_p4, {"a.c": src}), [],
+                         "the destination belongs to the caller")
+
+    def test_a_one_line_copy_with_its_own_contract_still_fires(self):
+        src = """\
+void cipher(unsigned char *out, const unsigned char *in, int inl)
+{
+    memcpy(out, in, inl);
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_p4, {"a.c": src}), "a.c"),
+                        "this function invents an unbounded length")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -976,6 +976,34 @@ def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int,
     return False
 
 
+def _p4_passthrough(cl: str, m, name: str = '', fname: str = '') -> bool:
+    """Is this an alias binding of the very function being called?
+
+    `startup_hvb` `libhvb/src/deps/hvb_sysdeps.c:29` is the sysdeps binding
+    itself:
+
+        void *hvb_memcpy(void *dest, const void *src, size_t n)
+        {
+            return memcpy(dest, src, n);
+        }
+
+    There is no capacity to check because there is no buffer here — the
+    destination belongs to the caller and the function's entire contract is
+    the copy. Everything that makes P4 meaningful (a destination whose size
+    is knowable, a length that could exceed it) lives one frame up.
+
+    The name has to say so (`hvb_memcpy` ends in `memcpy`). A function that
+    merely happens to be a one-line copy — `void cipher(out, in, inl) {
+    memcpy(out, in, inl); }` — keeps its finding: it invents a contract where
+    the length is unbounded and the capacity is nowhere in the signature.
+    """
+    if not name or not fname or not name.lower().endswith(fname.lower()):
+        return False
+    rest = cl[:m.start()] + cl[m.end():]
+    rest = re.sub(r'\b(?:return|else)\b', ' ', rest)
+    return re.sub(r'[\s{};()]+', '', rest) == ''
+
+
 # Callees whose name says they produce storage. Only these are read as an
 # allocating out-parameter contract by `_p4_outparam_capacity`.
 _P4_ALLOCATING_CALLEE = re.compile(
@@ -1021,6 +1049,8 @@ def scan_p4(root, _suppressed=None):
             for regex, fname, cwe in _DANGEROUS_COPY:
                 for m in re.finditer(regex, cl):
                     dst, size_var = m.group(1), m.group(2)
+                    if _p4_passthrough(cl, m, name, fname):
+                        continue        # the function IS the copy binding
                     if size_var and _has_named_param(params, size_var) \
                             and not _has_bound_check(cl, re.escape(size_var)):
                         why = None

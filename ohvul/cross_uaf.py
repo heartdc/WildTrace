@@ -302,7 +302,8 @@ def _free_sites(cl: str) -> dict:
     return sites
 
 
-def _reassigned(cl: str, var: str, start: int, end: int) -> bool:
+def _reassigned(cl: str, var: str, start: int, end: int,
+                via_address: bool = False) -> bool:
     r"""Was `var` rebound anywhere in [start, end)?
 
     `var = ...` retires the pointer: whatever it names afterwards is a
@@ -317,11 +318,25 @@ def _reassigned(cl: str, var: str, start: int, end: int) -> bool:
     and an access in the *next* traversal of the same list (`auth_manager.c`
     walks g_authClientList, then g_authServerList, both with `item`) read as
     one pointer's lifetime.
+
+    `via_address` additionally accepts `&var` as a rebind. That is how an
+    out-parameter looks at the call site, and the AT-command path in
+    telephony `vendor_adapter.c:269` is exactly it:
+
+        FreeResponseInfo(pResponse);
+        SendCommandLock("AT+CREG=2", NULL, 0, &pResponse);   /* new pointer */
+        if (err != 0 || !pResponse->success) { … }
+
+    The flag is only passed where the direction of the mistake is "a stale
+    pointer was used", never where `&var` would be passing a dangling
+    pointer INTO a callee (that stays a finding).
     """
     if end <= start:
         return False
     seg = cl[start:end]
     if re.search(rf'\b{re.escape(var)}\s*=[^=]', seg):
+        return True
+    if via_address and re.search(rf'&\s*{re.escape(var)}\b', seg):
         return True
     return bool(re.search(rf'\b\w*FOR_EACH\w*\s*\(\s*{re.escape(var)}\s*[,)]',
                           seg, re.I))
@@ -593,7 +608,7 @@ def scan_cross_uaf(root: Path, facts: dict | None = None, _suppressed=None) -> l
                     # a rebind between the freeing call and the use means
                     # the use names a new object — and so does every later
                     # use, so stop scanning rather than skip one
-                    if _reassigned(cl, var, call_end, u_pos):
+                    if _reassigned(cl, var, call_end, u_pos, via_address=True):
                         _note(_suppressed, cf.file, caller_name, var, line_no,
                               "reassigned-after-freeing-call")
                         break

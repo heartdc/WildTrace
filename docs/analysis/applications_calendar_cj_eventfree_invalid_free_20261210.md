@@ -185,3 +185,18 @@ arr.size = static_cast<int64_t>(events.size());
 全树扫描时 `P3_nested_deref`（正则形态：`x.head[i].y.head`）在 `cj_calendar.cpp:289/290/292/294` 命中，人工核对时发现同一循环末尾的 `free(&arr.head[i])`。**P3 命中的四处本身是正常代码**（`reminderTime.head`、`attendee.head` 都是元素内单独 malloc 的数组，判空后释放是对的），真正的缺陷是 P3 没有指出的第 300 行。
 
 这也说明仓颉 FFI 桥接层（`*/cj/src/*.cpp`）值得单独做一轮内存所有权审计：这层代码由 C 风格结构体 + 手写 malloc/free 组成，缺少 RAII 保护。
+
+## 七、提交表单要点
+
+| 字段 | 内容 |
+|---|---|
+| 仓库 / 构建提交 | `applications_calendar_data` @ `175f31630641fb1ef04f6225cda0fa758fdf42a3`（2026-11-19，master） |
+| 漏洞类型 | 内存破坏与执行类 / 越界读写（Invalid Free + Use-After-Free） |
+| CWE | CWE-590（Free of Memory not on the Heap）/ CWE-416（Use After Free） |
+| 受影响组件 | `calendarmanager/cj/src/cj_calendar.cpp`，仓颉 FFI 桥接层 |
+| 攻击面 | 调用 `FfiOHOSCalendarGetEvents` 的应用进程内 |
+| 触发条件 | `EventToCArrEvent` 的成块分配失败（attendee / reminderTime / recurrenceRule 数组），事件数 ≥ 2 |
+| 影响 | 堆元数据破坏 → `free(): invalid pointer` abort；失败后第二轮起读已释放内存 |
+| 修复建议 | `free(arr.head)` 移出循环；失败返回前把 `arr.size` 收敛为已初始化元素数 |
+
+需要如实标注的一点：这条在日常 PATH 上不可达，要进入清理路径必须先发生一次成块分配失败。它属于「错误处理分支本身写错」，不是可主动触发的内存破坏 —— 提交时按这个口径写，不用「恶意构造事件即可触发」这种说法。
