@@ -19,17 +19,33 @@
 
 用树自身的 `prebuilts/clang/ohos/linux-x86_64/llvm` + `out/x86_64_virt/obj/third_party/musl` sysroot，按 BUILD.gn 的 include_dirs 手工编译：
 
-- **`networkslice_stub.cpp` 编译通过**（`tools/harness/repro/networkslice_real/build.sh` 可复现）。
-- 其余 15 个源文件失败。查到底：`hwnetworkslicemanager.h` 需要 `ffrt.h`，`networkslicemanager.h` 需要 `event_handler.h`，而这两个组件在全树中**只有 mock 实现**：
+补齐包含路径后，**16 个源文件里有 6 个编译通过**（`tools/harness/repro/networkslice_real/build.sh` 可复现）：
 
 ```
-foundation/bundlemanager/app_domain_verify/test/unittest/mock/include/mock_ffrt/ffrt.h
-foundation/distributeddatamgr/relational_store/.../mock/include/event_handler.h
+OK    net_conn_callback
+OK    networkslice_loop_manager
+OK    networkslice_service_base
+OK    networkslice_stub          ← 缺陷所在文件
+OK    networkslicemsgcenter
+OK    networksliceutil
 ```
 
-即这棵树是**部分检出**，该组件的依赖闭包不全。这与 gn 图排除它的原因是同一个：部件源码没拉全。
+> 更正：初稿写「树里缺 ffrt 与 eventhandler，只有 mock」。这是错的。两个部件都在树里——
+> `base/notification/eventhandler`（头在 `interfaces/inner_api/`）与
+> `foundation/resourceschedule/ffrt`（头在 `interfaces/kits/` 与 `interfaces/inner_api/c/`）。
+> 当时是我的包含路径写错，又因为一次搜索超时误判为缺失。真实卡点如下。
 
-所以完整的 `libnetworkslice_manager.z.so` 在本机不可构建。
+剩 10 个文件卡在三处，都不是配置问题：
+
+| 卡点 | 性质 |
+|---|---|
+| `icellular_data_manager.h` 缺失 | cellular_data 的接口头，**两棵树里都不存在** |
+| `inetwork_vpn_service.h` 缺失 | `networkvpn_client.h` 引用它，但同目录只有 6 个 config 头，没有这个接口头 |
+| `sockaddr_storage` 重定义 | musl sysroot 与 OHOS 头同时定义该结构 |
+
+前两个说明**检出与组件版本不一致**：这版 `netmanager_ext` 期望的 telephony / vpn 接口头，在这两棵树里都没有。所以完整的 `libnetworkslice_manager.z.so` 不可构建——不是部件没拉全，是版本对不上。
+
+链接侧倒是齐的：`libsystem_ability_fwk.z.so`（safwk）、`libipc_single.z.so`（含 36 个 MessageParcel 符号）、`libhilog.so`、`libbegetutil.z.so` 都在。缺的是两个头，不是库。
 
 ## 三、拿到的证据：编译单元的符号级确认
 
@@ -61,7 +77,7 @@ $ llvm-nm --undefined-only obj/networkslice_stub.o | grep -icE "permission|acces
 
 缺的不是工具链，是**部件源码与依赖闭包**。两条可行路径：
 
-1. 补齐 `ffrt`、`eventhandler` 两个部件源码后重编——需要能从远端拉取（当前网络不稳）。
+1. 把 telephony / netvpn 的两个接口头补上——要么从远端拉取与 `netmanager_ext` 同期的版本，要么按源码实际用到的成员写最小声明（这两个头只是依赖接口，不是被测代码）。
 2. 换一个依赖闭合的组件找缺陷——`libbtstack.z.so`、`libohosffmpeg.z.so`、`libxml2` 等已构建且依赖齐全，是真库级的可行靶面。
 
 ## 附：include 路径踩坑
