@@ -780,12 +780,14 @@ _ALLOC_CALL = re.compile(
     r'|CRYPTO_zalloc|CRYPTO_realloc|CRYPTO_strdup|CRYPTO_memdup'
     r'|av_malloc|av_strdup|strdup|strndup|malloc|calloc|realloc|memdup|dup'
     r'|_alloca|alloca|_malloca'
-    # project-local allocators: HmcMalloc (applications_photos),
+    # project-local and kernel allocators: HmcMalloc (applications_photos),
     # MallocObject / MallocCString (every Cangjie FFI bridge), SoftBusMalloc,
-    # g_malloc, zalloc, kzalloc… A house-prefixed allocator is as much a
-    # capacity proof as malloc itself, and skipping them meant every
-    # `x = HmcMalloc(size); memcpy(x, src, size);` looked unbounded.
-    r'|\w*(?:Malloc|Alloc)\w*)\s*\(')
+    # g_malloc, zalloc, kmalloc/vmalloc/devm_kzalloc, dma_alloc_coherent…
+    # The match is case-insensitive because the kernel spells them in lower
+    # case and the OH userland spells them in CamelCase; matching only the
+    # CamelCase form left `eos_vaddr = dma_alloc_coherent(dev, len + 32)`
+    # followed by `memcpy(eos_vaddr, data, len)` unbounded.
+    r'|(?i:\w*(?:malloc|alloc)\w*))\s*\(')
 
 
 # ---------------------------------------------------------------------------
@@ -818,10 +820,23 @@ _P4_CAP_SUFFIX = re.compile(r'^_?(?:len|length|size|sz|bytes|capacity|capa)$', r
 _P4_ASSIGN = re.compile(r'(?<![\w.>])(\w+)\s*=(?!=)\s*([^;{}]{1,160});')
 
 
-def _p4_capacity_tokens(dst, params):
+def _p4_capacity_tokens(cl, dst, params):
     """(regex, label) for every name that denotes the capacity of `dst`."""
     toks = [(rf'sizeof\s*\(\s*{re.escape(dst)}\s*\)', f"sizeof({dst})"),
             (rf'sizeof\s+{re.escape(dst)}(?!\w)', f"sizeof({dst})")]
+    # The array's own declared dimension. Kernel and driver code sizes stack
+    # buffers with a macro and then guards against the same macro:
+    #     char fw_name[NAME_MAX];
+    #     if (count >= NAME_MAX) { return -EINVAL; }
+    #     memcpy(fw_name, buf, count);
+    # The capacity never appears in the signature, so without reading the
+    # declaration the guard had nothing to compare against.
+    dm = re.search(
+        rf'\b(?:char|uint8_t|u8|unsigned\s+char)\s+{re.escape(dst)}\s*'
+        rf'\[\s*([^\]\s][^\]]{{0,40}}?)\s*\]', cl)
+    if dm and re.fullmatch(r'[A-Za-z_]\w*', dm.group(1)):
+        dim = dm.group(1)
+        toks.append((rf'\b{re.escape(dim)}\b', dim))
     for p in _param_names(params):
         if p != dst and p.startswith(dst) and _P4_CAP_SUFFIX.match(p[len(dst):]):
             toks.append((rf'\b{re.escape(p)}\b', p))
@@ -1106,7 +1121,7 @@ def scan_p4(root, _suppressed=None):
                         # the copy length is the buffer's declared capacity:
                         # `copy_integer(dest, dest_len, ...)` then
                         # `memcpy(dest, src, dest_len)` fills but never overruns
-                        caps = _p4_capacity_tokens(dst, params)
+                        caps = _p4_capacity_tokens(cl, dst, params)
                         if any(re.fullmatch(t, size_var) for t, _l in caps):
                             why = f"length-is-capacity ({size_var} sizes {dst})"
                         # a guard in this function bounds the copy by that
@@ -1256,6 +1271,41 @@ def _p5_format_bound(fmt: str):
     return total
 
 
+def _p5_overflow_is_numeric(cl: str, raw: str, buf: str) -> bool:
+    """Is every write into `buf` bounded by a literal, only too wide?
+
+    `char name[10]; sprintf(name, "%d", irq);` overflows only for an irq of
+    10^10, which no driver has: the expansion is fixed by the conversion,
+    not by anything a caller supplies. A `%s` from a parameter is a
+    different matter — there the length is attacker-side and the bound is
+    unknowable.
+
+    `_p5_format_bound` already draws exactly that line: it returns None for
+    `%s`, `%f`, `%p`, `%*d` and `%n`, and a finite byte count otherwise.
+    So "every write has a finite bound" is the same statement as "nothing
+    here is length-controlled", and it costs one extra pass over the same
+    call sites.
+    """
+    be = re.escape(buf)
+    seen = False
+    for m in _P5_WRITE_RE.finditer(cl):
+        op = _p5_close_paren(cl, m.end() - 1)
+        dst = _nth_argument(raw, m.end() - 1, 0) if op > 0 else None
+        if dst is None or not re.search(rf'\b{be}\b', dst) or dst.strip() != buf:
+            continue
+        seen = True
+        arg = _nth_argument(raw, m.end() - 1, 1)
+        if m.group(1) == 'sprintf':
+            body = _p5_literal_body(arg)
+            if body is None or _p5_format_bound(body) is None:
+                return False
+        else:
+            body = _p5_literal_body(arg)
+            if body is None or _p5_literal_bytes(body) is None:
+                return False
+    return seen
+
+
 def _p5_provably_bounded(cl: str, raw: str, buf: str, size: int) -> bool:
     """True when every write this rule is about is bounded below `size`
     before it happens, purely from literal arguments.
@@ -1327,9 +1377,18 @@ def scan_p5(root):
                 if re.search(rf'\b(?:strcpy|strcat|sprintf)\s*\(\s*{re.escape(buf)}\b', cl):
                     if not _has_bound_check(cl, re.escape(buf)) \
                             and not _p5_provably_bounded(cl, body, buf, sz):
-                        f = Finding(_fid("P5", rel, line, buf), "P5_stack_overflow", "high",
+                        # A literal-bounded write that merely exceeds the
+                        # buffer for an extreme numeric value is not the
+                        # same claim as an unbounded one; it drops a tier
+                        # instead of claiming "unchecked write".
+                        numeric = _p5_overflow_is_numeric(cl, body, buf)
+                        f = Finding(_fid("P5", rel, line, buf), "P5_stack_overflow",
+                                   "medium" if numeric else "high",
                                    rel, line, name, f"char[{sz}]", "CWE-121",
-                                   f"Stack buf {buf}[{sz}] + unchecked write",
+                                   (f"Stack buf {buf}[{sz}] + write bounded by a "
+                                    f"literal but wider than the buffer"
+                                    if numeric else
+                                    f"Stack buf {buf}[{sz}] + unchecked write"),
                                    trigger_hint=f">{sz} bytes")
                         out.append(score_finding(f, body, cl, params))
     return out
@@ -3607,6 +3666,16 @@ def _p9_format_forwarder(params, var, cl=''):
     if (var.lower() in _P9_FMT_PARAM_NAMES
             and re.search(rf'\b{re.escape(var)}\b', params) is not None):
         return True
+    # A function that takes a `va_list` (or is variadic) and hands one of its
+    # OWN parameters to the printf family is a print backend by construction,
+    # whatever that parameter is called. The kernel names them `str` (`arch/arm
+    # /kernel/setup.c:366`), `msg`, `name_fmt`, `curr_event`; requiring the
+    # literal names format/fmt missed all of them and P9 alone produced 566
+    # findings on the two kernel trees. The contract is the signature, not
+    # the identifier.
+    if (('va_list' in params or '...' in params)
+            and _has_named_param(params, var)):
+        return True
     if not cl or ('va_list' not in params and '...' not in params):
         return False
     v = re.escape(var)
@@ -3626,6 +3695,41 @@ def _p9_format_forwarder(params, var, cl=''):
                     rf'{v}\s*,[^;{{}}]{{0,120}}?\b{p}\b'):
             if re.search(pat, cl, re.I):
                 return True
+    return False
+
+
+_P9_CONST_FORMAT = re.compile(
+    r'^[ \t]*(?:static\s+|extern\s+|static\s+const\s+|const\s+)*'
+    r'char\s+(?:\*\s*const\s*|\*+\s*)?{name}\s*(?:\[[^\]]*\])?\s*=\s*'
+    r'(?P<init>\{{?[^;]{{0,600}})', re.M)
+
+
+def _p9_is_string_constant(text: str, name: str) -> bool:
+    """Is `name` a file-scope `char` object initialised from a string literal?
+
+    The kernel names its format strings instead of inlining them:
+
+        static const char format_string_serialnumber[] = "S:  SerialNumber=%.100s\\n";
+        static const char * const cs_etm_priv_fmts[] = { "%s ...", … };
+
+    Both were reported as "non-literal format" — the identifier is not a
+    literal *token*, but what it names is a literal, fixed at compile time.
+    The check is one hop and same-file on purpose: following `extern` symbols
+    across a 700k-file tree needs a project-wide symbol table, and this
+    keeps the direction of the mistake (suppress only proven constants)
+    rather than guessing from the name.
+    """
+    for m in re.finditer(_P9_CONST_FORMAT.pattern.format(
+            name=re.escape(name)), text, re.M):
+        init = m.group('init').lstrip()
+        # the initialiser often carries a leading comment:
+        #     static const char fmt[] =
+        #     /* S:  SerialNumber=xxxx */
+        #       "S:  SerialNumber=%.100s\n";
+        init = re.sub(r'^/\*.*?\*/', '', init, flags=re.S).lstrip()
+        init = re.sub(r'^//[^\n]*\n', '', init).lstrip()
+        if init.startswith(('"', '{')):
+            return True
     return False
 
 
@@ -3652,6 +3756,8 @@ def scan_p9(root):
                     continue
                 if _p9_format_forwarder(params, vm.group(1), cl):
                     continue
+                if _p9_is_string_constant(text, vm.group(1)):
+                    continue        # the identifier names a literal
                 # `printf(PRIu64, n)` / `fprintf(f, CURL_FORMAT_CURL_OFF_T, n)`
                 # pass a macro that expands to a string literal — we do not
                 # expand macros, so an all-caps identifier in the format slot

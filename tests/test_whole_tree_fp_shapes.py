@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ohvul.autopilot import scan_p3, scan_p4, scan_p6, scan_p8, scan_p10
+from ohvul.autopilot import scan_p3, scan_p4, scan_p5, scan_p6, scan_p8, scan_p9, scan_p10
 from ohvul.cross_uaf import scan_cross_uaf
 
 
@@ -773,6 +773,145 @@ int Check(const char *perm)
                      "a.cpp")
         self.assertTrue(hits, "a system service must check the CALLER's token")
         self.assertEqual(hits[0].pattern, "P10_self_token")
+
+
+class KernelIdiomTests(unittest.TestCase):
+    """Rules tuned on OH userland read kernel-shaped C backwards.
+
+    These are the four shapes behind most of the 2,917 findings the two
+    kernel trees produced, plus the two that must keep firing.
+    """
+
+    def test_named_format_constant_is_not_user_data(self):
+        src = """\
+static const char fmt_serial[] =
+    "S:  SerialNumber=%.100s\\n";
+
+void show(char *start, const char *serial)
+{
+    sprintf(start, fmt_serial, serial);
+}
+"""
+        self.assertEqual(_scan_tree(scan_p9, {"a.c": src}), [],
+                         "the identifier names a literal, fixed at compile time")
+
+    def test_a_mutable_format_variable_still_fires(self):
+        src = """\
+void show(char *start, const char *serial, const char *pattern)
+{
+    sprintf(start, pattern, serial);
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_p9, {"a.c": src}), "a.c"),
+                        "`pattern` is not initialised from a literal here")
+
+    def test_a_buffer_filled_from_data_still_fires(self):
+        src = """\
+void show(char *start, const char *serial, const char *src)
+{
+    char buf[64];
+    strcpy(buf, src);
+    sprintf(start, buf, serial);
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_p9, {"a.c": src}), "a.c"),
+                        "the initialiser is data, not a literal")
+
+    def test_format_parameter_of_a_variadic_helper_is_a_backend(self):
+        src = """\
+int wrap(const char *str, ...)
+{
+    va_list args;
+    char buf[256];
+    va_start(args, str);
+    return vsnprintf(buf, sizeof(buf), str, args);
+}
+"""
+        self.assertEqual(_scan_tree(scan_p9, {"a.c": src}), [],
+                         "the signature is the print-backend contract")
+
+    def test_non_variadic_passthrough_still_fires(self):
+        src = """\
+void log_msg(const char *msg)
+{
+    printf(msg);
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_p9, {"a.c": src}), "a.c"),
+                        "no va_list, no variadic: this prints data as a format")
+
+    def test_macro_sized_buffer_guarded_by_the_same_macro(self):
+        src = """\
+void f(const char *buf, unsigned count)
+{
+    char fw_name[NAME_MAX];
+    if (count >= NAME_MAX) { return; }
+    memcpy(fw_name, buf, count);
+}
+"""
+        self.assertEqual(_scan_tree(scan_p4, {"a.c": src}), [],
+                         "the guard names the buffer's own capacity macro")
+
+    def test_same_macro_without_the_guard_still_fires(self):
+        src = """\
+void f(const char *buf, unsigned count)
+{
+    char fw_name[NAME_MAX];
+    memcpy(fw_name, buf, count);
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_p4, {"a.c": src}), "a.c"))
+
+    def test_lowercase_allocator_sizes_the_destination(self):
+        src = """\
+int f(const void *data, unsigned len)
+{
+    void *p = dma_alloc_coherent(dev, len + 32, &pa, GFP_KERNEL);
+    if (!p) { return -1; }
+    memcpy(p, data, len);
+    return 0;
+}
+"""
+        self.assertEqual(_scan_tree(scan_p4, {"a.c": src}), [],
+                         "capacity is len+32, the copy is len")
+
+    def test_fixed_size_allocation_still_fires(self):
+        src = """\
+int f(const void *data, unsigned len)
+{
+    void *p = kmalloc(16);
+    if (!p) { return -1; }
+    memcpy(p, data, len);
+    return 0;
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_p4, {"a.c": src}), "a.c"),
+                        "16 bytes says nothing about len")
+
+    def test_numeric_only_overflow_drops_a_tier(self):
+        src = """\
+void f(unsigned irq)
+{
+    char name[10];
+    sprintf(name, "%d", irq);
+}
+"""
+        found = _scan_tree(scan_p5, {"a.c": src})
+        self.assertTrue(found, "the write is still reported")
+        self.assertEqual({f.severity for f in found}, {"medium"},
+                         "the width is fixed by the conversion, not by a caller")
+
+    def test_percent_s_overflow_stays_high(self):
+        src = """\
+void f(const char *s)
+{
+    char name[10];
+    sprintf(name, "%s", s);
+}
+"""
+        self.assertEqual(
+            {f.severity for f in _hits(_scan_tree(scan_p5, {"a.c": src}), "a.c")},
+            {"high"}, "the length here is caller-controlled")
 
 
 if __name__ == "__main__":
