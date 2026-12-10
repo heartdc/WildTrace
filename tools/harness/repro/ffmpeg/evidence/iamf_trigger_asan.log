@@ -1,0 +1,8 @@
+=================================================================
+==714==ERROR: AddressSanitizer: requested allocation size 0x7ffffff8 (0x80001040 after adjustments for alignment, red zones etc.) exceeds maximum supported size of 0x40000000 (thread T0)
+    #0 0x7e2b288fcf1d in posix_memalign ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:145
+    #1 0x5c5cd3112f7c in av_malloc libavutil/mem.c:107
+
+==714==HINT: if you don't care about these errors you may set allocator_may_return_null=1
+SUMMARY: AddressSanitizer: allocation-size-too-big ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:145 in posix_memalign
+==714==ABORTING

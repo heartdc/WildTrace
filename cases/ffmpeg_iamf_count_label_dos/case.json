@@ -82,5 +82,12 @@
     "dependency": "demuxer:iamf",
     "probe": "tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）",
     "reason": "IAMF 解复用器未编入本机构建的 libohosffmpeg.z.so（av_find_input_format(\"iamf\") 返回 NULL）"
+  },
+  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_evidence": {
+    "build": "tools/harness/repro/ffmpeg/build_ffmpeg_with_codecs.sh（OH third_party/ffmpeg 源码 + --enable-demuxer=iamf + ASan）",
+    "command": "ASAN_OPTIONS=max_allocation_size_mb=1024 ./poc_iamf trigger out.iamf",
+    "observed": "ASan 报 requested allocation size 0x7ffffff8（约 2 GiB）超出上限，栈帧落在 iamf_parse 的 av_calloc(count_label…)；8 字节输入即可声明 2^28 量级标签数",
+    "evidence": "tools/harness/repro/ffmpeg/evidence/iamf_trigger_asan.log"
   }
 }

@@ -4,13 +4,14 @@
 工具版本：WildTrace master（分支判定按证据强度分层）
 分析范围：20 个案例（公开 CVE 缺口回验 + 新发现候选）；修复补丁见 `patches/`
 
-> **PoC 列同时标证据层级**：✅ 真库＝有可执行 PoC，且在真实 `.so` 上复现崩溃（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`）；✅ 等价＝有 PoC，在 ASan 等价环境复现（KV 受 AbilityRuntime 上下文隔离，未进真库）；源级＝只给源码级对照、无可执行触发器（4 个 ffmpeg 案，原因见各案第 3 节）。
+> **PoC 列同时标证据层级**：✅ 真库＝有可执行 PoC，且在真实 `.so` 上复现崩溃（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`）；✅ 等价＝有 PoC，在 ASan 等价环境复现（KV 受 AbilityRuntime 上下文隔离，未进真库）；源级＝只给源码级对照、无可执行触发器（3 个 ffmpeg 案：cfhd、nvdec、ty；另 curl_ca 需真实证书链。原因见各案第 3 节）。
+> **重建库**＝在「OH 的 ffmpeg 源码 + 打开对应编解码器 + ASan」重建的静态库上复现。被测代码（rscc.c / iamf_parse.c）与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本：`tools/harness/repro/ffmpeg/build_ffmpeg_with_codecs.sh`；证据：`tools/harness/repro/ffmpeg/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
 > **源级案例的直接原因（2026-12-10 实测）**：OH 版 ffmpeg 是裁剪构建。`tools/harness/repro/ffmpeg/probe_cases.c` 在已构建的
 > `libohosffmpeg.z.so` 上探测：`cfhd`、`rscc`、`h264_nvdec` 三个解码器与 `iamf`、`ty` 两个解复用器**全部 MISSING**，
 > 对照组 `h264` 解码器与 `matroska` 解复用器均 present。这几条案例所需的编解码器不在本机构建的库里，属构建裁剪
-> 导致的环境边界，而非未着手；要产出可执行 PoC 需先重建 ffmpeg 并打开对应编解码器。
+> 导致的环境边界，而非未着手。2026-12-11 已按此重建（同源码 + 打开 rscc/iamf + ASan）：rscc 与 iamf 两条复现成功，证据层级升为「重建库」，详见各案第 3 节；cfhd 需上游样本 `cfhd_transform2_output_width_oob.avi`（本机无）、nvdec 需 NVIDIA 硬件解码路径、ty 的解复用器同样缺失且原 PoC 为占位，三条仍为源级。
 
 ## 分析对象与版本窗口
 
@@ -55,11 +56,11 @@
 | 5 | ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | CWE-190 (leading to CWE-787) | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
 | 6 | ffmpeg_floodfill_point_stack_oob | CVE-2026-65705 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
 | 7 | ffmpeg_hqdn3d_dynamic_size_oob | CVE-2026-66036 | CWE-122 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
-| 8 | ffmpeg_iamf_count_label_dos | CVE-2026-66037 | CWE-400 (unbounded allocation DoS) | third_party/ffmpeg | 缺口回验 | Medium (6.5) | 源级 |
+| 8 | ffmpeg_iamf_count_label_dos | CVE-2026-66037 | CWE-400 (unbounded allocation DoS) | third_party/ffmpeg | 缺口回验 | Medium (6.5) | ✅ 重建库 |
 | 9 | ffmpeg_lcldec_zlib_tail_disclosure | CVE-2026-66038 | CWE-908 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | ✅ |
 | 10 | ffmpeg_nvdec_sep_ref_doublefree | CVE-2026-64832 | CWE-415 | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级 |
 | 11 | ffmpeg_quirc_resize_oob | CVE-2026-66041 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
-| 12 | ffmpeg_rscc_short_deflate_uninit_leak | CVE-2026-70629 | CWE-908 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | 源级 |
+| 12 | ffmpeg_rscc_short_deflate_uninit_leak | CVE-2026-70629 | CWE-908 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | ✅ 重建库 |
 | 13 | ffmpeg_swaprect_temp_row_oob | CVE-2026-65706 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
 | 14 | ffmpeg_ty_ac3_trim_underflow | CVE-2026-65704 | CWE-191 (underflow leading to CWE-787) | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级（PoC 为占位） |
 | 15 | ffmpeg_wmaenc_extradata_padding | CVE-2026-52296 | CWE-125 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | ✅ |
@@ -1333,6 +1334,11 @@ IAMF mix_presentation OBU: count_label taken from stream leb128 and used directl
 **PoC 使用方法**：
 源级三侧对照：a) 上游 8670835 修复 diff；b) OH iamf_parse.c:864 无剩余字节校验；c) 与 n7.1.1 逐字节一致、官方清单含 7.1.1、diff git apply --check 通过。运行级路径：构造极大 count_label 的 mix_presentation OBU，ulimit -v/容器内存上限下观测瞬时 OOM。
 
+**运行结果（2026-12-11，重建库）**：8 字节输入声明 `count_label = 0x0FFFFFFF`，ASan 报
+`requested allocation size 0x7ffffff8`（约 2 GiB）超出上限，栈帧落在 `iamf_parse` 的
+`av_calloc(count_label, …)`——无界分配与剩余输入字节数无关，缺陷本体得到运行时确认。
+日志：`tools/harness/repro/ffmpeg/evidence/iamf_trigger_asan.log`。
+
 ### 4. 影响分析
 
 **影响的代码模块**：third_party/ffmpeg
@@ -1955,6 +1961,11 @@ RSCC screen-capture decoder: when the deflate output is shorter than the frame n
 
 **PoC 使用方法**：
 源级三侧对照：a) 上游 cd1f545c/a5fe21a1 修复（上游样本名 rscc_short_deflate_heap_disclosure）；b) OH rscc.c deflate 分支无 len<pixel_size 清零；c) 与 n7.1.1 逐字节一致、官方清单含 7.1.1、diff git apply --check 通过。运行级路径：合法但短的 deflate 输出，MSan 观测 uninit 或对比零填充差分。
+
+**运行结果（2026-12-11，重建库）**：同一输入解码两次，仅改变分配器填充字节——
+`control` 两次校验和同为 `35058dda7af76383`（无回归）；`trigger` 两次分别为
+`26da572f745dbfc3` 与 `31b9a38e0da95a13`，**不一致**，即 av_malloc 的未初始化堆字节
+确实随输出帧外泄。日志：`tools/harness/repro/ffmpeg/evidence/rscc_{control,trigger}_fill{170,187}.log`。
 
 ### 4. 影响分析
 
