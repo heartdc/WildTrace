@@ -9,7 +9,7 @@ Status: `candidate`, source-level confirmed（分配方式确定、释放地址�
 整个数组在 `VectorToCArrEvents` 里**一次性 malloc**，元素是**值类型**：
 
 ```c
-/* 349 */
+/* 347 */
 CArrEvents CJCalendar::VectorToCArrEvents(std::vector<Event> &events, int32_t* errcode)
 {
     ...
@@ -59,6 +59,24 @@ void CJCalendar::CArrEventfree(CArrEvents arr)
 
 循环结束后也没有 `free(arr.head)` —— 但已经不需要了，第一轮就把它释放了。
 
+### 叠加的第二层：`size` 提前置满，清理循环会走到未初始化的元素
+
+`VectorToCArrEvents` 在进入转换循环**之前**就把 `size` 设成了总数，而每个元素的清零（`memset_s`）是在循环体内逐轮做的：
+
+```c
+/* 359 */
+arr.size = static_cast<int64_t>(events.size());     /* 先置满 */
+for (size_t i = 0; i < events.size(); i++) {
+    memset_s(&arr.head[i], sizeof(arr.head[i]), 0, sizeof(arr.head[i]));  /* 才轮到清零 */
+    *errcode = EventToCArrEvent(arr.head[i], events[i]);
+    if (*errcode != CJ_OK) { return arr; }          /* 第 i+1 个起仍是 malloc 的原始内容 */
+}
+```
+
+于是失败返回时 `arr` 的形态是「`size` = N，前 `i` 个元素已初始化（第 `i` 个半填），第 `i+1` 到 N-1 个是**未清零的 malloc 内存**」。`CArrEventfree` 无条件遍历 `0..size-1`，对这些元素逐个判空 —— 判的是堆上残留的任意内容，随后按「非空」调用 `free`。
+
+这一层与上面的元素地址释放相互叠加：即使不看 `free(&arr.head[i])`，仅「对未初始化字段调用 `free`」就已经是任意地址释放（CWE-415 / CWE-457）。
+
 ## 二、触发路径
 
 `CArrEventfree` 只有一个调用点，在 `GetEvents` 的错误分支：
@@ -80,9 +98,30 @@ CArrEvents CJCalendar::GetEvents(int64_t eventFilterId, CArrString eventKey, int
 `*errcode` 非零有两个来源：
 
 1. `VectorToCArrEvents` 里 `arr.head == nullptr`（第 355 行）—— 此时 `arr.size` 还是 0，循环不执行，不会崩。
-2. `EventToCArrEvent` 失败（第 365 行）—— 此时 `arr.size` **已经设成 `events.size()`**，`arr.head` 里前 `i` 个元素已填好。只要 `events.size() >= 2` 且失败发生在第 2 个及以后，`i = 1` 那一轮就是确定的非法释放。
+2. `EventToCArrEvent` 失败（363–365 行）—— 此时 `arr.size` **已经设成 `events.size()`**。只要 `events.size() >= 2`，失败发生在哪一轮都会崩，不限于第 2 轮及以后：
 
-第 2 条里 `EventToCArrEvent` 的失败点是 `IMallocCString` 一类的字符串分配（`title`、`timeZone`、`description`、`identifier`、`service.type` 等，见 304–345 行），内存紧张时可达。日历里同一天有多个事件是常见情形，`events.size() >= 2` 是常态而非边角。
+   - 失败在 `i`（`0 <= i < N`）：`arr` 带着 `size = N` 返回，清理循环照 `0..N-1` 走。
+   - `i = 0` 那一轮：元素 0 已被 `memset_s` 清零、字段逐个判空（多数为空跳过），随后 `free(&arr.head[0])` 恰好等于 `free(arr.head)`，**整块数组在这一轮就被释放**。
+   - `i = 1` 那一轮：`arr.head[1]` 落在已释放的块内，判空读的是回收后的堆内容，随后 `free(该值)` —— 未初始化指针被当参数传给 `free`。
+   - 失败在后面的轮次同理，且第 `i+1` 个起连 `memset_s` 都没做过，是纯粹的原始堆内容。
+
+   反过来说，`N == 1` 时失败是「字段全空 → `free(head)`」恰好合法，不会崩；`N >= 2` 才暴露。日历里同一天多个事件是常态，`N >= 2` 不是边角情形。
+
+`EventToCArrEvent` 的失败点全部是**大块分配失败**，没有逻辑分支能凭空返回错误码：
+
+| 行 | 失败点 | 是否置错误码 |
+|---|---|---|
+| 316 | `BuildCArrAttendee` → `malloc(sizeof(CAttendee) * n)` 为空 | 是（166 行） |
+| 322 | `reminderTime` 尺寸校验 | 是，但条件恒假（见下） |
+| 325 | `reminderTime.head` 的 `malloc` 为空 | 是（327 行） |
+| 334 | `BuildCRecurrenceRule` → `VectorToArrayI64` 内 `malloc` 为空 | 是（`VectorToArrayI64` 52 行） |
+| 336–342 | `IMallocCString` 系列 | **否** —— 分配失败只返回 `nullptr`，不置错误码 |
+
+最后一行值得单独说：`IMallocCString`（62–77 行）在 `malloc` 失败时直接 `return nullptr`，既不置 `errcode` 也不报错。所以字符串分配失败**进不了**清理路径，代价是静默产出空字段。这既缩小了本缺陷的触发面（只有 attendee / recurrenceRule / reminderTime 这三类成块分配失败才会走到 `CArrEventfree`），本身也是一处独立的健壮性问题（内存不足时静默丢字段而非返回错误）。
+
+几处尺寸校验（`size > SIZE_MAX * sizeof(T)`）由于 `SIZE_MAX * 8` 在 64 位下回绕成 `2^64-8`，实际上恒假，起不到防护作用 —— 它们不是本缺陷的触发源，但排除了「超大数组必然报错」这条想象路径。
+
+因此可达性表述应当诚实到这一步：**这条缺陷在日常 PATH 上不可达，需要成块分配失败（应用构造超大事件集与参与人列表拉高占用，或系统内存紧张）才会进入清理路径；一旦进入，`N >= 2` 时必然破坏堆，而不是干净地返回错误码**。错误处理分支恰恰是最需要正确的地方 —— 分配失败时崩溃，等于把「资源不足」升级成「进程 abort 或堆被破坏」。
 
 调用链：
 
@@ -90,14 +129,15 @@ CArrEvents CJCalendar::GetEvents(int64_t eventFilterId, CArrString eventKey, int
 ArkTS 应用 → 仓颉侧 FfiOHOSCalendarGetEvents(id, filterId, eventKeys, &errcode)
             → calendar_manager_ffi.cpp:110  FfiOHOSCalendarGetEvents
             → CJCalendar::GetEvents                     cj_calendar.cpp:462
-            → VectorToCArrEvents → EventToCArrEvent 失败
+            → VectorToCArrEvents → EventToCArrEvent 失败（N >= 2）
             → CJCalendar::CArrEventfree                 cj_calendar.cpp:484
-            → free(&arr.head[1])                        cj_calendar.cpp:300   ← 堆破坏
+            → i=0: free(&arr.head[0])                   cj_calendar.cpp:300  ← 整块被释放
+            → i=1: free(arr.head[1].title)              cj_calendar.cpp:268  ← 越界读到未初始化/已释放内容
 ```
 
 ## 三、影响
 
-- **进程内堆元数据破坏**：`free()` 对非分配起始地址的实现是未定义行为，musl / glibc 上都表现为 abort（`free(): invalid pointer`）或堆链损坏后在下一次分配处崩溃。
+- **进程内堆元数据破坏**：`free()` 收到非分配起始地址是未定义行为；再叠加对未初始化字段的 `free`，实际表现取决于堆上残留内容 —— musl / glibc 上通常是 `free(): invalid pointer` / `free(): invalid next size` 直接 abort，也可能静默把任意指针挂进空闲链，在后续某次分配处才崩溃。两种结局都不是「返回错误码」。
 - 崩溃发生在**日历应用进程**内（`CJCalendar` 是应用侧 FFI 桥接，不是系统服务），因此不构成提权，是可用性问题（DoS）与内存安全缺陷。
 - 同一函数里的 `free(&arr.head[i])` 还会让**正常路径**永远拿不到完整的释放：`CArrEvents` 由 FFI 返回给仓颉侧，`calendar_manager_ffi.cpp` 里没有任何导出函数负责释放它（`FfiOHOSCalendarGetEvents` 是唯一的出口），所以正常路径下的 `head` 与元素内字符串**全部泄漏**。这一点和上面的堆破坏是同一个函数的两面。
 
@@ -115,6 +155,22 @@ void CJCalendar::CArrEventfree(CArrEvents arr)
     free(arr.head);          /* 移到循环外，释放数组本身 */
 }
 ```
+
+第二层要改 `VectorToCArrEvents`：`size` 只在转换成功后落定，失败时按已处理的元素数交回，清理循环才不会走到未初始化的元素。最省事的做法是失败分支里先把 `arr.size = i`（当前元素已清零、可安全清理）再返回：
+
+```c
+for (size_t i = 0; i < events.size(); i++) {
+    memset_s(&arr.head[i], sizeof(arr.head[i]), 0, sizeof(arr.head[i]));
+    *errcode = EventToCArrEvent(arr.head[i], events[i]);
+    if (*errcode != CJ_OK) {
+        arr.size = static_cast<int64_t>(i);   /* 只清理已初始化的部分 */
+        return arr;
+    }
+}
+arr.size = static_cast<int64_t>(events.size());
+```
+
+同类写法在本仓其它地方也存在（`BuildCArrAttendee` 把 `arr.size` 设在 `malloc` 之前，但它在失败时 `head` 为空、清理入口会提前返回，因此没有同样的问题）—— 修的时候建议按「`size` 与已初始化元素数一致」这条不变式统一过一遍。
 
 另外需要确认 `FfiOHOSCalendarGetEvents` 的返回值由谁释放：目前 FFI 头文件里没有对应的 free 导出，正常路径会一直泄漏，建议补一个 `FfiOHOSCalendarEventFree(CArrEvents)` 或在 `CJCalendar` 析构里统一处理。
 
