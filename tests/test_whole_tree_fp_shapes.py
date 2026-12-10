@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ohvul.autopilot import scan_p6, scan_p8
+from ohvul.autopilot import scan_p4, scan_p6, scan_p8, scan_p10
 from ohvul.cross_uaf import scan_cross_uaf
 
 
@@ -446,6 +446,214 @@ bool Mgr::f(ani_env *env)
         findings = _scan_tree(scan_p6, {"a.cpp": src})
         self.assertTrue(_hits(findings, "a.cpp"),
                         "nothing ever assigns other, so the deref is real")
+
+
+class VoidReporterTests(unittest.TestCase):
+    """A void callee has no verdict to discard.
+
+    `pbap_pse_service_impl.cpp:214` calls `VerifyPermissionResult(addr,
+    isAccess)` — the REPORTER of a decision its caller already took (it
+    posts `PBAP_PSE_VERIFY_RESULT_EVT`). The `Verify*Permission` name alone
+    read as a check whose verdict was being thrown away, and the suggested
+    fix ("act on the return value") does not even compile.
+    """
+
+    SRC = """\
+void VerifyPermissionResult(const std::string &address, bool isAccess)
+{
+    PbapPseMessage event(PBAP_PSE_VERIFY_RESULT_EVT);
+    event.dev_ = address;
+    PostEvent(event);
+}
+
+void SetPhoneBookAccessAuthorization(const std::string &address)
+{
+    bool isAccess = true;
+    VerifyPermissionResult(address, isAccess);
+}
+"""
+
+    def test_void_reporter_is_not_a_discarded_check(self):
+        findings = _scan_tree(scan_p10, {"a.cpp": self.SRC})
+        self.assertEqual(_hits(findings, "a.cpp"), [],
+                         "a void callee cannot hand back a decision")
+
+    def test_a_real_discarded_check_still_fires(self):
+        src = """\
+int CheckCallingPermission(const char *permission);
+
+void GrantUriPermission(const std::string &uri)
+{
+    CheckCallingPermission("ohos.permission.MANAGE_URI");
+    DoGrant(uri);
+}
+"""
+        findings = _scan_tree(scan_p10, {"a.cpp": src})
+        hits = _hits(findings, "a.cpp")
+        self.assertTrue(hits, "the verdict really is dropped here")
+        self.assertEqual(hits[0].pattern, "P10_unchecked_auth")
+
+
+class CallFailureArmTests(unittest.TestCase):
+    """The call that frees is the subject of `if (!Cal(..)) { <exit> }`.
+
+    player_framework `cj_avplayer_ffi.cpp:1154`: `GetServerIpAddress` frees
+    the `infos` array on its failure arm and the caller returns from that
+    same arm, so every later use is on the success path.
+    """
+
+    FNS = """\
+struct Fmt { int x; };
+struct Info { void *value; int key; };
+bool GetServerIpAddress(struct Fmt *f, struct Info *infos, long *idx)
+{
+    infos[*idx].key = 1;
+    if (f->x < 0) {
+        free(infos);
+        return false;
+    }
+    return true;
+}
+"""
+
+    def test_failure_arm_that_exits_is_exclusive(self):
+        src = self.FNS + """
+int ConvertPlaybackInfo(struct Fmt *f)
+{
+    struct Info *infos = (struct Info *)malloc(sizeof(struct Info) * 8);
+    long index = 0;
+    if (!GetServerIpAddress(f, infos, &index)) {
+        return 0;
+    }
+    infos[index].key = 1;
+    return 1;
+}
+"""
+        self.assertEqual(_scan_tree(scan_cross_uaf, {"a.c": src}), [],
+                         "the use only runs when the callee did not free")
+
+    def test_inverted_polarity_still_fires(self):
+        src = self.FNS + """
+int BadConvert(struct Fmt *f)
+{
+    struct Info *infos = (struct Info *)malloc(sizeof(struct Info) * 8);
+    long index = 0;
+    if (GetServerIpAddress(f, infos, &index)) {
+        return 0;
+    }
+    infos[index].key = 1;
+    return 1;
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_cross_uaf, {"a.c": src}), "a.c"),
+                        "the fall-through path IS the arm that freed")
+
+    def test_arm_that_falls_through_still_fires(self):
+        src = self.FNS + """
+int FallsThrough(struct Fmt *f)
+{
+    struct Info *infos = (struct Info *)malloc(sizeof(struct Info) * 8);
+    long index = 0;
+    if (!GetServerIpAddress(f, infos, &index)) {
+        LogAndContinue(1);
+    }
+    infos[index].key = 1;
+    return 1;
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_cross_uaf, {"a.c": src}), "a.c"),
+                        "an arm that does not jump keeps the freed pointer live")
+
+    def test_conjunction_in_the_condition_still_fires(self):
+        src = self.FNS + """
+int AndCond(struct Fmt *f, int y)
+{
+    struct Info *infos = (struct Info *)malloc(sizeof(struct Info) * 8);
+    long index = 0;
+    if (y && !GetServerIpAddress(f, infos, &index)) {
+        return 0;
+    }
+    infos[index].key = 1;
+    return 1;
+}
+"""
+        self.assertTrue(_hits(_scan_tree(scan_cross_uaf, {"a.c": src}), "a.c"),
+                        "with && the arm can be missed while the call failed")
+
+
+class DestinationCapacityTests(unittest.TestCase):
+    """The destination's capacity can come from a house allocator or an
+    out-parameter contract, not only from malloc/sizeof."""
+
+    def test_house_allocator_sizes_the_destination(self):
+        src = """\
+void f(const char *s, unsigned n)
+{
+    char *buf = HmcMalloc(n + 1);
+    if (buf == nullptr) { return; }
+    memcpy(buf, s, n);
+    buf[n] = 0;
+}
+"""
+        self.assertEqual(_scan_tree(scan_p4, {"a.cpp": src}), [],
+                         "capacity n+1 covers an n-byte fill")
+
+    def test_outparam_allocator_sizes_the_destination(self):
+        src = """\
+void f(const void *data, int size)
+{
+    void *native = nullptr;
+    napi_value box = nullptr;
+    if (napi_create_arraybuffer(env, size, &native, &box) != 0) { return; }
+    memcpy(native, data, size);
+}
+"""
+        self.assertEqual(_scan_tree(scan_p4, {"a.cpp": src}), [],
+                         "the callee allocated exactly `size` bytes")
+
+    def test_fixed_buffer_still_fires(self):
+        src = """\
+void f(const char *s, unsigned n)
+{
+    char buf[16];
+    memcpy(buf, s, n);
+}
+"""
+        hits = _hits(_scan_tree(scan_p4, {"a.cpp": src}), "a.cpp")
+        self.assertTrue(hits, "a 16-byte buffer cannot take an unbounded n")
+
+
+class LogOnlyAuthPolarityTests(unittest.TestCase):
+    """`if (check) { log }` on the ALLOWED path is not a swallowed denial."""
+
+    def test_positive_check_that_logs_is_not_a_denial(self):
+        src = """\
+void TaskManager::TryCreateWorkerForPerformance()
+{
+    int32_t imageProcessType = GetImageProcessType();
+    if (IsSystemApp() && imageProcessType == TEMPLATE_PROCESS_TYPE) {
+        HILOG_INFO("taskpool:: skip pre create, processType:%{public}d.", imageProcessType);
+    } else {
+        CreateWorkers(hostEnv_);
+    }
+}
+"""
+        self.assertEqual(_scan_tree(scan_p10, {"a.cpp": src}), [],
+                         "the log runs when the check PASSED")
+
+    def test_negated_check_that_only_logs_still_fires(self):
+        src = """\
+void PrivilegedHandler()
+{
+    if (!CheckCallingPermission("ohos.permission.MANAGE")) {
+        HILOGE("no permission");
+    }
+    DoPrivilegedWork();
+}
+"""
+        hits = _hits(_scan_tree(scan_p10, {"a.cpp": src}), "a.cpp")
+        self.assertTrue(hits, "execution continues past a logged denial")
+        self.assertEqual(hits[0].pattern, "P10_log_only_auth")
 
 
 if __name__ == "__main__":

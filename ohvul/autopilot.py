@@ -769,7 +769,13 @@ _ALLOC_CALL = re.compile(
     r'(?:OPENSSL_malloc|OPENSSL_zalloc|OPENSSL_realloc|CRYPTO_malloc'
     r'|CRYPTO_zalloc|CRYPTO_realloc|CRYPTO_strdup|CRYPTO_memdup'
     r'|av_malloc|av_strdup|strdup|strndup|malloc|calloc|realloc|memdup|dup'
-    r'|_alloca|alloca|_malloca)\s*\(')
+    r'|_alloca|alloca|_malloca'
+    # project-local allocators: HmcMalloc (applications_photos),
+    # MallocObject / MallocCString (every Cangjie FFI bridge), SoftBusMalloc,
+    # g_malloc, zalloc, kzalloc… A house-prefixed allocator is as much a
+    # capacity proof as malloc itself, and skipping them meant every
+    # `x = HmcMalloc(size); memcpy(x, src, size);` looked unbounded.
+    r'|\w*(?:Malloc|Alloc)\w*)\s*\(')
 
 
 # ---------------------------------------------------------------------------
@@ -970,6 +976,41 @@ def _p4_dest_sized_from(cl: str, dst: str, size_var: str, copy_pos: int,
     return False
 
 
+# Callees whose name says they produce storage. Only these are read as an
+# allocating out-parameter contract by `_p4_outparam_capacity`.
+_P4_ALLOCATING_CALLEE = re.compile(
+    r'\b\w*(?:[Cc]reate|[Aa]lloc|[Mm]alloc)\w*\s*\(')
+
+
+def _p4_outparam_capacity(cl: str, dst: str, size_var: str, copy_pos: int) -> bool:
+    """Was `dst` handed to an allocating callee together with this length?
+
+    `napi_create_arraybuffer(env, size, &native, &buffer)` (applications_photos
+    `NapiCommon.cpp:56`) allocates exactly `size` bytes and writes the data
+    pointer through `&native`; the `memcpy(native, data, size)` right after
+    is a fill, not an overflow.
+
+    Recognising this needs a contract rather than a name, so the callee has
+    to look like an allocator (`*create*`, `*alloc*`, `*malloc*`) AND take
+    `&dst` AND take the very length the copy uses. A plain `foo(&dst, n)`
+    does not qualify — it may not allocate anything.
+    """
+    de = re.escape(dst)
+    se = re.escape(size_var)
+    for m in reversed(list(_P4_ALLOCATING_CALLEE.finditer(cl))):
+        if m.start() > copy_pos:
+            continue
+        end = _p5_close_paren(cl, m.end() - 1)
+        if end < 0:
+            continue
+        parts = [a.strip() for a in cl[m.end():end].split(',')]
+        if not any(re.search(rf'&\s*{de}\s*$', a) for a in parts):
+            continue
+        if any(re.fullmatch(se, a) for a in parts):
+            return True
+    return False
+
+
 def scan_p4(root, _suppressed=None):
     out = []
     for src in _src_files(root):
@@ -1000,6 +1041,11 @@ def scan_p4(root, _suppressed=None):
                         if why is None and fname != 'strcat' and _p4_dest_sized_from(
                                 cl, dst, size_var, m.start(), fname):
                             why = f"dest-capacity-derived ({dst} sized from {size_var})"
+                        # …or an allocating callee was handed `&dst` together
+                        # with the same length (napi_create_arraybuffer)
+                        if why is None and fname != 'strcat' and _p4_outparam_capacity(
+                                cl, dst, size_var, m.start()):
+                            why = f"out-param-capacity ({dst} allocated by a callee)"
                         if why is not None:
                             if _suppressed is not None:
                                 # `kind` is the rule that fired, without the
@@ -3444,8 +3490,8 @@ _P9_INTTYPES_MACRO = re.compile(r'(?:PRI|SCN)[diouxX](?:8|16|32|64|LEAST\d+|FAST
 
 _P9_FMT_PARAM_NAMES = {'format', 'fmt', 'formatstr', 'logformat'}
 
-def _p9_format_forwarder(params, var):
-    """Is `var` this function's own `format` parameter?
+def _p9_format_forwarder(params, var, cl=''):
+    """Is `var` this function's own `format` parameter (or a copy of it)?
 
     A logging backend takes a format string and forwards it —
     `DefaultLogImpl(tag, level, const char *format, va_list args)` ends in
@@ -3455,9 +3501,37 @@ def _p9_format_forwarder(params, var):
     caller that passes a non-literal through the logging macro, which this
     family cannot see without expanding macros; the limitation is recorded
     rather than papered over.
+
+    Copying the format first does not change what it is —
+    `ace_log.cpp:41` does `string originalStr(format); … vprintf(
+    originalStr.c_str(), args)`, and `originalStr` is exactly as
+    caller-controlled as `format` was. The gate for that is the va_list in
+    the signature: without one, `var` being derived from a format-shaped
+    parameter is not evidence of forwarding.
     """
-    return (var.lower() in _P9_FMT_PARAM_NAMES
-            and re.search(rf'\b{re.escape(var)}\b', params) is not None)
+    if (var.lower() in _P9_FMT_PARAM_NAMES
+            and re.search(rf'\b{re.escape(var)}\b', params) is not None):
+        return True
+    if not cl or ('va_list' not in params and '...' not in params):
+        return False
+    v = re.escape(var)
+    for pm in _P9_FMT_PARAM_NAMES:
+        if not re.search(rf'\b{pm}\b', params, re.I):
+            continue
+        p = re.escape(pm)
+        # `string originalStr(format)` / `char *s = format;` /
+        # `char *newFormat = ReplaceSubstring(format, "%{public}", "%");` /
+        # `vsnprintf(format, sizeof(format), fmt, args)` — every one of them
+        # hands the wrapper's own format parameter through unchanged (or
+        # merely rewrites the privacy markers inside it).
+        for pat in (rf'\b{v}\s*[\(=]\s*(?:std::)?(?:string\s*\(\s*)?(?:{p})\b',
+                    rf'\b{v}\s*[\(=]\s*(?:std::)?\w*\s*\(\s*{p}\b',
+                    rf'\b{v}\s*\[[^\]]{{0,40}}\]\s*=\s*{p}\s*\[',
+                    rf'\b(?:vsnprintf|snprintf|vsprintf|sprintf)\s*\(\s*'
+                    rf'{v}\s*,[^;{{}}]{{0,120}}?\b{p}\b'):
+            if re.search(pat, cl, re.I):
+                return True
+    return False
 
 
 def scan_p9(root):
@@ -3481,7 +3555,7 @@ def scan_p9(root):
                 vm = re.match(r'(\w+)', fmt)
                 if not vm or vm.group(1) in ('NULL', 'nullptr', 'sizeof'):
                     continue
-                if _p9_format_forwarder(params, vm.group(1)):
+                if _p9_format_forwarder(params, vm.group(1), cl):
                     continue
                 # `printf(PRIu64, n)` / `fprintf(f, CURL_FORMAT_CURL_OFF_T, n)`
                 # pass a macro that expands to a string literal — we do not
@@ -3566,6 +3640,60 @@ _AUTH_API = re.compile(
     r'IsSystemApp|IsNativeTokenType|'
     r'\w*(?:Check|Verify)(?:Privilege|Authz)\w*'
     r')\s*\(')
+
+# Declarations/definitions of a void function, keyed on the name.
+# `void *Foo(` deliberately does not match (the `*` breaks the \w+ run).
+_P10_VOID_DECL = re.compile(r'\bvoid\s+(?:[\w:]+::)?(\w+)\s*\(')
+
+
+def _p10_denial_condition(cond: str) -> bool:
+    """Does `cond` test that the permission check FAILED?
+
+    `P10_log_only_auth` says "the denial only gets logged, execution
+    continues". That claim only makes sense when the `if` body is taken on
+    the DENIED path. A positive test — `if (IsSystemApp() &&
+    type == TEMPLATE_PROCESS_TYPE) { LOGI("skip pre create") } else {
+    CreateWorkers(); }` (commonlibrary_ets_utils `task_manager.cpp:589`),
+    or `if (CheckBundlePermissions(b)) { …work… }` (app_file_service
+    `ext_extension.cpp:1032`) — logs on the ALLOWED path; the work sits in
+    the same statement, not after a swallowed denial. Both were reported.
+
+    So the negation has to be visible: `!Check(…)`, `Check(…) != …`, or
+    `Check(…) == false` / `< 0`. `== 0` is deliberately NOT accepted —
+    in this codebase 0 is usually ERR_OK.
+    """
+    m = _AUTH_API.search(cond)
+    if m is None:
+        return False
+    if cond[:m.start()].rstrip().endswith('!'):
+        return True
+    close = _p5_close_paren(cond, m.end() - 1)
+    if close < 0:
+        return False
+    return bool(re.match(r'\s*(?:!=[^=]|==\s*false\b|<\s*0\b)',
+                         cond[close + 1:]))
+
+
+def _p10_void_callees(text):
+    """Names this file declares or defines as returning void.
+
+    A void function cannot hand a permission decision back to its caller,
+    so "the result was discarded" cannot be said of a call to one. This is
+    what killed three findings in
+    `communication_bluetooth/.../pbap_pse/pbap_pse_service_impl.cpp`:
+    `VerifyPermissionResult(address, isAccess)` is the REPORTER of a
+    decision its caller already took — it posts
+    `PBAP_PSE_VERIFY_RESULT_EVT` and erases the request timestamp. The
+    `Verify*Permission` name alone made it look like a check whose verdict
+    was being thrown away, and the "fix" it suggested (act on the return
+    value) does not even compile.
+
+    Name-based and same-file only, matching the rest of P10's resolution:
+    the direction is suppression, so a miss costs nothing but a false
+    positive that survives.
+    """
+    return set(_P10_VOID_DECL.findall(text))
+
 
 # Token-taking permission APIs. Kept separate from _AUTH_API because
 # CheckPermission(perm) takes a permission NAME in slot 0, not a token —
@@ -3778,6 +3906,8 @@ def scan_p10(root):
         funcs = list(_iter_functions(text))
         if not funcs:
             continue
+        # a void callee has no verdict to discard (see _p10_void_callees)
+        void_callees = _p10_void_callees(text)
         # file-scoped facts: which functions consult a permission API
         auth_funcs = {wname for wname, _p, _l, _b, wcl in funcs
                       if _AUTH_API.search(wcl)}
@@ -3830,6 +3960,8 @@ def scan_p10(root):
                 cond = m.group(1)
                 if not _AUTH_API.search(cond):
                     continue
+                if not _p10_denial_condition(cond):
+                    continue
                 block = _p6_block_span(cl, m.end() - 1)
                 if not block:
                     continue
@@ -3866,6 +3998,8 @@ def scan_p10(root):
                 if before and before[-1] not in ';{}':
                     continue        # assigned or returned — result consumed
                 api = m.group(0).rstrip('(').strip()
+                if api in void_callees:
+                    continue        # no return value to enforce
                 f = Finding(
                     _fid("P10U", rel, _ln(m.start()), name),
                     "P10_unchecked_auth", "high", rel, _ln(m.start()),

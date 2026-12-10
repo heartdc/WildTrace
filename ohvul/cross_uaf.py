@@ -376,6 +376,87 @@ def _guarded_by_failure(cl: str, spans, pos: int) -> bool:
     return bool(_FAIL_GUARD.search(head[-160:]))
 
 
+_TERMINATING_TAIL = re.compile(r'\b(?:return|break|continue|goto)\b[^;]*$')
+
+
+def _call_failure_guard(cl: str, call_pos: int, call_end: int, use_pos: int):
+    """Is the freeing call the subject of an `if (!Cal(...)) { <exit> }`?
+
+    `GetServerIpAddress` (player_framework `cj_avplayer_ffi.cpp:1154`)
+    releases the `infos` array on its own failure arm, and its caller exits
+    from that same arm:
+
+        if (!GetServerIpAddress(format, infos, index)) {
+            return ret;                 /* the only path that frees */
+        }
+        if (!GetAvgDnowloadRate(format, infos, index)) {   /* success path */
+            return ret;
+        }
+
+    Everything after the `if` runs only when the call SUCCEEDED, i.e. when
+    nothing was freed, so the following `infos` use is not a
+    use-after-free.
+
+    Polarity is the whole point: `if (Cal(x)) { return; }` exits on the
+    SUCCESS arm and lets the failure arm fall through — there the callee
+    really has freed, and suppressing it would hide a real UAF. For the
+    same reason a condition that conjoins the call with `&&` does not
+    qualify: the arm can then be missed while the call still failed.
+    """
+    best = None
+    for m in reversed(list(re.finditer(r'\bif\s*\(', cl[:call_pos + 1]))):
+        open_paren = m.end() - 1
+        close = _call_close(cl, open_paren) - 1      # index of the ')'
+        if close + 1 >= call_end:
+            best = (open_paren, close)
+            break
+    if best is None:
+        return None
+    open_paren, close = best
+
+    pre = cl[open_paren + 1:call_pos]
+    tail = cl[call_end:close]
+    if '&&' in pre or '&&' in tail:
+        return None
+    failed = (pre.rstrip().endswith('!')
+              or bool(re.match(r'\s*(?:!=\s*\w|==\s*(?:false|NULL|nullptr)\b)',
+                               tail)))
+    if not failed:
+        return None
+
+    j = close + 1
+    while j < len(cl) and cl[j].isspace():
+        j += 1
+    if j >= len(cl):
+        return None
+    if cl[j] == '{':
+        depth, k = 0, j
+        while k < len(cl):
+            if cl[k] == '{':
+                depth += 1
+            elif cl[k] == '}':
+                depth -= 1
+                if depth == 0:
+                    break
+            k += 1
+        if k >= len(cl):
+            return None
+        arm_end = k
+    else:
+        k = cl.find(';', j)
+        if k < 0:
+            return None
+        arm_end = k
+    if arm_end >= use_pos:
+        return None             # the use sits inside the arm itself
+    # the arm must END in a jump — a bare `break` inside a nested loop does
+    # not keep the fall-through path away from the use
+    stem = re.sub(r'[\s;}]+\Z', '', cl[j:arm_end + 1])
+    if not _TERMINATING_TAIL.search(stem):
+        return None
+    return "failure-arm-exit (call frees only when it fails)"
+
+
 def _callee_frees_on_error(callee_f: FuncFacts, param: str) -> bool:
     """Does the callee free `param` and leave straight away — on every free?
 
@@ -516,7 +597,10 @@ def scan_cross_uaf(root: Path, facts: dict | None = None, _suppressed=None) -> l
                         _note(_suppressed, cf.file, caller_name, var, line_no,
                               "reassigned-after-freeing-call")
                         break
-                    reason = _p8_use_exclusive_reason(cl, spans, call_pos, call_end, u_pos)
+                    reason = _call_failure_guard(cl, call_pos, call_end, u_pos)
+                    if reason is None:
+                        reason = _p8_use_exclusive_reason(
+                            cl, spans, call_pos, call_end, u_pos)
                     if reason is not None:
                         _note(_suppressed, cf.file, caller_name, var, line_no, reason)
                         continue
