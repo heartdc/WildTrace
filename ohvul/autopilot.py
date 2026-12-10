@@ -1696,7 +1696,18 @@ _P6_SMART_NULL_DECL = re.compile(
     r'([\w:]+)\s*(?:<[^<>;]*>)?\s+(\w+)\s*=\s*(?:NULL|nullptr|0)\s*;\s*$', re.M)
 
 
-def _p6_decl_locals(cl: str):
+def _p6_param_names(params: str) -> set:
+    """Bare names from a parameter list: `ani_env *env, int n` -> {env, n}."""
+    names = set()
+    for chunk in (params or '').split(','):
+        chunk = chunk.split('=')[0].strip().rstrip(';').strip()
+        m = re.search(r'([A-Za-z_]\w*)\s*$', chunk)
+        if m and m.group(1) not in _C_KEYWORDS:
+            names.add(m.group(1))
+    return names
+
+
+def _p6_decl_locals(cl: str, skip_names=frozenset()):
     """(bare declarations, declarations initialised to null).
 
     Both sets come from the same parse — the difference is only whether an
@@ -1712,13 +1723,22 @@ def _p6_decl_locals(cl: str):
     (`surface->AcquireBuffer(buffer, fence, ...)` lives in
     graphic_graphic_2d while the caller is in camera_framework), so the
     scan cannot see it and must not call the dereference certain.
+
+    `skip_names` carries the function's parameters. This set is name-based,
+    not scope-aware, so a nested declaration that SHADOWS a parameter
+    poisons the parameter for the whole body: `ani_emitter.cpp:83` takes
+    `ani_env *env` and its shared_ptr deleter declares a fresh
+    `ani_env *env;`, which made the very first `env->GetVM(&vm)` — using
+    the PARAMETER — read as an indeterminate local. A parameter already
+    holds a caller-supplied value, so a shadowing re-declaration says
+    nothing about it.
     """
     uninit, null_init = set(), set()
     type_spans = _p6_type_def_spans(cl)
     for m in _P6_SMART_NULL_DECL.finditer(cl):
         typ = m.group(1).rsplit('::', 1)[-1]
         if typ in _P6_SMART_PTR_HEADS or m.group(1) in _P6_SMART_PTR_HEADS:
-            if m.group(2) not in _C_KEYWORDS:
+            if m.group(2) not in _C_KEYWORDS and m.group(2) not in skip_names:
                 null_init.add(m.group(2))
     offset = 0
     for line in cl.splitlines(keepends=True):
@@ -1765,16 +1785,18 @@ def _p6_decl_locals(cl: str):
                 lhs, rhs = decl.split('=', 1)
                 if re.fullmatch(r'\s*(?:NULL|nullptr|0)\s*', rhs):
                     nm = re.fullmatch(r'\s*(\w+)\s*', lhs)
-                    if nm and nm.group(1) not in _C_KEYWORDS:
+                    if (nm and nm.group(1) not in _C_KEYWORDS
+                            and nm.group(1) not in skip_names):
                         null_init.add(nm.group(1))
                 continue
             dm = re.fullmatch(r'(\w+)', decl)
-            if dm and dm.group(1) not in _C_KEYWORDS:
+            if (dm and dm.group(1) not in _C_KEYWORDS
+                    and dm.group(1) not in skip_names):
                 uninit.add(dm.group(1))
     return uninit, null_init
 
 
-def _p6_uninit_locals(cl: str) -> set:
+def _p6_uninit_locals(cl: str, skip_names=frozenset()) -> set:
     """Locals declared as a bare pointer with no initialiser.
 
     `struct AudioKcontrol *kcontrol;` names an INDETERMINATE pointer: unlike
@@ -1789,7 +1811,7 @@ def _p6_uninit_locals(cl: str) -> set:
     A `static` local is zero-initialised by C, so it is excluded: it is a
     null pointer, not an indeterminate one.
     """
-    return _p6_decl_locals(cl)[0]
+    return _p6_decl_locals(cl, skip_names)[0]
 
 
 _P6_NONWRITE_CALLEES = frozenset({
@@ -1965,6 +1987,122 @@ _P6_DECL_PREFIX = re.compile(
     r'\s*(?:(?:const|volatile|static|extern|register|unsigned|signed|'
     r'struct|union|enum|class|typename|inline|constexpr)\s+)*'
     r'[\w:]+(?:\s*<[^<>]*>)?\s*\*+\s*')
+
+
+def _p6_loop_body_end(cl: str, after_paren: int):
+    """Index just past the body of a loop whose header closes at `after_paren`."""
+    i = after_paren + 1
+    while i < len(cl) and cl[i].isspace():
+        i += 1
+    if i >= len(cl):
+        return None
+    if cl[i] != '{':
+        end = cl.find(';', i)
+        return None if end < 0 else end + 1
+    depth = 0
+    for j in range(i, len(cl)):
+        if cl[j] == '{':
+            depth += 1
+        elif cl[j] == '}':
+            depth -= 1
+            if depth == 0:
+                return j + 1
+    return None
+
+
+def _p6_for_increment_spans(cl: str):
+    """`(start, end, body_end)` for the third clause of every `for` header.
+
+    The increment expression runs AFTER the loop body, so textual order
+    does not describe when it executes. In `plugin_watcher.cpp:119`
+    (developtools_profiler) the header reads
+
+        for (ptr = buffer; ptr < buffer + readLength;
+             ptr += sizeof(struct inotify_event) + event->len) {
+            event = reinterpret_cast<const struct inotify_event*>(ptr);
+
+    `event` is assigned as the first statement of the body, yet `event->len`
+    sits textually before that assignment, so position-order semantics gave
+    it the state of the `= nullptr` declaration and reported a certain null
+    deref. The state the clause actually sees is the one at the END of an
+    iteration — `body_end` — which is what a caller should evaluate it at.
+
+    Skipping the clause outright would be sound but lose a real defect: a
+    pointer that nothing ever assigns is still a null deref there.
+
+    Returns [] for a range-based `for (x : xs)` (no top-level semicolons).
+    """
+    spans = []
+    for m in re.finditer(r'\bfor\s*\(', cl):
+        open_paren = m.end() - 1
+        close = _p5_close_paren(cl, open_paren)
+        if close < 0:
+            continue
+        parts, depth, start = [], 0, open_paren + 1
+        for i in range(open_paren + 1, close):
+            c = cl[i]
+            if c == '(':
+                depth += 1
+            elif c == ')':
+                depth -= 1
+            elif c == ';' and depth == 0:
+                parts.append((start, i))
+                start = i + 1
+        parts.append((start, close))
+        if len(parts) >= 3:
+            body_end = _p6_loop_body_end(cl, close)
+            spans.append((parts[2][0], parts[2][1],
+                          body_end if body_end is not None else close))
+    return spans
+
+
+def _p6_ref_captured_lambda_spans(cl: str):
+    """Spans of deferred lambdas that capture by reference.
+
+    `EtsFormRouterProxyMgr::DeleteFormsCallbackInner` (ability_form_fwk
+    `ets_form_host.cpp:3942`) does
+
+        ani_env *env = nullptr;
+        auto doCallback = [this, &env, ...]() -> bool {
+            ... env->FindClass(...) ...
+        };
+        ...
+        env = FormAniUtil::GetEnvFromVm(deleteFormsCallbackVM_);
+        if (env == nullptr) { return false; }
+        ...
+        doCallback();
+
+    The lambda body is a separate execution context: by the time it runs,
+    `env` has been assigned and checked. Reading the body at its definition
+    site sees the `= nullptr` and calls it a certain null deref.
+
+    Only capture-by-reference shapes qualify. A by-value capture (`[=]`,
+    `[env]`) copies the pointer AT DEFINITION TIME — if that copy is null,
+    the deref inside really is a null deref, so those must keep firing.
+    """
+    spans = []
+    deferred = set(_p8_deferred_lambda_spans(cl))
+    for m in _P8_ANY_LAMBDA_HEAD.finditer(cl):
+        blk = _p6_block_span(cl, m.end() - 1)
+        if not blk or blk not in deferred:
+            continue
+        if re.match(r'\[[^\]]*&', m.group(0)):
+            spans.append(blk)
+    return spans
+
+
+def _p6_deferred_lambda_skips(cl: str, assigns: list):
+    """Lambda bodies whose state is decided outside the lambda.
+
+    A reference-captured body reads whatever the variable holds when it is
+    CALLED, so it only drops out when this variable is (re)assigned after
+    the lambda is written — that later assignment is what the body sees.
+    """
+    skips = []
+    for lo, hi in _p6_ref_captured_lambda_spans(cl):
+        if any(a["pos"] > hi for a in assigns):
+            skips.append((lo, hi))
+    return skips
 
 
 def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
@@ -2263,8 +2401,19 @@ def _p6_access_states(cleaned: str, varesc: str, accesses: list, ref_outs=None,
             end = rp
         short_circuit.append((m.start(), len(cleaned) if end < 0 else end))
     out = []
+    # positions whose state the definition-site ordering cannot describe:
+    # a `for` increment runs after the body (evaluate it at the body's end),
+    # a captured lambda body runs whenever its owner calls it (skip it)
+    inc_remap = _p6_for_increment_spans(cleaned)
+    deferred = _p6_deferred_lambda_skips(cleaned, assigns)
     for acc in accesses:
         p = acc.start()
+        for lo, hi, body_end in inc_remap:
+            if lo <= p <= hi:
+                p = body_end
+                break
+        if any(lo <= p <= hi for lo, hi in deferred):
+            continue
         in_pos_block = any(g["block"][0] <= p <= g["block"][1]
                            for g in pos_blocks)
         if any(lo <= p <= hi for lo, hi in short_circuit):
@@ -2437,7 +2586,7 @@ def scan_p6(root, call_graph=None, _suppressed=None):
         known = set(sig_map) | set(hdr_sig)
         for name, params, line, body, cl in _iter_functions(text):
             ref_outs = _p6_ref_out_params(cl, sig_map, hdr_sig)
-            undefined, null_init = _p6_decl_locals(cl)
+            undefined, null_init = _p6_decl_locals(cl, _p6_param_names(params))
             # A null-initialised local is as indeterminate as an uninitialised
             # one when it is handed bare to a callee whose signature lives in
             # another repository — the scan cannot see whether that parameter
@@ -4234,6 +4383,20 @@ _TEST_CODE_DIRS = frozenset({
 })
 
 
+# Documentation samples, not shipped binaries. `applications_app_samples`
+# is teaching material and contains anti-patterns ON PURPOSE: its
+# `ChildProcess::RequestExit` is literally
+#
+#     int *ptr = nullptr;
+#     *ptr = 1;                 // “mock child proces crash generate signal”
+#
+# so a null deref there is the lesson, not a defect. Demoted exactly like
+# test-only sources, and counted separately so the number is auditable.
+_SAMPLE_CODE_DIRS = frozenset({
+    'sample', 'samples', 'app_samples', 'docsample', 'codelab',
+})
+
+
 # OpenHarmony names its unit tests `<subject>_test.cpp` and keeps them in the
 # same directory as the code under test, so the DIRECTORY says "product"
 # while the FILE says "built into ohos_unittest". `rs_dirty_rects_dfx.cpp`
@@ -4262,7 +4425,12 @@ def _code_kind(rel_path: str, repo_path: str = '') -> str:
     parts += re.split(r'[\\/]+', rel_path)
     if len(parts) < 2:          # a file at the tree root is product code
         return 'product'
-    return 'test' if any(p.lower() in _TEST_CODE_DIRS for p in parts[:-1]) else 'product'
+    dirs = [p.lower() for p in parts[:-1]]
+    if any(p in _TEST_CODE_DIRS for p in dirs):
+        return 'test'
+    if any(p in _SAMPLE_CODE_DIRS for p in dirs):
+        return 'sample'
+    return 'product'
 
 
 # Whole-file platform wrapping: openssl keeps one implementation of each
@@ -4501,13 +4669,19 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
     # evidence. So they are classified, kept, and demoted — the summary
     # prints the split so the number that remains `high` is auditable.
     test_demoted = 0
+    sample_demoted = 0
     for f in findings:
         f.code_kind = _code_kind(f.file, repo_path)
-        if f.code_kind == 'test' and f.severity in ('high', 'medium'):
+        if f.code_kind in ('test', 'sample') and f.severity in ('high', 'medium'):
             if f.severity == 'high':
-                test_demoted += 1
+                if f.code_kind == 'test':
+                    test_demoted += 1
+                else:
+                    sample_demoted += 1
             f.severity = 'low'
-            f.description += " [test-only source: not built into ohos_images]"
+            f.description += (" [test-only source: not built into ohos_images]"
+                              if f.code_kind == 'test'
+                              else " [sample code: documentation material, not shipped]")
 
     # Whole-file platform guards (`#ifdef OPENSSL_SYS_VMS` … EOF) are the
     # same kind of non-signal: the file is not compiled for this target at
@@ -4632,7 +4806,9 @@ def run(source_root: Path, output_dir: Path, min_confidence: int = 0,
             "code_kind": {
                 "product": sum(1 for f in findings if f.code_kind == "product"),
                 "test": sum(1 for f in findings if f.code_kind == "test"),
+                "sample": sum(1 for f in findings if f.code_kind == "sample"),
                 "test_high_demoted": test_demoted,
+                "sample_high_demoted": sample_demoted,
             },
             "platform": {
                 "guards": platform_hits,
@@ -4679,6 +4855,9 @@ def _kind_line(s):
             "因所在目录不参与 ohos_images 构建已降为 low）"
             % (label, ck.get("product", 0), ck.get("test", 0),
                ck.get("test_high_demoted", 0)))
+    if ck.get("sample"):
+        line += (" / 示例代码 %d 条（其中 %d 条原判高危，文档样例不是出厂二进制，同降为 low）"
+                 % (ck.get("sample", 0), ck.get("sample_high_demoted", 0)))
     pf = s.get("platform") or {}
     if pf.get("high_demoted"):
         guards = "、".join(f"#ifdef {g}" for g in sorted(pf.get("guards") or {}))

@@ -261,6 +261,23 @@ class CodeKindTests(unittest.TestCase):
                   "module.c"):                 # tree root
             self.assertEqual(_code_kind(p), "product", p)
 
+    def test_sample_directories(self):
+        # applications_app_samples is teaching material and contains a
+        # deliberate null deref to mock a child-process crash; the path is
+        # what tells it apart from product code.
+        self.assertEqual(
+            _code_kind("entry/src/main/cpp/ChildProcess.cpp",
+                       "applications/standard/app_samples"), "sample")
+        self.assertEqual(
+            _code_kind("code/DocsSample/Media/AVCodec/x/entry/src/main/cpp/a.cpp",
+                       "applications/standard/app_samples"), "sample")
+        self.assertEqual(_code_kind("sample/a.c"), "sample")
+
+    def test_sample_word_inside_a_name_is_not_a_sample_dir(self):
+        for p in ("framework/samplerate/resampler.c",
+                  "media/samplebuffer_helper.cpp"):
+            self.assertEqual(_code_kind(p), "product", p)
+
     def test_high_severity_is_demoted_for_test_sources(self):
         code = (
             "struct K { int a; };\n"
@@ -281,6 +298,27 @@ class CodeKindTests(unittest.TestCase):
         kept = [f for f in report["findings"] if f["severity"] == "low"]
         self.assertTrue(kept, "demoted, not deleted")
         self.assertIn("test-only source", kept[0]["description"])
+
+    def test_high_severity_is_demoted_for_sample_sources(self):
+        code = (
+            "struct K { int a; };\n"
+            "void f(void)\n"
+            "{\n"
+            "    struct K *k = 0;\n"
+            "    k->a = 1;\n"
+            "}\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "samples").mkdir()
+            (root / "samples" / "a.c").write_text(code, encoding="utf-8")
+            out = root / "out"
+            report = run(root, out)
+        self.assertEqual(report["summary"]["high"], 0)
+        self.assertEqual(report["summary"]["code_kind"]["sample_high_demoted"], 1)
+        kept = [f for f in report["findings"] if f["severity"] == "low"]
+        self.assertTrue(kept, "demoted, not deleted")
+        self.assertIn("sample code", kept[0]["description"])
 
 
 if __name__ == "__main__":

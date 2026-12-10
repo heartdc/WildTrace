@@ -282,5 +282,171 @@ static int GetSignalInfo(void)
                         "the result is ignored, both frees run")
 
 
+class DeferredStateOrderTests(unittest.TestCase):
+    """Two positions whose state the definition-site order cannot describe."""
+
+    def test_for_increment_runs_after_the_body(self):
+        # developtools_profiler plugin_watcher.cpp:119 — the parser assigns
+        # `event` as the first statement of the body, but `event->len` sits
+        # in the increment clause, which runs after a whole iteration.
+        src = """\
+struct inotify_event { int wd; unsigned mask; unsigned len; char name[8]; };
+static void OnPluginAdded(const char *p);
+int MonitorIsSet(int fd, int maxbuf)
+{
+    const struct inotify_event *event = nullptr;
+    char buffer[4096] = {0};
+    char *ptr = nullptr;
+    long readLength = read(fd, buffer, maxbuf);
+    if (readLength == -1) {
+        return 0;
+    }
+    for (ptr = buffer; ptr < buffer + readLength;
+         ptr += sizeof(struct inotify_event) + event->len) {
+        event = (const struct inotify_event *)ptr;
+        if (event->mask & 1) {
+            continue;
+        }
+        OnPluginAdded(event->name);
+    }
+    return 1;
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.c": src})
+        self.assertEqual(_hits(findings, "a.c"), [],
+                         "the increment clause sees the earlier body's assignment")
+
+    def test_increment_still_flags_a_pointer_never_assigned(self):
+        src = """\
+struct inotify_event { int wd; unsigned len; char name[8]; };
+int Walk(int fd, int maxbuf)
+{
+    const struct inotify_event *event = nullptr;
+    char *ptr = (char *)0;
+    for (ptr = 0; ptr < (char *)maxbuf;
+         ptr += sizeof(struct inotify_event) + event->len) {
+        (void)ptr;
+    }
+    return 0;
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.c": src})
+        self.assertTrue(_hits(findings, "a.c"),
+                        "nothing ever assigns event, so the deref is real")
+
+    def test_reference_capture_assigned_before_invocation(self):
+        # ability_form_fwk ets_form_host.cpp:3942 — `env` is a local captured
+        # by reference, assigned and null-checked before doCallback() runs.
+        src = """\
+typedef struct EnvStub ani_env;
+typedef int ani_status;
+struct Mgr { void *vm_; bool Inner(); };
+ani_env *GetEnvFromVm(void *vm);
+bool Mgr::Inner()
+{
+    ani_env *env = nullptr;
+    auto doCallback = [this, &env]() -> bool {
+        ani_status status = env->FindClass(0);
+        return status == 0;
+    };
+    env = GetEnvFromVm(vm_);
+    if (env == nullptr) {
+        return false;
+    }
+    return doCallback();
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.cpp": src})
+        self.assertEqual(_hits(findings, "a.cpp"), [],
+                         "the body runs after the assignment, not at the definition")
+
+    def test_by_value_capture_still_fires(self):
+        src = """\
+typedef struct EnvStub ani_env;
+struct Mgr { bool Inner(); };
+bool Mgr::Inner()
+{
+    ani_env *env = nullptr;
+    auto doCallback = [env]() -> bool {
+        return env->FindClass(0) == 0;
+    };
+    return doCallback();
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.cpp": src})
+        self.assertTrue(_hits(findings, "a.cpp"),
+                        "a by-value capture copies the null at definition time")
+
+    def test_reference_capture_never_assigned_still_fires(self):
+        src = """\
+typedef struct EnvStub ani_env;
+struct Mgr { bool Inner(); };
+bool Mgr::Inner()
+{
+    ani_env *env = nullptr;
+    auto doCallback = [&env]() -> bool {
+        return env->FindClass(0) == 0;
+    };
+    return doCallback();
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.cpp": src})
+        self.assertTrue(_hits(findings, "a.cpp"),
+                        "no assignment anywhere, so the deref is real")
+
+
+class ParameterShadowTests(unittest.TestCase):
+    """A nested declaration of a parameter's name must not poison the parameter.
+
+    notification_eventhandler `ani_emitter.cpp:83` — `GetSharedSerializeData`
+    takes `ani_env *env` and its shared_ptr deleter declares a fresh
+    `ani_env *env;`. The declaration sets are name-based, so the shadow made
+    the PARAMETER read as an indeterminate local for the whole body.
+    """
+
+    SRC = """\
+typedef struct EnvStub ani_env;
+typedef struct VmStub ani_vm;
+struct Mgr { bool f(); };
+bool Mgr::f(ani_env *env)
+{
+    int status = env->GetVM(0);
+    if (status != 0) {
+        return false;
+    }
+    auto cleanup = []() {
+        ani_env *env;
+        ani_vm *vm = GetVm();
+        if (vm != nullptr) {
+            ReleaseAniData(env, vm);
+        }
+    };
+    cleanup();
+    return true;
+}
+"""
+
+    def test_shadowed_parameter_keeps_its_caller_supplied_value(self):
+        findings = _scan_tree(scan_p6, {"a.cpp": self.SRC})
+        self.assertEqual(_hits(findings, "a.cpp"), [],
+                         "the deref uses the parameter, which the caller set")
+
+    def test_a_real_indeterminate_local_still_fires(self):
+        src = """\
+typedef struct EnvStub ani_env;
+struct Mgr { bool f(); };
+bool Mgr::f(ani_env *env)
+{
+    ani_env *other;
+    int status = other->GetVM(0);
+    (void)env;
+    return status == 0;
+}
+"""
+        findings = _scan_tree(scan_p6, {"a.cpp": src})
+        self.assertTrue(_hits(findings, "a.cpp"),
+                        "nothing ever assigns other, so the deref is real")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -29,9 +29,9 @@ v3 的 4,758 条 high 里，`kernel_linux_5.10/6.6` 占 2,885、`third_party_*` 
 
 按仓库，前五名是 `arkcompiler_ets_frontend` 13、`applications_app_samples` 8、`ability_ability_runtime` 5、`applications_photos` 5、`security_dlp_permission_service` 5。
 
-## 三、这轮消掉的六类误报
+## 三、这轮消掉的九类误报
 
-每一条都对着真实仓库的代码逐行看过，不是“看起来像就压掉”。全部配了成对的正/负用例（`tests/test_whole_tree_fp_shapes.py`，13 个用例）。
+每一条都对着真实仓库的代码逐行看过，不是“看起来像就压掉”。全部配了成对的正/负用例（`tests/test_whole_tree_fp_shapes.py`，23 个用例）。
 
 ### 1. switch 臂之间不连通（收敛 7 条）
 
@@ -115,13 +115,58 @@ free(buf);
 
 两次 free 分别在不同路径上，不是 double-free。修法是把“被调方每次 free 后立即 return”+“调用方的返回值检查臂里有 return 且该臂在本地 free 之前闭合”这两个条件凑齐才压制；调用方忽略返回值时仍然照报（那才是真的双释放）。
 
+### 7. `for` 的自增表达式在循环体之后执行（收敛 1 条）
+
+`developtools_profiler` 的 `plugin_watcher.cpp`：
+
+```c
+const struct inotify_event *event = nullptr;
+for (ptr = buffer; ptr < buffer + readLength;
+     ptr += sizeof(struct inotify_event) + event->len) {   /* 文本位置在赋值之前 */
+    event = reinterpret_cast<const struct inotify_event *>(ptr);   /* 体里第一条就赋值 */
+```
+
+按文本位置判状态，`event->len` 落在赋值之前，取到声明处的 `= nullptr`，报成确定空解引用。实际上自增表达式在整轮循环体之后才求值。修法不是把自增段整体跳过（那样会漏掉“从没赋过值的指针”这种真缺陷），而是把它挪到循环体末尾求值——那里体里的赋值已经生效，而从没赋过值的仍然报。
+
+### 8. 引用捕获的 lambda 体在调用时才执行（收敛 1 条）
+
+`ability_form_fwk` 的 `ets_form_host.cpp`：
+
+```cpp
+ani_env *env = nullptr;
+auto doCallback = [this, &env, ...]() -> bool {
+    ... env->FindClass(...) ...        /* 定义处看是空指针 */
+};
+env = FormAniUtil::GetEnvFromVm(...);  /* 调用之前才赋值 */
+if (env == nullptr) { return false; }
+...
+doCallback();
+```
+
+按定义处顺序读，lambda 体里的解引用落在赋值之前。仅对**引用捕获**成立时才压制：按值捕获（`[env]`）拷的是定义那一刻的指针，为空就真的是空指针解引用，必须照报。
+
+### 9. 嵌套声明遮蔽了同名参数（收敛 1 条）
+
+`notification_eventhandler` 的 `ani_emitter.cpp`：函数签名是 `GetSharedSerializeData(ani_env *env)`，而里面 shared_ptr 删除器的 lambda 又声明了一个 `ani_env *env;`。局部声明表只按名字收集、不区分作用域，于是**参数**被记成“未初始化的局部变量”，函数开头那句 `env->GetVM(&vm)`（用的是参数）就被报成确定空解引用。参数的值由调用方给，同名遮蔽与它无关，因此把参数名从局部声明表里排除。
+
+## 三之二、示例代码不再计入产品缺陷
+
+`applications_app_samples` 贡献了 8 条 high，抽检发现是**故意写的反面示例**——`ChildProcess::RequestExit` 里
+
+```c
+int *ptr = nullptr;
+*ptr = 1;                  /* “mock child proces crash generate signal” */
+```
+
+就是用来模拟子进程崩溃的教学代码。加了 `sample` 代码归属（`app_samples` / `DocSample` / `sample(s)` / `codelab` 目录），按测试代码同样的口径降级为 low 并单独计数，不再进 high 桶。
+
 ## 四、这轮新增的两个候选
 
 ### 1. Calendar 仓颉 FFI 事件数组按元素地址释放（堆破坏）
 
 `applications_calendar_data` `cj_calendar.cpp` 的 `CArrEventfree`：数组由 `malloc(sizeof(CEvent) * n)` 一次分配，释放却在循环里对每个元素做 `free(&arr.head[i])`。`i = 0` 时地址恰好等于 `arr.head`，第一轮就把整块放了；`i >= 1` 的地址落在块内部，是非法释放，同时对该元素的读取已经是 UAF。
 
-触发点唯一：`GetEvents` 在 `VectorToCArrEvents` 失败时调它，此时 `arr.size` 已被设成事件数，只要事件数 ≥ 2 且失败发生在第二项及以后就必崩。同函数还隐含第二条问题——FFI 层没有任何导出负责释放返回给仓颉侧的 `CArrEvents`，正常路径整个泄漏。
+触发点唯一：`GetEvents` 在 `VectorToCArrEvents` 失败时调它，此时 `arr.size` 已被设成事件数（而每个元素的 `memset_s` 是循环体里逐轮做的），失败点之后的元素是未清零的原始堆内容。只要事件数 ≥ 2，失败发生在哪一轮都会崩——`i = 0` 那轮 `free(&arr.head[0])` 恰好把整块放了，`i = 1` 那轮读的是已释放内存里的指针。失败条件只有成块分配失败（attendee / recurrenceRule / reminderTime 三处），触发需要内存吃紧，但错误处理分支恰恰是最该写对的地方。同函数还隐含第二条问题——FFI 层没有任何导出负责释放返回给仓颉侧的 `CArrEvents`（`calendar_manager_ffi.h` 里 0 个 free 导出），正常路径整个泄漏。
 
 详见 `applications_calendar_cj_eventfree_invalid_free_20261210.md`。
 
@@ -140,6 +185,17 @@ free(buf);
 - **`arkcompiler_*` 的 23 条 P6**：几乎全是“依赖循环不变式”的形态——`ifRoot == nullptr` 分支里赋 `ifCurrent`，下一轮才解引用 `ifCurrent`。要证明非空需要循环不变式推理，当前模型给不出，误报为确定解引用。
 - **`P3_nested_deref` 10 条**：规则本身是 `x.head[i].y.head` 的正则，没有任何语义判断，命中的代码人工看过都是正常的“判空后释放元素内数组”。规则应当降级或重写。
 - **`multimedia_image_framework` `post_proc.cpp`**：`ctx.m` 是引用成员，`PrepareSLRTargets` 通过 `ctx` 整包填充，守卫写成 `cond = ctx.m == nullptr; CHECK_ERROR_RETURN_RET_LOG(cond, ...)`。要做对需要“聚合结构体传递出参 + 宏包装守卫”两层建模，成本高、只剩 1 条，暂时留着。
+- **`sensors_medical_sensor` `medical_service_client.cpp` 的 `afeServer_`**：`TransferDataChannel` / `DestroyDataChannel` 先调 `InitServiceClient()`，`ret != ERR_OK` 就返回，随后直接 `afeServer_->...`。读过 `InitServiceClient`：`afeServer_` 在 61 行被赋值，只有拿到非空句柄才 `return ERR_OK`，所以 `ret == ERR_OK` 蕴含 `afeServer_ != nullptr` —— 这是**跨函数契约**，当前模型没有函数摘要，看不出来。要压制得建“`Init` 成功 ⇒ 成员非空”的摘要，只剩 1 条，先记账。
+
+## 五之二、本轮收敛的验证
+
+用最终代码定点复扫（每仓独立 out）：
+
+| 复扫 | 仓库 | 结果 |
+|---|---|---|
+| v6 | `communication_bluetooth_service`、`telephony_core_service`、`hiviewdfx_hiview` | high 全部归零 |
+| v7 | `developtools_profiler`、`ability_form_fwk`、`notification_eventhandler`、`sensors_medical_sensor` | 4 → 2（`for` 自增 + 引用捕获 lambda 两类修掉后，profiler 与 form_fwk 归零） |
+| v8 | `notification_eventhandler`、`sensors_medical_sensor`、`applications_app_samples` | 3 → 1：参数遮蔽修掉后 `ani_emitter.cpp` 归零；示例仓 8 条全部降为 low（`sample` 归属）；剩 `sensors_medical_sensor` 那条即上面记账的跨函数契约 |
 
 ## 六、产物位置
 
@@ -147,5 +203,6 @@ free(buf);
 |---|---|
 | 全树原始扫描（v3，509 仓） | `D:/cve_data/v3_full/` |
 | 自研子集重扫（v5，50 仓） | `D:/cve_data/v5_full/` |
+| 定点复扫（v6/v7/v8） | `D:/cve_data/v6_full/`、`v7_full/`、`v8_full/` |
 | 聚合脚本 / 现场取证工具 | `_scratch/_agg.py`、`_scratch/_peek.py`、`_scratch/_full_scan.py` |
 | 误报回归测试 | `tests/test_whole_tree_fp_shapes.py` |
