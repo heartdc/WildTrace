@@ -4086,6 +4086,38 @@ def _p10_reach(info, start, depth=3):
     return has_auth, has_priv
 
 
+def _p10_framework_gated(text: str, handler: str) -> bool:
+    """Is `handler` authorized by the IPC framework rather than by its body?
+
+    OpenHarmony stubs declare authorization next to the dispatch entry, so a
+    handler that never mentions a permission can still be gated:
+
+        memberFuncMap_[CMD_NM_ADD_STATIC_ARP] = {
+            &NetConnServiceStub::OnAddStaticArp, {Permission::CONNECTIVITY_INTERNAL}};
+
+    and the neighbouring idiom gates a whole list of codes on caller identity:
+
+        const std::vector<uint32_t> SYSTEM_CODE{…};
+        if (std::find(SYSTEM_CODE…)) { if (!IsSystemCaller()) return …NOT_SYSTEM_CALL; }
+
+    Neither is visible from the handler body, which is why netmanager_base
+    alone produced 15 `P10_missing_authz` findings for handlers that are in
+    fact protected. An entry with an EMPTY `{}` list is not a gate — that is
+    how `CMD_NM_SET_PROXY_MODE` is declared, and it is covered by SYSTEM_CODE
+    instead, so the two checks have to be independent.
+    """
+    h = re.escape(handler)
+    for m in re.finditer(rf'&\s*[\w:]+::{h}\s*,\s*\{{([^}}]*)\}}\s*;?', text):
+        if m.group(1).strip():
+            return True                  # per-code permission declared
+    # uid gate: the file keeps a code list and asks the framework for the
+    # caller's identity on every request
+    if re.search(r'IsSystemCaller\s*\(|IsSystemApp\s*\(', text) and \
+       re.search(r'\bSYSTEM_CODE\w*\b', text):
+        return True
+    return False
+
+
 def scan_p10(root):
     out = []
     reach = _p10_prepass(root)
@@ -4250,6 +4282,8 @@ def scan_p10(root):
                                 for w in auth_funcs)
             if calls_wrapper:
                 continue        # delegates to a same-file checking helper
+            if _p10_framework_gated(text, name):
+                continue        # the stub framework checks, not the handler
             kind = "Dispatch entry" if as_entry else "Request handler"
             if file_has_auth:
                 scope = "entry-scope"
