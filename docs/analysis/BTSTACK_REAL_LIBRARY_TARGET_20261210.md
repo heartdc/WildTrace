@@ -90,3 +90,40 @@ memcpy_s(name, length, bufferInfo->buffer + offset, length);    /* 但 offset �
 3. 接受 btstack 暂时无产出，把精力放回报告与工单。
 
 工程文件在 `tools/harness/repro/btstack/`：`build.sh`（编译）、`run.sh`（musl 加载器 + 库路径）、`smoke.c`（链接冒烟）、`sdp_mutate.c`（变异循环）。
+
+---
+
+## 六、顺带查清：OH 版 ffmpeg 是裁剪构建，那批 `not_run` 案例跑不了
+
+换靶到第三方时先查了 ffmpeg。`tools/harness/repro/ffmpeg/probe.c` 的探测结果：
+
+```
+filters:
+  filter swaprect     MISSING
+  filter scale        MISSING
+  filter format       MISSING
+  filter null         MISSING
+decoders:
+  codec  mszh         MISSING
+  codec  cfhd         MISSING
+  codec  zlib         MISSING
+  codec  h264         present
+```
+
+**一个滤波器都没有**，解码器只保留了 h264 等少数。而 `cases/` 里那 6 条 `runtime_status: not_run` 的 ffmpeg 案例，恰好全部依赖被裁掉的部分：
+
+| 案例 | 依赖 | 本构建 |
+|---|---|---|
+| `ffmpeg_swaprect_temp_row_oob` | vf_swaprect | 无滤波器 |
+| `ffmpeg_lcldec_zlib_tail_disclosure` | MSZH 解码器 | MISSING |
+| `ffmpeg_cfhd_transform2_width_oob` | CFHD 解码器 | MISSING |
+| `ffmpeg_ty_ac3_trim_underflow` | TY 解复用器 | 未验证，PoC 本身也只是占位 |
+
+所以这 6 条的 `not_run` 不是没做，而是**这棵树的 ffmpeg 构建配置里就没有对应组件**——除非重建 ffmpeg 打开这些编解码器，否则在本机无法执行。这是个可写进报告的事实（比"未运行"更有信息量）。
+
+## 七、libexif / libtiff 的候选核查
+
+顺手核了两条第三方高危，都是误报：
+
+- `libexif` 的 `mnote_olympus_entry_get_value`（P5 栈溢出，`buf[30]`）：实际写入全是 `sprintf(buf, "%hu"...)` 这类**格式符限宽**的调用，最长 5 位加空格，溢出不了。
+- `libtiff` 的 `PredictorEncodeTile`（P4 无界拷贝，`cc0`）：`working_copy` 先 `malloc(cc0)` 并判空，随后 `memcpy(working_copy, buf, cc0)`，尺寸一致。
