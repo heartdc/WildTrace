@@ -2,7 +2,7 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "webview-cj-ffi-null-cstr",
   "component": "base/web/webview",
-  "status": "source_verified",
+  "status": "real_library_reproduction_confirmed",
   "cwe_candidate": [
     "CWE-476"
   ],
@@ -153,13 +153,20 @@
     "interfaces/kits/cj/src/webview_ffi.cpp:198,450,464,493,517,815,1034,1041,1303,1316,1333,1947",
     "interfaces/kits/cj/src/webview_message_ffi.cpp:416"
   ],
-  "runtime_status": "source_verified_library_not_built",
+  "runtime_status": "reproduced_rebuilt_library",
   "runtime_blocker": {
-    "reason": "webview 的 CJ FFI 属 cj_webview 目标，本产品配置下未产出，无法直接驱动。",
-    "note": "同型缺陷（kv_store、ipc cj）已在真实 .so 上复现为 SIGSEGV，i18n 同型已在重建库上复现；本条证据层级记为源码级。",
-    "correction": "此前记录为「被 hilog 空壳堵死」有误——libhilog.so 实际导出 232 个动态符号，误判来自 llvm-nm 在该批 .z.so 上不可靠；改用 readelf 复核后已更正，详见 docs/analysis 第九节。"
+    "reason": "cj_webview 目标本产品未产出。",
+    "resolved": "已用与 hiappevent 相同的配方跑通：-fno-rtti 对齐 c_utils；不开 -fvisibility=hidden；全部未解析符号必须解析（musl dlopen 查找失败会越界读）；GetDataBase 的 shared_ptr 返回须按 sret 约定写隐藏缓冲，否则调用方析构未初始化 shared_ptr 而崩。"
   },
   "fix_recommendation": "17 个入口统一用宏做前置判空（示例见 patch.diff），或改用接受 nullptr 的安全构造。",
   "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",
-  "notes": "与 i18n_cj_ffi_null_cstr、hiappevent_cj_params_null_head 同属 P12 族，宿主组件不同，按独立案例归档。"
+  "notes": "与 i18n_cj_ffi_null_cstr、hiappevent_cj_params_null_head 同属 P12 族，宿主组件不同，按独立案例归档。",
+  "runtime_evidence": {
+    "build": "tools/harness/repro/webview_cj/build.sh —— 树内 clang + musl sysroot 编译 geolocation_permission_ffi.cpp 与 geolocation_permission.cpp，链接 cj_bind_ffi、libhilog.so、libutils.z.so；NWeb 引擎不在本产品构建内，两个引擎符号与 VectorToCArrString 以桩提供（stubs.c）。",
+    "command": "tools/harness/repro/webview_cj/run.sh trigger|control（musl libc.so 作加载器）",
+    "observed": "control：FfiOHOSGeolocationAllowGeolocation(\"https://example.com\", false, &err) → returned err=0；trigger：同一入口传 origin=NULL → 打印 origin=NULL 后 SIGSEGV (core dumped)，无 returned 行，崩溃发生在 std::string(origin) 处。",
+    "evidence": "tools/harness/repro/webview_cj/evidence/{control,trigger}.log",
+    "stub_disclosure": "NWebHelper::Instance() / GetDataBase() 与 VectorToCArrString 为桩。三者均不在触发路径上：缺陷在 std::string(origin) 处即发生，早于任何引擎调用；对照组证明桩路径本身不会崩（GetDataBase 返回空 shared_ptr，ProcessActionByType 第 41 行有 if (!dataBase) return; 兜底）。",
+    "scope": "重建库（部分目标）：只编译地理定位相关的两个源文件，非完整 cj_webview。"
+  }
 }

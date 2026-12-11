@@ -71,7 +71,7 @@
 | 20 | udmf_ffi_setproperties_null_tag | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 缺口回验 | Medium (5.5) | ✅ 真库 |
 | 21 | hiappevent_cj_params_null_head | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | CJ FFI 扫描 → 调用链核验 | Medium (5.5) | ✅ 重建库 |
 | 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
-| 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | 源码级（库未构建） |
+| 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 
 ## cjson-merge-nonobject-alias
 
@@ -3853,7 +3853,18 @@ allow(origin, false, &err);      // trigger：std::string(NULL) → SIGSEGV
 
 完整客户端见 `cases/webview_cj_ffi_null_cstr/poc.c`。
 
-**运行结果（2026-12-11，源码级）**：`cj_webview` 目标在本产品配置下未产出，无法直接驱动。CJ FFI 基础库（`cj_bind_ffi`）经实测**可以**在本容器构建并加载成功，但各组件自有的 FFI 库能否加载需逐个验证（`libcj_hiappevent_ffi_rt.so` 即在加载期崩溃，成因尚未定位）。详见 `docs/analysis/BTSTACK_REAL_LIBRARY_TARGET_20261210.md` 第九节。PoC 已按导出 C ABI 写好并通过语法校验。
+**运行结果（2026-12-11，重建库）**：`cj_webview` 本产品未产出，按树内 clang + musl sysroot 编译 `geolocation_permission_ffi.cpp` 与 `geolocation_permission.cpp`，链接 `cj_bind_ffi`、`libhilog.so`、`libutils.z.so` 后在 musl 加载器下执行：
+
+```
+control: case=webview_geolocation_control origin=https://example.com -> returned err=0
+trigger: case=webview_geolocation_trigger origin=NULL -> Segmentation fault (core dumped)
+```
+
+触发组打印了调用前的行、**没有**打印 `returned` 行——崩溃发生在 `std::string(origin)` 处。证据：`tools/harness/repro/webview_cj/evidence/{control,trigger}.log`。
+
+**桩的披露**：NWeb 引擎不在本产品构建内，`NWebHelper::Instance()`、`GetDataBase()` 与 `VectorToCArrString` 以桩提供（`stubs.c`）。三者均不在触发路径上——缺陷在 `std::string(origin)` 即发生，早于任何引擎调用；对照组同时证明桩路径本身不会崩：`GetDataBase()` 返回空 `shared_ptr`，而 `ProcessActionByType` 第 41 行有 `if (!dataBase) { return; }` 兜底。
+
+**两个新的 ABI 坑**（均记入构建脚本）：其一，`GetDataBase()` 返回 `std::shared_ptr`，libc++ 走 sret 约定，桩必须把结果写进调用方传入的隐藏缓冲并返回该指针，否则调用方析构未初始化的 `shared_ptr` 而崩；其二，`nweb.h` 等头文件散落在组件与 ability_runtime 的多个目录，需按"所有含 `.h` 的目录"补齐。
 
 ### 4. 影响分析
 

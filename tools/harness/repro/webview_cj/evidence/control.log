@@ -1,0 +1,5 @@
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+case=webview_geolocation_control origin=https://example.com
+case=webview_geolocation_control returned err=0
