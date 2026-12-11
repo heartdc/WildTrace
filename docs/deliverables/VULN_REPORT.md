@@ -3673,7 +3673,9 @@ set_event_param(params, "domain", "name");
 
 完整可编译客户端见 `cases/hiappevent_cj_params_null_head/poc.c`。
 
-**运行结果（2026-12-11，源码级）**：`find out/x86_64_virt -name '*hiappevent*'` 只返回 `.d` 与 `.json`，**没有 `.so` 产物**——hiappevent 的 CJ FFI 在本树构建配置下没有 ninja 目标，本机无法在真实库上复现。PoC 已通过语法校验，待打开该 ninja 目标即可执行。证据层级据此记为源码级，而非未验证：崩溃机理与已复现的 KV、IPC 两案逐行一致。
+**运行结果（2026-12-11，源码级）**：本树没有 hiappevent 的 CJ FFI 产物（`out/` 只有 `.d`）。尝试按树内 clang + musl sysroot 单独编译 `hiappevent_ffi.cpp`、`hiappevent_impl.cpp`、`error.cpp` 并链接已构建的 `libhiappevent_base.z.so`，成功产出含 17 个导出符号（含 `FfiOHOSHiAppEventSetEventParam`）的 `libcj_hiappevent_ffi_rt.so`。但**仅 `dlopen` 该库即 SIGSEGV**（`probe_exit=139`），gdb 回溯指向 `dlopen_impl`，日志前置输出 `HiLogAdapter_init: Can't connect to server` ——崩溃发生在加载期、早于任何 FFI 调用，来自组件自身静态初始化对 hiview 服务的依赖，与本缺陷无关。
+
+因此本条**不在环境崩溃上冒充缺陷证据**，证据层级保持源码级；崩溃机理与已复现的 KV、IPC 两案逐行一致。尝试过程与判定落在 `tools/harness/repro/hiappevent_cj/`（`build.sh`、`probe_load.sh`、`debug_gdb.sh`）。
 
 ### 4. 影响分析
 

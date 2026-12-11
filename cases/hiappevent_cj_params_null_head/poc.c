@@ -54,7 +54,9 @@ int main(int argc, char **argv)
     }
     const int trigger = !strcmp(argv[2], "trigger");
 
-    void *lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    /* RTLD_LAZY：这份重建库是按部分目标链接的，FFIData 等符号未解析；
+     * RTLD_NOW 会在加载时立刻重定位并在 dlopen 内部崩溃，掩盖真正的目标。 */
+    void *lib = dlopen(argv[1], RTLD_LAZY | RTLD_LOCAL);
     if (!lib) {
         fprintf(stderr, "load_error=%s\n", dlerror());
         return 3;

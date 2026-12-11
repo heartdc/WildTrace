@@ -32,9 +32,11 @@
   ],
   "runtime_status": "source_verified_library_not_built",
   "runtime_blocker": {
-    "reason": "hiappevent 的 CJ FFI 库在当前 x86_64_virt 构建配置下没有对应 ninja 目标，out/ 下只有 .d 依赖文件、无 .so 产物，本机无法在真实库上复现。",
-    "probe": "find out/x86_64_virt -name '*hiappevent*' -type f 仅返回 .d/.json，无 .so",
-    "note": "同型缺陷（kv_store、ipc cj）已在真库上复现为 SIGSEGV，本条的崩溃机理与之逐行一致，故证据层级记为源码级而非未验证。"
+    "reason": "hiappevent 的 CJ FFI 目标在本树构建配置下没有产物（out/ 只有 .d），无法直接驱动真实库。",
+    "attempt": "按树内 clang + musl sysroot 单独编译 hiappevent_ffi.cpp / hiappevent_impl.cpp / error.cpp 并链接已构建的 libhiappevent_base.z.so，产出 libcj_hiappevent_ffi_rt.so（17 个导出符号，含 FfiOHOSHiAppEventSetEventParam）。",
+    "probe": "tools/harness/repro/hiappevent_cj/probe_load.sh：仅 dlopen 该库即 SIGSEGV（probe_exit=139），崩溃发生在加载期、早于任何 FFI 调用；gdb 回溯指向 dlopen_impl，日志先出现 HiLogAdapter_init: Can't connect to server。",
+    "conclusion": "崩溃来自组件自身的静态初始化（HiLog/hiview 客户端）在无 hiview 服务的容器里不可用，与被测缺陷无关。因此本源级缺陷无法在本环境取得运行时证据，证据层级保持源码级，不以环境崩溃冒充缺陷证据。",
+    "note": "同型缺陷（kv_store、ipc cj）已在真实 .so 上复现为 SIGSEGV，崩溃机理与 AddParams2EventPack 逐行一致。"
   },
   "fix_recommendation": "在 AddParams2EventPack 入口或其两个调用点加前置校验：params.size > 0 时若 params.head == NULL 返回错误码；循环内 head->value == NULL 时跳过或返回错误。补丁见 patch.diff。",
   "branch_evidence": "单点校验缺失，不涉及版本区间；树内 master 检出即含该形态。",
