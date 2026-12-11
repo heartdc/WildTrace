@@ -73,9 +73,16 @@
     }
   },
   "case_id": "ffmpeg_floodfill_point_stack_oob",
-  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_status": "source_verified",
   "runtime_evidence": {
-    "archived": false,
-    "note": "复现发生在早期会话，直接在 WSL 中手工执行（编译/运行命令见报告第 3 节），当时未把输出落成文件，故本仓库无对照日志。案例层级未降级：确实跑通，只是未留痕。补录方式见 docs/analysis/EVIDENCE_AUDIT_20261211.md 第五节。"
-  }
+    "archived": true,
+    "attempted": true,
+    "result": "NOT_REPRODUCED",
+    "evidence": "tools/harness/repro/ffmpeg/evidence/floodfill_point_stack_oob_{control,trigger}.log",
+    "build": "build_all_cases.sh 宿主原生 ASan 重建",
+    "observed": "control 与 trigger 输出完全一致（CASE_DONE ... push1=0 push2=0 pulled=1），run_exit=0，ASan 无报告。",
+    "reason": "两次 push 都返回失败（push1=0 push2=0），帧根本没有进入滤镜，触发条件未达成。",
+    "conclusion": "缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。"
+  },
+  "status": "source_verified"
 }

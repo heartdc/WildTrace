@@ -1,0 +1,4 @@
+[AVFilterGraph @ 0x510000000040] No such filter: 'quirc'
+[AVFilterGraph @ 0x510000000040] Error processing filtergraph: Filter not found
+FAIL: graph parse
+run_exit=2

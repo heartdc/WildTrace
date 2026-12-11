@@ -1,0 +1,3 @@
+Assertion 0 failed at libavcodec/decode.c:464
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/ffmpeg/run_case.sh: line 41:   619 Aborted                 (core dumped) "$BIN" "$MODE"
+run_exit=134

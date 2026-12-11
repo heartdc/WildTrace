@@ -1,0 +1,4 @@
+[Parsed_buffer_0 @ 0x511000000180] Changing video frame properties on the fly is not supported by all filters.
+[Parsed_buffer_0 @ 0x511000000180] filter context - w: 1 h: 1 fmt: 8 csp: unknown range: unknown, incoming frame - w: 64 h: 64 fmt: 8 csp: unknown range: unknown pts_time: NOPTS
+CASE_DONE mode=control push1=0 push2=0 pulled=1
+run_exit=0

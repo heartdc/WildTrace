@@ -1,0 +1,9 @@
+build failed (exit=1)
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/ffmpeg_wmaenc_extradata_padding/poc.c: In function ‘main’:
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/ffmpeg_wmaenc_extradata_padding/poc.c:32:8: error: ‘AVCodecContext’ has no member named ‘channels’
+   32 |     ctx->channels = 2;
+      |        ^~
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/ffmpeg_wmaenc_extradata_padding/poc.c:33:10: error: ‘AVCodecContext’ has no member named ‘channel_layout’; did you mean ‘ch_layout’?
+   33 |     ctx->channel_layout = AV_CH_LAYOUT_STEREO;
+      |          ^~~~~~~~~~~~~~
+      |          ch_layout
