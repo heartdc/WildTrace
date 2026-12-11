@@ -73,7 +73,7 @@
 | 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 | 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 
-## cjson-merge-nonobject-alias
+## cjson_merge_alias
 
 ### 1. 源码位置与内容
 
@@ -231,7 +231,7 @@ int main(int argc, char **argv)
 
 ---
 
-## curl-native-ca-reuse-mismatch
+## curl_native_ca_reuse
 
 ### 1. 源码位置与内容
 
@@ -306,7 +306,7 @@ if(data->set.ssl.native_ca_store != candidate->native_ca_store_cached)
 
 ---
 
-## curl-psl-supercookie-tailmatch
+## curl_psl_supercookie
 
 ### 1. 源码位置与内容
 

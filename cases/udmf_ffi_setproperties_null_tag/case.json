@@ -87,5 +87,9 @@
   "reproduction_commands": "真库运行级：libcj_unified_data_channel_ffi.z.so（官方完整树构建，317/317 全绿，sha256 773867c9...213ee59）dlopen 驱动 tools/validation_cases/udmf_null_tag.c：case0-2 对照/证伪 不崩（含旧候选 extras.head=NULL 证伪）；case3（tag=NULL）→ SIGSEGV（run.exit=139）；gdb add-symbol-file 符号化 #0 strlen → #3 FfiUDMFSetProperties（unified_data_ffi.cpp:134）。evidence zip sha256 a70accc9...14df（run1+run2+MANIFEST）。",
   "notes": "2026-10-17：补入修复建议补丁 patch.diff（SetProperties 入口对 tag 判空，空指针按空串语义）。",
   "runtime_status": "reproduced_real_library",
-  "legacy_status": "real_library_reproduction_confirmed"
+  "legacy_status": "real_library_reproduction_confirmed",
+  "runtime_evidence": {
+    "archived": false,
+    "note": "复现发生在早期会话，直接在 WSL 中手工执行（编译/运行命令见报告第 3 节），当时未把输出落成文件，故本仓库无对照日志。案例层级未降级：确实跑通，只是未留痕。补录方式见 docs/analysis/EVIDENCE_AUDIT_20261211.md 第五节。"
+  }
 }

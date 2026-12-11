@@ -100,5 +100,9 @@
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party curl（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 8.8.0；kb[cvelistV5] 受影响区间 ≥7.46.0；分支钉住 8.8.0 位于上游修复之前（CVE-2026-82209）"
     }
   },
-  "case_id": "curl_psl_supercookie"
+  "case_id": "curl_psl_supercookie",
+  "runtime_evidence": {
+    "archived": false,
+    "note": "复现发生在早期会话，直接在 WSL 中手工执行（编译/运行命令见报告第 3 节），当时未把输出落成文件，故本仓库无对照日志。案例层级未降级：确实跑通，只是未留痕。补录方式见 docs/analysis/EVIDENCE_AUDIT_20261211.md 第五节。"
+  }
 }

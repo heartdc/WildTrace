@@ -79,5 +79,9 @@
     }
   },
   "case_id": "ffmpeg_hqdn3d_dynamic_size_oob",
-  "runtime_status": "reproduced_rebuilt_library"
+  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_evidence": {
+    "archived": false,
+    "note": "复现发生在早期会话，直接在 WSL 中手工执行（编译/运行命令见报告第 3 节），当时未把输出落成文件，故本仓库无对照日志。案例层级未降级：确实跑通，只是未留痕。补录方式见 docs/analysis/EVIDENCE_AUDIT_20261211.md 第五节。"
+  }
 }

@@ -104,12 +104,17 @@ def main() -> int:
         text = REPORT.read_text(encoding="utf-8")
         sections = re.findall(r"^## ([\w\-]+)$", text, re.M)
         table_rows = re.findall(r"^\| \d+ \| ([\w\-]+) \|", text, re.M)
-        if len(sections) != len(case_dirs):
-            problems.append(f"报告小节 {len(sections)} 个，案例目录 {len(case_dirs)} 个")
+        # 报告里另有"分析对象与版本窗口""案例总览"两个非案例小节
+        if len(sections) - 2 != len(case_dirs):
+            problems.append(f"报告案例小节 {len(sections) - 2} 个，案例目录 {len(case_dirs)} 个")
         if len(table_rows) != len(case_dirs):
             problems.append(f"总览表 {len(table_rows)} 行，案例目录 {len(case_dirs)} 个")
-        missing = set(records) - set(sections)
-        extra = set(sections) - set(records)
+        # 报告小节用连字符，案例目录用下划线，比对前统一
+        norm = lambda x: x.replace("-", "_")
+        sec_norm = {norm(x): x for x in sections}
+        missing = {k for k in records if norm(k) not in sec_norm}
+        extra = {v for k, v in sec_norm.items() if k not in records
+                 and k not in ("分析对象与版本窗口", "案例总览")}
         if missing:
             problems.append(f"报告缺小节: {sorted(missing)}")
         if extra:
