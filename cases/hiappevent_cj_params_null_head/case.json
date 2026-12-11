@@ -2,7 +2,7 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "hiappevent-cj-params-null-head",
   "component": "base/hiviewdfx/hiappevent",
-  "status": "source_verified",
+  "status": "real_library_reproduction_confirmed",
   "cwe_candidate": [
     "CWE-476"
   ],
@@ -30,18 +30,22 @@
     "frameworks/cj/ffi/src/hiappevent_ffi.cpp:414-417（FfiOHOSHiAppEventSetEventParam 直接转交 eventParams）",
     "frameworks/cj/ffi/include/common.h:27-37（CParameters / CArrParameters 布局，均可由调用方构造）"
   ],
-  "runtime_status": "source_verified_library_not_built",
+  "runtime_status": "reproduced_rebuilt_library",
   "runtime_blocker": {
-    "reason": "hiappevent 的 CJ FFI 目标在本树构建配置下没有产物（out/ 只有 .d），无法直接驱动真实库。",
-    "attempt": "按树内 clang + musl sysroot 单独编译 hiappevent_ffi.cpp / hiappevent_impl.cpp / error.cpp 并链接已构建的 libhiappevent_base.z.so，产出 libcj_hiappevent_ffi_rt.so（17 个导出符号，含 FfiOHOSHiAppEventSetEventParam）。",
-    "probe": "tools/harness/repro/hiappevent_cj/probe_load.sh：仅 dlopen 该库即 SIGSEGV（probe_exit=139），崩溃发生在加载期、早于任何 FFI 调用；gdb 回溯指向 dlopen_impl，日志先出现 HiLogAdapter_init: Can't connect to server。",
-    "conclusion": "崩溃来自组件自身的静态初始化（HiLog/hiview 客户端）在无 hiview 服务的容器里不可用，与被测缺陷无关。因此本源级缺陷无法在本环境取得运行时证据，证据层级保持源码级，不以环境崩溃冒充缺陷证据。",
-    "note": "同型缺陷（kv_store、ipc cj）已在真实 .so 上复现为 SIGSEGV，崩溃机理与 AddParams2EventPack 逐行一致。"
+    "reason": "本树不出产 cj_hiappevent_ffi，且 CJ FFI 依赖链需逐项补齐。",
+    "resolved": "已解决：链接 cj_bind_ffi + libhilog.so 形成 NEEDED；本侧加 -fno-rtti 对齐树内 c_utils；去掉 -fvisibility=hidden；编入全部 5 个源文件消除未解析符号（关键——musl 的 dlopen 在哈希表查找失败时会越界读而崩溃，正是此前“加载即崩”的真因）。"
   },
   "fix_recommendation": "在 AddParams2EventPack 入口或其两个调用点加前置校验：params.size > 0 时若 params.head == NULL 返回错误码；循环内 head->value == NULL 时跳过或返回错误。补丁见 patch.diff。",
   "branch_evidence": "单点校验缺失，不涉及版本区间；树内 master 检出即含该形态。",
   "reproduction_commands": [
     "（源码级）见 poc.c 中的等价调用序列；真实库复现需先为 hiappevent 打开 CJ FFI 的 ninja 目标"
   ],
-  "notes": "本条与 hiappevent_ffi_watcher_null_filter 是同一组件内的两个独立缺陷：前者在 AddWatcher 的 appEventFilters 嵌套循环，本条在 AddParams2EventPack 的参数数组循环，触发入口与输入结构均不同。"
+  "notes": "本条与 hiappevent_ffi_watcher_null_filter 是同一组件内的两个独立缺陷：前者在 AddWatcher 的 appEventFilters 嵌套循环，本条在 AddParams2EventPack 的参数数组循环，触发入口与输入结构均不同。",
+  "runtime_evidence": {
+    "build": "tools/harness/repro/hiappevent_cj/build.sh —— 树内 clang + musl sysroot，编译 frameworks/cj/ffi/src 下全部源文件（ffi / impl / watcher_impl / packageholder_impl / error），链接 cj_bind_ffi、libhilog.so、libhiappevent_base.z.so；jsoncpp 从 third_party 的 tar 包解出使用。",
+    "command": "tools/harness/repro/hiappevent_cj/run.sh trigger|control（musl libc.so 作加载器）",
+    "observed": "control：CArrParameters{head=有效指针, size=1} → returned=0；trigger：CArrParameters{head=NULL, size=1} → 打印 head=0 size=1 后 SIGSEGV (core dumped)，未出现 returned 行，说明崩溃发生在 FfiOHOSHiAppEventSetEventParam 内部而非调用前。",
+    "evidence": "tools/harness/repro/hiappevent_cj/evidence/{control,trigger}.log",
+    "scope": "重建库（部分目标）：编译了 CJ FFI 目录下全部 5 个源文件，但不是完整 cj_hiappevent_ffi 目标（缺 napi 的 cj_bind_native 等外部依赖）。"
+  }
 }

@@ -69,7 +69,7 @@
 | 18 | kv_ffi_array_validation | 新发现 | CWE-476 | foundation/distributeddatamgr/kv_store | 缺口回验 | Medium (5.5) | ✅ 等价（ASan） |
 | 19 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | CWE-325 | third_party/openssl | 缺口回验 | High (7.4) | ✅ |
 | 20 | udmf_ffi_setproperties_null_tag | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 缺口回验 | Medium (5.5) | ✅ 真库 |
-| 21 | hiappevent_cj_params_null_head | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | CJ FFI 扫描 → 调用链核验 | Medium (5.5) | 源码级（库未构建） |
+| 21 | hiappevent_cj_params_null_head | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | CJ FFI 扫描 → 调用链核验 | Medium (5.5) | ✅ 重建库 |
 | 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 | 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | 源码级（库未构建） |
 
@@ -3674,9 +3674,16 @@ set_event_param(params, "domain", "name");
 
 完整可编译客户端见 `cases/hiappevent_cj_params_null_head/poc.c`。
 
-**运行结果（2026-12-11，源码级）**：本树没有 hiappevent 的 CJ FFI 产物（`out/` 只有 `.d`）。尝试按树内 clang + musl sysroot 单独编译 `hiappevent_ffi.cpp`、`hiappevent_impl.cpp`、`error.cpp` 并链接已构建的 `libhiappevent_base.z.so`，成功产出含 17 个导出符号（含 `FfiOHOSHiAppEventSetEventParam`）的 `libcj_hiappevent_ffi_rt.so`。但**仅 `dlopen` 该库即 SIGSEGV**（`probe_exit=139`），gdb 回溯指向 `dlopen_impl`，日志前置输出 `HiLogAdapter_init: Can't connect to server` ——崩溃发生在加载期、早于任何 FFI 调用，来自组件自身静态初始化对 hiview 服务的依赖，与本缺陷无关。
+**运行结果（2026-12-11，重建库）**：本树不出产 `cj_hiappevent_ffi`，按树内 clang + musl sysroot 把 `frameworks/cj/ffi/src` 下全部 5 个源文件编成 `libcj_hiappevent_ffi_rt.so`，链接 `cj_bind_ffi`、`libhilog.so`、`libhiappevent_base.z.so` 后在 musl 加载器下执行：
 
-因此本条**不在环境崩溃上冒充缺陷证据**，证据层级保持源码级；崩溃机理与已复现的 KV、IPC 两案逐行一致。尝试过程与判定落在 `tools/harness/repro/hiappevent_cj/`（`build.sh`、`probe_load.sh`、`debug_gdb.sh`）。
+```
+control: case=params_control head=0x7ffedbc3b590 size=1 -> returned=0
+trigger: case=params_trigger head=0 size=1 -> Segmentation fault (core dumped)
+```
+
+触发组打印了调用前的行（`printf` 后 `fflush`），**没有**打印 `returned` 行——崩溃发生在 `FfiOHOSHiAppEventSetEventParam` 内部，即 `AddParams2EventPack` 的循环首轮对 `params.head` 取 `valueType`。证据：`tools/harness/repro/hiappevent_cj/evidence/{control,trigger}.log`。
+
+**过程中定位到的三个真实障碍**（都写进了构建脚本注释）：其一，本侧需加 `-fno-rtti` 与树内 c_utils 对齐，否则要求 `_ZTIN4OHOS7RefBaseE` 而树里不产生；其二，编译期不可用 `-fvisibility=hidden`，否则 `CJFFIFnInvoker::GetInstance` 被藏、加载失败；其三也是最关键的一条——**必须编入全部源文件消除未解析符号**，因为 musl 的 `dlopen` 在目标库哈希表里查找失败时会越界读而崩溃，此前"加载即崩、栈已损坏"的真因就在这里，与缺陷本身无关。
 
 ### 4. 影响分析
 

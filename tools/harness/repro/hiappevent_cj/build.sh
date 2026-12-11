@@ -40,6 +40,8 @@ INC+=" -I$OH/base/hiviewdfx/hilog/interfaces/native/innerkits/include"
 INC+=" -I$OH/third_party/bounds_checking_function/include"
 INC+=" -I$OH/third_party/json/single_include"
 INC+=" -I$OH/third_party/json/include"
+# jsoncpp 在 third_party 下只有 tar 包，源码解到 WORK 同级的 jsoncpp/ 里
+INC+=" -I/home/beichen/wt_rt/jsoncpp/include"
 INC+=" -I$SYS/usr/include/x86_64-linux-ohos"
 INC+=" -I$SYS/usr/include"
 
@@ -51,9 +53,9 @@ FLAGS="--target=x86_64-linux-ohos --sysroot=$SYS -fPIC -std=c++17 -O1 -g -D__MUS
 # hiappevent_mock.cpp 是测试替身，排除。
 echo "[1/3] 编译 frameworks/cj/ffi/src/*.cpp"
 OBJS=""
-# appevent_watcher_impl.cpp 依赖 jsoncpp（json/json.h），本树未提供该头，
-# 而 SetEventParam 路径不需要 watcher 相关符号，故只编这三个。
-for f in hiappevent_ffi hiappevent_impl error; do
+# 全部源文件都要编进来：任一符号在 libhiappevent_base 里查不到，musl 的
+# dlopen 在哈希表里查找失败时会越界读而崩（见 bisect.sh 的 J/K 对照）。
+for f in hiappevent_ffi hiappevent_impl appevent_watcher_impl appevent_packageholder_impl error; do
     f="$SRC/frameworks/cj/ffi/src/$f.cpp"
     o="$WORK/$(basename "${f%.cpp}").o"
     $CXX $FLAGS $INC -c "$f" -o "$o" 2>> "$WORK/compile.log" || { echo "FAILED: $f"; tail -15 "$WORK/compile.log"; exit 1; }
