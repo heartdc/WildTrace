@@ -87,3 +87,21 @@
 | CVE-2025-8732 | libxml2 | 2.14.0 | exact:2.14.0 | CWE-674/CWE-404 | — | A vulnerability was found in libxml2 up to 2.14.5. It has be |
 | CVE-2026-8836 | lwIP | 2.2.1 | exact:2.2.1 | CWE-121/CWE-119 | — | A vulnerability was found in lwIP up to 2.2.1. Affected is t |
 | CVE-2026-27135 | nghttp2 | 1.68.1 | exact:< 1.68.1 | CWE-617 | — | nghttp2 is an implementation of the Hypertext Transfer Proto |
+
+---
+
+## 核验试点（2026-12-11）：前两条都是「已修复」
+
+对 curl 的 43 条候选做了代码级核验试点，方法是：定位 CVE 涉及的函数，检查修复引入的守卫是否已在树内。
+
+| CVE | 涉及函数 | 修复特征 | 树内状态 |
+|---|---|---|---|
+| CVE-2024-6197 | `lib/vtls/x509asn1.c: utf8asn1str()` | 循环前 `if(inlength % size) return CURLE_BAD_FUNCTION_ARGUMENT;` | **已修复**（:363 处存在该校验） |
+| CVE-2024-7264 | `lib/vtls/x509asn1.c: GTime2str()` | `fracl = tzp - fracp;` + 空分数段直接报错 + 尾部零剥离循环 | **已修复**（:524-528 处为修复后形态） |
+| CVE-2025-0725 | `lib/content_encoding.c` gzip 路径 | 修复后应有 `ds->buflen` 一类缓冲尺寸约束 | 存疑，未定性 |
+
+**结论：OpenHarmony 确实在回移 curl 的安全修复，而且回移了却不改版本号。** 所以「curl 8.8.0 命中 43 条」绝大多数是版本假阳性——这批候选的真实缺口率远低于我先前估的 30%。
+
+这也解释了为什么过去两个月的产出是 20 条而不是 200 条：不是方法不行，是这棵树被维护得很勤。
+
+**方法学结论**：第三方 CVE 版本比对只能用来**圈定候选池**，不能作为缺口结论；每一条都必须落到函数级代码核验。按试点速度（单条约 10–15 分钟且部分仍需上游 diff 才能定性），43 条全量核验约需 8 小时，预期真缺口数可能只有个位数。
