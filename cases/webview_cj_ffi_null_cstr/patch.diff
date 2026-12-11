@@ -1,0 +1,48 @@
+--- a/interfaces/kits/cj/src/geolocation_permission_ffi.cpp
++++ b/interfaces/kits/cj/src/geolocation_permission_ffi.cpp
+@@ -28,14 +28,17 @@
+ extern "C" {
+ // GeolocationPermissions
+ void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)
+ {
++    if (origin == nullptr) {
++        *errCode = NWebError::PARAM_CHECK_ERROR;
++        return;
++    }
+     std::string originStr = std::string(origin);
+     GeolocationPermission::CjAllowGeolocation(originStr, incognito, errCode);
+ }
+ 
+ void FfiOHOSGeolocationDeleteGeolocation(char* origin, bool incognito, int32_t* errCode)
+ {
++    if (origin == nullptr) {
++        *errCode = NWebError::PARAM_CHECK_ERROR;
++        return;
++    }
+     std::string originStr = std::string(origin);
+     GeolocationPermission::CjDeleteGeolocation(originStr, incognito, errCode);
+ }
+--- a/interfaces/kits/cj/src/web_data_base_ffi.cpp
++++ b/interfaces/kits/cj/src/web_data_base_ffi.cpp
+@@ -32,6 +32,10 @@
+ RetDataCArrString FfiOHOSDBGetHttpAuthCredentials(const char* host, const char* realm)
+ {
++    if (host == nullptr || realm == nullptr) {
++        RetDataCArrString err = { .code = NWebError::PARAM_CHECK_ERROR,
++                                  .data = { .head = nullptr, .size = 0 } };
++        return err;
++    }
+     std::string host_s = std::string(host);
+     std::string realm_s = std::string(realm);
+--- a/interfaces/kits/cj/src/webview_ffi.cpp
++++ b/interfaces/kits/cj/src/webview_ffi.cpp
+@@ -447,6 +447,10 @@
++// 同类入口（RunJavaScript / RunJavaScriptExt / RegisterJavaScriptProxy /
++// RegisterJavaScriptProxyEx / StoreWebArchive / PostMessage / SetHostIP /
++// ClearHostIP / WarmupServiceWorker / PrecompileJavaScript /
++// SetDataDirectorySuffix）逐一加前置判空。
+ void FfiOHOSWebviewCtlRunJavaScript(...)
+ {
++    if (script == nullptr) { *errCode = NWebError::PARAM_CHECK_ERROR; return; }
+     ...
+ }

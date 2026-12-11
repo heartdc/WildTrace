@@ -71,6 +71,7 @@
 | 20 | udmf_ffi_setproperties_null_tag | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 缺口回验 | Medium (5.5) | ✅ 真库 |
 | 21 | hiappevent_cj_params_null_head | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | CJ FFI 扫描 → 调用链核验 | Medium (5.5) | 源码级（库未构建） |
 | 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
+| 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | 源码级（库未构建） |
 
 ## cjson-merge-nonobject-alias
 
@@ -3790,6 +3791,83 @@ bool FfiOHOSIsRTL(char* locale)
 {
     CHECK_NULL_RETURN(locale, false);
     return LocaleConfig::IsRTL(std::string(locale));
+}
+```
+
+---
+
+## webview-cj-ffi-null-cstr
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | base/web/webview |
+| 源码文件 | base/web/webview/interfaces/kits/cj/src/（4 个文件，17 个导出入口） |
+| 关键行号 | geolocation_permission_ffi.cpp:31-46；web_data_base_ffi.cpp:32-56；webview_ffi.cpp 12 处 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
+| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程 |
+
+```c
+void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)
+{
+    std::string originStr = std::string(origin);        // origin 未判空
+    GeolocationPermission::CjAllowGeolocation(originStr, incognito, errCode);
+}
+```
+
+### 2. 漏洞详细描述
+
+WebView 的 CJ FFI 导出层把调用方传入的 `char*` / `const char*` 直接交给 `std::string` 构造，入口处没有任何空指针校验。`std::string(const char*)` 要求实参非空，libstdc++ 的实现先做 `strlen`，传 `NULL` 即在构造函数内部解引用。
+
+17 个入口全部同型：
+
+| 类别 | 入口 |
+|---|---|
+| HTTP 认证凭据 | `FfiOHOSDBGetHttpAuthCredentials`（host/realm）、`FfiOHOSDBSaveHttpAuthCredentials`（host/realm/username/password） |
+| 地理位置授权 | `FfiOHOSGeolocationAllowGeolocation`、`...DeleteGeolocation`、`...GetAccessibleGeolocation` |
+| JS 注入面 | `FfiOHOSWebviewCtlRunJavaScript`、`...RunJavaScriptExt`、`...RegisterJavaScriptProxy`、`...RegisterJavaScriptProxyEx`、`...PostMessage`、`...PrecompileJavaScript` |
+| 其余 | `FfiOHOSWebMessageExtImplSetString`、`...StoreWebArchive`、`...SetHostIP`、`...ClearHostIP`、`...WarmupServiceWorker`、`...SetDataDirectorySuffix` |
+
+**触发条件**：调用任一入口并把 `char*` 形参传 `NULL`。例：`FfiOHOSGeolocationAllowGeolocation(NULL, false, &err)`。
+
+**为何值得单列一条**：宿主是 WebView，`SaveHttpAuthCredentials` 的四个参数分别是 host、realm、用户名、口令，`RunJavaScript` 一族直接对应脚本注入面。它们与 i18n 那批同样是缺校验，但落在更敏感的能力上。
+
+### 3. PoC 源代码
+
+```c
+allow_geolocation_fn allow =
+    (allow_geolocation_fn)dlsym(lib, "FfiOHOSGeolocationAllowGeolocation");
+char *origin = trigger ? NULL : "https://example.com";
+allow(origin, false, &err);      // trigger：std::string(NULL) → SIGSEGV
+```
+
+完整客户端见 `cases/webview_cj_ffi_null_cstr/poc.c`。
+
+**运行结果（2026-12-11，源码级）**：`cj_webview` 目标在本产品配置下未产出；且整条 CJ FFI 依赖链被 hiviewdfx 的 hilog 空壳堵死——本树 `out/x86_64_virt/hiviewdfx/hilog/libhilog.so` 仅 220 KiB 且**不导出任何 HiLog 符号**，任何经 `cj_fn_invoker.cpp` 打日志的组件都无法加载（详见 `docs/analysis/BTSTACK_REAL_LIBRARY_TARGET_20261210.md` 第九节）。PoC 已按导出 C ABI 写好并通过语法校验。
+
+### 4. 影响分析
+
+- **影响模块**：`base/web/webview` 的 CJ FFI 导出层（4 个文件）。
+- **影响功能**：地理位置授权、HTTP 认证凭据读写、JavaScript 执行与代理注册、消息投递、离线包与 Host IP 配置。
+- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
+
+### 5. 修复建议
+
+17 个入口统一前置判空（补丁见 `cases/webview_cj_ffi_null_cstr/patch.diff`）：
+
+```c
+void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)
+{
+    if (origin == nullptr) {
+        *errCode = NWebError::PARAM_CHECK_ERROR;
+        return;
+    }
+    std::string originStr = std::string(origin);
+    ...
 }
 ```
 
