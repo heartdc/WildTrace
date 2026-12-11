@@ -331,6 +331,122 @@ def _rule_unchecked_cstr_param(function: dict, file: str, root: str) -> list[dic
 
 
 
+
+def _rule_unbounded_copy_from_param(function: dict, file: str, root: str) -> list[dict]:
+    """拷贝类调用的长度来自参数、且此前没有对该参数做上界校验。
+
+    与 P4_unbounded_copy 的区别：那条只看「有没有用 _s 版本」，这条看
+    「长度参数在调用前有没有被约束过」，误报率低得多。
+    """
+    from ohvul.detect.dataflow import analyze, unguarded
+
+    params = _all_params(function)
+    if not params:
+        return []
+    body = "\n".join(function["lines"])
+    # 只认边界类校验：判空不能替代对长度的约束
+    sinks = unguarded(analyze(body, params, start_line=function["start"],
+                              guard_kinds=("bound",)))
+    hits = []
+    for sink in sinks:
+        if sink.kind != "copy" or "ohvul:ignore" in sink.code:
+            continue
+        # 只有当参数落在「长度参数位」才算——出现在 dst/src 位不算
+        if not _param_in_length_position(sink.code, sink.param):
+            continue
+        hits.append({"cwe": "CWE-120", "rule": "unbounded-copy-from-param",
+                     "detail": f"copy takes parameter '{sink.param}' as its length "
+                               f"argument without an upper-bound check in "
+                               f"'{function['name']}'",
+                     "line": sink.line, "code": sink.code})
+    return hits
+
+
+# 各拷贝函数的长度参数下标（0 起）。
+# 只收「无边界检查」的变体：_s 系列自带目标尺寸校验，长度超限会返回错误而不是
+# 溢出，把它们算进来只会制造噪声。
+_LENGTH_ARG_INDEX = {
+    "memcpy": 2, "memmove": 2, "strncpy": 2, "memset": 2,
+}
+
+
+def _split_args(text: str) -> list[str]:
+    """按顶层逗号切分调用实参，忽略嵌套括号与字符串里的逗号。"""
+    start = text.find("(")
+    if start < 0:
+        return []
+    depth, quote, cur, args = 0, "", [], []
+    for ch in text[start:]:
+        if quote:
+            cur.append(ch)
+            if ch == quote:
+                quote = ""
+            continue
+        if ch in "\"'":
+            quote = ch
+            cur.append(ch)
+            continue
+        if ch == "(":
+            depth += 1
+            if depth == 1:
+                continue
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                args.append("".join(cur).strip())
+                return [a for a in args if a]
+        elif ch == "," and depth == 1:
+            args.append("".join(cur).strip())
+            cur = []
+            continue
+        cur.append(ch)
+    return args
+
+
+def _param_in_length_position(code: str, param: str) -> bool:
+    match = re.search(r"\b(memcpy|memmove|strncpy|memset)\s*\(", code)
+    if not match:
+        return False
+    idx = _LENGTH_ARG_INDEX.get(match.group(1))
+    if idx is None:
+        return False
+    args = _split_args(code[match.start():])
+    if len(args) <= idx:
+        return False
+    length_arg = args[idx]
+    # sizeof(...) 是编译期常量，不是调用方可控长度
+    if "sizeof" in length_arg:
+        return False
+    # _s 系列：目标缓冲尺寸与拷贝长度是同一表达式时，拷贝天然被目标尺寸限制
+    if match.group(1).endswith("_s") and len(args) > 1 and args[1].strip() == length_arg.strip():
+        return False
+    # 必须是参数本身参与长度计算；param->field / param.field 属于结构体内部量，
+    # 其取值范围由结构体决定，不构成「调用方可控长度」
+    for m in re.finditer(rf"\b{re.escape(param)}\b", length_arg):
+        tail = length_arg[m.end():m.end() + 2]
+        if tail.startswith("->") or tail.startswith("."):
+            continue
+        return True
+    return False
+
+
+def _all_params(function: dict) -> list[str]:
+    """函数签名里的全部参数名（含非指针的标量）。"""
+    names = set(_pointer_params(function))
+    signature = " ".join(function["lines"][:3])
+    match = re.search(r"\(([^)]*)\)", signature)
+    if not match:
+        return sorted(names)
+    for part in match.group(1).split(","):
+        part = part.strip()
+        if not part or part == "void":
+            continue
+        token = re.search(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*$", part)
+        if token:
+            names.add(token.group(1))
+    return sorted(names)
+
+
 # --- 入口点闸门 -------------------------------------------------------------
 # 这一轮误报复盘出的共同病根：规则只看语法形态，不区分「数据来自调用方」还是
 # 「内部数据」。window_manager 的 malloc、RFCOMM 的 cross-UAF 全部因此误报。
@@ -357,7 +473,7 @@ def is_entrypoint_function(function: dict, file: str) -> bool:
 
 
 _RULES = (_rule_integer_overflow, _rule_nullable_deref, _rule_fixed_buffer_copy,
-          _rule_unchecked_cstr_param)
+          _rule_unchecked_cstr_param, _rule_unbounded_copy_from_param)
 
 
 def _iter_target_files(root: pathlib.Path, relative_files):
