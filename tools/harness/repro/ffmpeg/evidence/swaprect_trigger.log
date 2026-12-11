@@ -1,0 +1,7 @@
+[src @ 0x511000000180] Changing video frame properties on the fly is not supported by all filters.
+[src @ 0x511000000180] filter context - w: 64 h: 64 fmt: 0 csp: unknown range: unknown, incoming frame - w: 512 h: 512 fmt: 0 csp: unknown range: unknown pts_time: NOPTS
+=== trigger: completed ===
+pushing 512x512 frame (size change)...
+output frame: 64x64
+output frame: 512x512
+run_exit=0

@@ -42,15 +42,14 @@ if start != -1 and end != -1:
     open(p, 'w', encoding='utf-8').write(s)
 EOF
 
-# 必须交叉编译到 OH 的 musl 目标：用宿主工具链编出来的静态库会引用 glibc 符号
-# （fcntl64、__sprintf_chk），在 musl 加载器下无法链接。
-LLVM=$OH/prebuilts/clang/ohos/linux-x86_64/llvm
-SYS=$OH/out/x86_64_virt/obj/third_party/musl
-
+# 用宿主工具链原生编译，不交叉到 musl。
+# 依据：本仓库既有的 iamf/rscc/ty 三条 ASan 证据（evidence/*.log）就是这样产生的
+# —— 栈帧里是 asan_malloc_linux.cpp、地址是普通 PIE，说明跑在宿主 glibc 上。
+# 交叉到 musl 会让 ASan 把 __cxa_atexit 内部的读取误判成相邻全局变量越界
+# （见 docs/analysis/TRIAGE_20261211_PM.md 第九节）。
+# 被测的是 ffmpeg 自身的逻辑缺陷，与被测 ABI 无关，原生重建是可接受的口径；
+# 证据层级仍标「重建库」，不是 OH 发布产物。
 ./configure \
-    --cc="$LLVM/bin/clang" --cxx="$LLVM/bin/clang++" \
-    --target-os=none --arch=x86_64 --enable-cross-compile \
-    --sysroot="$SYS" \
     --disable-everything --disable-x86asm --disable-doc --disable-programs \
     --disable-autodetect --disable-network \
     --enable-avcodec --enable-avformat --enable-avutil \
@@ -62,9 +61,8 @@ SYS=$OH/out/x86_64_virt/obj/third_party/musl
     --enable-filter=swaprect,hqdn3d,floodfill,quirc,scale,format,null,buffersink,buffersrc \
     --enable-protocol=file --enable-zlib \
     --enable-static --disable-shared \
-    --extra-cflags="--target=x86_64-linux-ohos --sysroot=$SYS -fsanitize=address -fno-omit-frame-pointer -g -O1" \
-    --extra-cflags="--target=x86_64-linux-ohos --sysroot=$SYS -I$OH/third_party/zlib" \
-    --extra-ldflags="--target=x86_64-linux-ohos --sysroot=$SYS -fsanitize=address -L$OH/out/x86_64_virt/obj/third_party/zlib" \
+    --extra-cflags="-fsanitize=address -fno-omit-frame-pointer -g -O1" \
+    --extra-ldflags="-fsanitize=address" \
     > cfg.log 2>&1 || { tail -8 cfg.log; exit 1; }
 
 make -j8 > build.log 2>&1 || { tail -15 build.log; exit 1; }

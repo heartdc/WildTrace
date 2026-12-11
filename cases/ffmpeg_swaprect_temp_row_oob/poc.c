@@ -57,16 +57,15 @@ int main(int argc, char **argv)
     avfilter_graph_create_filter(&sink_ctx, avfilter_get_by_name("buffersink"),
                                  "sink", NULL, NULL, graph);
 
-    /* swaprect: swap 32x32 rect at (0,0) with (32,32) */
-    av_opt_set(swaprect, "w", "32", 0);
-    av_opt_set(swaprect, "h", "32", 0);
-    av_opt_set(swaprect, "x1", "0", 0);
-    av_opt_set(swaprect, "y1", "0", 0);
-    av_opt_set(swaprect, "x2", "32", 0);
-    av_opt_set(swaprect, "y2", "32", 0);
-
+    /* swaprect: swap 32x32 rect at (0,0) with (32,32)
+     *
+     * 选项必须作为创建参数传入（或设到 filter_ctx->priv 上）。此前写成
+     * av_opt_set(swaprect, ...)，那是把滤镜「定义」当上下文用——av_opt_next
+     * 会把 AVFilter 结构体首字段当 AVClass* 解引用，读越界。该 PoC 因此从未
+     * 真正跑通过，这也是它没有对照日志的原因。 */
     AVFilterContext *filter_ctx;
-    avfilter_graph_create_filter(&filter_ctx, swaprect, "swaprect", NULL, NULL, graph);
+    avfilter_graph_create_filter(&filter_ctx, swaprect, "swaprect",
+                                 "w=32:h=32:x1=0:y1=0:x2=32:y2=32", NULL, graph);
     avfilter_link(src_ctx, 0, filter_ctx, 0);
     avfilter_link(filter_ctx, 0, sink_ctx, 0);
     avfilter_graph_config(graph, NULL);
