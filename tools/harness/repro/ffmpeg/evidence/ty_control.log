@@ -1,0 +1,12 @@
+[ty @ 0x517000000080] Format ty detected only with low score of 1, misdetection possible!
+[ty @ 0x517000000080] Could not find codec parameters for stream 0 (Video: mpeg2video, none): unspecified size
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+[ty @ 0x517000000080] Could not find codec parameters for stream 1 (Audio: ac3, 0 channels, fltp): unspecified sample rate
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options
+case=ty_control fmt=ty series=2-streams
+case=ty_control find_stream_info=0
+case=ty_control pkt#1 stream=1 size=1536
+case=ty_control pkt#2 stream=1 size=98
+case=ty_control pkt#3 stream=0 size=16
+case=ty_control pkt#4 stream=1 size=6
+case=ty_control total_pkts=4

@@ -82,5 +82,12 @@
     "dependency": "demuxer:ty",
     "probe": "tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）",
     "reason": "TY 解复用器未编入本机构建的 libohosffmpeg.z.so（av_find_input_format(\"ty\") 返回 NULL）；仓库内 poc.c 为占位实现，早退未真正驱动解析"
+  },
+  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_evidence": {
+    "build": "tools/harness/repro/ffmpeg/build_ffmpeg_with_codecs.sh（OH third_party/ffmpeg 源码 + --enable-demuxer=ty --enable-parser=ac3 + ASan）",
+    "command": "./poc_ty trigger  （PoC 自生成最小 TY 流，无需外部样本）",
+    "observed": "trigger 第 2 条音频包 pkt->size = -1（1-2 下溢，按无符号即 0xFFFFFFFF），av_packet_ref 下游原样传播 ref_size=-1；control 同位置为 98（100-2），正值无异常",
+    "evidence": "tools/harness/repro/ffmpeg/evidence/ty_{control,trigger}.log"
   }
 }

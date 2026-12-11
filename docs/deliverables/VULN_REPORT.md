@@ -4,14 +4,14 @@
 工具版本：WildTrace master（分支判定按证据强度分层）
 分析范围：20 个案例（公开 CVE 缺口回验 + 新发现候选）；修复补丁见 `patches/`
 
-> **PoC 列同时标证据层级**：✅ 真库＝有可执行 PoC，且在真实 `.so` 上复现崩溃（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`）；✅ 等价＝有 PoC，在 ASan 等价环境复现（KV 受 AbilityRuntime 上下文隔离，未进真库）；源级＝只给源码级对照、无可执行触发器（3 个 ffmpeg 案：cfhd、nvdec、ty；另 curl_ca 需真实证书链。原因见各案第 3 节）。
+> **PoC 列同时标证据层级**：✅ 真库＝有可执行 PoC，且在真实 `.so` 上复现崩溃（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`）；✅ 等价＝有 PoC，在 ASan 等价环境复现（KV 受 AbilityRuntime 上下文隔离，未进真库）；源级＝只给源码级对照、无可执行触发器（2 个 ffmpeg 案：cfhd、nvdec；另 curl_ca 需真实证书链。原因见各案第 3 节）。
 > **重建库**＝在「OH 的 ffmpeg 源码 + 打开对应编解码器 + ASan」重建的静态库上复现。被测代码（rscc.c / iamf_parse.c）与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本：`tools/harness/repro/ffmpeg/build_ffmpeg_with_codecs.sh`；证据：`tools/harness/repro/ffmpeg/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
 > **源级案例的直接原因（2026-12-10 实测）**：OH 版 ffmpeg 是裁剪构建。`tools/harness/repro/ffmpeg/probe_cases.c` 在已构建的
 > `libohosffmpeg.z.so` 上探测：`cfhd`、`rscc`、`h264_nvdec` 三个解码器与 `iamf`、`ty` 两个解复用器**全部 MISSING**，
 > 对照组 `h264` 解码器与 `matroska` 解复用器均 present。这几条案例所需的编解码器不在本机构建的库里，属构建裁剪
-> 导致的环境边界，而非未着手。2026-12-11 已按此重建（同源码 + 打开 rscc/iamf + ASan）：rscc 与 iamf 两条复现成功，证据层级升为「重建库」，详见各案第 3 节；cfhd 需上游样本 `cfhd_transform2_output_width_oob.avi`（本机无）、nvdec 需 NVIDIA 硬件解码路径、ty 的解复用器同样缺失且原 PoC 为占位，三条仍为源级。
+> 导致的环境边界，而非未着手。2026-12-11 已按此重建（同源码 + 打开 rscc/iamf/ty + ASan）：rscc、iamf、ty 三条复现成功，证据层级升为「重建库」，详见各案第 3 节（ty 的 PoC 已重写为自生成最小 TY 流并真正驱动解复用器，原文件为占位实现）；cfhd 需上游样本 `cfhd_transform2_output_width_oob.avi`（本机无）、nvdec 需 NVIDIA 硬件解码路径，两条仍为源级。
 
 ## 分析对象与版本窗口
 
@@ -62,7 +62,7 @@
 | 11 | ffmpeg_quirc_resize_oob | CVE-2026-66041 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
 | 12 | ffmpeg_rscc_short_deflate_uninit_leak | CVE-2026-70629 | CWE-908 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | ✅ 重建库 |
 | 13 | ffmpeg_swaprect_temp_row_oob | CVE-2026-65706 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ |
-| 14 | ffmpeg_ty_ac3_trim_underflow | CVE-2026-65704 | CWE-191 (underflow leading to CWE-787) | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级（PoC 为占位） |
+| 14 | ffmpeg_ty_ac3_trim_underflow | CVE-2026-65704 | CWE-191 (underflow leading to CWE-787) | third_party/ffmpeg | 缺口回验 | High (8.8) | ✅ 重建库 |
 | 15 | ffmpeg_wmaenc_extradata_padding | CVE-2026-52296 | CWE-125 | third_party/ffmpeg | 缺口回验 | Medium (6.5) | ✅ |
 | 16 | hiappevent_ffi_watcher_null_filter | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | 缺口回验 | Medium (5.5) | ✅ 真库（归档） |
 | 17 | ipc_cj_array_null_validation | 新发现 | CWE-476 | foundation/communication/ipc/interfaces/innerkits/cj | 缺口回验 | Medium (5.5) | ✅ 真库 |
@@ -2405,6 +2405,12 @@ int main(int argc, char **argv)
 
 **PoC 使用方法**：
 源级三侧对照：a) 上游 de771bd5 修复 ty.c demux_audio 下溢；b) OH ty.c:576 仍为 pkt->size -= 2；c) 与 n7.1.1 逐字节一致、官方清单含 7.1.1、diff git apply --check 通过。运行级路径：按上游样本 ty-s2-ac3-negative-size-single-file.ffconcat 构造（Series2 AC3 TY 流，ac3_pkt_size 累计逼近 768 且末包 size≤1），ASan/Valgrind 观测 negative-size-param。
+
+**运行结果（2026-12-11，重建库）**：PoC 自生成最小 TY 流（chunk[0]=5 条记录，含 0xbe0 与 0x9c0 两个探测标记），直接走 `avformat_open_input` → `av_read_frame`。
+第 1 条音频包 size=1536 把 `ac3_pkt_size` 精确累到阈值，第 2 条 1 字节包使
+`1536 + 1 > 1536` 成立，`pkt->size = 1 - 2 = -1`（无符号即 0xFFFFFFFF）；
+对照组同位置为 98（100-2）。负长度经 `av_packet_ref` 原样传播（ref_size=-1）。
+日志：`tools/harness/repro/ffmpeg/evidence/ty_{control,trigger}.log`。
 
 ### 4. 影响分析
 

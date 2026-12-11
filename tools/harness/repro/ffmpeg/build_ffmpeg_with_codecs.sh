@@ -50,7 +50,8 @@ EOF
     --disable-everything --disable-x86asm --disable-doc --disable-programs \
     --disable-autodetect --disable-network \
     --enable-avcodec --enable-avformat --enable-avutil --enable-swscale \
-    --enable-decoder=cfhd,rscc,lcldec --enable-demuxer=iamf,ty \
+    --enable-decoder=cfhd,rscc,lcldec,ac3 --enable-parser=ac3 \
+    --enable-demuxer=iamf,ty \
     --enable-protocol=file --enable-zlib \
     --enable-static --disable-shared \
     --extra-cflags="-fsanitize=address -fno-omit-frame-pointer -g -O1" \
