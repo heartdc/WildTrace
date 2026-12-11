@@ -1,0 +1,4 @@
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/openssl_ocb_oneshot_iv_discard/poc.c:21:10: fatal error: openssl/evp.h: No such file or directory
+   21 | #include <openssl/evp.h>
+      |          ^~~~~~~~~~~~~~~
+compilation terminated.

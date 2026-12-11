@@ -1,0 +1,4 @@
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/cjson_merge_alias/poc.c:8:10: fatal error: cJSON.h: No such file or directory
+    8 | #include "cJSON.h"
+      |          ^~~~~~~~~
+compilation terminated.

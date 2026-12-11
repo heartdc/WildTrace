@@ -1,0 +1,67 @@
+=================================================================
+==816==ERROR: AddressSanitizer: heap-use-after-free on address 0x506000000038 at pc 0x576321ed9276 bp 0x7ffe154f3b00 sp 0x7ffe154f3af0
+READ of size 4 at 0x506000000038 thread T0
+    #0 0x576321ed9275 in cJSON_Duplicate_rec /home/beichen/oh/third_party/cJSON/cJSON.c:2802
+    #1 0x576321ed93f1 in cJSON_Duplicate /home/beichen/oh/third_party/cJSON/cJSON.c:2780
+    #2 0x576321edc92e in merge_patch /home/beichen/oh/third_party/cJSON/cJSON_Utils.c:1329
+    #3 0x576321edd558 in cJSONUtils_MergePatch /home/beichen/oh/third_party/cJSON/cJSON_Utils.c:1383
+    #4 0x576321ed27ea in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/cjson_merge_alias/poc.c:63
+    #5 0x7bae5b02a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #6 0x7bae5b02a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #7 0x576321ed23e4 in _start (/home/beichen/wt_rt/tp/cjson+0x23e4) (BuildId: 40cb27f291e11d327f8c34f86a14d7fa22006daf)
+
+0x506000000038 is located 24 bytes inside of 64-byte region [0x506000000020,0x506000000060)
+freed by thread T0 here:
+    #0 0x7bae5b4fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52
+    #1 0x576321ed5d32 in cJSON_Delete /home/beichen/oh/third_party/cJSON/cJSON.c:277
+    #2 0x576321edc921 in merge_patch /home/beichen/oh/third_party/cJSON/cJSON_Utils.c:1328
+    #3 0x576321edd558 in cJSONUtils_MergePatch /home/beichen/oh/third_party/cJSON/cJSON_Utils.c:1383
+    #4 0x576321ed27ea in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/cjson_merge_alias/poc.c:63
+    #5 0x7bae5b02a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #6 0x7bae5b02a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #7 0x576321ed23e4 in _start (/home/beichen/wt_rt/tp/cjson+0x23e4) (BuildId: 40cb27f291e11d327f8c34f86a14d7fa22006daf)
+
+previously allocated by thread T0 here:
+    #0 0x7bae5b4fd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69
+    #1 0x576321ed40b8 in cJSON_New_Item /home/beichen/oh/third_party/cJSON/cJSON.c:243
+    #2 0x576321ed70ef in cJSON_ParseWithLengthOpts /home/beichen/oh/third_party/cJSON/cJSON.c:1170
+    #3 0x576321ed7476 in cJSON_ParseWithOpts /home/beichen/oh/third_party/cJSON/cJSON.c:1147
+    #4 0x576321ed749d in cJSON_Parse /home/beichen/oh/third_party/cJSON/cJSON.c:1233
+    #5 0x576321ed270e in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/cjson_merge_alias/poc.c:32
+    #6 0x7bae5b02a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #7 0x7bae5b02a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #8 0x576321ed23e4 in _start (/home/beichen/wt_rt/tp/cjson+0x23e4) (BuildId: 40cb27f291e11d327f8c34f86a14d7fa22006daf)
+
+SUMMARY: AddressSanitizer: heap-use-after-free /home/beichen/oh/third_party/cJSON/cJSON.c:2802 in cJSON_Duplicate_rec
+Shadow bytes around the buggy address:
+  0x505ffffffd80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x505ffffffe00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x505ffffffe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x505fffffff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x505fffffff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x506000000000: fa fa fa fa fd fd fd[fd]fd fd fd fd fa fa fa fa
+  0x506000000080: fd fd fd fd fd fd fd fd fa fa fa fa fd fd fd fd
+  0x506000000100: fd fd fd fd fa fa fa fa fd fd fd fd fd fd fd fd
+  0x506000000180: fa fa fa fa 00 00 00 00 00 00 00 00 fa fa fa fa
+  0x506000000200: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x506000000280: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==816==ABORTING

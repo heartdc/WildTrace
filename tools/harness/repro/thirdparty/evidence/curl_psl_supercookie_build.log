@@ -1,0 +1,4 @@
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/curl_psl_supercookie/poc.c:29:10: fatal error: curl/curl.h: No such file or directory
+   29 | #include <curl/curl.h>
+      |          ^~~~~~~~~~~~~
+compilation terminated.

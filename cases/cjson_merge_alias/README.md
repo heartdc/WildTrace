@@ -2,9 +2,11 @@
 
 This is a **public-known library regression case**, not a new vulnerability
 discovery and not proof that an OpenHarmony product accepts attacker-controlled
-calls to this API. Current local status: **prepared and syntax-checked; runtime
-not executed**. The tool-side isolation-check invocation was blocked. No alternate
-route was used to execute it.
+calls to this API. Current local status: **executed 2026-12-12**. Three scenarios
+subtree / scalar-subtree / self-array reproduce a heap-use-after-free in
+`cJSON_Duplicate_rec` (cJSON.c:2802) reached via `merge_patch` (cJSON_Utils.c:1329);
+four others (independent / detached / object-merge / object-delete) exit cleanly.
+Logs: `tools/harness/repro/thirdparty/evidence/cjson_*.log`.
 
 ## Reproducible inputs
 
