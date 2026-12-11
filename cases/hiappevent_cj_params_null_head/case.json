@@ -1,0 +1,45 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "hiappevent-cj-params-null-head",
+  "component": "base/hiviewdfx/hiappevent",
+  "status": "source_verified",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 FFI 入口，调用方构造的数组描述符未校验，空指针解引用；影响限于调用进程",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "CJ FFI 扫描 P1_null_len 族（v3_full/hiviewdfx_hiappevent）→ 调用链人工核验",
+  "candidate": {
+    "source": "base/hiviewdfx/hiappevent/frameworks/cj/ffi/src/hiappevent_ffi.cpp",
+    "lines": [
+      136,
+      208
+    ],
+    "entry_point": "FfiOHOSHiAppEventWrite / FfiOHOSHiAppEventSetEventParam（FFI 导出符号）",
+    "input_type": "CArrParameters { CParameters* head; int64_t size; }（frameworks/cj/ffi/include/common.h:34）",
+    "description": "两个 FFI 入口把调用方传入的 CArrParameters 按值转交给 AddParams2EventPack()，该函数以 `for (i = 0; i < params.size; i++) { auto head = params.head + i; switch (head->valueType) ... }` 直接解引用，全链路没有对 params.head 的判空，也没有在 size>0 时要求 head 非空。调用方构造 { head = NULL, size = 1 } 即在第一次迭代解引用空指针。同类缺陷在 kv_store（distributed_kv_store_impl.cpp:374，CArrEntry.head）与 ipc cj（message_sequence_impl.cpp:367）已在真库上复现为 SIGSEGV，本条是同型的第三处。"
+  },
+  "trigger_conditions": "通过 CJ FFI 调用 FfiOHOSHiAppEventSetEventParam 或 FfiOHOSHiAppEventWrite，传入 size >= 1 且 head == NULL 的参数数组；或 head 非空但某项 value 为 NULL（AddParams2EventPack 内 `*(static_cast<int32_t*>(head->value))` 同样无判空）。",
+  "evidence_locations": [
+    "frameworks/cj/ffi/src/hiappevent_ffi.cpp:136-160（AddParams2EventPack 循环体，head->valueType 与 head->value 均未判空）",
+    "frameworks/cj/ffi/src/hiappevent_ffi.cpp:205-208（FfiOHOSHiAppEventWrite 直接转交 info.cArrParamters）",
+    "frameworks/cj/ffi/src/hiappevent_ffi.cpp:414-417（FfiOHOSHiAppEventSetEventParam 直接转交 eventParams）",
+    "frameworks/cj/ffi/include/common.h:27-37（CParameters / CArrParameters 布局，均可由调用方构造）"
+  ],
+  "runtime_status": "source_verified_library_not_built",
+  "runtime_blocker": {
+    "reason": "hiappevent 的 CJ FFI 库在当前 x86_64_virt 构建配置下没有对应 ninja 目标，out/ 下只有 .d 依赖文件、无 .so 产物，本机无法在真实库上复现。",
+    "probe": "find out/x86_64_virt -name '*hiappevent*' -type f 仅返回 .d/.json，无 .so",
+    "note": "同型缺陷（kv_store、ipc cj）已在真库上复现为 SIGSEGV，本条的崩溃机理与之逐行一致，故证据层级记为源码级而非未验证。"
+  },
+  "fix_recommendation": "在 AddParams2EventPack 入口或其两个调用点加前置校验：params.size > 0 时若 params.head == NULL 返回错误码；循环内 head->value == NULL 时跳过或返回错误。补丁见 patch.diff。",
+  "branch_evidence": "单点校验缺失，不涉及版本区间；树内 master 检出即含该形态。",
+  "reproduction_commands": [
+    "（源码级）见 poc.c 中的等价调用序列；真实库复现需先为 hiappevent 打开 CJ FFI 的 ninja 目标"
+  ],
+  "notes": "本条与 hiappevent_ffi_watcher_null_filter 是同一组件内的两个独立缺陷：前者在 AddWatcher 的 appEventFilters 嵌套循环，本条在 AddParams2EventPack 的参数数组循环，触发入口与输入结构均不同。"
+}
