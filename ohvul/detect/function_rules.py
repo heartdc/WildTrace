@@ -248,7 +248,86 @@ def _rule_fixed_buffer_copy(function: dict, file: str, root: str) -> list[dict]:
     return hits
 
 
-_RULES = (_rule_integer_overflow, _rule_nullable_deref, _rule_fixed_buffer_copy)
+
+# --- P12: 未经判空的指针形参被送进 std::string / strlen ---------------------
+# OpenHarmony 的 C++ 服务层普遍把 C ABI 传来的裸指针直接交给 std::string 构造
+# 或 strlen。这两者都不接受空指针（std::string(nullptr) 是未定义行为，libstdc++
+# 里会直接抛/崩），而入口处常常只校验了别的字段。
+_CSTR_CONVERT = re.compile(
+    r'std::string\s*\(\s*([A-Za-z_]\w*)\s*\)'
+    r'|\bstrlen\s*\(\s*([A-Za-z_]\w*)\s*\)'
+    r'|\bstrcmp\s*\(\s*[^,()]+,\s*([A-Za-z_]\w*)\s*\)'
+)
+
+
+def _pointer_params(function: dict) -> set[str]:
+    """Names of pointer-typed parameters in the function header."""
+    header = " ".join(function["lines"][:8])
+    header = header.split("{", 1)[0]
+    depth = 0
+    start = None
+    for index, char in enumerate(header):
+        if char == "(":
+            if depth == 0 and start is None:
+                start = index
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0 and start is not None:
+                header = header[start + 1:index]
+                break
+    else:
+        return set()
+    names = set()
+    depth = 0
+    token = ""
+    for char in header + ",":
+        if char in "(<[":
+            depth += 1
+        elif char in ")>]":
+            depth -= 1
+        if char == "," and depth == 0:
+            part = token.strip()
+            token = ""
+            if "*" in part:
+                match = re.search(r'([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*$', part)
+                if match:
+                    names.add(match.group(1))
+        else:
+            token += char
+    return names
+
+
+def _rule_unchecked_cstr_param(function: dict, file: str, root: str) -> list[dict]:
+    params = _pointer_params(function)
+    if not params:
+        return []
+    body_start = function["start"] + 1
+    checked = set()
+    hits: list[dict] = []
+    for offset, line in enumerate(function["lines"], start=function["start"]):
+        if "ohvul:ignore" in line:
+            continue
+        for name in params:
+            if re.search(_NULL_CHECK.format(var=re.escape(name)), line):
+                checked.add(name)
+        for match in _CSTR_CONVERT.finditer(line):
+            name = next(group for group in match.groups() if group)
+            if name not in params or name in checked:
+                continue
+            # 三元式里做了兜底（p ? p : ""）不算
+            if re.search(rf'{re.escape(name)}\s*\?[^;]*:\s*""', line):
+                continue
+            hits.append({"cwe": "CWE-476", "rule": "unchecked-cstr-param",
+                         "detail": f"pointer parameter '{name}' is passed to "
+                                   f"{'std::string/strlen'} without a NULL check in "
+                                   f"'{function['name']}'",
+                         "line": offset, "code": line})
+    return hits
+
+
+_RULES = (_rule_integer_overflow, _rule_nullable_deref, _rule_fixed_buffer_copy,
+          _rule_unchecked_cstr_param)
 
 
 def _iter_target_files(root: pathlib.Path, relative_files):

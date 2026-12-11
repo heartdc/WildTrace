@@ -70,6 +70,7 @@
 | 19 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | CWE-325 | third_party/openssl | 缺口回验 | High (7.4) | ✅ |
 | 20 | udmf_ffi_setproperties_null_tag | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 缺口回验 | Medium (5.5) | ✅ 真库 |
 | 21 | hiappevent_cj_params_null_head | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | CJ FFI 扫描 → 调用链核验 | Medium (5.5) | 源码级（库未构建） |
+| 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | 源码级（库未构建） |
 
 ## cjson-merge-nonobject-alias
 
@@ -3692,6 +3693,94 @@ for (int i = 0; i < params.size; i++) {
     auto head = params.head + i;
     if (head->key == nullptr || head->value == nullptr) continue;
     ...
+}
+```
+
+---
+
+## i18n-cj-ffi-null-cstr
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | base/global/i18n |
+| 源码文件 | base/global/i18n/interfaces/cj/src/（8 个文件，17 个导出入口） |
+| 关键行号 | i18n_ffi.cpp:52-56（代表点）；清单见下表 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
+| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程 |
+
+```c
+bool FfiOHOSIsRTL(char* locale)                      // i18n_ffi.cpp:52
+{
+    bool isRTL = LocaleConfig::IsRTL(std::string(locale));   // locale 未判空
+    return isRTL;
+}
+```
+
+### 2. 漏洞详细描述
+
+i18n 的 CJ FFI 导出层把调用方传入的 `char*` 直接交给 `std::string` 构造，入口处没有任何空指针校验。`std::string(const char*)` 要求实参非空，libstdc++ 的实现会先做一次 `strlen`，因此传 `NULL` 表现为在构造函数内部解引用空指针。
+
+17 个入口全部同型，逐个列出：
+
+| # | 入口 | 文件 | 行 |
+|---|---|---|---|
+| 1 | `FfiOHOSIsRTL` | i18n_ffi.cpp | 54 |
+| 2 | `FfiOHOSGetCalendar` | i18n_calendar_ffi.cpp | 104 |
+| 3 | `FfiOHOSCalendarSetTimeZone` | i18n_calendar_ffi.cpp | 195 |
+| 4 | `FfiOHOSEntityFindEntityInfo` | i18n_entity_ffi.cpp | 51 |
+| 5 | `FfiI18nIndexUtilConstructor` | i18n_index_util_ffi.cpp | 36 |
+| 6 | `FfiI18nIndexUtilAddLocale` | i18n_index_util_ffi.cpp | 56 |
+| 7 | `FfiI18nIndexUtilGetIndex` | i18n_index_util_ffi.cpp | 66 |
+| 8 | `FfiI18nPhoneNumberFormatConstructor` | i18n_phone_number_format_ffi.cpp | 39 |
+| 9 | `FfiI18nPhoneNumberFormatFormat` | i18n_phone_number_format_ffi.cpp | 63 |
+| 10 | `FfiI18nPhoneNumberFormatIsValidNumber` | i18n_phone_number_format_ffi.cpp | 72 |
+| 11 | `FfiI18nPhoneNumberFormatGetLocationName` | i18n_phone_number_format_ffi.cpp | 81（2 处） |
+| 12 | `FfiI18nSystemIsSuggested` | i18n_system_ffi.cpp | 3 处 |
+| 13 | `FfiI18nTimezoneGetDisplayName` | i18n_timezone_ffi.cpp | 2 处 |
+| 14 | `FfiI18nUtilGetThreeLetterLanguage` | i18n_util_ffi.cpp | 1 处 |
+| 15 | `FfiI18nUtilGetThreeLetterRegion` | i18n_util_ffi.cpp | 1 处 |
+| 16 | `FfiI18nUtilGetTimePeriodName` | i18n_util_ffi.cpp | 1 处 |
+| 17 | `FfiI18nUtilUnitConvert` | i18n_util_ffi.cpp | 1 处 |
+
+**触发条件**：调用任一入口并把 `char*` 形参传 `NULL`。例：`FfiOHOSIsRTL(NULL)`。
+
+**为何算一处而非十七处**：缺陷模式、触发方式、修复手段完全相同，区别只在宿主函数名。按一处案例归档、逐点列出，不重复计数。
+
+### 3. PoC 源代码
+
+```c
+bool (*is_rtl)(char *) = (bool (*)(char *))dlsym(lib, "FfiOHOSIsRTL");
+char *locale = trigger ? NULL : "ar";
+bool result = is_rtl(locale);          // trigger：std::string(NULL) → SIGSEGV
+```
+
+完整客户端见 `cases/i18n_cj_ffi_null_cstr/poc.c`。
+
+**运行结果（2026-12-11，源码级）**：CJ FFI 目标名为 `cj_i18n_ffi`（`interfaces/cj/BUILD.gn:24`），本树 x86_64_virt 配置下**没有该产物**——`out/` 只有 `libintl_util.z.so`、`libintl_register.z.so`、`libhmicui18n.z.so`，均不含 `FfiOHOSIsRTL`。PoC 已按导出 C ABI 写好并通过语法校验，待构建该目标即可执行。
+
+### 4. 影响分析
+
+- **影响模块**：`base/global/i18n` 的 CJ FFI 导出层（8 个文件）。
+- **影响功能**：日历、时区、索引器、电话号码格式化、实体识别、单位换算等 17 个 i18n 能力，凡以 CJ 语言调用者皆受影响。
+- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
+
+### 5. 修复建议
+
+17 个入口逐点判空容易遗漏，建议在 FFI 层统一用宏（补丁见 `cases/i18n_cj_ffi_null_cstr/patch.diff`）：
+
+```c
+#define CHECK_NULL_RETURN(value, ret) \
+    do { if ((value) == nullptr) return (ret); } while (0)
+
+bool FfiOHOSIsRTL(char* locale)
+{
+    CHECK_NULL_RETURN(locale, false);
+    return LocaleConfig::IsRTL(std::string(locale));
 }
 ```
 

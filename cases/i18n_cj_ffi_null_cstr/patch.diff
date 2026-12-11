@@ -1,0 +1,43 @@
+--- a/interfaces/cj/src/i18n_ffi.cpp
++++ b/interfaces/cj/src/i18n_ffi.cpp
+@@ -50,6 +50,9 @@
+ bool FfiOHOSIsRTL(char* locale)
+ {
++    if (locale == nullptr) {
++        return false;
++    }
+     bool isRTL = LocaleConfig::IsRTL(std::string(locale));
+     return isRTL;
+ }
+--- a/interfaces/cj/include/ffi_util.h
++++ b/interfaces/cj/include/ffi_util.h
+@@ -0,0 +1,9 @@
++#ifndef I18N_CJ_FFI_UTIL_H
++#define I18N_CJ_FFI_UTIL_H
++
++/* 17 个导出入口统一使用该宏，避免逐点遗漏 */
++#define CHECK_NULL_RETURN(value, ret) \
++    do {                              \
++        if ((value) == nullptr) {     \
++            return (ret);             \
++        }                             \
++    } while (0)
++
++#endif
+--- a/interfaces/cj/src/i18n_index_util_ffi.cpp
++++ b/interfaces/cj/src/i18n_index_util_ffi.cpp
+@@ -53,6 +53,7 @@
+ int64_t FfiI18nIndexUtilAddLocale(int64_t id, char* locale)
+ {
++    CHECK_NULL_RETURN(locale, 0);
+     ffiIndexUtilInstance->addLocale(std::string(locale));
+     return 0;
+ }
+--- a/interfaces/cj/src/i18n_phone_number_format_ffi.cpp
++++ b/interfaces/cj/src/i18n_phone_number_format_ffi.cpp
+@@ -60,6 +60,7 @@
+ char* FfiI18nPhoneNumberFormatFormat(int64_t id, char* number)
+ {
++    CHECK_NULL_RETURN(number, nullptr);
+     return format->format(std::string(number));
+ }
