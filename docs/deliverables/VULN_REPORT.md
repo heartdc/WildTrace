@@ -3715,7 +3715,7 @@ for (int i = 0; i < params.size; i++) {
 | 项目 | 值 |
 |---|---|
 | 组件 | base/global/i18n |
-| 源码文件 | base/global/i18n/interfaces/cj/src/（8 个文件，17 个导出入口） |
+| 源码文件 | base/global/i18n/interfaces/cj/src/（8 个文件，14 个导出入口） |
 | 关键行号 | i18n_ffi.cpp:52-56（代表点）；清单见下表 |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
@@ -3734,31 +3734,30 @@ bool FfiOHOSIsRTL(char* locale)                      // i18n_ffi.cpp:52
 
 i18n 的 CJ FFI 导出层把调用方传入的 `char*` 直接交给 `std::string` 构造，入口处没有任何空指针校验。`std::string(const char*)` 要求实参非空，libstdc++ 的实现会先做一次 `strlen`，因此传 `NULL` 表现为在构造函数内部解引用空指针。
 
-17 个入口全部同型，逐个列出：
+14 个入口全部同型，逐个列出：
 
 | # | 入口 | 文件 | 行 |
 |---|---|---|---|
-| 1 | `FfiOHOSIsRTL` | i18n_ffi.cpp | 54 |
-| 2 | `FfiOHOSGetCalendar` | i18n_calendar_ffi.cpp | 104 |
-| 3 | `FfiOHOSCalendarSetTimeZone` | i18n_calendar_ffi.cpp | 195 |
-| 4 | `FfiOHOSEntityFindEntityInfo` | i18n_entity_ffi.cpp | 51 |
-| 5 | `FfiI18nIndexUtilConstructor` | i18n_index_util_ffi.cpp | 36 |
-| 6 | `FfiI18nIndexUtilAddLocale` | i18n_index_util_ffi.cpp | 56 |
-| 7 | `FfiI18nIndexUtilGetIndex` | i18n_index_util_ffi.cpp | 66 |
-| 8 | `FfiI18nPhoneNumberFormatConstructor` | i18n_phone_number_format_ffi.cpp | 39 |
-| 9 | `FfiI18nPhoneNumberFormatFormat` | i18n_phone_number_format_ffi.cpp | 63 |
-| 10 | `FfiI18nPhoneNumberFormatIsValidNumber` | i18n_phone_number_format_ffi.cpp | 72 |
-| 11 | `FfiI18nPhoneNumberFormatGetLocationName` | i18n_phone_number_format_ffi.cpp | 81（2 处） |
-| 12 | `FfiI18nSystemIsSuggested` | i18n_system_ffi.cpp | 3 处 |
-| 13 | `FfiI18nTimezoneGetDisplayName` | i18n_timezone_ffi.cpp | 2 处 |
-| 14 | `FfiI18nUtilGetThreeLetterLanguage` | i18n_util_ffi.cpp | 1 处 |
-| 15 | `FfiI18nUtilGetThreeLetterRegion` | i18n_util_ffi.cpp | 1 处 |
-| 16 | `FfiI18nUtilGetTimePeriodName` | i18n_util_ffi.cpp | 1 处 |
-| 17 | `FfiI18nUtilUnitConvert` | i18n_util_ffi.cpp | 1 处 |
+| 1 | `FfiI18nIndexUtilAddLocale` | i18n_index_util_ffi.cpp | 56 |
+| 2 | `FfiI18nIndexUtilConstructor` | i18n_index_util_ffi.cpp | 36 |
+| 3 | `FfiI18nIndexUtilGetIndex` | i18n_index_util_ffi.cpp | 66 |
+| 4 | `FfiI18nPhoneNumberFormatFormat` | i18n_phone_number_format_ffi.cpp | 63 |
+| 5 | `FfiI18nPhoneNumberFormatGetLocationName` | i18n_phone_number_format_ffi.cpp | 81 |
+| 6 | `FfiI18nPhoneNumberFormatIsValidNumber` | i18n_phone_number_format_ffi.cpp | 72 |
+| 7 | `FfiI18nSystemIsSuggested` | i18n_system_ffi.cpp | 64、66 |
+| 8 | `FfiI18nTimezoneGetDisplayName` | i18n_timezone_ffi.cpp | 88、92 |
+| 9 | `FfiI18nUtilGetThreeLetterLanguage` | i18n_util_ffi.cpp | 199 |
+| 10 | `FfiI18nUtilGetThreeLetterRegion` | i18n_util_ffi.cpp | 211 |
+| 11 | `FfiI18nUtilUnitConvert` | i18n_util_ffi.cpp | 112 |
+| 12 | `FfiOHOSCalendarSetTimeZone` | i18n_calendar_ffi.cpp | 195 |
+| 13 | `FfiOHOSEntityFindEntityInfo` | i18n_entity_ffi.cpp | 51 |
+| 14 | `FfiOHOSIsRTL` | i18n_ffi.cpp | 54 |
 
 **触发条件**：调用任一入口并把 `char*` 形参传 `NULL`。例：`FfiOHOSIsRTL(NULL)`。
 
-**为何算一处而非十七处**：缺陷模式、触发方式、修复手段完全相同，区别只在宿主函数名。按一处案例归档、逐点列出，不重复计数。
+**为何算一处而非十四处**：缺陷模式、触发方式、修复手段完全相同，区别只在宿主函数名。按一处案例归档、逐点列出，不重复计数。
+
+**计数更正**：初版按检测器输出记为 21 处 / 17 个入口；后修正判空正则（原正则只认大写 `NULL`，漏判 `nullptr` 与 `== 0` 形式）后复核为 **18 处 / 14 个入口**，剔除 3 个实际已判空的入口（`FfiOHOSGetCalendar`、`FfiI18nPhoneNumberFormatConstructor`、`FfiI18nUtilGetTimePeriodName`）。
 
 ### 3. PoC 源代码
 
@@ -3788,7 +3787,7 @@ trigger: case=i18n_isrtl_trigger arg=NULL -> Segmentation fault (core dumped)
 
 ### 5. 修复建议
 
-17 个入口逐点判空容易遗漏，建议在 FFI 层统一用宏（补丁见 `cases/i18n_cj_ffi_null_cstr/patch.diff`）：
+14 个入口逐点判空容易遗漏，建议在 FFI 层统一用宏（补丁见 `cases/i18n_cj_ffi_null_cstr/patch.diff`）：
 
 ```c
 #define CHECK_NULL_RETURN(value, ret) \
@@ -3810,7 +3809,7 @@ bool FfiOHOSIsRTL(char* locale)
 | 项目 | 值 |
 |---|---|
 | 组件 | base/web/webview |
-| 源码文件 | base/web/webview/interfaces/kits/cj/src/（4 个文件，17 个导出入口） |
+| 源码文件 | base/web/webview/interfaces/kits/cj/src/（4 个文件，13 个导出入口） |
 | 关键行号 | geolocation_permission_ffi.cpp:31-46；web_data_base_ffi.cpp:32-56；webview_ffi.cpp 12 处 |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
@@ -3829,18 +3828,20 @@ void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* e
 
 WebView 的 CJ FFI 导出层把调用方传入的 `char*` / `const char*` 直接交给 `std::string` 构造，入口处没有任何空指针校验。`std::string(const char*)` 要求实参非空，libstdc++ 的实现先做 `strlen`，传 `NULL` 即在构造函数内部解引用。
 
-17 个入口全部同型：
+13 个入口全部同型：
 
 | 类别 | 入口 |
 |---|---|
 | HTTP 认证凭据 | `FfiOHOSDBGetHttpAuthCredentials`（host/realm）、`FfiOHOSDBSaveHttpAuthCredentials`（host/realm/username/password） |
 | 地理位置授权 | `FfiOHOSGeolocationAllowGeolocation`、`...DeleteGeolocation`、`...GetAccessibleGeolocation` |
 | JS 注入面 | `FfiOHOSWebviewCtlRunJavaScript`、`...RunJavaScriptExt`、`...RegisterJavaScriptProxy`、`...RegisterJavaScriptProxyEx`、`...PostMessage`、`...PrecompileJavaScript` |
-| 其余 | `FfiOHOSWebMessageExtImplSetString`、`...StoreWebArchive`、`...SetHostIP`、`...ClearHostIP`、`...WarmupServiceWorker`、`...SetDataDirectorySuffix` |
+| 其余 | `FfiOHOSWebMessageExtImplSetString`、`...StoreWebArchive` |
 
 **触发条件**：调用任一入口并把 `char*` 形参传 `NULL`。例：`FfiOHOSGeolocationAllowGeolocation(NULL, false, &err)`。
 
 **为何值得单列一条**：宿主是 WebView，`SaveHttpAuthCredentials` 的四个参数分别是 host、realm、用户名、口令，`RunJavaScript` 一族直接对应脚本注入面。它们与 i18n 那批同样是缺校验，但落在更敏感的能力上。
+
+**计数更正**：初版按检测器输出记为 23 处 / 17 个入口；修正判空正则（原正则只认大写 `NULL`，漏判 `nullptr` 与 `== 0`）后复核为 **18 处 / 13 个入口**，剔除 4 个实际已判空的入口（`SetHostIP`、`ClearHostIP`、`WarmupServiceWorker`、`SetDataDirectorySuffix`）。
 
 ### 3. PoC 源代码
 
@@ -3875,7 +3876,7 @@ trigger: case=webview_geolocation_trigger origin=NULL -> Segmentation fault (cor
 
 ### 5. 修复建议
 
-17 个入口统一前置判空（补丁见 `cases/webview_cj_ffi_null_cstr/patch.diff`）：
+13 个入口统一前置判空（补丁见 `cases/webview_cj_ffi_null_cstr/patch.diff`）：
 
 ```c
 void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)

@@ -34,7 +34,11 @@ _TYPE_KEYWORDS = {"sizeof", "char", "int", "long", "short", "unsigned", "size_t"
                   "int16_t", "int32_t", "int64_t", "void", "const", "struct"}
 _SIZE_CALL = re.compile(r"\b(malloc|calloc|realloc|alloca|memcpy|memmove)\s*\(")
 _DEREF = r"{var}\s*->|\*\s*{var}\b|{var}\s*\["
-_NULL_CHECK = r"\b{var}\b\s*(?:==\s*NULL|!=\s*NULL)|NULL\s*(?:==|!=)\s*\b{var}\b|!\s*\b{var}\b"
+_NULL_CHECK = (
+    r"\b{var}\b\s*(?:==\s*(?:NULL|nullptr|0)|!=\s*(?:NULL|nullptr))"
+    r"|(?:NULL|nullptr)\s*(?:==|!=)\s*\b{var}\b"
+    r"|!\s*\b{var}\b"
+)
 _COPY_CALL = re.compile(r"\b(strcpy|strcat|sprintf|memcpy)\s*\(")
 _LOCAL_ARRAY = re.compile(r"\bchar\s+([A-Za-z_]\w*)\s*\[\s*([0-9]+)\s*\]\s*;")
 

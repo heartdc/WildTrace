@@ -15,7 +15,7 @@
   "discovery_method": "模式族 P12_unchecked_cstr_param 全树扫描（324 个 FFI 文件）→ webview 命中最多的一处，逐入口核验",
   "candidate": {
     "source": "base/web/webview/interfaces/kits/cj/src/",
-    "description": "WebView 的 CJ FFI 导出层共 17 个入口把调用方传入的 char*/const char* 直接交给 std::string 构造，入口处无空指针校验。std::string(const char*) 要求实参非空，libstdc++ 会先做 strlen，传 NULL 即在构造函数内解引用。与 i18n、hiappevent 两案同型，但宿主是 WebView——涉及地理位置授权、HTTP 认证凭据、JS 注入类接口，攻击面更重。",
+    "description": "WebView 的 CJ FFI 导出层共 13 个入口把调用方传入的 char*/const char* 直接交给 std::string 构造，入口处无空指针校验。std::string(const char*) 要求实参非空，libstdc++ 会先做 strlen，传 NULL 即在构造函数内解引用。与 i18n、hiappevent 两案同型，但宿主是 WebView——涉及地理位置授权、HTTP 认证凭据、JS 注入类接口，攻击面更重。",
     "input_type": "char* / const char*（由 CJ 或直接按导出 C ABI 调用的调用方决定，可为 NULL）",
     "affected_entry_points": [
       {
@@ -24,8 +24,7 @@
         "lines": [
           34,
           35
-        ],
-        "note": "host / realm 两个参数"
+        ]
       },
       {
         "function": "FfiOHOSDBSaveHttpAuthCredentials",
@@ -35,8 +34,7 @@
           53,
           54,
           55
-        ],
-        "note": "host / realm / username / password 四个参数"
+        ]
       },
       {
         "function": "FfiOHOSGeolocationAllowGeolocation",
@@ -67,17 +65,18 @@
         ]
       },
       {
-        "function": "FfiOHOSWebviewCtlRunJavaScript",
+        "function": "FfiOHOSWebviewCtlPostMessage",
         "file": "webview_ffi.cpp",
         "lines": [
-          450
+          1034,
+          1041
         ]
       },
       {
-        "function": "FfiOHOSWebviewCtlRunJavaScriptExt",
+        "function": "FfiOHOSWebviewCtlPrecompileJavaScript",
         "file": "webview_ffi.cpp",
         "lines": [
-          464
+          1947
         ]
       },
       {
@@ -95,53 +94,24 @@
         ]
       },
       {
+        "function": "FfiOHOSWebviewCtlRunJavaScript",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          450
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlRunJavaScriptExt",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          464
+        ]
+      },
+      {
         "function": "FfiOHOSWebviewCtlStoreWebArchive",
         "file": "webview_ffi.cpp",
         "lines": [
           815
-        ]
-      },
-      {
-        "function": "FfiOHOSWebviewCtlPostMessage",
-        "file": "webview_ffi.cpp",
-        "lines": [
-          1034,
-          1041
-        ]
-      },
-      {
-        "function": "FfiOHOSWebviewCtlWarmupServiceWorker",
-        "file": "webview_ffi.cpp",
-        "lines": [
-          1303
-        ]
-      },
-      {
-        "function": "FfiOHOSWebviewCtlSetHostIP",
-        "file": "webview_ffi.cpp",
-        "lines": [
-          1316
-        ]
-      },
-      {
-        "function": "FfiOHOSWebviewCtlClearHostIP",
-        "file": "webview_ffi.cpp",
-        "lines": [
-          1333
-        ]
-      },
-      {
-        "function": "FfiOHOSWebviewCtlPrecompileJavaScript",
-        "file": "webview_ffi.cpp",
-        "lines": [
-          1947
-        ]
-      },
-      {
-        "function": "FfiOHOSWebviewCtlSetDataDirectorySuffix",
-        "file": "webview_ffi.cpp",
-        "lines": [
-          198
         ]
       }
     ]
@@ -158,7 +128,7 @@
     "reason": "cj_webview 目标本产品未产出。",
     "resolved": "已用与 hiappevent 相同的配方跑通：-fno-rtti 对齐 c_utils；不开 -fvisibility=hidden；全部未解析符号必须解析（musl dlopen 查找失败会越界读）；GetDataBase 的 shared_ptr 返回须按 sret 约定写隐藏缓冲，否则调用方析构未初始化 shared_ptr 而崩。"
   },
-  "fix_recommendation": "17 个入口统一用宏做前置判空（示例见 patch.diff），或改用接受 nullptr 的安全构造。",
+  "fix_recommendation": "13 个入口统一用宏做前置判空（示例见 patch.diff），或改用接受 nullptr 的安全构造。",
   "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",
   "notes": "与 i18n_cj_ffi_null_cstr、hiappevent_cj_params_null_head 同属 P12 族，宿主组件不同，按独立案例归档。",
   "runtime_evidence": {
@@ -168,5 +138,6 @@
     "evidence": "tools/harness/repro/webview_cj/evidence/{control,trigger}.log",
     "stub_disclosure": "NWebHelper::Instance() / GetDataBase() 与 VectorToCArrString 为桩。三者均不在触发路径上：缺陷在 std::string(origin) 处即发生，早于任何引擎调用；对照组证明桩路径本身不会崩（GetDataBase 返回空 shared_ptr，ProcessActionByType 第 41 行有 if (!dataBase) return; 兜底）。",
     "scope": "重建库（部分目标）：只编译地理定位相关的两个源文件，非完整 cj_webview。"
-  }
+  },
+  "site_count_note": "经判空正则修正（补齐 nullptr 与 == 0 形式）后复核：18 处 / 13 个入口。此前记的 23 处 / 17 个入口含 4 个因正则漏判而误报的入口（ClearHostIP / SetHostIP / WarmupServiceWorker / SetDataDirectorySuffix）。"
 }
