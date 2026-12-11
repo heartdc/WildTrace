@@ -160,3 +160,33 @@ transform-2 下每个 plane 需要 13 个子带（level 0 的 o=0..3，level 1/3
 **可能的破解方向**（未验证）：codebook 0 时子带用 `table_9_rl_vlc` 解码，遇到 `run == 0` 即 break，count=0 也能置 `read_ok`。若 escape 码位足够短，39 个子带各发一个 escape 就可能零系数通过校验。但需要先跑 `ff_cfhd_init_vlc` 把 RL 表展开、反查 escape 的位型，再拼完整的 tag 序列（尺寸、量化、通道），工作量和不确定性都不小。
 
 **结论**：cfhd 要么拿到上游样本 `cfhd_transform2_output_width_oob.avi`，要么写一个能产出全子带可解码数据的 CFHD 编码器。两条都不是「再花半小时」的量级。
+
+---
+
+## 九、CJ FFI 为什么无法在容器里独立运行（2026-12-11 实测）
+
+想把 hiappevent 那条从源码级升到运行时，尝试把 CJ FFI 基础库补起来。结论是**这条路被产品配置堵死，不是源码问题**。
+
+### 尝试链
+
+| 步骤 | 结果 |
+|---|---|
+| 编 `cj_bind_ffi`（cj_fn_invoker / ffi_remote_data / cj_common_ffi / cj_data_ffi） | ✅ 成功，36 个导出符号 |
+| 加载该库 | ❌ 缺 `HiLog::Fatal` |
+| 把树内真实实现 `hilog/frameworks/libhilog/hilog.cpp` 一并编入 | ✅ 编译通过 |
+| 再加载 | ❌ 缺 `HiLogPrintArgs` |
+| 查 `libhilog.so` 导出 | **0 个 HiLog 符号** |
+
+### 根因
+
+本产品配置下 `out/x86_64_virt/hiviewdfx/hilog/libhilog.so` 只有 220 KB，且**不导出任何 HiLog 符号**——它是一个空壳/裁剪产物，不是完整的日志库。而 CJ FFI 的每个组件都通过 `cj_fn_invoker.cpp` 依赖 HiLog 打日志，链上第一个符号就断。
+
+这解释了更普遍的现象：`cj_ipc_ffi` 之外，`cj_i18n_ffi`、`cj_hiappevent_ffi`、`cj_udmf` 等在本树都没有产物，不是漏编，而是这条依赖链在本产品里整体缺位。
+
+### 对证据策略的含义
+
+- 已在真库上复现的 ipc 案例不受影响（它用的库确实构建了、hilog 符号在别处解析成功）。
+- 其余 CJ FFI 组件想拿运行时证据，必须先补齐 hilog 完整实现——那等于重编 hiviewdfx，远超"补一个 FFI 库"的范围。
+- 因此这类案例的证据上限就是**源码级**，并以"同型缺陷已在真库复现"作为机理佐证。i18n 那条能跑通是因为 `i18n_ffi.cpp` 恰好不经过 hilog 的 C++ 封装路径。
+
+**结论**：CJ FFI 库可以编，但这个容器里跑不起来。不要再在这一方向上投入工时。
