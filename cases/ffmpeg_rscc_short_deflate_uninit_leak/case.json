@@ -89,5 +89,6 @@
     "command": "ASAN_OPTIONS=malloc_fill_byte={170,187}:max_malloc_fill_size=200000 ./poc_rscc {control,trigger}",
     "observed": "control 两次校验和一致（35058dda7af76383 / 35058dda7af76383，无回归）；trigger 两次不同（26da572f745dbfc3 / 31b9a38e0da95a13）⇒ 解压长度小于 pixel_size 时，av_malloc 未初始化堆字节随帧输出",
     "evidence": "tools/harness/repro/ffmpeg/evidence/rscc_{control,trigger}_fill{170,187}.log"
-  }
+  },
+  "case_id": "ffmpeg_rscc_short_deflate_uninit_leak"
 }

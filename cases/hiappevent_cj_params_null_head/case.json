@@ -2,7 +2,7 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "hiappevent-cj-params-null-head",
   "component": "base/hiviewdfx/hiappevent",
-  "status": "real_library_reproduction_confirmed",
+  "status": "reproduced_rebuilt_library",
   "cwe_candidate": [
     "CWE-476"
   ],
@@ -47,5 +47,6 @@
     "observed": "control：CArrParameters{head=有效指针, size=1} → returned=0；trigger：CArrParameters{head=NULL, size=1} → 打印 head=0 size=1 后 SIGSEGV (core dumped)，未出现 returned 行，说明崩溃发生在 FfiOHOSHiAppEventSetEventParam 内部而非调用前。",
     "evidence": "tools/harness/repro/hiappevent_cj/evidence/{control,trigger}.log",
     "scope": "重建库（部分目标）：编译了 CJ FFI 目录下全部 5 个源文件，但不是完整 cj_hiappevent_ffi 目标（缺 napi 的 cj_bind_native 等外部依赖）。"
-  }
+  },
+  "legacy_status": "real_library_reproduction_confirmed"
 }

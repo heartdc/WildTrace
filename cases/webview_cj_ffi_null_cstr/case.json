@@ -2,7 +2,7 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "webview-cj-ffi-null-cstr",
   "component": "base/web/webview",
-  "status": "real_library_reproduction_confirmed",
+  "status": "reproduced_rebuilt_library",
   "cwe_candidate": [
     "CWE-476"
   ],
@@ -139,5 +139,6 @@
     "stub_disclosure": "NWebHelper::Instance() / GetDataBase() 与 VectorToCArrString 为桩。三者均不在触发路径上：缺陷在 std::string(origin) 处即发生，早于任何引擎调用；对照组证明桩路径本身不会崩（GetDataBase 返回空 shared_ptr，ProcessActionByType 第 41 行有 if (!dataBase) return; 兜底）。",
     "scope": "重建库（部分目标）：只编译地理定位相关的两个源文件，非完整 cj_webview。"
   },
-  "site_count_note": "经判空正则修正（补齐 nullptr 与 == 0 形式）后复核：18 处 / 13 个入口。此前记的 23 处 / 17 个入口含 4 个因正则漏判而误报的入口（ClearHostIP / SetHostIP / WarmupServiceWorker / SetDataDirectorySuffix）。"
+  "site_count_note": "经判空正则修正（补齐 nullptr 与 == 0 形式）后复核：18 处 / 13 个入口。此前记的 23 处 / 17 个入口含 4 个因正则漏判而误报的入口（ClearHostIP / SetHostIP / WarmupServiceWorker / SetDataDirectorySuffix）。",
+  "legacy_status": "real_library_reproduction_confirmed"
 }

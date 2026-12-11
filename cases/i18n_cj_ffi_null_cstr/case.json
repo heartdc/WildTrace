@@ -2,7 +2,7 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "i18n-cj-ffi-null-cstr",
   "component": "base/global/i18n",
-  "status": "source_verified",
+  "status": "reproduced_rebuilt_library",
   "cwe_candidate": [
     "CWE-476"
   ],
@@ -151,5 +151,6 @@
     "evidence": "tools/harness/repro/i18n_cj/evidence/{control,trigger}.log",
     "scope": "证据层级为「重建库（部分目标）」：仅编译导出了 FfiOHOSIsRTL 等符号的 i18n_ffi.cpp，不是完整的 cj_i18n_ffi 目标（后者还含 calendar/entity/index/phone_format/normalizer/timezone 及 napi、ces、protobuf 依赖）。"
   },
-  "site_count_note": "经判空正则修正（补齐 nullptr 与 == 0 形式）后复核：18 处 / 14 个入口。此前记的 21 处 / 17 个入口含 3 个因正则漏判而误报的入口。"
+  "site_count_note": "经判空正则修正（补齐 nullptr 与 == 0 形式）后复核：18 处 / 14 个入口。此前记的 21 处 / 17 个入口含 3 个因正则漏判而误报的入口。",
+  "legacy_status": "source_verified"
 }

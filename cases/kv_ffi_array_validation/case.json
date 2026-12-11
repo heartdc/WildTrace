@@ -2,7 +2,7 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "kv-ffi-array-validation",
   "component": "foundation/distributeddatamgr/kv_store",
-  "status": "candidate_source_equivalent_reproduction",
+  "status": "reproduced_equivalent",
   "cwe_candidate": [
     "CWE-476",
     "CWE-125"
@@ -77,5 +77,7 @@
       "source_commit": "master",
       "reference": "官方完整树 master 检出（/home/beichen/oh）含 CArrStrToVectorKey（本案源级对照对象）；无上游修复，漏洞形态在位"
     }
-  }
+  },
+  "runtime_status": "reproduced_equivalent",
+  "legacy_status": "candidate_source_equivalent_reproduction"
 }

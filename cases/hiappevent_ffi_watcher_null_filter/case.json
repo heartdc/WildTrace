@@ -2,7 +2,7 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "hiappevent-ffi-watcher-null-filter",
   "component": "base/hiviewdfx/hiappevent",
-  "status": "real_library_reproduction_confirmed",
+  "status": "reproduced_real_library",
   "cwe_candidate": [
     "CWE-476"
   ],
@@ -103,5 +103,7 @@
       "reference": "2026-10-17 实证：gitcode openharmony/hiviewdfx_hiappevent@OpenHarmony-7.0-Release 浅取，frameworks/cj/ffi/src/hiappevent_ffi.cpp 含漏洞符号 FfiOHOSHiAppEventAddWatcher；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位"
     }
   },
-  "notes": "2026-10-17：补入修复建议补丁 patch.diff（AddWatcher 入口边界形态判空，外层 appEventFilters 与内层 names 同步）。"
+  "notes": "2026-10-17：补入修复建议补丁 patch.diff（AddWatcher 入口边界形态判空，外层 appEventFilters 与内层 names 同步）。",
+  "runtime_status": "reproduced_real_library",
+  "legacy_status": "real_library_reproduction_confirmed"
 }

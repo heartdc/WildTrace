@@ -78,5 +78,7 @@
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party curl（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 8.8.0；kb[cvelistV5] 受影响区间 ≥7.71.0；分支钉住 8.8.0 位于上游修复之前（CVE-2026-80231）"
     }
   },
-  "notes": "2026-10-17：补入可执行验证程序 poc.c（Schannel/GnuTLS 环境判读，Linux+OpenSSL 不生效如实提示）与修复建议补丁 patch.diff（match_ssl_primary_config 补 native_ca_store 比对，上游 master 同口径）。"
+  "notes": "2026-10-17：补入可执行验证程序 poc.c（Schannel/GnuTLS 环境判读，Linux+OpenSSL 不生效如实提示）与修复建议补丁 patch.diff（match_ssl_primary_config 补 native_ca_store 比对，上游 master 同口径）。",
+  "case_id": "curl_native_ca_reuse",
+  "runtime_status": "source_verified"
 }

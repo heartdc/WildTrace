@@ -76,5 +76,7 @@
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party openssl（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 3.0.9；kb[cvelistV5] 受影响区间 ≥3.0.0；分支钉住 3.0.9 位于上游修复之前（CVE-2026-45445）"
     }
-  }
+  },
+  "case_id": "openssl_ocb_oneshot_iv_discard",
+  "runtime_status": "reproduced_rebuilt_library"
 }

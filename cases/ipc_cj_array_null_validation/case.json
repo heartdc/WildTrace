@@ -2,7 +2,7 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "ipc-cj-array-null-validation",
   "component": "foundation/communication/ipc/interfaces/innerkits/cj",
-  "status": "real_library_reproduction_confirmed",
+  "status": "reproduced_real_library",
   "new_discovery": true,
   "cwe_candidate": [
     "CWE-476"
@@ -99,5 +99,7 @@
       "reference": "2026-10-17 实证：gitcode openharmony/communication_ipc@OpenHarmony-7.0-Release 浅取，interfaces/innerkits/cj/src/message_sequence_impl.cpp 含漏洞符号 CJ_WriteByteArray；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位"
     }
   },
-  "notes": "2026-10-17：补入修复建议补丁 patch.diff（CJ_WriteByteArray 对 len>0 且 data=NULL 返回参数校验错误码）。"
+  "notes": "2026-10-17：补入修复建议补丁 patch.diff（CJ_WriteByteArray 对 len>0 且 data=NULL 返回参数校验错误码）。",
+  "runtime_status": "reproduced_real_library",
+  "legacy_status": "real_library_reproduction_confirmed"
 }

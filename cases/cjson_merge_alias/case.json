@@ -15,7 +15,7 @@
   "severity_rationale": "库 API 被应用以不可信 JSON 调用；触发需别名模式与调用方持有双指针，AC:H",
   "discovery_method": "manual source review informed by public upstream report",
   "new_discovery": false,
-  "runtime_status": "library_level_reproduced",
+  "runtime_status": "reproduced_rebuilt_library",
   "product_reachability": "not_established",
   "cvss_for_openharmony": null,
   "evidence_locations": {
@@ -78,5 +78,6 @@
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party_cjson（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 1.7.19；kb[cvelistV5] CVE-2026-87933（cJSON_Utils.c cJSONUtils_MergePatch UAF）受影响区间 up to 1.7.19 且修复 PR 待接受，1.7.19 在区间内"
     }
   },
-  "cve_reference": "CVE-2026-87933"
+  "cve_reference": "CVE-2026-87933",
+  "case_id": "cjson_merge_alias"
 }

@@ -83,5 +83,7 @@
     "dependency": "decoder:cfhd",
     "probe": "tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）",
     "reason": "CFHD 解码器未编入本机构建的 libohosffmpeg.z.so（avcodec_find_decoder_by_name(\"cfhd\") 返回 NULL）"
-  }
+  },
+  "case_id": "ffmpeg_cfhd_transform2_width_oob",
+  "runtime_status": "source_verified"
 }

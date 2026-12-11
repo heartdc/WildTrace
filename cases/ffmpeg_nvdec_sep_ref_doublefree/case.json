@@ -90,5 +90,7 @@
     "dependency": "decoder:h264_nvdec",
     "probe": "tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）",
     "reason": "NVDEC 硬件解码器未编入本机构建的 libohosffmpeg.z.so（avcodec_find_decoder_by_name(\"h264_nvdec\") 返回 NULL）"
-  }
+  },
+  "case_id": "ffmpeg_nvdec_sep_ref_doublefree",
+  "runtime_status": "source_verified"
 }

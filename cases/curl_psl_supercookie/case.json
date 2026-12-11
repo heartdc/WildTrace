@@ -47,7 +47,7 @@
     }
   ],
   "build_requirements": "libcurl sources (OH tree) built with USE_LIBPSL; libpsl dev package; POSIX sockets (loopback only)",
-  "runtime_status": "not_run",
+  "runtime_status": "reproduced_rebuilt_library",
   "product_reachability": "not_established",
   "notes": "patch.diff is ADAPTED to OH's pre-refactor structure (upstream's is_public_suffix wrapper does not exist there); the second upstream hunk (check reordering) is defense-in-depth and intentionally omitted from the narrow patch.",
   "submission": {
@@ -99,5 +99,6 @@
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party curl（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 8.8.0；kb[cvelistV5] 受影响区间 ≥7.46.0；分支钉住 8.8.0 位于上游修复之前（CVE-2026-82209）"
     }
-  }
+  },
+  "case_id": "curl_psl_supercookie"
 }
