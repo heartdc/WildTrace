@@ -127,3 +127,36 @@ decoders:
 
 - `libexif` 的 `mnote_olympus_entry_get_value`（P5 栈溢出，`buf[30]`）：实际写入全是 `sprintf(buf, "%hu"...)` 这类**格式符限宽**的调用，最长 5 位加空格，溢出不了。
 - `libtiff` 的 `PredictorEncodeTile`（P4 无界拷贝，`cc0`）：`working_copy` 先 `malloc(cc0)` 并判空，随后 `memcpy(working_copy, buf, cc0)`，尺寸一致。
+
+---
+
+## 八、cfhd 为什么仍然卡着（2026-12-11 分析）
+
+`ffmpeg_cfhd_transform2_width_oob` 是最后两条源级之一。已经查清它卡在哪一步，不是没做。
+
+**缺陷位置**：`libavcodec/cfhd.c` level-2 重构块。三处 `Invalid plane dimensions` 校验中，level-1（:963）与 level-2（:1004）都缺 `lowpass_width * 2 > s->plane[plane].width` 这条约束，只有 level-3（:1043）有——校验不对称即缺口。level-2 随后执行
+
+```c
+for (i = 0; i < lowpass_height * 2; i++) {
+    for (j = 0; j < lowpass_width * 2; j++) output[j] *= 4;   // 行宽 = a_width
+    output += output_stride * 2;
+}
+```
+
+`2 * lowpass_width` 超过 `a_width` 即逐行越界写。几何量全部来自 tag（`LOWPASS_WIDTH` 等），构造上没问题。
+
+**真正的门槛**：进入重构前有一道完备性校验（cfhd.c:925-940）——
+
+```c
+for (plane...) for (level...) {
+    if (transform_type == 2 && (level == 2 || level == 5)) continue;
+    for (o = !!level; o < 4; o++)
+        if (!s->plane[plane].band[level][o].read_ok) → AVERROR_INVALIDDATA;
+}
+```
+
+transform-2 下每个 plane 需要 13 个子带（level 0 的 o=0..3，level 1/3/4 的 o=1..3），三个 plane 共 **39 个子带全部 `read_ok=1`** 才允许进入重构。`read_ok` 由子带熵解码尾部置位，所以**必须有可解码的系数流**，tag-only 流在这一步就被退回——这正是现有 PoC 只能做 demo 模式的原因。
+
+**可能的破解方向**（未验证）：codebook 0 时子带用 `table_9_rl_vlc` 解码，遇到 `run == 0` 即 break，count=0 也能置 `read_ok`。若 escape 码位足够短，39 个子带各发一个 escape 就可能零系数通过校验。但需要先跑 `ff_cfhd_init_vlc` 把 RL 表展开、反查 escape 的位型，再拼完整的 tag 序列（尺寸、量化、通道），工作量和不确定性都不小。
+
+**结论**：cfhd 要么拿到上游样本 `cfhd_transform2_output_width_oob.avi`，要么写一个能产出全子带可解码数据的 CFHD 编码器。两条都不是「再花半小时」的量级。
