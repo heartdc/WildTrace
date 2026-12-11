@@ -72,6 +72,7 @@
 | 21 | hiappevent_cj_params_null_head | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | CJ FFI 扫描 → 调用链核验 | Medium (5.5) | ✅ 重建库 |
 | 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 | 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
+| 24 | bundle_cj_ffi_null_cstr | 新发现 | CWE-476 | foundation/bundlemanager/bundle_framework | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 真库 |
 
 ## cjson_merge_alias
 
@@ -3887,6 +3888,87 @@ void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* e
     }
     std::string originStr = std::string(origin);
     ...
+}
+```
+
+---
+
+## bundle_cj_ffi_null_cstr
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/bundlemanager/bundle_framework |
+| 源码文件 | interfaces/kits/cj/src/bundle_manager_ffi.cpp |
+| 关键行号 | `FfiGetProfileByAbility` 第 108-120 行；`FfiGetProfileByExtensionAbility` 第 92-104 行 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
+| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程 |
+
+```c
+RetCArrString FfiGetProfileByAbility(char* moduleName, char* extensionAbilityName, char* metadataName)
+{
+    auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByAbility(
+        std::string(moduleName), std::string(extensionAbilityName), metadataName);
+    ...
+}
+```
+
+### 2. 漏洞详细描述
+
+BundleManager 的 CJ FFI 导出层把调用方传入的 `char*` 直接交给 `std::string` 构造，入口处没有空指针校验。`std::string(const char*)` 先做 `strlen`，传 `NULL` 即在构造函数内部解引用。
+
+两个入口同型：`FfiGetProfileByAbility`、`FfiGetProfileByExtensionAbility`，都是 `moduleName` 与 `extensionAbilityName` 双双未判空。
+
+**值得注意的对照**：同文件第 148 行的 `FfiOHOSGetBundleInfo` 是有判空的——
+
+```c
+if (cBundleName == nullptr) {
+    *errcode = static_cast<int32_t>(ERROR_PARAM_CHECK_ERROR);
+    return ret;
+}
+```
+
+也就是说该文件里同一类入口，有的校验了、有的没有。这种不一致通常说明校验是逐个补的，漏了。
+
+**触发条件**：调用任一入口并把 `moduleName`（或 `extensionAbilityName`）传 `NULL`。
+
+### 3. PoC 源代码
+
+```c
+RetCArrString ret = fn(module, ability, metadata);   // module = NULL 时崩
+printf("case=bundle_profile_%s returned code=%d size=%lld\n",
+       argv[2], ret.code, (long long)ret.value.size);
+```
+
+完整客户端见 `cases/bundle_cj_ffi_null_cstr/poc.c`。
+
+**运行结果（2026-12-11，真库）**：`libcj_bundle_manager_ffi.z.so` 随本树产出，无需重建，直接用树内 clang + musl sysroot 编译客户端并在 musl 加载器下执行：
+
+```
+control: case=bundle_profile_control module=entry        -> returned code=17700101 size=0  (run_exit=0)
+trigger: case=bundle_profile_trigger module=NULL         -> Segmentation fault (core dumped)  (run_exit=139)
+```
+
+对照组返回错误码 17700101（bundle 服务在隔离环境中不可用，属正常错误路径），证明入口可正常进入并返回；触发组打印调用前的行后即崩，**没有** `returned` 行，崩溃发生在 `std::string(moduleName)` 处。证据：`tools/harness/repro/bundle_cj/evidence/{control,trigger}.log`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/bundlemanager/bundle_framework` 的 CJ FFI 导出层。
+- **影响功能**：按 Ability / ExtensionAbility 名称读取 profile 元数据。
+- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
+
+### 5. 修复建议
+
+两个入口统一前置判空：
+
+```c
+if (moduleName == nullptr || extensionAbilityName == nullptr) {
+    RetCArrString err = { .code = ERROR_PARAM_CHECK_ERROR, .value = {} };
+    return err;
 }
 ```
 

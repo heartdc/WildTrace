@@ -1,0 +1,3 @@
+bf8aa65e30c13782f54fa56b6d5e273a36425555865125a9bea6222943f6636a  /home/airgap/oh-full-20261003/out/x86_64_virt/hiviewdfx/hiappevent/libcj_hiappevent_ffi.z.so
+605d69ffa4b4558869ec69ec4ae5bbc39f6fa6e8492338ce5e68258b6eec8e38  /home/airgap/oh-full-20261003/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so
+52de88758b96a1a764fec5eff24130bf46d82d7b919cb68d211e21ee56eeb57e  /mnt/c/Projects/LSH-fix-batch-sizeof/tools/validation_cases/hiappevent_null_params.c

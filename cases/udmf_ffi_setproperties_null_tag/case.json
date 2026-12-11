@@ -89,7 +89,11 @@
   "runtime_status": "reproduced_real_library",
   "legacy_status": "real_library_reproduction_confirmed",
   "runtime_evidence": {
-    "archived": false,
-    "note": "复现发生在早期会话，直接在 WSL 中手工执行（编译/运行命令见报告第 3 节），当时未把输出落成文件，故本仓库无对照日志。案例层级未降级：确实跑通，只是未留痕。补录方式见 docs/analysis/EVIDENCE_AUDIT_20261211.md 第五节。"
+    "archived": true,
+    "build": "无需构建：libcj_unified_data_channel_ffi.z.so 随本树产出。仅用树内 clang + musl sysroot 编译客户端。",
+    "command": "tools/harness/repro/udmf_cj/run.sh（musl libc.so 作加载器）",
+    "observed": "case=0（有效参数）done；case=1（head=NULL, size=3，旧候选）done——证明该路径已判空、旧候选被证伪；case=2（head=NULL, size=0）done；case=3（tag=NULL）SIGSEGV，run_exit=139。三例对照全过、仅候选例崩。",
+    "evidence": "tools/harness/repro/udmf_cj/evidence/run.log",
+    "scope": "真库：直接驱动随树产出的 libcj_unified_data_channel_ffi.z.so。"
   }
 }

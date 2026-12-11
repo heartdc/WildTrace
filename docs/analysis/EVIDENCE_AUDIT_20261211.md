@@ -50,9 +50,13 @@
 |---|---|---|
 | `ipc_cj_array_null_validation` | **真库** | 无日志、无复现脚本 |
 | `udmf_ffi_setproperties_null_tag` | **真库** | 无日志、无复现脚本 |
-| `hiappevent_ffi_watcher_null_filter` | **真库** | 无日志、无复现脚本 |
+| `hiappevent_ffi_watcher_null_filter` | **真库** | ✅ 有完整归档（初判有误，见下） |
 
-**三条最高等级的案例，恰恰是证据留存最薄的三条。** 它们的复现发生在更早的会话中，当时直接在 WSL 里手工执行，既没落脚本也没存输出。
+**更正（同日）**：初判认为三条真库案例全部缺证据，其中 `hiappevent_ffi_watcher_null_filter` 的判断是错的。该案例目录下有一个 `hiappevent-evidence-20261003.zip`，内含 15 个文件：MANIFEST、`gdb-full.txt`（102 KB，两轮回溯）、`run.log`、`run.exit`（139）、`client.c`、`runner.sh`、`target-elf.txt`、`library-path.txt`、前后 sha256 校验、客户端二进制。证据质量高于本仓库其它任何案例——它记录了官方全量构建（471+ 项目）、目标库 sha256、崩溃帧 offset 0x11c9a。
+
+**核验脚本的缺陷**：只按 `.log` 后缀找证据，没看 `.zip` 归档，也没看 evidence 目录里的其它文件类型。已修：现在同时接受 `.log`、evidence 目录、以及案例目录下的 `.zip`。
+
+结论相应收窄为：**三条真库案例中，2 条缺证据留存**（ipc、udmf）。
 
 其余缺日志的案例：`cjson_merge_alias`、`curl_psl_supercookie`、`kv_ffi_array_validation`、`openssl_ocb_oneshot_iv_discard`，以及 ffmpeg 的 9 个案例（dvbsub、floodfill、hqdn3d、lcldec、quirc、swaprect、wmaenc 等共用那 7 个日志中的非专属部分）。
 
@@ -72,3 +76,31 @@
 3. 其余字段缺失可在交付前统一补齐，属机械工作。
 
 **不建议**：把缺日志的案例层级降级。这些案例当时确实跑通过，只是没留痕；降级反而失真。正确做法是把脚本和日志补上，让主张与证据对得上。
+
+
+---
+
+## 六、补录结果（同日 19:50）
+
+三条真库案例的 harness 已补齐，并额外得到一条新的真库案例。
+
+| 案例 | 处理 | 结果 |
+|---|---|---|
+| `hiappevent_ffi_watcher_null_filter` | 解出原 zip 归档（15 个文件）到 `tools/harness/repro/hiappevent_watcher/evidence/` | ✅ 证据完整，无需重跑 |
+| `ipc_cj_array_null_validation` | 新增 `tools/harness/repro/ipc_cj/run.sh`，驱动随树产出的 `libcj_ipc_ffi.z.so` | ✅ case=0 返回 `write_error=0`；case=1 在 `write_array` 处 SIGSEGV，run_exit=139 |
+| `udmf_ffi_setproperties_null_tag` | 新增 `tools/harness/repro/udmf_cj/run.sh`，驱动 `libcj_unified_data_channel_ffi.z.so` | ✅ case 0/1/2 三例对照全 done（含旧候选被证伪），case=3 才崩，run_exit=139 |
+| `bundle_cj_ffi_null_cstr`（新） | 发现 `libcj_bundle_manager_ffi.z.so` 随树产出，直接驱动 | ✅ control 返回 code=17700101，trigger SIGSEGV，run_exit=139 |
+
+### 附带更正：此前「库未构建」的判断有误
+
+早前用 `find -name "libbundle*.so"` 与 `find ... -name "*cj_bind*" -o -name "libffi*.so"` 查库，前者漏了 `libcj_bundle_manager_ffi.z.so`（名字不含 bundle 前缀），后者因 `-o` 优先级写错只输出 `.d` 文件。据此得出的「bundle / udmf / cjffi 基础库未构建」结论是错的。
+
+实际本树产出 9 个 CJ FFI 库：`libcj_ability_ffi`、`libcj_context_ffi`、`libcj_bind_ffi`、`libcj_bind_native`、`libcj_bundle_manager_ffi`、`libcj_ipc_ffi`、`libcj_unified_data_channel_ffi`、`libcj_color_manager_ffi`、`libcj_image_ffi`。
+
+**教训**：查产物要用 `find ... -name "libcj_*.so"` 这类覆盖性模式，别用前缀猜名字；`find` 的 `-o` 必须配 `-print` 或加括号。
+
+### 当前状态
+
+- 案例 24 条（新增 bundle）
+- 真库级 4 条（ipc、udmf、hiappevent_watcher、bundle），**全部有归档日志**
+- `tools/verify_evidence.py` 全绿

@@ -1,0 +1,20 @@
+E组 Tier C hiappevent 真库验证证据 — 2026-10-03/04
+
+环境（官方完整构建，无 mock 源码补丁）:
+- 树: /home/airgap/oh-full-20261003 (repo sync 官方 manifest, 471+ 项目)
+- 构建: gn gen root-target 一次通过; ninja 16k+ 目标官方链
+- 树修改仅为登记性/环境兼容(见PR正文清单), 不触碰 hiappevent FFI 源码
+
+产物:
+- libcj_hiappevent_ffi.z.so sha256 见下
+- x86_64 ELF, BuildID 252096ef..., 15个 FfiOHOSHiAppEvent* 导出符号
+
+结果:
+- case=0 (valid head, size=1): 返回错误码 11101001 (FFI 层参数校验生效)
+- case=1 (head=NULL, size=1): SIGSEGV
+- 崩溃帧: libcj_hiappevent_ffi.z.so 内 offset 0x11c9a (gdb 两轮)
+- 源码定位: hiappevent_ffi.cpp:372-385, for(i<size) 循环直接 head[i] 解引用, 无判空
+- 与 Tier C 链路追踪预判一致
+
+红线: 隔离环境(bwrap), 无产品服务, 自定义 x86_64_virt 构建配置
+bf8aa65e30c13782f54fa56b6d5e273a36425555865125a9bea6222943f6636a  /home/airgap/oh-full-20261003/out/x86_64_virt/hiviewdfx/hiappevent/libcj_hiappevent_ffi.z.so
