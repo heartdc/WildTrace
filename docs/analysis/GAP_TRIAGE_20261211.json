@@ -1,0 +1,927 @@
+{
+  "schema": "wildtrace-gap-triage-0.1",
+  "candidate_count": 55,
+  "record_count": 446,
+  "components": {
+    "c-ares": {
+      "vendored": "1.34.5",
+      "dir": "cares",
+      "records": 11,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "cJSON": {
+      "vendored": "1.7.19",
+      "dir": "cJSON",
+      "records": 9,
+      "matches": 2,
+      "unparsed": 0
+    },
+    "curl": {
+      "vendored": "8.8.0",
+      "dir": "curl",
+      "records": 98,
+      "matches": 43,
+      "unparsed": 0
+    },
+    "FFmpeg": {
+      "vendored": "7.1.1",
+      "dir": "ffmpeg",
+      "records": 76,
+      "matches": 5,
+      "unparsed": 0
+    },
+    "ffmpeg": {
+      "vendored": "7.1.1",
+      "dir": "ffmpeg",
+      "records": 3,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "FFMPEG": {
+      "vendored": "7.1.1",
+      "dir": "ffmpeg",
+      "records": 1,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "FreeType": {
+      "vendored": "2.14.3",
+      "dir": "freetype",
+      "records": 3,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "harfbuzz": {
+      "vendored": "14.3.0",
+      "dir": "harfbuzz",
+      "records": 2,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "libexpat": {
+      "vendored": "2.6.3",
+      "dir": "expat",
+      "records": 27,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "libjpeg-turbo": {
+      "vendored": "3.1.0",
+      "dir": "libjpeg-turbo",
+      "records": 3,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "Libjpeg-turbo": {
+      "vendored": "3.1.0",
+      "dir": "libjpeg-turbo",
+      "records": 1,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "libpng": {
+      "vendored": "1.6.58",
+      "dir": "libpng",
+      "records": 14,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "libuv": {
+      "vendored": "1.52.0",
+      "dir": "libuv",
+      "records": 1,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "libxml2": {
+      "vendored": "2.14.0",
+      "dir": "libxml2",
+      "records": 28,
+      "matches": 3,
+      "unparsed": 0
+    },
+    "lwIP": {
+      "vendored": "2.2.1",
+      "dir": "lwip",
+      "records": 1,
+      "matches": 1,
+      "unparsed": 0
+    },
+    "mbedtls": {
+      "vendored": "3.6.5",
+      "dir": "mbedtls",
+      "records": 9,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "nghttp2": {
+      "vendored": "1.68.1",
+      "dir": "nghttp2",
+      "records": 5,
+      "matches": 1,
+      "unparsed": 0
+    },
+    "OpenSSL": {
+      "vendored": "3.0.9",
+      "dir": "openssl",
+      "records": 131,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "openssl": {
+      "vendored": "3.0.9",
+      "dir": "openssl",
+      "records": 2,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "PolarSSL": {
+      "vendored": null,
+      "records": 1,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "polarssl": {
+      "vendored": null,
+      "records": 1,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "SQLite": {
+      "vendored": "3.44.4",
+      "dir": "sqlite",
+      "records": 7,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "sqlite": {
+      "vendored": "3.44.4",
+      "dir": "sqlite",
+      "records": 4,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "Sqlite3": {
+      "vendored": null,
+      "records": 1,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "sqlite3": {
+      "vendored": null,
+      "records": 1,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "SQLite3": {
+      "vendored": null,
+      "records": 1,
+      "matches": 0,
+      "unparsed": 0
+    },
+    "zlib": {
+      "vendored": "1.3.1",
+      "dir": "zlib",
+      "records": 5,
+      "matches": 0,
+      "unparsed": 0
+    }
+  },
+  "candidates": [
+    {
+      "cve": "CVE-2026-16554",
+      "component": "cJSON",
+      "oh_version": "1.7.19",
+      "match": "exact:1.7.19",
+      "cwe": "CWE-190",
+      "fixed_versions": [],
+      "summary": "cJSON library is vulnerable to an integer overflow in the print_string_ptr() function in cJSON.c on 32-bit platforms. The escape_characters counter, a 32-bit size_t, can wrap around when processing strings containing approximately 858,993,460 or more control characters, causing the output buffer to be allocated based on an underestimated length. When cJSON_PrintBuffered() is used with a pre-allocated buffer, the subsequent write loop overflows the heap allocation. An attacker supplying a crafted",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-87933",
+      "component": "cJSON",
+      "oh_version": "1.7.19",
+      "match": "exact:1.7.19",
+      "cwe": "CWE-416/CWE-119",
+      "fixed_versions": [],
+      "summary": "A vulnerability was found in DaveGamble cJSON up to 1.7.19. The affected element is the function cJSONUtils_MergePatch of the file cJSON_Utils.c. The manipulation results in use after free. The attack may be launched remotely. The exploit has been made public and could be used. The pull request to fix this issue awaits acceptance.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2024-11053",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "When asked to both use a `.netrc` file for credentials and to follow HTTP redirects, curl could leak the password used for the first host to the followed-to host under certain circumstances. This flaw only manifests itself if the netrc file has an entry that matches the redirect target hostname but the entry either omits just the password or omits both login and password.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2024-6197",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "libcurl's ASN1 parser has this utf8asn1str() function used for parsing an ASN.1 UTF-8 string. Itcan detect an invalid field and return error. Unfortunately, when doing so it also invokes `free()` on a 4 byte localstack buffer. Most modern malloc implementations detect this error and immediately abort. Some however accept the input pointer and add that memory to its list of available chunks. This leads to the overwriting of nearby stack memory. The content of the overwrite is decided by the `free",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2024-6874",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "libcurl's URL API function [curl_url_get()](https://curl.se/libcurl/c/curl_url_get.html) offers punycode conversions, to and from IDN. Asking to convert a name that is exactly 256 bytes, libcurl ends up reading outside of a stack based buffer when built to use the *macidn* IDN backend. The conversion function then fills up the provided buffer exactly - but does not null terminate the string. This flaw can lead to stack contents accidently getting returned as part of the converted string.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2024-7264",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "libcurl's ASN1 parser code has the `GTime2str()` function, used for parsing an ASN.1 Generalized Time field. If given an syntactically incorrect field, the parser might end up using -1 for the length of the *time fraction*, leading to a `strlen()` getting performed on a pointer to a heap buffer area that is not (purposely) null terminated. This flaw most likely leads to a crash, but can also lead to heap contents getting returned to the application when [CURLINFO_CERTINFO](https://curl.se/libcur",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2024-8096",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "When curl is told to use the Certificate Status Request TLS extension, often referred to as OCSP stapling, to verify that the server certificate is valid, it might fail to detect some OCSP problems and instead wrongly consider the response as fine. If the returned status reports another error than 'revoked' (like for example 'unauthorized') it is not treated as a bad certficate.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2024-9681",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "When curl is asked to use HSTS, the expiry time for a subdomain might overwrite a parent domain's cache entry, making it end sooner or later than otherwise intended. This affects curl using applications that enable HSTS and use URLs with the insecure `HTTP://` scheme and perform transfers with hosts like `x.example.com` as well as `example.com` where the first host is a subdomain of the second host. (The HSTS cache either needs to have been populated manually or there needs to have been previous",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-0167",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "When asked to use a `.netrc` file for credentials **and** to follow HTTP redirects, curl could leak the password used for the first host to the followed-to host under certain circumstances. This flaw only manifests itself if the netrc file has a `default` entry that omits both login and password. A rare circumstance.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-0725",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "When libcurl is asked to perform automatic gzip decompression of content-encoded HTTP responses with the `CURLOPT_ACCEPT_ENCODING` option, **using zlib 1.2.0.3 or older**, an attacker-controlled integer overflow would make libcurl perform a buffer overflow.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-10966",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-322",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "b011e3fcfb06d6c0278595ee2ee297036fbe9793"
+      ],
+      "summary": "curl's code for managing SSH connections when SFTP was done using the wolfSSH powered backend was flawed and missed host verification mechanisms. This prevents curl from detecting MITM attackers and more.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-13034",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-295",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.18.0",
+        "3d91ca8cdb3b434226e743946d428b4dd3acf2c9"
+      ],
+      "summary": "When using `CURLOPT_PINNEDPUBLICKEY` option with libcurl or `--pinnedpubkey` with the curl tool, curl should check the public key of the server certificate to verify the peer. This check was skipped in a certain condition that would then make curl allow the connection without performing the proper check, thus not noticing a possible impostor. To skip this check, the connection had to be done with QUIC with ngtcp2 built to use GnuTLS and the user had to explicitly disable the standard certificate",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-14017",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-567",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.18.0",
+        "39d1976b7f709a516e3243338ebc0443bdd8d56d"
+      ],
+      "summary": "When doing multi-threaded LDAPS transfers (LDAP over TLS) with libcurl, changing TLS options in one thread would inadvertently change them globally and therefore possibly also affect other concurrently setup transfers. Disabling certificate verification for a specific transfer could unintentionally disable the feature for other threads as well.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-14524",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-522",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.18.0",
+        "1a822275d333dc6da6043497160fd04c8fa48640"
+      ],
+      "summary": "When an OAuth2 bearer token is used for an HTTP(S) transfer, and that transfer performs a cross-protocol redirect to a second URL that uses an IMAP, LDAP, POP3 or SMTP scheme, curl might wrongly pass on the bearer token to the new target host.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-14819",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-295",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.18.0",
+        "cd046f6c93b39d673a58c18648d8906e954c4f5d"
+      ],
+      "summary": "When doing TLS related transfers with reused easy or multi handles and altering the `CURLSSLOPT_NO_PARTIALCHAIN` option, libcurl could accidentally reuse a CA store cached in memory for which the partial chain option was reversed. Contrary to the user's wishes and expectations. This could make libcurl find and accept a trust chain that it otherwise would not.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-15079",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-297",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.18.0",
+        "adca486c125d9a6d9565b9607a19dce803a8b479"
+      ],
+      "summary": "When doing SSH-based transfers using either SCP or SFTP, and setting the known_hosts file, libcurl could still mistakenly accept connecting to hosts *not present* in the specified file if they were added as recognized in the libssh *global* known_hosts file.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-15224",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-287",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.18.0",
+        "16d5f2a5660c61cc27bd5f1c7f512391d1c927aa"
+      ],
+      "summary": "When doing SSH-based transfers using either SCP or SFTP, and asked to do public key authentication, curl would wrongly still ask and authenticate using a locally running SSH agent.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-4947",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "libcurl accidentally skips the certificate verification for QUIC connections when connecting to a host specified as an IP address in the URL. Therefore, it does not detect impostors or man-in-the-middle attacks.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-5025",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "",
+      "fixed_versions": [],
+      "summary": "libcurl supports *pinning* of the server certificate public key for HTTPS transfers. Due to an omission, this check is not performed when connecting with QUIC for HTTP/3, when the TLS backend is wolfSSL. Documentation says the option works with wolfSSL, failing to specify that it does not for QUIC and HTTP/3. Since pinning makes the transfer succeed if the pin is fine, users could unwittingly connect to an impostor server without noticing.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-10536",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-416",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "bfbff7852f050232edd3e5ca5c6bf2021c340f5a"
+      ],
+      "summary": "A use-after-free vulnerability exists in libcurl when an application configures an HTTP/2 stream-dependency tree via `CURLOPT_STREAM_DEPENDS` or `CURLOPT_STREAM_DEPENDS_E`, subsequently invokes `curl_easy_reset()`, and finally terminates the handle with `curl_easy_cleanup()`. During this final cleanup phase, libcurl attempts to access and modify an internal structure that was already freed during the reset operation.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-11856",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-294",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "5c6b4880357ab3e72967c1c45cae0f96ffabc535"
+      ],
+      "summary": "Successfully using libcurl to do a transfer to a specific HTTP origin (`hostA`) with **Digest** authentication and then changing the origin to a different one (`hostB`) for a second transfer, reusing the same handle, makes libcurl wrongly pass on the `Authorization:` header field meant for `hostA`, to `hostB`.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-12064",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-297",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "ab3bb8cd8be8f9d4acb97da0418abc279182041e"
+      ],
+      "summary": "When a user invokes curl using a schemeless URL combined with `--proto-default` sftp (or scp), a disconnect occurs between the tool layer and libcurl. The tool layer incorrectly infers the URL scheme, which erroneously bypasses the initialization of critical SSH security options like CURLOPT_SSH_HOST_PUBLIC_KEY_SHA256 and CURLOPT_SSH_KNOWNHOSTS. Conversely, the libcurl runtime successfully honors CURLOPT_DEFAULT_PROTOCOL and establishes the connection via SFTP/SCP as specified. Because the tool",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-13608",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-923",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "8.22.0",
+        "ea71c3b6b60e563651ea8596a975aef0c8199519"
+      ],
+      "summary": "A flaw in the libcurl SASL negotiation for LDAP authentication allows an incomplete handshake sequence to be misinterpreted as a successful cryptographic verification. An attacker executing a Man-in-the-Middle (MITM) attack can inject a premature or shortcut response that bypasses complete peer validation.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-18924",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-416",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "8.22.0",
+        "90325ff0444cbdff368bda5d26d6405a0bb6ee43"
+      ],
+      "summary": "A flaw in libcurl's handling of HTTP/2 Server Push streams, when the parent handle is set to share connections with other handles, can lead to use-after-free in the cleanup process.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-1965",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-305",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.19.0",
+        "f1a39f221d57354990e3eeeddc3404aede2aff70"
+      ],
+      "summary": "libcurl can in some circumstances reuse the wrong connection when asked to do an Negotiate-authenticated HTTP or HTTPS request. libcurl features a pool of recent connections so that subsequent requests can reuse an existing connection to avoid overhead. When reusing a connection a range of criterion must first be met. Due to a logical error in the code, a request that was issued by an application could wrongfully reuse an existing connection to the same server that was authenticated using differ",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-19931",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-488",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "8.22.0",
+        "7103a93b05bc69ea98ed9d05d02fa9eeba533f2f"
+      ],
+      "summary": "A flaw in libcurl makes it wrongly reuse an HTTP connection setup for a given hostname using Negotiate authentication, when the initial request is done using empty credentials. This can make user B's request get sent over user A's previously authenticated connection.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-3783",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-522",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.19.0",
+        "e3d7401a32a46516c9e5ee877e613e62ed35bddc"
+      ],
+      "summary": "When an OAuth2 bearer token is used for an HTTP(S) transfer, and that transfer performs a redirect to a second URL, curl could leak that token to the second hostname under some circumstances. If the hostname that the first request is redirected to has information in the used .netrc file, with either of the `machine` or `default` keywords, curl would pass on the bearer token set for the first host also to the second one.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-3784",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-305",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.19.0",
+        "5f13a7645e565c5c1a06f3ef86e97afb856fb364"
+      ],
+      "summary": "curl would wrongly reuse an existing HTTP proxy connection doing CONNECT to a server, even if the new request uses different credentials for the HTTP proxy. The proper behavior is to create or use a separate connection.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-4873",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-319",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.0",
+        "507e7be573b0a76fca597b75ff7cb27a66e7d865"
+      ],
+      "summary": "A vulnerability exists where a connection requiring TLS incorrectly reuses an existing unencrypted connection from the same connection pool. If an initial transfer is made in clear-text (via IMAP, SMTP, or POP3), a subsequent request to that same host bypasses the TLS requirement and instead transmit data unencrypted.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-5545",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-305",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.0",
+        "33e43985b8f3b9e66691d06e70be0395849856cd"
+      ],
+      "summary": "libcurl might in some circumstances reuse the wrong connection when asked to do an authenticated HTTP(S) request after a Negotiate-authenticated one, when both use the same host. libcurl features a pool of recent connections so that subsequent requests can reuse an existing connection to avoid overhead. When reusing a connection a range of criteria must be met. Due to a logical error in the code, a request that was issued by an application could wrongfully reuse an existing connection to the sam",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-5773",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-488",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.0",
+        "74a169575d6412dc0ff532acdf94de35a6c2a571"
+      ],
+      "summary": "libcurl might in some circumstances reuse the wrong connection for SMB(S) transfers. libcurl features a pool of recent connections so that subsequent requests can reuse an existing connection to avoid overhead. When reusing a connection a range of criteria must be met. Due to a logical error in the code, a network transfer operation that was requested by an application could wrongfully reuse an existing SMB connection to the same server that was using a different \"share\" than the new subsequent",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-6253",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-522",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.0",
+        "188c2f166a20fa97c2325b2da7d0e5cecc13725f"
+      ],
+      "summary": "curl might erroneously pass on credentials for a first proxy to a second proxy. This can happen when the following conditions are true: 1. curl is setup to use specific different proxies for different URL schemes 2. the first proxy needs credentials 3. the second proxy uses no credentials 4. while using the first proxy (using say `http://`), curl is asked to follow a redirect to a URL using another scheme (say `https://`), accessed using a second, different, proxy",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-6276",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-346",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.0",
+        "3a19987a87f393d9394fe5acc7643f6c263c92db"
+      ],
+      "summary": "Using libcurl, when a custom `Host:` header is first set for an HTTP request and a second request is subsequently done using the same *easy handle* but without the custom `Host:` header set, the second request would use stale information and pass on cookies meant for the first host in the second request. Leak them.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-6429",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-200",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.0",
+        "b4024bf808bd558026fdc6096e8457f199ace306"
+      ],
+      "summary": "When asked to both use a `.netrc` file for credentials and to follow HTTP redirects, libcurl could leak the password used for the first host to the followed-to host under certain circumstances.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-7168",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-294",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.0",
+        "c1cfdf59acbaf9504c4578d4cf56cdd7c8594507"
+      ],
+      "summary": "Successfully using libcurl to do a transfer over a specific HTTP proxy (`proxyA`) with **Digest** authentication and then changing the proxy host to a second one (`proxyB`) for a second transfer, reusing the same handle, makes libcurl wrongly pass on the `Proxy-Authorization:` header field meant for `proxyA`, to `proxyB`.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-80230",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-295",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "8.22.0",
+        "5267ed859d545534d0c21675a2b70af5a3b6e3ef"
+      ],
+      "summary": "When `CURLOPT_PINNEDPUBLICKEY` is configured alongside options that disable standard peer verification (`CURLOPT_SSL_VERIFYPEER = 0` and `CURLOPT_SSL_VERIFYHOST = 0`), libcurl fails to enforce public key pinning on connections established without a presented server certificate. Bypassing the pinning check under these disabled-verification conditions allows unauthenticated connections to succeed when they should be rejected.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-80231",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-488",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "8.22.0",
+        "7be1e70cb6bcd83e130ecfe8cb91b6a7dcdeff42"
+      ],
+      "summary": "A flaw in libcurl makes it wrongly reuse an existing HTTPS connection setup for a given hostname even when using a different Native CA Store setting (`CURLSSLOPT_NATIVE_CA`) than when the connection was created.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-82209",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-201",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "8.22.0",
+        "95c1e8915dce64606bd753fd47fc0bd236e31cd6"
+      ],
+      "summary": "When libpsl support is enabled, libcurl fails to enforce the Public Suffix List boundary check when processing a `Set-Cookie` header where the `Domain` attribute explicitly matches an origin host that is itself a public suffix (e.g., `Domain=co.uk` set by `co.uk`). Instead of coercing it into a strict host-only cookie, libcurl saves the cookie with wildcard domain scope (`.co.uk`). Consequently, the cookie is inappropriately included in subsequent outbound requests or HTTP redirects to arbitrary",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-8286",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-295",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "a86efdd7ca5433de9231e650f18247de8319ad16"
+      ],
+      "summary": "A vulnerability exists where a new transfer that uses STARTTLS to upgrade the connection might reuse an existing live connection even though the TLS configuration mismatches so it should not.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-8458",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-488",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "5e99b73cf441d9c369768b9cd48b5389b9a2503d"
+      ],
+      "summary": "libcurl might in some circumstances reuse the wrong connection when asked to do Negotiate-authenticated ones, even when they are set to use different \"services\". libcurl features a pool of recent connections so that subsequent requests can reuse an existing connection to avoid overhead. When reusing a connection a range of criteria must be met. Due to a logical error in the code, a request that was issued by an application could wrongfully reuse an existing connection to the same server that was",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-8924",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-201",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "51beed175dbfc37da3113f6acce60c630c070ce8"
+      ],
+      "summary": "A flaw in curl’s cookie parsing logic allows a malicious HTTP server to set \"super cookies\" that bypass the Public Suffix List check. This enables an attacker-controlled origin to inject cookies that curl subsequently scopes and transmits to unrelated third-party domains.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-8927",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-294",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "5c225384b8d52c67ce8259c6e4203bc57aacb567"
+      ],
+      "summary": "When reusing a libcurl handle for sequential transfers driven by environment-variable proxy configuration, libcurl fails to clear the proxy authentication state between requests. Specifically, if the initial transfer authenticates against `proxyA` using Digest auth, a subsequent transfer routed through `proxyB` erroneously leaks the `Proxy-Authorization:` header intended solely for `proxyA`.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-8932",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-305",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "7541ae569d82fb308a5e2d94916027da4fa3ba3e"
+      ],
+      "summary": "libcurl would reuse a previously created connection even when some mTLS config related option had been changed that should have prohibited reuse. libcurl keeps previously used connections in a connection pool for subsequent transfers to reuse if one of them matches the setup. However, some TLS settings related to client certificates were left out from the configuration match checks, making them match too easily. In particular options related to the private key.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-9079",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-522",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "88c7e16cceec816a2df45c899d49b1e85513f193"
+      ],
+      "summary": "libcurl had a flaw that when instructed to clear proxy authentication credentials which made it not do so, leaving the old credentials around to get used for subsequent transfers that should not know nor use them.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-9547",
+      "component": "curl",
+      "oh_version": "8.8.0",
+      "match": "exact:8.8.0",
+      "cwe": "CWE-297",
+      "fixed_versions": [
+        "8.14.2",
+        "8.16.1",
+        "8.20.1",
+        "0b8dbbc63c98777e4584cb9fbd71df3464008ad1"
+      ],
+      "summary": "When a libcurl-based application performs transfers via `SCP://` or `SFTP://` and utilizes the `CURLOPT_SSH_KEYFUNCTION` callback, it may silently accept an untrusted server. This vulnerability occurs when a server presents a host key type that does not match the specific key type already recorded for that host in the `known_hosts` file. Instead of rejecting the mismatch, the callback mechanism fails to properly enforce the restriction, allowing the connection to succeed without warning and risk",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-59731",
+      "component": "FFmpeg",
+      "oh_version": "7.1.1",
+      "match": "exact:7.1.1",
+      "cwe": "CWE-787",
+      "fixed_versions": [
+        "8.0"
+      ],
+      "summary": "When decoding an OpenEXR file that uses DWAA or DWAB compression, the specified raw length of run-length-encoded data is not checked when using it to calculate the output data. We read rle_raw_size from the input file at [0], we decompress and decode into the buffer td->rle_raw_data of size rle_raw_size at [1], and then at [2] we will access entries in this buffer up to (td->xsize - 1) * (td->ysize - 1) + rle_raw_size / 2, which may exceed rle_raw_size. We recommend upgrading to version 8.0 or b",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-59732",
+      "component": "FFmpeg",
+      "oh_version": "7.1.1",
+      "match": "exact:7.1.1",
+      "cwe": "CWE-787",
+      "fixed_versions": [
+        "8.0"
+      ],
+      "summary": "When decoding an OpenEXR file that uses DWAA or DWAB compression, there's an implicit assumption that the height and width are divisible by 8. If the height or width of the image is not divisible by 8, the copy loops at [0] and [1] will continue to write until the next multiple of 8. The buffer td->uncompressed_data is allocated in decode_block based on the precise height and width of the image, so the \"rounded-up\" multiple of 8 in the copy loop can exceed the buffer bounds, and the write block",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-59733",
+      "component": "FFmpeg",
+      "oh_version": "7.1.1",
+      "match": "exact:7.1.1",
+      "cwe": "CWE-787",
+      "fixed_versions": [
+        "8.0"
+      ],
+      "summary": "When decoding an OpenEXR file that uses DWAA or DWAB compression, there's an implicit assumption that all image channels have the same pixel type (and size), and that if there are four channels, the first four are \"B\", \"G\", \"R\" and \"A\". The channel parsing code can be found in decode_header. The buffer td->uncompressed_data is allocated in decode_block based on the xsize, ysize and computed current_channel_offset. The function dwa_uncompress then assumes at [5] that if there are 4 channels, thes",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-59734",
+      "component": "FFmpeg",
+      "oh_version": "7.1.1",
+      "match": "exact:7.1.1",
+      "cwe": "CWE-416",
+      "fixed_versions": [
+        "8.0"
+      ],
+      "summary": "It is possible to cause an use-after-free write in SANM decoding with a carefully crafted animation using subversion <2. When a STOR chunk is present, a subsequent FOBJ chunk will be saved in ctx->stored_frame. Stored frames can later be referenced by FTCH chunks. For files using subversion < 2, the undecoded frame is stored, and decoded again when the FTCH chunks are parsed. However, in process_frame_obj if the frame has an invalid size, there’s an early return, with a value of 0. This causes t",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-90815",
+      "component": "FFmpeg",
+      "oh_version": "7.1.1",
+      "match": "exact:7.1.1",
+      "cwe": "CWE-125/CWE-119",
+      "fixed_versions": [],
+      "summary": "A vulnerability has been found in FFmpeg up to 4.4.6/5.1.8/6.1.4/7.1.3/8.0.1. Affected by this issue is the function setup_3x3 of the file libavfilter/vf_convolution.c of the component Convolution Filter. Such manipulation leads to out-of-bounds read. The attack can be executed remotely. The exploit has been disclosed to the public and may be used. Upgrading to version 4.4.7, 5.1.9, 6.1.5, 7.1.4, 8.0.2, 8.1.1 and 9.0 can resolve this issue. The name of the patch is 8970658472/e24b9820b4. It is s",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-32414",
+      "component": "libxml2",
+      "oh_version": "2.14.0",
+      "match": "exact:2.14.0",
+      "cwe": "CWE-393",
+      "fixed_versions": [
+        "2.13.8",
+        "2.14.2"
+      ],
+      "summary": "In libxml2 before 2.13.8 and 2.14.x before 2.14.2, out-of-bounds memory access can occur in the Python API (Python bindings) because of an incorrect return value. This occurs in xmlPythonFileRead and xmlPythonFileReadRaw because of a difference between bytes and characters.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-32415",
+      "component": "libxml2",
+      "oh_version": "2.14.0",
+      "match": "exact:2.14.0",
+      "cwe": "CWE-1284",
+      "fixed_versions": [
+        "2.13.8",
+        "2.14.2"
+      ],
+      "summary": "In libxml2 before 2.13.8 and 2.14.x before 2.14.2, xmlSchemaIDCFillNodeTables in xmlschemas.c has a heap-based buffer under-read. To exploit this, a crafted XML document must be validated against an XML schema with certain identity constraints, or a crafted XML schema must be used.",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2025-8732",
+      "component": "libxml2",
+      "oh_version": "2.14.0",
+      "match": "exact:2.14.0",
+      "cwe": "CWE-674/CWE-404",
+      "fixed_versions": [],
+      "summary": "A vulnerability was found in libxml2 up to 2.14.5. It has been declared as problematic. This vulnerability affects the function xmlParseSGMLCatalog of the component xmlcatalog. The manipulation leads to uncontrolled recursion. Attacking locally is a requirement. The exploit has been disclosed to the public and may be used. The real existence of this vulnerability is still doubted at the moment. The code maintainer explains, that \"[t]he issue can only be triggered with untrusted SGML catalogs and",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-8836",
+      "component": "lwIP",
+      "oh_version": "2.2.1",
+      "match": "exact:2.2.1",
+      "cwe": "CWE-121/CWE-119",
+      "fixed_versions": [],
+      "summary": "A vulnerability was found in lwIP up to 2.2.1. Affected is the function snmp_parse_inbound_frame of the file src/apps/snmp/snmp_msg.c of the component snmpv3 USM Handler. Performing a manipulation of the argument msgAuthenticationParameters results in stack-based buffer overflow. The attack may be initiated remotely. The patch is named 0c957ec03054eb6c8205e9c9d1d05d90ada3898c. It is suggested to install a patch to address this issue. Two separate issue reports were submitted to the project. Thei",
+      "source": "cvelistV5"
+    },
+    {
+      "cve": "CVE-2026-27135",
+      "component": "nghttp2",
+      "oh_version": "1.68.1",
+      "match": "exact:< 1.68.1",
+      "cwe": "CWE-617",
+      "fixed_versions": [],
+      "summary": "nghttp2 is an implementation of the Hypertext Transfer Protocol version 2 in C. Prior to version 1.68.1, the nghttp2 library stops reading the incoming data when user facing public API `nghttp2_session_terminate_session` or `nghttp2_session_terminate_session2` is called by the application. They might be called internally by the library when it detects the situation that is subject to connection error. Due to the missing internal state validation, the library keeps reading the rest of the data af",
+      "source": "cvelistV5"
+    }
+  ]
+}
