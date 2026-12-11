@@ -44,7 +44,7 @@ INC+=" -I$SYS/usr/include/x86_64-linux-ohos"
 INC+=" -I$SYS/usr/include"
 
 CXX="$LLVM/bin/clang++"
-FLAGS="--target=x86_64-linux-ohos --sysroot=$SYS -fPIC -std=c++17 -O1 -g -D__MUSL__"
+FLAGS="--target=x86_64-linux-ohos --sysroot=$SYS -fPIC -std=c++17 -O1 -g -D__MUSL__ -fno-rtti"
 
 # 整目录编译：HiAppEventImpl / AppEventVerifyFacade 等符号就在同目录的其它 .cpp 里，
 # 只编 hiappevent_ffi.cpp 会留下未解析符号，控制组也会崩，证据就不干净了。
@@ -62,7 +62,9 @@ done
 echo "  objects: $(echo $OBJS | wc -w)"
 
 echo "[2/3] 链接 libcj_hiappevent_ffi_rt.so"
-LIBS="$OUT/hiviewdfx/hiappevent/libhiappevent_base.z.so"
+LIBS="/home/beichen/wt_rt/cjffi/libcj_bind_ffi_rt.so"
+LIBS+=" $OUT/hiviewdfx/hilog/libhilog.so"
+LIBS+=" $OUT/hiviewdfx/hiappevent/libhiappevent_base.z.so"
 LIBS+=" $OUT/hiviewdfx/hiappevent/libhiappevent_innerapi.z.so"
 LIBS+=" $OUT/commonlibrary/c_utils/libutils.z.so"
 $CXX $FLAGS -shared -o "$WORK/libcj_hiappevent_ffi_rt.so" $OBJS $LIBS \

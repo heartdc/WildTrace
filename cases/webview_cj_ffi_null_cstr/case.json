@@ -18,23 +18,132 @@
     "description": "WebView 的 CJ FFI 导出层共 17 个入口把调用方传入的 char*/const char* 直接交给 std::string 构造，入口处无空指针校验。std::string(const char*) 要求实参非空，libstdc++ 会先做 strlen，传 NULL 即在构造函数内解引用。与 i18n、hiappevent 两案同型，但宿主是 WebView——涉及地理位置授权、HTTP 认证凭据、JS 注入类接口，攻击面更重。",
     "input_type": "char* / const char*（由 CJ 或直接按导出 C ABI 调用的调用方决定，可为 NULL）",
     "affected_entry_points": [
-      {"function": "FfiOHOSDBGetHttpAuthCredentials", "file": "web_data_base_ffi.cpp", "lines": [34, 35], "note": "host / realm 两个参数"},
-      {"function": "FfiOHOSDBSaveHttpAuthCredentials", "file": "web_data_base_ffi.cpp", "lines": [52, 53, 54, 55], "note": "host / realm / username / password 四个参数"},
-      {"function": "FfiOHOSGeolocationAllowGeolocation", "file": "geolocation_permission_ffi.cpp", "lines": [33]},
-      {"function": "FfiOHOSGeolocationDeleteGeolocation", "file": "geolocation_permission_ffi.cpp", "lines": [39]},
-      {"function": "FfiOHOSGeolocationGetAccessibleGeolocation", "file": "geolocation_permission_ffi.cpp", "lines": [45]},
-      {"function": "FfiOHOSWebMessageExtImplSetString", "file": "webview_message_ffi.cpp", "lines": [416]},
-      {"function": "FfiOHOSWebviewCtlRunJavaScript", "file": "webview_ffi.cpp", "lines": [450]},
-      {"function": "FfiOHOSWebviewCtlRunJavaScriptExt", "file": "webview_ffi.cpp", "lines": [464]},
-      {"function": "FfiOHOSWebviewCtlRegisterJavaScriptProxy", "file": "webview_ffi.cpp", "lines": [493]},
-      {"function": "FfiOHOSWebviewCtlRegisterJavaScriptProxyEx", "file": "webview_ffi.cpp", "lines": [517]},
-      {"function": "FfiOHOSWebviewCtlStoreWebArchive", "file": "webview_ffi.cpp", "lines": [815]},
-      {"function": "FfiOHOSWebviewCtlPostMessage", "file": "webview_ffi.cpp", "lines": [1034, 1041]},
-      {"function": "FfiOHOSWebviewCtlWarmupServiceWorker", "file": "webview_ffi.cpp", "lines": [1303]},
-      {"function": "FfiOHOSWebviewCtlSetHostIP", "file": "webview_ffi.cpp", "lines": [1316]},
-      {"function": "FfiOHOSWebviewCtlClearHostIP", "file": "webview_ffi.cpp", "lines": [1333]},
-      {"function": "FfiOHOSWebviewCtlPrecompileJavaScript", "file": "webview_ffi.cpp", "lines": [1947]},
-      {"function": "FfiOHOSWebviewCtlSetDataDirectorySuffix", "file": "webview_ffi.cpp", "lines": [198]}
+      {
+        "function": "FfiOHOSDBGetHttpAuthCredentials",
+        "file": "web_data_base_ffi.cpp",
+        "lines": [
+          34,
+          35
+        ],
+        "note": "host / realm 两个参数"
+      },
+      {
+        "function": "FfiOHOSDBSaveHttpAuthCredentials",
+        "file": "web_data_base_ffi.cpp",
+        "lines": [
+          52,
+          53,
+          54,
+          55
+        ],
+        "note": "host / realm / username / password 四个参数"
+      },
+      {
+        "function": "FfiOHOSGeolocationAllowGeolocation",
+        "file": "geolocation_permission_ffi.cpp",
+        "lines": [
+          33
+        ]
+      },
+      {
+        "function": "FfiOHOSGeolocationDeleteGeolocation",
+        "file": "geolocation_permission_ffi.cpp",
+        "lines": [
+          39
+        ]
+      },
+      {
+        "function": "FfiOHOSGeolocationGetAccessibleGeolocation",
+        "file": "geolocation_permission_ffi.cpp",
+        "lines": [
+          45
+        ]
+      },
+      {
+        "function": "FfiOHOSWebMessageExtImplSetString",
+        "file": "webview_message_ffi.cpp",
+        "lines": [
+          416
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlRunJavaScript",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          450
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlRunJavaScriptExt",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          464
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlRegisterJavaScriptProxy",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          493
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlRegisterJavaScriptProxyEx",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          517
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlStoreWebArchive",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          815
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlPostMessage",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          1034,
+          1041
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlWarmupServiceWorker",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          1303
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlSetHostIP",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          1316
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlClearHostIP",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          1333
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlPrecompileJavaScript",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          1947
+        ]
+      },
+      {
+        "function": "FfiOHOSWebviewCtlSetDataDirectorySuffix",
+        "file": "webview_ffi.cpp",
+        "lines": [
+          198
+        ]
+      }
     ]
   },
   "trigger_conditions": "调用任一入口并把 char* 形参传 NULL。例：FfiOHOSGeolocationAllowGeolocation(NULL, false, &err) → std::string(nullptr) → strlen(NULL) → SIGSEGV。",
@@ -46,8 +155,9 @@
   ],
   "runtime_status": "source_verified_library_not_built",
   "runtime_blocker": {
-    "reason": "webview 的 CJ FFI 属 cj_webview 目标，本产品配置下未产出；且整条 CJ FFI 依赖链被 hiviewdfx 的 hilog 空壳堵死（见 docs/analysis 第九节：本树 libhilog.so 不导出任何 HiLog 符号）。",
-    "note": "同型缺陷（kv_store、ipc cj）已在真实 .so 上复现为 SIGSEGV，i18n 同型已在重建库上复现；本条证据层级记为源码级。"
+    "reason": "webview 的 CJ FFI 属 cj_webview 目标，本产品配置下未产出，无法直接驱动。",
+    "note": "同型缺陷（kv_store、ipc cj）已在真实 .so 上复现为 SIGSEGV，i18n 同型已在重建库上复现；本条证据层级记为源码级。",
+    "correction": "此前记录为「被 hilog 空壳堵死」有误——libhilog.so 实际导出 232 个动态符号，误判来自 llvm-nm 在该批 .z.so 上不可靠；改用 readelf 复核后已更正，详见 docs/analysis 第九节。"
   },
   "fix_recommendation": "17 个入口统一用宏做前置判空（示例见 patch.diff），或改用接受 nullptr 的安全构造。",
   "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",

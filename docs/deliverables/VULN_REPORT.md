@@ -3846,7 +3846,7 @@ allow(origin, false, &err);      // trigger：std::string(NULL) → SIGSEGV
 
 完整客户端见 `cases/webview_cj_ffi_null_cstr/poc.c`。
 
-**运行结果（2026-12-11，源码级）**：`cj_webview` 目标在本产品配置下未产出；且整条 CJ FFI 依赖链被 hiviewdfx 的 hilog 空壳堵死——本树 `out/x86_64_virt/hiviewdfx/hilog/libhilog.so` 仅 220 KiB 且**不导出任何 HiLog 符号**，任何经 `cj_fn_invoker.cpp` 打日志的组件都无法加载（详见 `docs/analysis/BTSTACK_REAL_LIBRARY_TARGET_20261210.md` 第九节）。PoC 已按导出 C ABI 写好并通过语法校验。
+**运行结果（2026-12-11，源码级）**：`cj_webview` 目标在本产品配置下未产出，无法直接驱动。CJ FFI 基础库（`cj_bind_ffi`）经实测**可以**在本容器构建并加载成功，但各组件自有的 FFI 库能否加载需逐个验证（`libcj_hiappevent_ffi_rt.so` 即在加载期崩溃，成因尚未定位）。详见 `docs/analysis/BTSTACK_REAL_LIBRARY_TARGET_20261210.md` 第九节。PoC 已按导出 C ABI 写好并通过语法校验。
 
 ### 4. 影响分析
 

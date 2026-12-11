@@ -31,13 +31,13 @@ INC+=" -I$SYS/usr/include/x86_64-linux-ohos"
 INC+=" -I$SYS/usr/include"
 
 CXX="$LLVM/bin/clang++"
-FLAGS="--target=x86_64-linux-ohos --sysroot=$SYS -fPIC -std=c++17 -O1 -g -D__MUSL__ -fvisibility=hidden"
+FLAGS="--target=x86_64-linux-ohos --sysroot=$SYS -fPIC -std=c++17 -O1 -g -D__MUSL__ -fno-rtti"
 
 OBJS=""
-# hilog 的 C++ 封装（HiLog::Fatal 等）在本树的 libhilog.so 里没有导出，
-# 而 cj_fn_invoker.cpp 需要它。这里把树里的真实实现源 hilog.cpp 一并编入，
-# 不是打桩：它只是在当前产物缺失时补上同一份源码。
-for f in ../../../base/hiviewdfx/hilog/frameworks/libhilog/hilog.cpp \
+# hilog 符号由 tools/harness/repro/hilog_rt 单独构建的 libhilog_rt.so 提供，
+# 不再把 hilog.cpp 编进本库（避免重复定义）。
+for f in \
+         interfaces/inner_api/cjffi/native/cj_fn_invoker.cpp \
          interfaces/inner_api/cjffi/native/ffi_remote_data.cpp \
          interfaces/inner_api/cjffi/cj_ffi/cj_common_ffi.cpp \
          interfaces/inner_api/cjffi/cj_ffi/cj_data_ffi.cpp; do
@@ -51,6 +51,7 @@ done
 
 $CXX $FLAGS -shared -o "$WORK/libcj_bind_ffi_rt.so" $OBJS \
     "$OUT/commonlibrary/c_utils/libutils.z.so" \
+    "$OUT/hiviewdfx/hilog/libhilog.so" \
     -Wl,--unresolved-symbols=ignore-all || { echo "link failed"; exit 1; }
 
 echo "built: $WORK/libcj_bind_ffi_rt.so"
