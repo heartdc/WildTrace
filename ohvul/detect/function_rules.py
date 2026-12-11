@@ -330,6 +330,32 @@ def _rule_unchecked_cstr_param(function: dict, file: str, root: str) -> list[dic
     return hits
 
 
+
+# --- 入口点闸门 -------------------------------------------------------------
+# 这一轮误报复盘出的共同病根：规则只看语法形态，不区分「数据来自调用方」还是
+# 「内部数据」。window_manager 的 malloc、RFCOMM 的 cross-UAF 全部因此误报。
+# 闸门的作用是把上报范围收窄到外部可触达的入口：
+#   FFI  —— 导出给 CJ/NAPI 的 extern "C" 函数，命名以 Ffi 开头
+#   IPC  —— *_stub*.cpp 里的 OnRemoteRequest 及其分发
+#   SA   —— 服务侧 OnRemoteRequest / On*Request 处理器
+_FFI_NAME = re.compile(r"^Ffi[A-Z]")
+_IPC_HANDLER = re.compile(r"(OnRemoteRequest|On[A-Z]\w*Request)$")
+
+
+def is_entrypoint_function(function: dict, file: str) -> bool:
+    """判断函数是否为外部可触达的入口点。"""
+    name = function["name"]
+    lowered = file.lower()
+    if _FFI_NAME.match(name):
+        return True
+    if _IPC_HANDLER.search(name):
+        return True
+    # stub 文件里的分发函数同样视为入口
+    if "_stub" in lowered and name.startswith("On"):
+        return True
+    return False
+
+
 _RULES = (_rule_integer_overflow, _rule_nullable_deref, _rule_fixed_buffer_copy,
           _rule_unchecked_cstr_param)
 
@@ -355,8 +381,12 @@ def _iter_target_files(root: pathlib.Path, relative_files):
         yield path
 
 
-def scan_functions(root, relative_files=None) -> dict:
-    """Function-scope scan with the same result contract as detect.scanner.scan_path."""
+def scan_functions(root, relative_files=None, entrypoint_only=False) -> dict:
+    """Function-scope scan with the same result contract as detect.scanner.scan_path.
+
+    entrypoint_only=True 时只上报外部入口点函数内的告警，用于压制内部数据路径
+    上的形态匹配误报（见 docs/analysis/TRIAGE_20261211_PM.md）。
+    """
     root = pathlib.Path(root).resolve()
     findings: list[dict] = []
     bundles: list[dict] = []
@@ -369,6 +399,8 @@ def scan_functions(root, relative_files=None) -> dict:
         except OSError:
             continue
         for function in extract_functions(text):
+            if entrypoint_only and not is_entrypoint_function(function, relative):
+                continue
             for rule in _RULES:
                 for hit in rule(function, relative, str(root)):
                     evidence = {"code": hit["code"].strip(), "line_hash": _line_hash(hit["code"]),
