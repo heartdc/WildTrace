@@ -70,7 +70,7 @@
 | 19 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | CWE-325 | third_party/openssl | 缺口回验 | High (7.4) | ✅ |
 | 20 | udmf_ffi_setproperties_null_tag | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 缺口回验 | Medium (5.5) | ✅ 真库 |
 | 21 | hiappevent_cj_params_null_head | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | CJ FFI 扫描 → 调用链核验 | Medium (5.5) | 源码级（库未构建） |
-| 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | 源码级（库未构建） |
+| 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 
 ## cjson-merge-nonobject-alias
 
@@ -3760,7 +3760,14 @@ bool result = is_rtl(locale);          // trigger：std::string(NULL) → SIGSEG
 
 完整客户端见 `cases/i18n_cj_ffi_null_cstr/poc.c`。
 
-**运行结果（2026-12-11，源码级）**：CJ FFI 目标名为 `cj_i18n_ffi`（`interfaces/cj/BUILD.gn:24`），本树 x86_64_virt 配置下**没有该产物**——`out/` 只有 `libintl_util.z.so`、`libintl_register.z.so`、`libhmicui18n.z.so`，均不含 `FfiOHOSIsRTL`。PoC 已按导出 C ABI 写好并通过语法校验，待构建该目标即可执行。
+**运行结果（2026-12-11，重建库）**：`cj_i18n_ffi` 不在本产品 parts 清单内，`build.sh` 也无法重生成 `out/x86_64_virt`（其 SDK 步骤在 `ndk.gni` 失败，属本树既有问题）。改为用树内 clang + musl sysroot 单独编译 `interfaces/cj/src/i18n_ffi.cpp`，链接已构建的 `libintl_util.z.so`，在 musl 加载器下执行：
+
+```
+control: case=i18n_isrtl_control arg=ar   -> returned=1   （阿拉伯语为 RTL，正常）
+trigger: case=i18n_isrtl_trigger arg=NULL -> Segmentation fault (core dumped)
+```
+
+`std::string(NULL)` 在构造函数的 `strlen` 处解引用空指针，与源码推断一致。证据：`tools/harness/repro/i18n_cj/evidence/{control,trigger}.log`。**层级为「重建库（部分目标）」**——只编译了导出该函数的 `i18n_ffi.cpp`，不是完整 `cj_i18n_ffi`（后者还含 calendar/entity/index/phone_format/normalizer/timezone 及 napi、ces、protobuf 依赖）。
 
 ### 4. 影响分析
 
