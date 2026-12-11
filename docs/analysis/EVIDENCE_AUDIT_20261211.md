@@ -104,3 +104,41 @@
 - 案例 24 条（新增 bundle）
 - 真库级 4 条（ipc、udmf、hiappevent_watcher、bundle），**全部有归档日志**
 - `tools/verify_evidence.py` 全绿
+
+---
+
+## 七、剩余 CJ 库的入口排查（同日 20:40）
+
+本树产出 9 个 CJ FFI 库，逐库排查 P12（`std::string(char*)` 无判空）后的结论：
+
+| 库 | 结论 |
+|---|---|
+| `libcj_ipc_ffi` | 已有案例 17（真库） |
+| `libcj_bundle_manager_ffi` | 已有案例 24（真库，本轮新增） |
+| `libcj_unified_data_channel_ffi` | 已有案例 20（真库，本轮补证据） |
+| `libcj_bind_ffi` / `libcj_bind_native` | CJ FFI 基础库，无业务入口 |
+| `libcj_image_ffi` | **干净**：10 个源文件，P12 命中 0 |
+| `libcj_color_manager_ffi` | **干净**：7 个源文件，P12 命中 0 |
+| `libcj_ability_ffi` / `libcj_context_ffi` | 有 5 处未判空，但**均被有效 handle 门禁**，见下 |
+
+### ability / context 那 5 处为何不计
+
+```c
+CJ_EXPORT char* FfiContextGetGroupDir(int64_t id, int32_t type, char* groupId)
+{
+    auto nativeContext = GetContextFromCJ(id);
+    if (nativeContext == nullptr) { return nullptr; }        // 先卡 handle
+    auto groupDir = nativeContext->GetGroupDir(std::string(groupId));   // groupId 未判空
+```
+
+`SetFont` / `SetLanguage` / `OnOff` 同型：先 `FFIData::GetData<T>(id)`，取不到就返回。
+
+要触发必须持有一个有效的 context / application context id。而拿到有效 id 本身已意味着调用方就在应用进程内、且已持有该上下文对象——此时再传 NULL 造成的只是自身进程崩溃，不构成跨边界影响。隔离 harness 里也构造不出有效 id（`FFIData::Create` 未对外导出）。
+
+**判定**：形态属实，但不列为独立案例。若日后要做，需在真实 Ability 环境中先取得 context，再传 NULL，属端到端验证，成本高于收益。
+
+### CJ FFI 这条线的总结
+
+三类组件（webview / i18n / hiappevent）本树不产库，只能重建验证；其余六类里，ipc、bundle、udmf 有真库可直接驱动，image、color_manager 源码干净，ability、context 被 handle 门禁。
+
+**这条线到此为止。** 再往下挖同类缺陷的边际收益已经低于成本。
