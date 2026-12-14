@@ -4234,6 +4234,20 @@ if (elementSize > SIZE_MAX / sizeof(OH_NativeBundle_AbilityResourceInfo)) {
 
 改用 `calloc(elementSize, sizeof(T))` 并不能解决问题——`calloc` 同样会回绕，仍需显式的上界判断。
 
+**补充佐证：这件工具在同一层就有。** 同目录的 `native_interface_bundle.cpp` 第 34 行：
+
+```c
+const size_t MAX_ALLOWED_SIZE = 1024 * 1024;
+```
+
+并在两处分配前都做了校验——`AllocateModuleMetadata`（L395）与 `metadataArray` 分配（L448）：
+
+```c
+if (metadataArraySize > MAX_ALLOWED_SIZE) { ... return false; }
+```
+
+也就是说，**同一组件的同一层已经定义了尺寸上限常量并在别处使用，唯独 `OH_AbilityResourceInfo_Create` 没有采用**。这与本报告第 23 条（bundle bundleName 判空）、第 26 条（installd 符号链接）是同一形态：防护手段现成，个别入口漏用。
+
 ---
 
 ---

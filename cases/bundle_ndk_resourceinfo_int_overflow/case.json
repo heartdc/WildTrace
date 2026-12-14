@@ -23,13 +23,19 @@
       {
         "function": "OH_AbilityResourceInfo_Create",
         "file": "ability_resource_info.cpp",
-        "lines": [144, 151, 157],
+        "lines": [
+          144,
+          151,
+          157
+        ],
         "note": "L146 仅校验 elementSize == 0；L151 乘积无溢出检查；L157 按 elementSize 写入"
       },
       {
         "function": "OH_AbilityResourceInfo_Create（声明）",
         "file": "interfaces/kits/native/bundle/include/ability_resource_info.h",
-        "lines": [159],
+        "lines": [
+          159
+        ],
         "note": "公开头文件，@since 21，无参数上界说明"
       }
     ]
@@ -51,5 +57,5 @@
   },
   "fix_recommendation": "在 L146 的零值校验之后加上界检查：if (elementSize > SIZE_MAX / sizeof(OH_NativeBundle_AbilityResourceInfo)) { 返回 nullptr 并记录错误 }。或改用 calloc(elementSize, sizeof(T)) 并在返回 nullptr 时统一处理——但 calloc 同样会回绕，仍需显式上界判断。",
   "branch_evidence": "接口层校验缺失，非版本区间问题；master 检出即含该形态。",
-  "notes": "P7_alloc_overflow 全树仅 4 处，前 3 处（VectorToCArrString、OnChangeFormVisibility、ConvertArrString）的乘数是 std::vector/std::map 的 size()，受内存上限约束，2^61 量级不可达，判为不可利用；本条是唯一乘数直接来自外部参数的。"
+  "notes": "P7_alloc_overflow 全树仅 4 处，前 3 处（VectorToCArrString、OnChangeFormVisibility、ConvertArrString）的乘数是 std::vector/std::map 的 size()，受内存上限约束，2^61 量级不可达，判为不可利用；本条是唯一乘数直接来自外部参数的。 关键佐证：同一目录下的 native_interface_bundle.cpp 第 34 行定义了 const size_t MAX_ALLOWED_SIZE = 1024 * 1024，并在 AllocateModuleMetadata（L395）与 metadataArray 分配（L448）两处都做了上界校验——说明该 NDK 层已知需要限制尺寸，唯独 OH_AbilityResourceInfo_Create 没有，属遗漏而非整体设计缺失。"
 }

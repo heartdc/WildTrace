@@ -275,3 +275,27 @@ P10 规则的判据是"IPC 处理器所在文件里找不到鉴权调用"。它�
 今天从 dsoftbus 换到 bundlemanager / relational_store，产出两条新案例（第 25、26 条）和一条已复现的新形态（第 27 条），另清掉 12 处误报与 6 个方向。
 
 报告新增「审计范围、误报与负结果」章节，把这些负结果与局限一并写进去——只列"找到了什么"无法证明覆盖范围，评审也看不出哪些是没查、哪些是查过没问题。
+
+---
+
+## 十四、`malloc(参数 × sizeof)` 全量核完：7 处，只有 1 处缺上界
+
+第 27 条立起来之后，把「乘数来自函数参数」这一形态在 bundlemanager / ability / communication 三个组件族里全量扫了一遍。
+
+| 位置 | 参数 | 上界 | 判断 |
+|---|---|---|---|
+| `ability_resource_info.cpp:152` | `elementSize` | **无** | **第 27 条，已复现** |
+| `native_interface_bundle.cpp:399` | `moduleMetadataSize` | `MAX_ALLOWED_SIZE` | 安全 |
+| `native_interface_bundle.cpp:454` | `metadataArraySize` | `MAX_ALLOWED_SIZE` | 安全 |
+| `net_ssl_c.cpp:236` | `sortedCount` | `maxCertChainSize = 10` | 安全 |
+| `netstack_common_utils.cpp:178` | `groupNum` | 来自 `getgroups()`，受 NGROUPS_MAX 约束 | 外部不可控 |
+| `dhcp_event.cpp:271` | `size` | 来自 `vector::size()` | 内存先耗尽 |
+| `dhcp_ipv6_client.cpp:726` | `KERNEL_BUFF_SIZE` | 编译期常量 | 安全 |
+
+**7 处里 6 处有防护，只有 `OH_AbilityResourceInfo_Create` 没有。** 这个比例说明问题不在"开发者不懂"，而在个别入口漏了——和第 23 条（bundle bundleName）、第 26 条（installd 符号链接）是同一个结论：**防护手段在同一个组件里现成，漏用发生在个别入口**。
+
+顺带一提，`net_ssl_c.cpp` 的 `ConvertOutputChain` 值得单独记一笔：它给证书链写死了 `maxCertChainSize = 10`，而且是对**网络可控**的 `sortedCount` 做校验——这里的防护意识是对的。同一批代码里，对外部数据的边界判断有的严谨、有的缺失，进一步印证"逐个漏"而非"整体不管"。
+
+### 这条线的结论
+
+`CWE-190` 在 OH 的 NDK/服务层**不是普遍问题**，是孤立遗漏。这比"到处都有整数溢出"更接近事实，也更有说服力——因为它指出了具体的修复点：给 `OH_AbilityResourceInfo_Create` 加一行上界判断即可，与同目录 `native_interface_bundle.cpp` 的写法对齐。
