@@ -4104,6 +4104,22 @@ if (CopyFile(curPath, destPath)) {              // ① ofstream 打开目的路�
 
 **未演示的部分**：installd 本身未被驱动。它是常驻 root 守护进程、经 IPC 接收请求，隔离 harness 无法以同等权限与真实调用链跑通。本条层级为**源码级**。
 
+**这不是孤例。** 同一服务内共梳理出 7 处同型位置：
+
+| 位置 | 形态 |
+|---|---|
+| `CopyDir`（operator L4488/4491/4493） | ofstream 截断 + chown + chmod，全部跟随 |
+| `CopyFile`（operator L2513/2519） | ofstream 打开目的路径并截断 |
+| `ChangeFileAttr`（operator L1868） | chown 按路径 |
+| `UpdateFileProperties`（operator L3967/3971/3975） | access 检查后再 chmod/chown |
+| `ChangeFileStat`（host L3498/3508/3515） | stat 取状态后再 chmod/chown |
+| `ResetSecurityByPath`（host L5471/5477/5482） | access + stat 后 chown |
+| bin 文件分支（host L5298/5305） | access 检查后 chmod |
+
+值得注意的是：同一批文件里**并非没有防护手段**——`O_NOFOLLOW` 用于 L4244、L7554，`fchownat(AT_SYMLINK_NOFOLLOW)` 用于 L4486，`lsetfilecon`（不跟随）用于 `ResetSecurityByPath` 内。说明这是逐个补漏后的遗漏，而非整体设计缺失。
+
+另有一处扫描告警经核为**误报**：`LinkDedupedSo` 处的 `P11_toctou` 使用 `lstat()` 取状态、`rename()` 操作链接本身，两者都不跟随符号链接。
+
 ### 3. 触发条件与前提
 
 1. 目的目录中出现攻击者控制的符号链接（目的目录位于应用可写的数据区时成立）；

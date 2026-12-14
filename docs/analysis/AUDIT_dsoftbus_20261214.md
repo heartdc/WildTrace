@@ -147,3 +147,41 @@ installd 是 root 守护进程，隔离环境驱动不了，所以只演示机�
 ### 这条为什么比空指针有价值
 
 前面 5 条 CJ 数组判空都是"崩一下"，这条如果成立是**改属主 → 提权**。而且它和 `bundle_cj_ffi_null_cstr` 同属"防护不一致"：同一文件里有的路径加固了、有的没有。这种形态比完全没防护更能说明是逐个补漏导致的遗漏。
+
+---
+
+## 十、installd 这条线的横向扩展：7 处同型
+
+第 26 条立起来之后，把 `P11_toctou` 在 bundle_framework 的其余告警逐条核了。结论：**同型不止一处，但也没到"到处都是"的程度**。
+
+### 确认为同型的 6 处（加上 CopyDir 共 7）
+
+| 位置 | 形态 |
+|---|---|
+| `CopyDir` L4488/4491/4493 | ofstream 截断 + chown + chmod |
+| `CopyFile` L2513/2519 | ofstream 打开目的路径并截断 |
+| `ChangeFileAttr` L1868 | chown 按路径 |
+| `UpdateFileProperties` L3967/3971/3975 | access 后 chmod/chown |
+| `ChangeFileStat` host L3498/3508/3515 | stat 后 chmod/chown |
+| `ResetSecurityByPath` host L5471/5477/5482 | access + stat 后 chown |
+| bin 文件分支 host L5298/5305 | access 后 chmod |
+
+全部是「先按路径检查、再按路径操作」，且 `chmod`/`chown` 都跟随符号链接。
+
+### 核为误报的 1 处
+
+`LinkDedupedSo` 的 `P11_toctou`：用 `lstat()`（不跟随）取状态，`rename()` 操作的是链接本身（rename 不跟随）。**扫描器只看"检查后使用"的时间窗，没看两个调用是否 follow symlink**——这是 P11 规则的固有盲区。
+
+### 处置：合并而非拆分
+
+这 6 处没有各立一条案例，而是全部并入第 26 条的 `affected_entry_points`，报告里以汇总表呈现。理由：
+
+- 缺陷形态相同、修法相同（改用 fd + fchown/fchmod 或 fstatat(NOFOLLOW) 拒绝）；
+- 拆成 7 条只会让案例数虚高，实际信息量不增；
+- 合并后"系统性"的判断更站得住——一个服务里 7 处，且同文件已有 `O_NOFOLLOW`、`fchownat(NOFOLLOW)`、`lsetfilecon` 三种防护先例，说明是逐个补漏的遗漏。
+
+### 一条经验
+
+**稀有模式 + 人工核读**这个组合今天出了三条线索（RFCOMM 误报、URI 权限误报、installd 真问题）。规则负责把 3 万条压到个位数，人负责判断这几位数里哪些是真的。规则本身判断不了"跟不跟随符号链接"这种语义，只有读代码才知道。
+
+反过来说，**别指望规则直接出结论**——它的价值是把审读范围从 33430 条缩到 10 条。

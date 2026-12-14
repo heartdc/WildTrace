@@ -17,7 +17,7 @@
   "discovery_method": "已扫数据中 P11_toctou / 特权路径模式 → 人工核读 installd_operator.cpp → 发现目的侧符号链接未防护，与同函数的源侧及链接分支处理不一致",
   "candidate": {
     "source": "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/installd/installd_operator.cpp",
-    "description": "CopyDir 遍历源目录时，对符号链接分支做了防跟随处理（fchownat + AT_SYMLINK_NOFOLLOW），但普通文件分支的目的路径完全没有防护：CopyFile 用 std::ofstream 打开目的路径（跟随符号链接并截断），随后 ChangeFileAttr 用 chown()、再用 chmod() 按路径操作同一目的路径——三者都跟随符号链接。源路径侧有 PathToRealPath 归一化，链接分支有 NOFOLLOW，唯独普通文件的目的侧是裸的。",
+    "description": "installd 中多处「先按路径检查、再按路径操作」的形态：access()/stat() 确认目标存在或读取其 mode/uid 之后，再用 chmod()/chown() 对同一路径操作。这两类系统调用都跟随符号链接，检查与使用之间存在窗口，且目标路径可能位于应用可写的目录中。CopyDir 的对比最能说明问题：同一循环里链接分支用 fchownat(AT_SYMLINK_NOFOLLOW)、源侧有 PathToRealPath 归一化，唯独普通文件的目的侧三处全是裸路径。同文件另有 O_NOFOLLOW（L4244、L7554）与 lsetfilecon（不跟随）的先例，说明防护手段现成，属遗漏而非不知情。",
     "input_type": "目的目录内的文件名（由源目录结构决定），目的目录位于应用可写的数据区",
     "affected_entry_points": [
       {
@@ -29,7 +29,7 @@
           4491,
           4493
         ],
-        "note": "链接分支 L4486 用 fchownat(NOFOLLOW)，普通文件分支 L4488/L4491/L4493 全部按路径跟随"
+        "note": "链接分支用 fchownat(NOFOLLOW)；普通文件的目的侧用 ofstream/chown/chmod，全部跟随"
       },
       {
         "function": "InstalldOperator::CopyFile",
@@ -38,7 +38,7 @@
           2513,
           2519
         ],
-        "note": "std::ofstream 打开目的路径，跟随符号链接并截断目标"
+        "note": "std::ofstream 打开目的路径，跟随链接并截断目标"
       },
       {
         "function": "InstalldOperator::ChangeFileAttr",
@@ -46,7 +46,46 @@
         "lines": [
           1868
         ],
-        "note": "chown() 按路径操作，跟随符号链接"
+        "note": "chown() 按路径，跟随链接"
+      },
+      {
+        "function": "InstalldOperator::UpdateFileProperties",
+        "file": "installd_operator.cpp",
+        "lines": [
+          3967,
+          3971,
+          3975
+        ],
+        "note": "access() 检查存在后再 chmod/chown，TOCTOU + 跟随链接"
+      },
+      {
+        "function": "InstalldHostImpl::ChangeFileStat",
+        "file": "installd_host_impl.cpp",
+        "lines": [
+          3498,
+          3508,
+          3515
+        ],
+        "note": "stat() 取状态后再按路径 chmod/chown，TOCTOU + 跟随链接"
+      },
+      {
+        "function": "InstalldHostImpl::ResetSecurityByPath",
+        "file": "installd_host_impl.cpp",
+        "lines": [
+          5471,
+          5477,
+          5482
+        ],
+        "note": "access()+stat() 后 chown，跟随链接；同函数内 lsetfilecon 反而是不跟随的"
+      },
+      {
+        "function": "InstalldHostImpl::ChmodDirFile（bin 文件分支）",
+        "file": "installd_host_impl.cpp",
+        "lines": [
+          5298,
+          5305
+        ],
+        "note": "access() 检查存在后 chmod，TOCTOU + 跟随链接"
       }
     ]
   },
@@ -69,5 +108,5 @@
   },
   "fix_recommendation": "目的侧统一改为不跟随符号链接：拷贝前用 O_NOFOLLOW 打开目的文件（已有 L4244、L7554 的先例可参照），随后对已打开的 fd 调用 fchown/fchmod；或拷贝前用 fstatat(AT_SYMLINK_NOFOLLOW) 拒绝目的路径上的链接。",
   "branch_evidence": "非版本区间问题；master 检出即含该形态。同文件 L4244、L4492、L7554 已在别处使用 O_NOFOLLOW，说明防护手段在本文件内已有先例，属遗漏而非不知情。",
-  "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。这类形态比全无防护更能说明是逐个补漏导致的遗漏。"
+  "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。本条汇总了 7 个同型位置，不再拆成多个案例——形态相同、修法相同，合并更能支撑「系统性」判断。扫描器在 LinkDedupedSo 处报的 P11_toctou 经核为误报：那里用 lstat() 取状态、rename() 操作链接本身，均不跟随符号链接。"
 }
