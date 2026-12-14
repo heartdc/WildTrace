@@ -49,9 +49,9 @@
 
 | # | 案例 | CVE | CWE | 组件 | 发现方式 | 严重程度 | PoC / 运行证据 |
 |---|---|---|---|---|---|---|---|
-| 1 | cjson_merge_alias | CVE-2026-87933 | CWE-416 | third_party/cJSON | 缺口回验 | High (8.1) | ✅ |
+| 1 | cjson_merge_alias | CVE-2026-87933 | CWE-416 | third_party/cJSON | 缺口回验 | High (8.1) | ✅ 重建库（ASan UAF） |
 | 2 | curl_native_ca_reuse | CVE-2026-80231 | CWE-488 | third_party/curl | 缺口回验 | Medium (4.8) | 源级 |
-| 3 | curl_psl_supercookie | CVE-2026-82209 | CWE-201 | third_party/curl | 缺口回验 | Low (3.7) | ✅ |
+| 3 | curl_psl_supercookie | CVE-2026-82209 | CWE-201 | third_party/curl | 缺口回验 | Low (3.7) | 源级（依赖缺失，未执行） |
 | 4 | ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级 |
 | 5 | ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | CWE-190 (leading to CWE-787) | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级（未能复现，见第 3 节） |
 | 6 | ffmpeg_floodfill_point_stack_oob | CVE-2026-65705 | CWE-787 | third_party/ffmpeg | 缺口回验 | High (8.8) | 源级（未能复现，见第 3 节） |
@@ -67,7 +67,7 @@
 | 16 | hiappevent_ffi_watcher_null_filter | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | 缺口回验 | Medium (5.5) | ✅ 真库（归档） |
 | 17 | ipc_cj_array_null_validation | 新发现 | CWE-476 | foundation/communication/ipc/interfaces/innerkits/cj | 缺口回验 | Medium (5.5) | ✅ 真库 |
 | 18 | kv_ffi_array_validation | 新发现 | CWE-476 | foundation/distributeddatamgr/kv_store | 缺口回验 | Medium (5.5) | ✅ 等价（ASan） |
-| 19 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | CWE-325 | third_party/openssl | 缺口回验 | High (7.4) | ✅ |
+| 19 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | CWE-325 | third_party/openssl | 缺口回验 | High (7.4) | ✅ 真库 |
 | 20 | udmf_ffi_setproperties_null_tag | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 缺口回验 | Medium (5.5) | ✅ 真库 |
 | 21 | hiappevent_cj_params_null_head | 新发现 | CWE-476 | base/hiviewdfx/hiappevent | CJ FFI 扫描 → 调用链核验 | Medium (5.5) | ✅ 重建库 |
 | 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |

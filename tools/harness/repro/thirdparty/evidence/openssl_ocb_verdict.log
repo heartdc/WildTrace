@@ -1,0 +1,3 @@
+S1_noAAD_body_oneshot_vs_streaming ct=DIFF tag=DIFF
+S2_AADstream_body_oneshot_vs_streaming ct=SAME tag=SAME
+VERDICT: VULNERABLE (one-shot output differs from streaming — IV discarded, effective nonce 0)

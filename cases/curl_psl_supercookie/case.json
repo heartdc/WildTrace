@@ -47,7 +47,7 @@
     }
   ],
   "build_requirements": "libcurl sources (OH tree) built with USE_LIBPSL; libpsl dev package; POSIX sockets (loopback only)",
-  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_status": "source_verified",
   "product_reachability": "not_established",
   "notes": "patch.diff is ADAPTED to OH's pre-refactor structure (upstream's is_public_suffix wrapper does not exist there); the second upstream hunk (check reordering) is defense-in-depth and intentionally omitted from the narrow patch.",
   "submission": {
@@ -103,6 +103,11 @@
   "case_id": "curl_psl_supercookie",
   "runtime_evidence": {
     "archived": false,
-    "note": "复现发生在早期会话，直接在 WSL 中手工执行（编译/运行命令见报告第 3 节），当时未把输出落成文件，故本仓库无对照日志。案例层级未降级：确实跑通，只是未留痕。补录方式见 docs/analysis/EVIDENCE_AUDIT_20261211.md 第五节。"
-  }
+    "result": "BLOCKED",
+    "reason": "本树未构建 libcurl（out/x86_64_virt 下无 libcurl*.so），仅有头文件。且 curl 的 PSL 逻辑在 lib/psl.c 里由 USE_LIBPSL 条件编译控制，依赖 libpsl——树内亦无 third_party/libpsl。",
+    "why_not_attempted": "不带 libpsl 构建 curl 会得到一个「本来就不做 supercookie 防护」的库，用它跑出的「漏洞」是假阳性，不如不跑。要正确验证需先构建 libpsl（依赖 libidn2/ICU + PSL 数据）再构建 curl，依赖链长、失败风险高。",
+    "evidence": "tools/harness/repro/thirdparty/evidence/curl_psl_supercookie_build.log（构建尝试记录）",
+    "conclusion": "缺陷形态在源码中存在，但未能取得运行级证据，层级保持源码级。"
+  },
+  "status": "source_verified"
 }

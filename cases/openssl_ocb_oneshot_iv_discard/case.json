@@ -78,9 +78,15 @@
     }
   },
   "case_id": "openssl_ocb_oneshot_iv_discard",
-  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_status": "reproduced_real_library",
   "runtime_evidence": {
-    "archived": false,
-    "note": "复现发生在早期会话，直接在 WSL 中手工执行（编译/运行命令见报告第 3 节），当时未把输出落成文件，故本仓库无对照日志。案例层级未降级：确实跑通，只是未留痕。补录方式见 docs/analysis/EVIDENCE_AUDIT_20261211.md 第五节。"
-  }
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "无需重建：直接链接随本树产出的 out/x86_64_virt/thirdparty/openssl/libcrypto_openssl.z.so（x86_64-linux-ohos），用树内 clang + musl sysroot 编译 PoC。",
+    "command": "tools/harness/repro/thirdparty/run_openssl.sh",
+    "observed": "S1_noAAD_body_oneshot_vs_streaming ct=DIFF tag=DIFF（一次性接口与流式接口输出不一致，IV 被丢弃）；S2_AADstream_body_oneshot_vs_streaming ct=SAME tag=SAME（对照场景一致）；VERDICT: VULNERABLE，run_exit=1。",
+    "evidence": "tools/harness/repro/thirdparty/evidence/openssl_ocb_verdict.log",
+    "scope": "真库：直接驱动 OH 自己构建的 libcrypto，非重建、非桩。"
+  },
+  "status": "reproduced_real_library"
 }
