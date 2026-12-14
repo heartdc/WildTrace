@@ -4236,3 +4236,48 @@ if (elementSize > SIZE_MAX / sizeof(OH_NativeBundle_AbilityResourceInfo)) {
 
 ---
 
+---
+
+## 审计范围、误报与负结果
+
+一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
+
+### 一、判为误报的模式（扫描器告警，人工核读后否定）
+
+| 位置 | 告警 | 判为误报的理由 |
+|---|---|---|
+| `rfcomm_channel.c` 超时回调 | 疑似 UAF（回调持有 channel 指针，Remove 时 free） | 回调只把指针投递到处理队列；队列侧先经 `RfcommIsChannelValid()` 判断，该函数**只遍历链表比较指针值、不解引用**，已释放指针会被判无效并返回 |
+| `uri_permission_manager_stub_impl.cpp` ×4 | 权限检查结果被丢弃 | `CheckUriPermission()` 的结果通过引用参数写入 `batchUri`，返回后紧接 `IsAllUriPermissioned()` 校验，检查未被绕过 |
+| `installd` `LinkDedupedSo` | TOCTOU（检查后用 rename） | 用 `lstat()`（不跟随符号链接）取状态，`rename()` 操作的是链接本身。两者都不 follow symlink |
+| `application_state_observer_stub.cpp` 等 5 处 | IPC 处理器无权限校验 | 这些是**系统向应用回调**的 stub 对象：应用把 observer 交给 AMS/samgr，系统回调进来。仓库中没有任何接口把 observer 对象返还给第三方，其它应用拿不到引用；接口 token 校验另有 `EnforceInterceToken` |
+
+**共同点**：扫描器只看语法形态（"用了没检查的返回值"、"检查后使用"、"IPC 处理器没有鉴权调用"），不建模语义——不区分"结果是否通过出参传递"、不区分"是否跟随符号链接"、不区分"对象是否可被攻击者获得"。
+
+### 二、审过但未发现缺陷的方向（负结果）
+
+| 方向 | 做法 | 结论 |
+|---|---|---|
+| dsoftbus 报文解析 | `TransProxyParseTlv` + `TransProxyParseMessage` 搭 ASan fuzz harness，各 20 万轮随机/构造输入 | 无越界。长度检查均在被测操作之前，8/16 字节头部常量与实际读取范围一致 |
+| window_manager CJ FFI | 全量扫描入口点 | 15 个源文件，告警 0 |
+| graphic_2d | 宽高乘积作拷贝长度的形态 | 未命中 |
+| ability_runtime 解析入口 | 查找 `(data, len)` 型解析函数 | 无该形态的入口 |
+| `P7_alloc_overflow` 4 处中的 3 处 | 逐处核读乘数来源 | 乘数为 `vector`/`map` 的 `size()`，回绕需 2^61 量级元素，内存先耗尽，不可达 |
+| IPC Parcelable 反序列化 | 检查 `ReadInt32(size)` 后直接分配/拷贝的形态 | 未命中；抽查 `AppStateData` 等实现均为"分配→读取→失败即释放"的标准写法 |
+
+### 三、方法论
+
+本轮的有效做法是**稀有模式 + 人工核读**：
+
+1. 检测器把 33430 条告警压缩到按模式分布，只挑出现次数为个位数到十几条的模式；
+2. 对每一条逐层核读——形态是否成立、数据是否可控、调用链是否可达、是否有其它防护；
+3. 判定后分流：真问题立案例，误报进上表。
+
+规则负责把审读范围收窄到可处理的量级，人负责判断语义。**规则本身判断不了"是否跟随符号链接""结果是否走出参""对象是否可被他人获得"这类问题**，指望它直接出结论会同时产生大量误报和漏报。
+
+### 四、已知局限
+
+- 第 26 条（installd）只做到机制演示，服务级端到端可利用性未证；
+- 第 25 条（relational_store）因 CJ 库未构建停留在源码级；
+- curl 相关案例因缺 libpsl 依赖链未执行；
+- fuzz 覆盖面限于已搭起 harness 的两个函数，非全组件。
+

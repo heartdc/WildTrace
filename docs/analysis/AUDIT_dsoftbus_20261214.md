@@ -236,3 +236,42 @@ destroy: elemSize=48  count=1  → returned 0x604000000010, run_exit=0
 ### 当前账
 
 27 条，可执行 14 条（新增第 27 条）。真库 5、重建库 8、等价 1、源级 13。
+
+---
+
+## 十二、P10_missing_authz 的 5 处：判为设计如此
+
+`P10_missing_authz` 全树 5 处，全部是**回调型 stub**：
+
+| 位置 | 角色 |
+|---|---|
+| `application_state_observer_stub.cpp` L265 | 应用注册给 AMS，AMS 回调进来 |
+| `process_lifecycle_observer_stub.cpp` L58 | 同上 |
+| `app_state_observer_manager.cpp` L1156 | 同上 |
+| `system_ability_status_change_stub.cpp` L59 | 应用注册给 samgr，samgr 回调进来 |
+| `base_system_ability_manager.cpp` L453 | 系统内部通知 |
+
+判断依据：
+
+1. **对象不可获得**。仓库里只有 `RegisterApplicationStateObserver(observer)` 这类"把对象交给系统"的接口，**没有任何接口把 observer 对象返还给第三方**。其它应用拿不到引用，就没有发送入口。
+2. **已有接口 token 校验**。`SystemAbilityStatusChangeStub::OnRemoteRequest` 里先调 `EnforceInterceToken(data)`，可挡住描述符不匹配的伪造请求。
+3. **反序列化本身是规范的**。抽查 `HandleOnProcessDied` / `HandleOnApplicationStateChanged`，都对 `ReadParcelable` 的返回值做了判空。
+
+**结论**：缺权限校验属实，但这是回调接口的信任模型使然，不构成漏洞。若日后新增"把 observer 对象暴露出去"的接口，这 5 处会立刻变成真问题——属于需要持续关注的防御纵深缺口，不是当前缺陷。
+
+### 扫描器的盲区
+
+P10 规则的判据是"IPC 处理器所在文件里找不到鉴权调用"。它不区分：
+
+- 这个 stub 是**服务端入口**（需鉴权）还是**回调对象**（对象本身即凭证）；
+- 对象是否能被攻击者获得。
+
+这与 RFCOMM 那条（只看"回调持有指针"、不看"是否解引用"）是同一类问题：**规则做形态匹配，语义判断必须由人补**。
+
+---
+
+## 十三、本轮收尾
+
+今天从 dsoftbus 换到 bundlemanager / relational_store，产出两条新案例（第 25、26 条）和一条已复现的新形态（第 27 条），另清掉 12 处误报与 6 个方向。
+
+报告新增「审计范围、误报与负结果」章节，把这些负结果与局限一并写进去——只列"找到了什么"无法证明覆盖范围，评审也看不出哪些是没查、哪些是查过没问题。
