@@ -1,0 +1,126 @@
+case=resinfo_create elemSize=48 count=384307168202282326 (count*elem mod 2^64 = 32)
+=================================================================
+HiLogAdapter_init: Can't connect to server. Errno: 2
+==852==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x603000000030 at pc 0x7e7e6010e929 bp 0x7ffd55c486c0 sp 0x7ffd55c47680
+HiLogAdapter_init: Can't connect to server. Errno: 2
+WRITE of size 40 at 0x603000000030 thread T0
+HiLogAdapter_init: Can't connect to server. Errno: 2
+    #0 0x7e7e6010e928  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0xce928)
+    #1 0x7e7e601486e2  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x1086e2)
+    #2 0x7e7e60147da3  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x107da3)
+    #3 0x7e7e60849da7  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x97da7) (BuildId: 35321549aa2b1c8ab55f311ca70131d9)
+    #4 0x7e7e60092e47  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x52e47)
+
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+0x603000000030 is located 0 bytes to the right of 32-byte region [0x603000000010,0x603000000030)
+HiLogAdapter_init: Can't connect to server. Errno: 2
+allocated by thread T0 here:
+HiLogAdapter_init: Can't connect to server. Errno: 2
+    #0 0x7e7e6010f16b  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0xcf16b)
+    #1 0x7e7e60148686  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x108686)
+    #2 0x7e7e60147da3  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x107da3)
+    #3 0x7e7e60849da7  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x97da7) (BuildId: 35321549aa2b1c8ab55f311ca70131d9)
+    #4 0x7e7e60092e47  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x52e47)
+    #5 0x7e7e60092df5  (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0x52df5)
+
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+SUMMARY: AddressSanitizer: heap-buffer-overflow (/home/beichen/oh/out/x86_64_virt/obj/third_party/musl/usr/lib/x86_64-linux-ohos/libc.so+0xce928) 
+HiLogAdapter_init: Can't connect to server. Errno: 2
+Shadow bytes around the buggy address:
+  0x0c067fff7fb0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x0c067fff7fc0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x0c067fff7fd0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x0c067fff7fe0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x0c067fff7ff0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x0c067fff8000: fa fa 00 00 00 00[fa]fa fa fa fa fa fa fa fa fa
+  0x0c067fff8010: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x0c067fff8020: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x0c067fff8030: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x0c067fff8040: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x0c067fff8050: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+==852==ABORTING
+HiLogAdapter_init: Can't connect to server. Errno: 2
+==852==End Asan report (AsanDie)
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2
+HiLogAdapter_init: Can't connect to server. Errno: 2

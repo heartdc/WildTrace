@@ -185,3 +185,54 @@ installd 是 root 守护进程，隔离环境驱动不了，所以只演示机�
 **稀有模式 + 人工核读**这个组合今天出了三条线索（RFCOMM 误报、URI 权限误报、installd 真问题）。规则负责把 3 万条压到个位数，人负责判断这几位数里哪些是真的。规则本身判断不了"跟不跟随符号链接"这种语义，只有读代码才知道。
 
 反过来说，**别指望规则直接出结论**——它的价值是把审读范围从 33430 条缩到 10 条。
+
+---
+
+## 十一、P7_alloc_overflow：4 处里 1 处是真问题（第 27 条）
+
+`P7_alloc_overflow` 全树只有 4 处，逐处核读：
+
+| 位置 | 乘数来源 | 判断 |
+|---|---|---|
+| `VectorToCArrString`（cj_utils_ffi.cpp） | `vec.size()` | 不可利用 |
+| `OnChangeFormVisibility`（cj_form_extension_object.cpp） | `map.size()` | 不可利用 |
+| `ConvertArrString`（bundle_manager_convert.cpp） | `vec.size()` | 不可利用 |
+| **`OH_AbilityResourceInfo_Create`** | **公开 NDK 参数 `elementSize`** | **真问题** |
+
+前三处的乘数是容器的 `size()`，要触发回绕需要 2^61 量级的元素数——内存先爆，`size_t` 溢出不可达。这条经验值得记住：**P7 规则不区分乘数来自哪里**，绝大多数命中会是容器 size。
+
+### 第四处为什么成立
+
+```c
+malloc(elementSize * sizeof(OH_NativeBundle_AbilityResourceInfo));   // L151
+...
+ResetResourceInfo(abilityResourceInfo, elementSize);                 // L157
+```
+
+`elementSize` 是 `@since 21` 的公开 NDK 接口参数，只校验了 `== 0`。
+
+### 运行级验证
+
+bundle_ndk 库本产品未构建，但缺陷是纯算术 + 分配，直接编译 OH 自己的 `ability_resource_info.cpp` 就能验：
+
+```
+create : elemSize=48  count=384307168202282326  (count*elem mod 2^64 = 32)
+         ERROR: AddressSanitizer: heap-buffer-overflow
+         WRITE of size 40 at 0x603000000030（分配区仅 32 字节）
+         run_exit=134
+destroy: elemSize=48  count=1  → returned 0x604000000010, run_exit=0
+```
+
+乘积回绕到 32 字节，`ResetResourceInfo` 按 48 字节/元素写入，第一次迭代就溢出。对照正常。
+
+### 严重程度为什么定 Medium 不是 High
+
+接口在**调用方自身进程**内执行——恶意应用调用它，炸的是自己的堆。不构成跨进程或提权，影响限于该应用。定 Medium（5.5）而非 High，是如实评估的结果，不是保守。
+
+### 关于 JSON 的一个小坑
+
+写 case.json 时把 Python 的 `True` 直接写进了文件，导致 `json.loads` 失败、核验脚本报"解析失败 + 报告多出小节"。已修正。教训：**手写 JSON 后必须跑一遍解析**，别靠肉眼。
+
+### 当前账
+
+27 条，可执行 14 条（新增第 27 条）。真库 5、重建库 8、等价 1、源级 13。

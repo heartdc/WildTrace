@@ -1,0 +1,2 @@
+case=resinfo_destroy elemSize=48 count=1 (count*elem mod 2^64 = 48)
+case=resinfo_destroy returned 0x604000000010
