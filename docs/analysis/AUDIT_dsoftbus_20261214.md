@@ -52,3 +52,47 @@ run_exit=0
 - 任务 3 的 harness 已可复用（改驱动即可 fuzz 其它 `(data,len)` 入口）；
 - 两个目标已清，**尚无新发现**；
 - 下一步候选：`TransPagingParseMessage`、`UnpackProxyExternalMessageHead`、`TransProxyParseD2DData`，以及 TLV 之外的 JSON 解析路径。
+
+---
+
+## 八、换组件后的结果：relational_store 新增一条
+
+dsoftbus 两个入口清完之后换到 ability_runtime，没找到可直接喂长度的解析入口；handed off 到「先审、有候选再搭 harness」的路子，最终在 **relational_store** 上有所获。
+
+### 线索来源
+
+不做全量扫描，改看已扫数据里的**稀有模式**——出现次数少的规则通常精度更高。`P1_null_len`（`CArrXXX.head` 在循环中未判空）全树只有十来处，其中 relational_store 两处我还没看过。
+
+### 确认的缺陷
+
+`relational_store_utils.cpp:74-80`：
+
+```c
+for (int64_t j = 0; j < value.Uint8Array.size; j++) {
+    blob.push_back(value.Uint8Array.head[j]);   // head 从未判空
+}
+```
+
+可达性往上追了三层，是通的：
+
+```
+FfiOHOSRelationalStoreEqualTo(id, field, ValueType value)   // 5+ 个入口都收 ValueType
+  → RdbPredicatesImpl::EqualTo(field, value)
+  → ValueTypeToValueObject(value)
+  → ValueTypeToValueObjectBlob(value)
+```
+
+### 为什么停在源码级
+
+本产品没构建 `libcj_relational_store_ffi.z.so`（只有 `libnative_rdb.z.so` 等依赖库）。尝试单独编译 `relational_store_utils.cpp` 链真 rdb 库时，卡在 libcxx（`__threading_support` / `__errc`）与 musl sysroot 的配置不匹配——`errno`、`EINTR`、`EAFNOSUPPORT` 未声明。sysroot 里 `errno.h` 确实存在，是头文件配套问题，不是缺陷。
+
+按既有规矩：**没有运行级证据就不标已复现**，层级记为源码级，`runtime_evidence` 里写明阻塞原因。
+
+### 与既有案例的关系
+
+这条属于「CJ 数组字段未判空」族，同族已有 4 条运行级证据（ipc、udmf、kv、hiappevent）。本条的价值不在缺陷本身——形态一模一样——而在于：
+
+- 它证明这一族**不是某几个组件的个案**，而是散落在多个组件的同一类编码疏漏；
+- 五个入口修法完全相同，说明应该在 FFI 层统一校验，而不是逐个补。
+
+这对报告里「系统性缺陷」这个论点是有支撑的。

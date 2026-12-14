@@ -1,0 +1,70 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "rdb_cj_blob_null_head",
+  "component": "foundation/distributeddatamgr/relational_store",
+  "status": "source_verified",
+  "runtime_status": "source_verified",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 入口，调用方传入的 blob 数组 head 未判空即下标解引用，空指针解引用；影响限于调用进程",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "已扫数据中的稀有模式 P1_null_len（CArrXXX.head 在循环中未判空）→ relational_store 命中 → 逐层追踪可达性与调用链",
+  "candidate": {
+    "source": "foundation/distributeddatamgr/relational_store/frameworks/cj/src/relational_store_utils.cpp",
+    "description": "CJ FFI 的 blob 值转换在遍历调用方传入的 CArrUI8 时，只以 size 作为循环边界，未检查 head 是否为空。ValueType 的 Uint8Array 字段由调用方填充，传 {head=NULL, size>0} 即在 ValueTypeToValueObjectBlob 内对空指针取下标。",
+    "input_type": "ValueType（CJ 结构体，字段由调用方决定）",
+    "affected_entry_points": [
+      {
+        "function": "FfiOHOSRelationalStoreEqualTo",
+        "file": "relational_store_predicates_ffi.cpp",
+        "lines": [268],
+        "note": "签名含 ValueType value，直接透传至 ValueTypeToValueObject"
+      },
+      {
+        "function": "FfiOHOSRelationalStoreLessThanOrEqualTo",
+        "file": "relational_store_predicates_ffi.cpp",
+        "lines": [248],
+        "note": "同上"
+      },
+      {
+        "function": "FfiOHOSRelationalStoreGreaterThanOrEqualTo",
+        "file": "relational_store_predicates_ffi.cpp",
+        "lines": [288],
+        "note": "同上"
+      },
+      {
+        "function": "FfiOHOSRelationalStoreGreaterThan",
+        "file": "relational_store_predicates_ffi.cpp",
+        "lines": [308],
+        "note": "同上"
+      },
+      {
+        "function": "FfiOHOSRelationalStoreLessThan",
+        "file": "relational_store_predicates_ffi.cpp",
+        "lines": [350],
+        "note": "同上"
+      }
+    ]
+  },
+  "trigger_conditions": "调用任一含 ValueType 参数的 RdbPredicates FFI 入口，把 value.type 设为 TYPE_BLOB、value.Uint8Array.head 设为 NULL、size 设为正数。控制流进入 ValueTypeToValueObjectBlob 的 for 循环，第一次迭代即对 NULL 取下标。",
+  "evidence_locations": [
+    "frameworks/cj/src/relational_store_utils.cpp:74-80",
+    "frameworks/cj/src/relational_store_impl_rdbpredicatesproxy_comparison.cpp:22-52",
+    "frameworks/cj/src/relational_store_predicates_ffi.cpp:248-350"
+  ],
+  "runtime_evidence": {
+    "archived": false,
+    "result": "BLOCKED",
+    "reason": "本产品未构建 libcj_relational_store_ffi.z.so（out/x86_64_virt 下只有 libnative_rdb.z.so 等依赖库）。尝试单独编译 relational_store_utils.cpp 链真 rdb 库时，遇到 libcxx（libcxx-ohos 的 __threading_support / __errc）与 musl sysroot 的配置不匹配：errno / EINTR / EAFNOSUPPORT 等在 libcxx 头展开时未声明。sysroot 内 errno.h 实际存在，属头文件配置问题而非缺陷。",
+    "why_not_pursued": "继续修复需调整 libcxx 与 sysroot 的配套（改用产品构建的 C++ 头配置），属构建工程，超出本次时间范围。",
+    "conclusion": "缺陷形态与可达性均已确认（5 个 FFI 入口直达），但未取得运行级证据，层级为源码级。"
+  },
+  "fix_recommendation": "在 ValueTypeToValueObjectBlob 循环前判空：if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) { 返回空 ValueObject 或错误 }。或统一在 FFI 入口处校验 ValueType 的数组字段，与 udmf / ipc / kv 的修法保持一致。",
+  "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",
+  "notes": "与 udmf_ffi_setproperties_null_tag、ipc_cj_array_null_validation、kv_ffi_array_validation、hiappevent_cj_params_null_head 同属「CJ 数组字段未判空」一族，本条是该族在 relational_store 上的实例。该族已在 ipc / udmf / kv / hiappevent 四处取得运行级证据，本条因 CJ 库未构建而停在源码级。"
+}

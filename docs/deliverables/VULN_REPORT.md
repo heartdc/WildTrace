@@ -73,6 +73,7 @@
 | 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 | 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 | 24 | bundle_cj_ffi_null_cstr | 新发现 | CWE-476 | foundation/bundlemanager/bundle_framework | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 真库 |
+| 25 | rdb_cj_blob_null_head | 新发现 | CWE-476 | foundation/distributeddatamgr/relational_store | 稀有模式 P1_null_len → 逐层追可达性 | Medium (5.5) | 源级（CJ 库未构建） |
 
 ## cjson_merge_alias
 
@@ -3971,6 +3972,81 @@ if (moduleName == nullptr || extensionAbilityName == nullptr) {
     return err;
 }
 ```
+
+---
+
+## rdb_cj_blob_null_head
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/distributeddatamgr/relational_store |
+| 源码文件 | frameworks/cj/src/relational_store_utils.cpp |
+| 关键行号 | `ValueTypeToValueObjectBlob` 第 74-80 行 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
+| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
+| 评级依据 | 本地 CJ FFI 入口，调用方可控的 blob 数组 head 未判空即下标解引用；影响限于调用进程 |
+
+```c
+NativeRdb::ValueObject ValueTypeToValueObjectBlob(const ValueType& value)
+{
+    std::vector<uint8_t> blob = std::vector<uint8_t>();
+    for (int64_t j = 0; j < value.Uint8Array.size; j++) {
+        blob.push_back(value.Uint8Array.head[j]);   // head 从未判空
+    }
+    return NativeRdb::ValueObject(blob);
+}
+```
+
+### 2. 漏洞详细描述
+
+循环边界只取 `size`，对 `head` 不做任何检查。`ValueType` 由调用方按值传入，`Uint8Array` 字段完全可控——传 `{head=NULL, size>0}` 时，第一次迭代即对空指针取下标。
+
+**可达性已追通**：至少 5 个 FFI 入口直接把调用方的 `ValueType` 透传下去。
+
+```c
+FFI_EXPORT int32_t FfiOHOSRelationalStoreEqualTo(int64_t id, const char *field, ValueType value);
+// → RdbPredicatesImpl::EqualTo(field, value)
+// → ValueTypeToValueObject(value)
+// → ValueTypeToValueObjectBlob(value)
+```
+
+同类入口还有 `LessThanOrEqualTo`、`GreaterThanOrEqualTo`、`GreaterThan`、`LessThan` 等。
+
+### 3. PoC 源代码
+
+```c
+value.type = TYPE_BLOB;
+value.u.uint8Array.size = 4;
+value.u.uint8Array.head = (trigger) ? NULL : payload;
+
+int32_t ret = eq(1, "id", value);   // head=NULL 时循环内对空指针取下标
+```
+
+完整客户端见 `cases/rdb_cj_blob_null_head/poc.c`。
+
+**运行结果（2026-12-14，源码级）**：本产品未构建 `libcj_relational_store_ffi.z.so`（`out/x86_64_virt` 下只有 `libnative_rdb.z.so` 等依赖库）。尝试单独编译 `relational_store_utils.cpp` 并链真 rdb 库时，遇到 libcxx（`__threading_support` / `__errc`）与 musl sysroot 的配置不匹配——`errno`、`EINTR`、`EAFNOSUPPORT` 在 libcxx 头展开时未声明。sysroot 内 `errno.h` 实际存在，属头文件配置问题，与被测缺陷无关。
+
+因此本条**没有运行级证据**，层级为源码级。缺陷形态与可达性均已确认。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/distributeddatamgr/relational_store` 的 CJ FFI 层。
+- **影响功能**：RdbPredicates 中所有接受 `ValueType` 参数的比较方法。
+- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **严重程度**：CVSS 3.1 5.5（Medium）。可致调用进程崩溃，不涉及权限提升或数据泄露。
+
+### 5. 修复建议
+
+```c
+if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) {
+    return NativeRdb::ValueObject();   // 或返回错误，与其它 FFI 入口一致
+}
+```
+
+更彻底的做法是在 FFI 入口统一校验 `ValueType` 的数组字段——这一族缺陷（udmf / ipc / kv / hiappevent / relational_store）修法完全相同，逐个补容易再漏。
 
 ---
 
