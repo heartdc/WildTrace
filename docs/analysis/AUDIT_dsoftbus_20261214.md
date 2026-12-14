@@ -96,3 +96,54 @@ FfiOHOSRelationalStoreEqualTo(id, field, ValueType value)   // 5+ 个入口都�
 - 五个入口修法完全相同，说明应该在 FFI 层统一校验，而不是逐个补。
 
 这对报告里「系统性缺陷」这个论点是有支撑的。
+
+---
+
+## 九、稀有模式第二波：installd 目的侧符号链接（第 26 条）
+
+### 线索
+
+已扫数据里 `P11_toctou` 只有个位数，集中在 installd 的 chmod/rename 上。逐条核读时，`P11` 本身的描述（"检查后使用，无原子处理"）过于笼统，但读代码时发现了更具体的东西。
+
+### 发现
+
+`installd_operator.cpp` 的 `CopyDir`，**同一个循环里三种路径三种待遇**：
+
+```c
+if (S_ISLNK(buf.st_mode)) {
+    fchownat(AT_FDCWD, destPath.c_str(), ..., AT_SYMLINK_NOFOLLOW);   // 链接：不跟随
+    continue;
+}
+if (CopyFile(curPath, destPath)) {                      // 普通文件：ofstream，跟随并截断
+    ChangeFileAttr(destPath, ...);                      //   chown()，跟随
+    chmod(destPath.c_str(), fileStat.st_mode);          //   chmod()，跟随
+}
+```
+
+- **源侧**：`PathToRealPath(sourceDir, realPath)` 归一化过；
+- **链接分支**：`AT_SYMLINK_NOFOLLOW`；
+- **普通文件的目的侧**：三处全是裸路径。
+
+而且这不是"不知道怎么做"——同文件 L4244、L7554 已经用了 `O_NOFOLLOW`，L4486 用了 `fchownat(NOFOLLOW)`。**是漏了，不是不会。**
+
+### 机制演示
+
+installd 是 root 守护进程，隔离环境驱动不了，所以只演示机制：用同样的三步系统调用打一个预置符号链接。
+
+```
+前置：  target mode=0644 size=17 content="PROTECTED-CONTENT"
+三步后：target mode=0666 size=1  content="X"
+```
+
+目标被截断、权限被改。以 root 执行同样序列时，改的就是任意文件。
+
+### 诚实边界
+
+- **已证**：三步操作跟随符号链接（机制层面，用户态可复现）；
+- **未证**：installd 端到端可利用性——取决于目的目录是否真能被攻击者写入，以及拷贝流程的业务路径。这部分没做，不敢声称。
+
+层级记**源码级**，`runtime_evidence` 里把"演示了什么"和"没演示什么"分开写清楚。
+
+### 这条为什么比空指针有价值
+
+前面 5 条 CJ 数组判空都是"崩一下"，这条如果成立是**改属主 → 提权**。而且它和 `bundle_cj_ffi_null_cstr` 同属"防护不一致"：同一文件里有的路径加固了、有的没有。这种形态比完全没防护更能说明是逐个补漏导致的遗漏。

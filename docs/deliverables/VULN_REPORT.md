@@ -74,6 +74,7 @@
 | 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 | 24 | bundle_cj_ffi_null_cstr | 新发现 | CWE-476 | foundation/bundlemanager/bundle_framework | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 真库 |
 | 25 | rdb_cj_blob_null_head | 新发现 | CWE-476 | foundation/distributeddatamgr/relational_store | 稀有模式 P1_null_len → 逐层追可达性 | Medium (5.5) | 源级（CJ 库未构建） |
+| 26 | installd_copydir_dest_symlink | 新发现 | CWE-59 / CWE-367 | foundation/bundlemanager/bundle_framework | P11 特权路径模式 → 人工核读 | High (7.0) | 源级（root 守护进程，无法隔离驱动） |
 
 ## cjson_merge_alias
 
@@ -4047,6 +4048,86 @@ if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) {
 ```
 
 更彻底的做法是在 FFI 入口统一校验 `ValueType` 的数组字段——这一族缺陷（udmf / ipc / kv / hiappevent / relational_store）修法完全相同，逐个补容易再漏。
+
+---
+
+## installd_copydir_dest_symlink
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/bundlemanager/bundle_framework |
+| 源码文件 | services/bundlemgr/src/installd/installd_operator.cpp |
+| 关键行号 | `CopyDir` 第 4407-4495 行；`CopyFile` 第 2502-2525 行；`ChangeFileAttr` 第 1865-1875 行 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-59（符号链接跟随）/ CWE-367（TOCTOU） |
+| 严重程度 | High（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H` = 7.0） |
+| 评级依据 | installd 以 root 运行，目的路径跟随符号链接可致任意文件截断/改属主/改权限；利用需竞态或预置条件 |
+
+### 2. 漏洞详细描述
+
+`CopyDir` 逐项拷贝源目录。**同一个循环里，三种路径的处理方式不一致**：
+
+```c
+if (S_ISLNK(buf.st_mode)) {
+    ...
+    // 链接分支：明确不跟随
+    if (fchownat(AT_FDCWD, destPath.c_str(), fileStat.st_uid, fileStat.st_gid,
+                 AT_SYMLINK_NOFOLLOW) != 0) { ... }
+    continue;
+}
+if (CopyFile(curPath, destPath)) {              // ① ofstream 打开目的路径，跟随链接并截断
+    ChangeFileAttr(destPath, fileStat.st_uid, fileStat.st_gid);   // ② chown() 跟随链接
+    if (chmod(destPath.c_str(), fileStat.st_mode) != 0) { ... }   // ③ chmod() 跟随链接
+}
+```
+
+三处都在**目的侧**，三处都会跟随符号链接：
+
+- `CopyFile` 用 `std::ofstream out(destinationFile)` 打开，会截断链接指向的目标；
+- `ChangeFileAttr` 内部是 `chown(filePath.c_str(), uid, gid)`；
+- `chmod(destPath.c_str(), mode)` 同理。
+
+而**源侧**有 `PathToRealPath(sourceDir, realPath)` 归一化，**链接分支**有 `AT_SYMLINK_NOFOLLOW`——唯独普通文件的目的侧没有任何防护。
+
+结果：若目的目录中已存在指向目标文件的符号链接，installd 会以 **root** 身份对该目标文件执行截断、改属主、改权限。
+
+**机制演示（2026-12-14，用户态等价复现）**：用与 `CopyDir` 相同的三步系统调用（`open(O_TRUNC)` → `chown` → `chmod`）作用于目的目录中预置的符号链接：
+
+```
+前置：  target mode=0644 size=17 content="PROTECTED-CONTENT"
+三步后：target mode=0666 size=1  content="X"
+```
+
+目标文件被截断、权限被改——三步全部作用在链接目标上。日志见 `tools/harness/repro/installd/evidence/primitive_demo.log`。
+
+**未演示的部分**：installd 本身未被驱动。它是常驻 root 守护进程、经 IPC 接收请求，隔离 harness 无法以同等权限与真实调用链跑通。本条层级为**源码级**。
+
+### 3. 触发条件与前提
+
+1. 目的目录中出现攻击者控制的符号链接（目的目录位于应用可写的数据区时成立）；
+2. 该目录随后被 `CopyDir` 作为目的目录使用，且源目录中存在同名普通文件。
+
+两个条件同时满足时，`ofstream` 截断目标 → `chown` 把目标属主改为传入 uid/gid → `chmod` 改权限。
+
+**本次未做端到端确认**：具体可行性取决于调用该拷贝流程的业务路径（数据迁移/恢复）中目的目录的可写性。
+
+### 4. 影响分析
+
+- **影响模块**：`bundle_framework` 的 installd 服务。
+- **影响功能**：应用数据迁移/恢复时的目录拷贝。
+- **影响版本**：master 检出即含该形态，非版本区间问题。
+- **严重程度**：一旦成立，可将系统文件属主改为应用 uid 并获得写权限，属本地提权。因需预置条件，定 AC:H，综合 7.0（High）。
+
+### 5. 修复建议
+
+目的侧改为不跟随符号链接，本文件内已有先例可循：
+
+- L4244、L7554 使用 `open(..., O_NOFOLLOW)`；
+- L4486 使用 `fchownat(..., AT_SYMLINK_NOFOLLOW)`。
+
+建议 `CopyFile` 改用 `open(dest, O_CREAT|O_TRUNC|O_WRONLY|O_NOFOLLOW)` 后对 fd 写，`ChangeFileAttr`/`chmod` 改为对已打开的 fd 调 `fchown`/`fchmod`；或在拷贝前用 `fstatat(AT_SYMLINK_NOFOLLOW)` 拒绝目的路径上的链接。
 
 ---
 

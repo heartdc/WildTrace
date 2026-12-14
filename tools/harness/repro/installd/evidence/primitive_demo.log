@@ -1,0 +1,9 @@
+--- 前置状态 ---
+target                 mode=0644 size=17 content="PROTECTED-CONTENT"
+dest(symlink)          mode=0644 size=17 content="PROTECTED-CONTENT"
+--- 三步之后 ---
+target                 mode=0666 size=1 content="X"
+dest(symlink)          mode=0666 size=1 content="X"
+
+如果 target 的内容被截断、mode 变成 0666，说明三步全部作用在链接目标上——
+installd 以 root 执行同样序列时，改动的是任意指定的文件。

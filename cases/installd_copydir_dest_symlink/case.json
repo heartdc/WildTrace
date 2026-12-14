@@ -1,0 +1,73 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "installd_copydir_dest_symlink",
+  "component": "foundation/bundlemanager/bundle_framework",
+  "status": "source_verified",
+  "runtime_status": "source_verified",
+  "cwe_candidate": [
+    "CWE-59",
+    "CWE-367"
+  ],
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H",
+  "cvss_score": 7.0,
+  "severity_rationale": "installd 以 root 身份运行；目的路径的符号链接未被拒绝，可导致对任意文件执行截断、chown、chmod。利用需竞态/预置条件（AC:H），但一旦成立影响为高（改属主后可写系统文件）",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "已扫数据中 P11_toctou / 特权路径模式 → 人工核读 installd_operator.cpp → 发现目的侧符号链接未防护，与同函数的源侧及链接分支处理不一致",
+  "candidate": {
+    "source": "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/installd/installd_operator.cpp",
+    "description": "CopyDir 遍历源目录时，对符号链接分支做了防跟随处理（fchownat + AT_SYMLINK_NOFOLLOW），但普通文件分支的目的路径完全没有防护：CopyFile 用 std::ofstream 打开目的路径（跟随符号链接并截断），随后 ChangeFileAttr 用 chown()、再用 chmod() 按路径操作同一目的路径——三者都跟随符号链接。源路径侧有 PathToRealPath 归一化，链接分支有 NOFOLLOW，唯独普通文件的目的侧是裸的。",
+    "input_type": "目的目录内的文件名（由源目录结构决定），目的目录位于应用可写的数据区",
+    "affected_entry_points": [
+      {
+        "function": "InstalldOperator::CopyDir",
+        "file": "installd_operator.cpp",
+        "lines": [
+          4407,
+          4488,
+          4491,
+          4493
+        ],
+        "note": "链接分支 L4486 用 fchownat(NOFOLLOW)，普通文件分支 L4488/L4491/L4493 全部按路径跟随"
+      },
+      {
+        "function": "InstalldOperator::CopyFile",
+        "file": "installd_operator.cpp",
+        "lines": [
+          2513,
+          2519
+        ],
+        "note": "std::ofstream 打开目的路径，跟随符号链接并截断目标"
+      },
+      {
+        "function": "InstalldOperator::ChangeFileAttr",
+        "file": "installd_operator.cpp",
+        "lines": [
+          1868
+        ],
+        "note": "chown() 按路径操作，跟随符号链接"
+      }
+    ]
+  },
+  "trigger_conditions": "在目的目录中预先放置一个符号链接（指向目标文件），随后触发 CopyDir 拷贝同名普通文件：ofstream 截断目标文件，chown 把目标属主改为传入的 uid/gid，chmod 改其权限。三步均以 installd 的 root 身份执行。",
+  "preconditions": "调用方需能让目的目录中出现攻击者控制的符号链接，且该目录随后被 CopyDir 作为目的目录使用。具体可行性取决于调用该拷贝流程的业务路径（数据迁移/恢复），本次未做端到端确认。",
+  "evidence_locations": [
+    "services/bundlemgr/src/installd/installd_operator.cpp:4407-4495",
+    "services/bundlemgr/src/installd/installd_operator.cpp:2502-2525",
+    "services/bundlemgr/src/installd/installd_operator.cpp:1865-1875"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "PRIMITIVE_DEMONSTRATED",
+    "what_is_demonstrated": "CopyDir 在目的路径上执行的三步操作（截断 / chown / chmod）全部跟随预置的符号链接——用等价的系统调用序列在用户态完整复现。",
+    "what_is_not_demonstrated": "installd 本身未被驱动。它是常驻 root 守护进程、经 IPC 接收请求，隔离 harness 无法以同等权限与真实调用链跑通；且具体可行性取决于目的目录可写性这一前置条件。",
+    "observed": "前置：target mode=0644 size=17 content=\"PROTECTED-CONTENT\"；三步之后：target mode=0666 size=1 content=\"X\"。目标文件被截断且权限被改。",
+    "evidence": "tools/harness/repro/installd/evidence/primitive_demo.log",
+    "poc": "cases/installd_copydir_dest_symlink/poc.c（cc -O1 -o poc_symlink poc.c && ./poc_symlink）",
+    "conclusion": "机制层面已可复现，但服务层面的端到端证据缺失，层级保持源码级。"
+  },
+  "fix_recommendation": "目的侧统一改为不跟随符号链接：拷贝前用 O_NOFOLLOW 打开目的文件（已有 L4244、L7554 的先例可参照），随后对已打开的 fd 调用 fchown/fchmod；或拷贝前用 fstatat(AT_SYMLINK_NOFOLLOW) 拒绝目的路径上的链接。",
+  "branch_evidence": "非版本区间问题；master 检出即含该形态。同文件 L4244、L4492、L7554 已在别处使用 O_NOFOLLOW，说明防护手段在本文件内已有先例，属遗漏而非不知情。",
+  "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。这类形态比全无防护更能说明是逐个补漏导致的遗漏。"
+}
