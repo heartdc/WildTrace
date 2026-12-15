@@ -1,0 +1,12 @@
+--- a/frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp
++++ b/frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp
+@@ -162,6 +162,10 @@
+ void SetDataParameters(CArrParameters parameters, WantParams &wantP)
+ {
++    // CJ 数组字段由调用方填充：size > 0 而 head 为空时直接返回，避免 parameters.head + i 解引用
++    if (parameters.size <= 0 || parameters.head == nullptr) {
++        return;
++    }
+     for (int i = 0; i < parameters.size; i++) {
+         auto head = parameters.head + i;
+         if (head->key == nullptr) {

@@ -1,0 +1,76 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "osaccount-cj-setdataparameters-null-head",
+  "component": "base/account/os_account",
+  "status": "reproduced_rebuilt_library",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 入口，调用方可控的 CArrParameters{head=NULL,size>0} 进入 SetDataParameters 循环后对 head->key 解引用；影响限于调用进程",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "v9 全树扫描 P1_null_len 剩余命中（account_os_account）→ 人工核读 SetDataParameters → 重建库运行级复现",
+  "candidate": {
+    "source": "base/account/os_account/frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp",
+    "description": "SetDataParameters 以 parameters.size 作为循环边界，循环体内 `auto head = parameters.head + i; if (head->key == nullptr)`：parameters.head 本身未判空。CArrParameters 是 CJ 结构体 {CParameters *head; int64_t size;}，两字段由调用方填充；传 {head=NULL, size>0} 时 head + i 得到小地址，head->key 解引用即 SIGSEGV。",
+    "input_type": "CArrParameters{head,size}（CJ 结构体，由调用方填充）",
+    "affected_entry_points": [
+      {
+        "function": "FfiAppAccountAppAccountManagerVerifyCredential",
+        "file": "appaccount_ffi.cpp",
+        "lines": [
+          283,
+          290
+        ],
+        "note": "CVerifyCredentialOptions.parameters 透传 → ParseContextForVerifyCredential → SetDataParameters"
+      },
+      {
+        "function": "FfiAppAccountAppAccountManagerSetAuthenticatorProperties",
+        "file": "appaccount_ffi.cpp",
+        "lines": [
+          294,
+          300
+        ],
+        "note": "CSetPropertiesOptions.properties/parameters 透传 → ParseContextForSetAuthenticatorProperties → SetDataParameters（两处）"
+      },
+      {
+        "function": "SetDataParameters",
+        "file": "appaccount_parameter_parse.cpp",
+        "lines": [
+          162,
+          166
+        ],
+        "note": "缺陷点：循环内 head->key 解引用，parameters.head 未判空"
+      }
+    ]
+  },
+  "trigger_conditions": "调用 FfiAppAccountAppAccountManagerVerifyCredential 或 FfiAppAccountAppAccountManagerSetAuthenticatorProperties，把 options.parameters（或 properties）设为 {head=NULL, size>0}。两个调用方（ParseContextForVerifyCredential / ParseContextForSetAuthenticatorProperties）都只判 `size != 0` 即进入 SetDataParameters —— 这正是进循环的条件。",
+  "evidence_locations": [
+    "frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp:162-166",
+    "frameworks/appaccount/cj/src/appaccount_impl.cpp:510-516,565-572",
+    "frameworks/appaccount/cj/src/appaccount_ffi.cpp:282-300",
+    "frameworks/appaccount/cj/include/appaccount_defination.h:96-112"
+  ],
+  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/osaccount/build.sh（树内 clang + musl sysroot 编译 OH 的 appaccount_parameter_parse.cpp + shim，链接已构建 libwant.z.so / libutils.z.so；os_account 的 CJ FFI 库本产品未产出）",
+    "command": "tools/harness/repro/osaccount/run.sh trigger|control|control0（musl libc.so 作加载器）",
+    "observed": "trigger（head=NULL,size=1）：SIGSEGV，run_exit=139；gdb 崩溃 PC 落在 libappaccount_parse_rt.so 的代码段内，addr2line 定位 OHOS::AccountSA::SetDataParameters(CArrParameters, OHOS::AAFwk::WantParams&) @ appaccount_parameter_parse.cpp:166（即 head->key 那行）；control（valid head,size=1）正常返回 0；control0（head=NULL,size=0）循环未进入，返回 0。",
+    "evidence": "tools/harness/repro/osaccount/evidence/{trigger,control,control0,addr2line}.log",
+    "scope": "证据层级为「重建库（部分目标）」：编译 OH 的 appaccount_parameter_parse.cpp 全文件（未改一行），加上 C-linkage shim 以便 C 客户端调用；不是完整的 libcj_appAccount_ffi.z.so。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/osaccount/build.sh",
+    "bash tools/harness/repro/osaccount/run.sh trigger   # expect SIGSEGV, run_exit=139",
+    "bash tools/harness/repro/osaccount/run.sh control   # expect returned=0, run_exit=0",
+    "bash tools/harness/repro/osaccount/run.sh control0  # head=NULL size=0 -> run_exit=0"
+  ],
+  "fix_recommendation": "在 SetDataParameters 入口对 parameters.head 判空（size<=0 或 head==nullptr 直接返回）。三个调用点（ParseContextForVerifyCredential 一处、ParseContextForSetAuthenticatorProperties 两处）也应同步校验，或统一在 CJ FFI 入口层校验。补丁示例见 patch.diff。",
+  "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",
+  "notes": "同族 CJ 数组字段 head 未判空的第 9 个实例（udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb 之后，os_account 为新组件）。同批 P1_null_len 的另一条 bluetooth SppWrite 判为误报，见 docs/analysis/CANDIDATE_osaccount_setdataparameters_20261215.md。"
+}

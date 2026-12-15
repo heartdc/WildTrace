@@ -2,7 +2,7 @@
 
 生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入三条新发现）
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：27 个案例（公开 CVE 缺口回验 16 条 + 新发现 11 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 8、等价 1、源级 13
+分析范围：28 个案例（公开 CVE 缺口回验 16 条 + 新发现 12 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 1、源级 13
 
 > **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 8**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK）；**✅ 等价 1**＝KV（受 AbilityRuntime 上下文隔离，未进真库）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
@@ -32,7 +32,8 @@
 | base/global/i18n | 1 | 1 |
 | base/web/webview | 1 | 1 |
 | foundation/distributeddatamgr/relational_store | 1 | 0 |
-| **合计** | **27** | **14** |
+| base/account/os_account | 1 | 1 |
+| **合计** | **28** | **15** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -83,6 +84,7 @@
 | 25 | rdb_cj_blob_null_head | 新发现 | CWE-476 | foundation/distributeddatamgr/relational_store | 稀有模式 P1_null_len → 逐层追可达性 | Medium (5.5) | 源级（CJ 库未构建） |
 | 26 | installd_copydir_dest_symlink | 新发现 | CWE-59 / CWE-367 | foundation/bundlemanager/bundle_framework | P11 特权路径模式 → 人工核读 | High (7.0) | 源级（root 守护进程，无法隔离驱动） |
 | 27 | bundle_ndk_resourceinfo_int_overflow | 新发现 | CWE-190 / CWE-787 | foundation/bundlemanager/bundle_framework | P7_alloc_overflow（全树 4 处）→ 逐处核读 | Medium (5.5) | ✅ 重建库（ASan） |
+| 28 | osaccount_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/account/os_account | v9 P1_null_len 剩余命中 → 核读 | Medium (5.5) | ✅ 重建库 |
 
 ## cjson_merge_alias
 
@@ -4259,6 +4261,100 @@ if (metadataArraySize > MAX_ALLOWED_SIZE) { ... return false; }
 
 ---
 
+## osaccount_cj_setdataparameters_null_head
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | base/account/os_account |
+| 源码文件 | frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp |
+| 关键行号 | `SetDataParameters` 第 162-166 行（循环 164，`head->key` 解引用 166） |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 本地 CJ FFI 入口，调用方可控的 CArrParameters{head=NULL,size>0} 进入循环后对 head->key 解引用；影响限于调用进程 |
+
+```c
+void SetDataParameters(CArrParameters parameters, WantParams &wantP)   // appaccount_parameter_parse.cpp:162
+{
+    for (int i = 0; i < parameters.size; i++) {
+        auto head = parameters.head + i;          // head 本身从未判空
+        if (head->key == nullptr) {               // 第 166 行：head->key 解引用
+            continue;
+        }
+        ...
+```
+
+### 2. 漏洞详细描述
+
+循环边界只取 `parameters.size`，`parameters.head` 未做判空。`CArrParameters` 是 CJ 结构体 `{CParameters *head; int64_t size;}`（`appaccount_defination.h`），两个字段由调用方填充。传 `{head=NULL, size>0}` 时，`parameters.head + i` 得到小地址，随后 `head->key` 解引用即 SIGSEGV。
+
+**可达性已追通**，两个 `FFI_EXPORT` 入口直接以值收下含 `CArrParameters` 的结构体并透传：
+
+| FFI 入口（appaccount_ffi.cpp） | 行 | 走向 |
+|---|---|---|
+| `FfiAppAccountAppAccountManagerVerifyCredential(..., CVerifyCredentialOptions cOptions)` | 283/290 | `verifyCredential` → `ParseContextForVerifyCredential` → `SetDataParameters(cOptions.parameters, ...)` |
+| `FfiAppAccountAppAccountManagerSetAuthenticatorProperties(..., CSetPropertiesOptions cOptions)` | 294/300 | `setAuthenticatorProperties` → `ParseContextForSetAuthenticatorProperties` → 两处 `SetDataParameters`（properties / parameters） |
+
+调用方只判了 `size != 0`——正是进入缺陷循环的条件：
+
+```c
+if (cOptions.parameters.size != 0) {
+    SetDataParameters(cOptions.parameters, options.parameters);   // appaccount_impl.cpp:521-523
+}
+```
+
+**与同族的关系**：这是「CJ 数组字段 head 未判空」族在 os_account 组件上的新实例（族内既有 udmf / ipc / kv / hiappevent / i18n / webview / bundle / rdb 等 8 条案例）。
+
+### 3. PoC 源代码
+
+```c
+static int32_t ival = 7;
+static CParametersStub one = {0 /* I32_TYPE */, "k", &ival, 0};
+void *head = &one;  long long size = 1;
+if (trigger) { head = NULL; }              // {head=NULL, size=1}
+int rc = set_params(head, size);           // → SetDataParameters → head->key → SIGSEGV
+```
+
+完整客户端见 `cases/osaccount_cj_setdataparameters_null_head/poc.c`。
+
+**运行结果（2026-12-15，重建库）**：os_account 的 CJ FFI 库本产品未产出（`out/x86_64_virt` 的 9 个 `libcj_*.so` 里没有它）。用树内 clang + musl sysroot 单独编译 OH 的 `appaccount_parameter_parse.cpp`（未改一行），链接已构建的 `libwant.z.so` / `libutils.z.so`，再加一个 C-linkage shim 供 `poc.c` 调用：
+
+```
+trigger : head=NULL size=1  -> Segmentation fault (core dumped), run_exit=139
+control : head=valid size=1 -> returned=0, run_exit=0
+control0: head=NULL size=0  -> returned=0, run_exit=0
+```
+
+gdb 崩溃 PC 落在 `libappaccount_parse_rt.so` 的代码段内，`addr2line` 定位：
+
+```
+OHOS::AccountSA::SetDataParameters(CArrParameters, OHOS::AAFwk::WantParams&)
+/home/beichen/oh/base/account/os_account/frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp:166
+```
+
+即 `head->key == nullptr` 那一行。证据：`tools/harness/repro/osaccount/evidence/{trigger,control,control0,addr2line}.log`。**层级为「重建库（部分目标）」**。
+
+### 4. 影响分析
+
+- **影响模块**：`base/account/os_account` 的 CJ FFI 层（appaccount）。
+- **影响功能**：`verifyCredential` / `setAuthenticatorProperties` 的 `parameters`（及 `properties`）→ WantParams 转换。
+- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **严重程度**：Medium。接口在调用方自身进程内执行，可致该进程 SIGSEGV；不涉及跨进程或提权。
+
+### 5. 修复建议
+
+```c
+if (parameters.size <= 0 || parameters.head == nullptr) {
+    return;
+}
+```
+
+三个调用点（`ParseContextForVerifyCredential` 一处、`ParseContextForSetAuthenticatorProperties` 两处）只判了 `size != 0`，应同步补 `head` 判空，或在 CJ FFI 入口层统一校验。补丁示例见 `cases/osaccount_cj_setdataparameters_null_head/patch.diff`（镜像 `patches/osaccount_cj_setdataparameters_null_head.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -4306,7 +4402,7 @@ if (metadataArraySize > MAX_ALLOWED_SIZE) { ... return false; }
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 27 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 28 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：
