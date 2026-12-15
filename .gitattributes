@@ -6,4 +6,5 @@
 *.sc text eol=lf
 
 # Patch attachments are applied on Linux/WSL; keep LF on checkout.
-*.patch text eol=lf
+# 补丁按字节保存：其中三份针对 CRLF 源文件，内容行自带 CRLF，规范化会使其无法应用。
+*.patch -text
