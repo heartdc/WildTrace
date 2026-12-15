@@ -57,12 +57,12 @@
     "evidence_rule": "no-version-evidence",
     "kb_source": "",
     "branches": {
-      "OpenHarmony-v4.1-Release": "unknown",
-      "OpenHarmony-v5.0-Release": "unknown",
-      "OpenHarmony-v5.1-Release": "unknown",
-      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "not_affected",
       "OpenHarmony-v7.0-Release": "unknown",
-      "master": "unknown"
+      "master": "affected"
     },
     "upstream_predictions": {
       "OpenHarmony-v4.1-Release": "unknown",
@@ -72,19 +72,45 @@
       "OpenHarmony-v7.0-Release": "unknown",
       "master": "unknown"
     },
-    "branch_evidence": "接口层校验缺失，非版本区间问题；master 检出即含该形态。",
-    "affected_count": 0,
-    "unknown_count": 6,
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "89882654172b6bfba2a4a1ebfacdd6c9296f6f21",
+        "reference": "2026-12-15 实证：master（89882654）的 interfaces/kits/native/bundle/src/ability_resource_info.cpp L144-160，OH_AbilityResourceInfo_Create 仅校验 elementSize==0，无上界；ASan 已复现（重建库）。"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
+        "reference": "2026-12-15 实证：OpenHarmony-4.1-Release 浅取，interfaces/kits/native/bundle/src/ability_resource_info.cpp 不存在，该 NDK 接口未引入。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
+        "reference": "2026-12-15 实证：OpenHarmony-5.0-Release 浅取，同路径文件不存在（仅有同名但不同的 launcher_ability_resource_info.cpp），接口未引入。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
+        "reference": "2026-12-15 实证：OpenHarmony-5.1.0-Release 浅取，同路径文件不存在，接口未引入。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
+        "reference": "2026-12-15 实证：OpenHarmony-6.0-Release 浅取，同路径文件不存在，接口未引入。"
+      }
+    },
+    "affected_count": 1,
+    "unknown_count": 1,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": null,
-      "OpenHarmony-v5.0-Release": null,
-      "OpenHarmony-v5.1-Release": null,
-      "OpenHarmony-v6.0-Release": null,
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
       "OpenHarmony-v7.0-Release": null,
-      "master": null
+      "master": "reproduced"
     },
     "tier_counts": {
-      "reproduced": 0,
+      "reproduced": 1,
       "pin": 0,
       "probe": 0
     }
@@ -1408,12 +1434,12 @@
     "evidence_rule": "no-version-evidence",
     "kb_source": "",
     "branches": {
-      "OpenHarmony-v4.1-Release": "unknown",
-      "OpenHarmony-v5.0-Release": "unknown",
-      "OpenHarmony-v5.1-Release": "unknown",
-      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
       "OpenHarmony-v7.0-Release": "unknown",
-      "master": "unknown"
+      "master": "affected"
     },
     "upstream_predictions": {
       "OpenHarmony-v4.1-Release": "unknown",
@@ -1423,21 +1449,47 @@
       "OpenHarmony-v7.0-Release": "unknown",
       "master": "unknown"
     },
-    "branch_evidence": "非版本区间问题；master 检出即含该形态。同文件 L4244、L4492、L7554 已在别处使用 O_NOFOLLOW，说明防护手段在本文件内已有先例，属遗漏而非不知情。",
-    "affected_count": 0,
-    "unknown_count": 6,
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "89882654172b6bfba2a4a1ebfacdd6c9296f6f21",
+        "reference": "2026-12-15 实证：v-40 本地检出与 gitee master（89882654）一致，CopyDir L4488-4493 的 ofstream 截断 / chown / chmod 三步均跟随符号链接；同函数链接分支用 fchownat(AT_SYMLINK_NOFOLLOW)，源侧有 PathToRealPath，唯独普通文件目的侧无防护。"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "affected",
+        "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
+        "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v4.1-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
+        "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v5.0-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
+        "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v5.1.0-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
+        "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v6.0-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+      }
+    },
+    "affected_count": 5,
+    "unknown_count": 1,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": null,
-      "OpenHarmony-v5.0-Release": null,
-      "OpenHarmony-v5.1-Release": null,
-      "OpenHarmony-v6.0-Release": null,
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
       "OpenHarmony-v7.0-Release": null,
-      "master": null
+      "master": "reproduced"
     },
     "tier_counts": {
-      "reproduced": 0,
+      "reproduced": 1,
       "pin": 0,
-      "probe": 0
+      "probe": 4
     }
   },
   "ipc_cj_array_null_validation": {
@@ -1681,12 +1733,12 @@
     "evidence_rule": "no-version-evidence",
     "kb_source": "",
     "branches": {
-      "OpenHarmony-v4.1-Release": "unknown",
-      "OpenHarmony-v5.0-Release": "unknown",
-      "OpenHarmony-v5.1-Release": "unknown",
-      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "fixed",
       "OpenHarmony-v7.0-Release": "unknown",
-      "master": "unknown"
+      "master": "affected"
     },
     "upstream_predictions": {
       "OpenHarmony-v4.1-Release": "unknown",
@@ -1696,21 +1748,47 @@
       "OpenHarmony-v7.0-Release": "unknown",
       "master": "unknown"
     },
-    "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",
-    "affected_count": 0,
-    "unknown_count": 6,
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "05ef109cf75073337291ecfe2c666b33e7633dda",
+        "reference": "2026-12-15 实证：gitee distributeddatamgr_relational_store master（05ef109c）浅取 frameworks/cj/src/relational_store_utils.cpp，ValueTypeToValueObjectBlob 无 head 判空。历史：b20a0192（2025-07-21 fix malloc leak）曾加入该判空，0fd5f278（2025-09-05 fix ffi query，删 539 行）将其连同 assets/string/floatArray 的判空一并移除，之后 utils 再无改动——属回退。"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "29642b22fa800715bdf3b7790bff1f212f316c5b",
+        "reference": "2026-12-15 实证：gitee 同仓 OpenHarmony-4.1-Release 浅取，全仓 424 文件无 frameworks/cj 目录（CJ FFI 未引入该分支），缺陷代码不存在。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "e6bf1445c9d320f4c3c2fc6caf0eb4b78b9f2281",
+        "reference": "2026-12-15 实证：OpenHarmony-5.0-Release 浅取，文件存在（210 行），ValueTypeToValueObjectBlob 循环无 head 判空，在位。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "b58c172dcfb8668ec55dc63e548fb60c5b1d92e2",
+        "reference": "2026-12-15 实证：OpenHarmony-5.1.0-Release 浅取，文件存在（396 行），ValueTypeToValueObjectBlob 循环无 head 判空，在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "fixed",
+        "source_commit": "efb2e46d4202587b9ca5de12cca832d0127f968b",
+        "reference": "2026-12-15 实证：OpenHarmony-6.0-Release 浅取，ValueTypeToValueObjectBlob 含 `if (value.Uint8Array.head == nullptr)` 判空（来自 b20a0192），0fd5f278 不在该分支上——该分支已修。"
+      }
+    },
+    "affected_count": 3,
+    "unknown_count": 1,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": null,
-      "OpenHarmony-v5.0-Release": null,
-      "OpenHarmony-v5.1-Release": null,
-      "OpenHarmony-v6.0-Release": null,
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
       "OpenHarmony-v7.0-Release": null,
-      "master": null
+      "master": "reproduced"
     },
     "tier_counts": {
-      "reproduced": 0,
+      "reproduced": 1,
       "pin": 0,
-      "probe": 0
+      "probe": 2
     }
   },
   "udmf_ffi_setproperties_null_tag": {

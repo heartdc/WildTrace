@@ -107,6 +107,32 @@
     "conclusion": "机制层面已可复现，但服务层面的端到端证据缺失，层级保持源码级。"
   },
   "fix_recommendation": "目的侧统一改为不跟随符号链接：拷贝前用 O_NOFOLLOW 打开目的文件（已有 L4244、L7554 的先例可参照），随后对已打开的 fd 调用 fchown/fchmod；或拷贝前用 fstatat(AT_SYMLINK_NOFOLLOW) 拒绝目的路径上的链接。",
-  "branch_evidence": "非版本区间问题；master 检出即含该形态。同文件 L4244、L4492、L7554 已在别处使用 O_NOFOLLOW，说明防护手段在本文件内已有先例，属遗漏而非不知情。",
+  "branch_evidence": {
+    "master": {
+      "verdict": "affected",
+      "source_commit": "89882654172b6bfba2a4a1ebfacdd6c9296f6f21",
+      "reference": "2026-12-15 实证：v-40 本地检出与 gitee master（89882654）一致，CopyDir L4488-4493 的 ofstream 截断 / chown / chmod 三步均跟随符号链接；同函数链接分支用 fchownat(AT_SYMLINK_NOFOLLOW)，源侧有 PathToRealPath，唯独普通文件目的侧无防护。"
+    },
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "affected",
+      "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
+      "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v4.1-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
+      "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v5.0-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
+      "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v5.1.0-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
+      "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v6.0-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+    }
+  },
   "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。本条汇总了 7 个同型位置，不再拆成多个案例——形态相同、修法相同，合并更能支撑「系统性」判断。扫描器在 LinkDedupedSo 处报的 P11_toctou 经核为误报：那里用 lstat() 取状态、rename() 操作链接本身，均不跟随符号链接。"
 }

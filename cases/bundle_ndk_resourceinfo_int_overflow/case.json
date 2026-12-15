@@ -56,6 +56,32 @@
     "evidence": "tools/harness/repro/bundle_ndk/evidence/{create,destroy}.log"
   },
   "fix_recommendation": "在 L146 的零值校验之后加上界检查：if (elementSize > SIZE_MAX / sizeof(OH_NativeBundle_AbilityResourceInfo)) { 返回 nullptr 并记录错误 }。或改用 calloc(elementSize, sizeof(T)) 并在返回 nullptr 时统一处理——但 calloc 同样会回绕，仍需显式上界判断。",
-  "branch_evidence": "接口层校验缺失，非版本区间问题；master 检出即含该形态。",
+  "branch_evidence": {
+    "master": {
+      "verdict": "affected",
+      "source_commit": "89882654172b6bfba2a4a1ebfacdd6c9296f6f21",
+      "reference": "2026-12-15 实证：master（89882654）的 interfaces/kits/native/bundle/src/ability_resource_info.cpp L144-160，OH_AbilityResourceInfo_Create 仅校验 elementSize==0，无上界；ASan 已复现（重建库）。"
+    },
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
+      "reference": "2026-12-15 实证：OpenHarmony-4.1-Release 浅取，interfaces/kits/native/bundle/src/ability_resource_info.cpp 不存在，该 NDK 接口未引入。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
+      "reference": "2026-12-15 实证：OpenHarmony-5.0-Release 浅取，同路径文件不存在（仅有同名但不同的 launcher_ability_resource_info.cpp），接口未引入。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
+      "reference": "2026-12-15 实证：OpenHarmony-5.1.0-Release 浅取，同路径文件不存在，接口未引入。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
+      "reference": "2026-12-15 实证：OpenHarmony-6.0-Release 浅取，同路径文件不存在，接口未引入。"
+    }
+  },
   "notes": "P7_alloc_overflow 全树仅 4 处，前 3 处（VectorToCArrString、OnChangeFormVisibility、ConvertArrString）的乘数是 std::vector/std::map 的 size()，受内存上限约束，2^61 量级不可达，判为不可利用；本条是唯一乘数直接来自外部参数的。 关键佐证：同一目录下的 native_interface_bundle.cpp 第 34 行定义了 const size_t MAX_ALLOWED_SIZE = 1024 * 1024，并在 AllocateModuleMetadata（L395）与 metadataArray 分配（L448）两处都做了上界校验——说明该 NDK 层已知需要限制尺寸，唯独 OH_AbilityResourceInfo_Create 没有，属遗漏而非整体设计缺失。"
 }

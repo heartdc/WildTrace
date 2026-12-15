@@ -4044,7 +4044,7 @@ int32_t ret = eq(1, "id", value);   // head=NULL 时循环内对空指针取下�
 
 - **影响模块**：`foundation/distributeddatamgr/relational_store` 的 CJ FFI 层。
 - **影响功能**：RdbPredicates 中所有接受 `ValueType` 参数的比较方法。
-- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（全仓无 `frameworks/cj` 目录）；v5.0、v5.1 在位（`ValueTypeToValueObjectBlob` 无判空）；**v6.0 已修**（`b20a0192` 加入判空，且回退提交 `0fd5f278` 不在该分支上）；**master 为回退后暴露**（`b20a0192` 于 2025-07-21 加入判空，`0fd5f278` 于 2025-09-05 将其连同 assets / string / floatArray 判空一并移除，此后未恢复，gitee master `05ef109c` 无判空）。v7.0 分支未发布，标 unknown。
 - **严重程度**：CVSS 3.1 5.5（Medium）。可致调用进程崩溃，不涉及权限提升或数据泄露。
 
 ### 5. 修复建议
@@ -4141,7 +4141,7 @@ if (CopyFile(curPath, destPath)) {              // ① ofstream 打开目的路�
 
 - **影响模块**：`bundle_framework` 的 installd 服务。
 - **影响功能**：应用数据迁移/恢复时的目录拷贝。
-- **影响版本**：master 检出即含该形态，非版本区间问题。
+- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0 均在位——四个分支的对应函数已命名为 `CopyFiles`，内部同样是 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }`，目的侧无 `lstat`/`O_NOFOLLOW` 防护；master 在位（`CopyDir` L4488-4493）。v7.0 分支未发布，标 unknown。
 - **严重程度**：一旦成立，可将系统文件属主改为应用 uid 并获得写权限，属本地提权。因需预置条件，定 AC:H，综合 7.0（High）。
 
 ### 5. 修复建议
@@ -4227,7 +4227,7 @@ destroy: elemSize=48  count=1  (count*elem mod 2^64 = 48)
 
 - **影响模块**：`bundle_framework` 的 NDK 接口层。
 - **影响功能**：AbilityResourceInfo 的创建。
-- **影响版本**：接口层校验缺失，master 检出即含该形态。
+- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0 均**未引入**——`interfaces/kits/native/bundle/src/ability_resource_info.cpp` 不存在于这些分支（4.1/5.0/5.1/6.0 各自的 `ability_resource_info.cpp` 是另一个文件 `launcher_ability_resource_info.cpp`）；仅 master 在位。v7.0 分支未发布，标 unknown。
 - **严重程度**：Medium。接口在调用方自身进程内执行，可致该进程堆破坏与崩溃；不涉及跨进程或提权。
 
 ### 5. 修复建议

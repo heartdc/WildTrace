@@ -5,7 +5,7 @@
 | 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
-| bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
+| bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | ？ | 🔴 | 1 | 1 | 0 | 0 | 1 |
 | cjson_merge_alias | CVE-2026-87933 | High (8.1) | cjson | 1.7.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | curl_native_ca_reuse | CVE-2026-80231 | Medium (4.8) | curl | 7.71.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | curl_psl_supercookie | CVE-2026-82209 | Low (3.7) | curl | 7.46.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
@@ -24,15 +24,15 @@
 | hiappevent_cj_params_null_head | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 | hiappevent_ffi_watcher_null_filter | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | i18n_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
-| installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
+| installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 5 | 1 | 0 | 4 | 1 |
 | ipc_cj_array_null_validation | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | kv_ffi_array_validation | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | High (7.4) | openssl | 3.0.0 | 4.0.1 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
+| rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | ✅ | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
 | udmf_ffi_setproperties_null_tag | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 
-**总计**：27 案 × 6 分支 = **162 格**（105 + 15 + 42）；🔴 证实 affected 105 格（检出级 20 / 钉版联接 72 / 符号探测 13）；— 证实不受影响 15 格；？待定 42 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：27 案 × 6 分支 = **162 格**（114 + 21 + 27）；🔴 证实 affected 114 格（检出级 23 / 钉版联接 72 / 符号探测 19）；— 证实不受影响 21 格；？待定 27 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
