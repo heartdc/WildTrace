@@ -36,15 +36,17 @@ v9 全树扫描 `high` 共 32 条。此前各轮已消化一部分；本轮把�
 
 （`P10` 三条同因并一行，`P4` 三处同因各列一行；共 10 条告警，归 7 类理由。）
 
-## 三、仍未动（2 条 P9，留给后续）
+## 三、2 条 P9 已追完调用点（判误报）
 
-| 线索 | 位置 | 备注 |
+| 线索 | 位置 | 判定理由 |
 |---|---|---|
-| `P9_format_string` `PrintInfo` | arkui_ace_engine_lite `ace_log.cpp:41` | `PrintInfo(const char *format, va_list args)` 把 `format` 拼成 `originalStr` 再 `vprintf`；需追调用点是否全部字面量。未做 |
-| `P9_format_string` `Logger::VLog` | graphic_graphic_3d `lume/LumeEngine/src/log/logger.cpp:103` | `vsnprintf(formatString, ...)` 的 `formatString` 由调用方传入；同上未追完调用点 |
+| `P9_format_string` `PrintInfo` | arkui_ace_engine_lite `ace_log.cpp:41` | 追调用点：`HILOG_{FATAL,ERROR,WARN,INFO,DEBUG}(mod, format, ...)` **非测试调用 1102 处，全部为字符串字面量**。逐行判"格式串是否字面量"时先得到 58 处疑似，展开折行后仍剩 5 处——那 5 处都是 `ace_log.cpp` 里 `HILOG_*` 自身的函数定义（形参 `const char *msg`），不是调用点。格式串无外部来源。**误报** |
+| `P9_format_string` `Logger::VLog` | graphic_graphic_3d `lume/LumeEngine/src/log/logger.cpp:103` | 追调用点：`LOG_{FATAL,ERROR,WARN,INFO,DEBUG,V}` 在 `graphic_3d` 全组件共 72 处，**唯一非字面量是 `utils.h:33` 的 `#define LOG_V(...)` 宏定义本身**，其余全为字符串字面量。**误报** |
+
+> 方法说明：这类"日志封装"告警必须追到调用点才成立——封装函数的 `format` 形参永远不是字面量，扫描器在封装内部命中属必然。判定标准是**调用点是否有非字面量格式串**；两处统计口径见上表。
 
 ## 四、这一轮的结论
 
-- v9 `high` 32 条的**存量**基本清完：本轮新立 1 条（第 28 条），并入既有案 5 条，候选文档 4 条，误报 10 条（7 个理由），待查 2 条（P9 调用点追踪）。
+- v9 `high` 32 条的**存量已清完**：本轮新立 1 条（第 28 条），并入既有案 5 条，候选文档 4 条，误报 12 条（10 条 + 2 条 P9 调用点追完），**无剩余待查**。
 - 扫描器的三处典型误判再次出现：**路径不敏感的指针状态**（tail/afeServer_ 实际由前置条件保证非空）、**名字误导**（`VerifyPermissionResult` 是事件投递不是校验）、**语义盲区**（数字串当格式串）。
 - 这些「误报」不影响已有数字：28 条案例、可执行 15 条不变；第 28 条已入报告与矩阵。
