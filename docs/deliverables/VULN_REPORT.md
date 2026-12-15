@@ -1,11 +1,11 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-10-22（首版 2026-10-15；10-22 重生成分支判定并同步补丁附件）
+生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入三条新发现）
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：20 个案例（公开 CVE 缺口回验 + 新发现候选）；修复补丁见 `patches/`
+分析范围：27 个案例（公开 CVE 缺口回验 + 新发现候选）；修复补丁见 `patches/`；证据层级：真库 5、重建库 8、等价 1、源级 13
 
-> **PoC 列同时标证据层级**：✅ 真库＝有可执行 PoC，且在真实 `.so` 上复现崩溃（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`）；✅ 等价＝有 PoC，在 ASan 等价环境复现（KV 受 AbilityRuntime 上下文隔离，未进真库）；源级＝只给源码级对照、无可执行触发器（2 个 ffmpeg 案：cfhd、nvdec；另 curl_ca 需真实证书链。原因见各案第 3 节）。
-> **重建库**＝在「OH 的 ffmpeg 源码 + 打开对应编解码器 + ASan」重建的静态库上复现。被测代码（rscc.c / iamf_parse.c）与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本：`tools/harness/repro/ffmpeg/build_ffmpeg_with_codecs.sh`；证据：`tools/harness/repro/ffmpeg/evidence/`。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 8**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK）；**✅ 等价 1**＝KV（受 AbilityRuntime 上下文隔离，未进真库）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
+> **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
 > **源级案例的直接原因（2026-12-10 实测）**：OH 版 ffmpeg 是裁剪构建。`tools/harness/repro/ffmpeg/probe_cases.c` 在已构建的
@@ -18,18 +18,25 @@
 本报告的分析对象是 OpenHarmony 主干代码的逐组件检出，而非某一个全量提交：各组件的
 检出/校验提交不同（随检出时点而变），逐案记录如下，便于评审按提交复算。
 
-| 组件 | 检出/校验提交 | 版本 / 快照 | 案例数 | 其中可执行 PoC |
-|---|---|---|---|---|
-| third_party/cJSON | `0c2c9df` | 1.7.19 | 1 | 1 |
-| third_party/curl | `f044ac3a` | 20260819 快照 | 2 | 1 |
-| third_party/ffmpeg | `0a0c4dd3` | 2026-06-01 快照 | 12 | 8 |
-| third_party/openssl | master | — | 1 | 1 |
-| base/hiviewdfx/hiappevent | `de94cb4d` | — | 1 | 1（真库，归档） |
-| foundation/communication/ipc/interfaces/innerkits/cj | `edc6f3ab` | — | 1 | 1（真库） |
-| foundation/distributeddatamgr/kv_store | master | — | 1 | 1（ASan 等价） |
-| foundation/distributeddatamgr/udmf | `a4882ad7` | — | 1 | 1（真库） |
+| 组件 | 案例数 | 其中可执行 PoC |
+|---|---|---|
+| third_party/ffmpeg | 12 | 3 |
+| foundation/bundlemanager/bundle_framework | 3 | 2 |
+| third_party/curl | 2 | 0 |
+| base/hiviewdfx/hiappevent | 2 | 2 |
+| third_party/cJSON | 1 | 1 |
+| third_party/openssl | 1 | 1 |
+| foundation/communication/ipc/interfaces/innerkits/cj | 1 | 1 |
+| foundation/distributeddatamgr/udmf | 1 | 1 |
+| foundation/distributeddatamgr/kv_store | 1 | 1 |
+| base/global/i18n | 1 | 1 |
+| base/web/webview | 1 | 1 |
+| foundation/distributeddatamgr/relational_store | 1 | 0 |
+| **合计** | **27** | **14** |
 
-扫描与复核时间窗口：2026-09-22 至 2026-10-21。覆盖三批代码——dsoftbus 主扫描（1,737
+> 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
+
+扫描与复核时间窗口：2026-09-22 至 2026-12-14（12-11 至 12-14 为逐条 PoC 核验期）。覆盖三批代码——dsoftbus 主扫描（1,737
 文件 / 681,529 行）、CJ FFI 清扫集（714 文件 / 173,901 行）、CVE 富集 6 组件（2,339,964
 行）；逐批规模与耗时见《工具性能说明》。
 
