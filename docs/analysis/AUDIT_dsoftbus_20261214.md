@@ -299,3 +299,43 @@ P10 规则的判据是"IPC 处理器所在文件里找不到鉴权调用"。它�
 ### 这条线的结论
 
 `CWE-190` 在 OH 的 NDK/服务层**不是普遍问题**，是孤立遗漏。这比"到处都有整数溢出"更接近事实，也更有说服力——因为它指出了具体的修复点：给 `OH_AbilityResourceInfo_Create` 加一行上界判断即可，与同目录 `native_interface_bundle.cpp` 的写法对齐。
+
+---
+
+## 十五、第 26 条端到端尝试：卡在独立编译（2026-12-15）
+
+目标是让 `CopyDir` 以真实函数被执行（而不是用等价系统调用演示机制）。做法：把 `installd_operator.cpp`（7,765 行）单独编译，写一个 C++ 驱动直接调 `InstalldOperator::CopyDir()`，在目的目录预置符号链接，观察目标文件是否被截断/改属主。
+
+### 进展
+
+脚本 `tools/harness/repro/installd/build.sh`，已补的 include 路径：
+
+| 补的路径 | 为解哪一步 |
+|---|---|
+| openssl include + build_all_generated | `installd_operator.h` 用 `openssl/sha.h` |
+| commonlibrary/c_utils/base/include | `appexecfwk_errors.h` 用 `errors.h` |
+| ipc_core / ipc_single | `aot_args.h` 用 `message_parcel.h` |
+| samgr_proxy / profiler | 同级依赖 |
+| third_party/json/single_include | `bundle_util.h` 用 `nlohmann/json.hpp` |
+| third_party/zlib + contrib/minizip | `zip_file.h` 用 `unzip.h`/`zlib.h` |
+| base/security/appverify/.../include | `interfaces/hap_verify.h` |
+| dfs_service utils decompress/inner_api | `decompress.h`/`visibility.h` |
+| el5filekeymanager/include | `el5_filekey_manager_error.h` |
+
+外加一个桩头 `ffrt.h`（树内无 ffrt，`zip_file.h` 只用到 `ffrt::mutex`）。
+
+**仍然失败**：最后一条错误是 `el5_filekey_manager_kit.h` → `data_lock_type.h`，说明这条链还在往别的子系统延伸。
+
+### 为什么停
+
+每补一个头都拉出下一个子系统的头，已经补了 10 个路径还没有收敛的迹象；即使头凑齐，后面还有链接（需要几十个桩）和驱动（InstalldOperator 的构造函数与依赖成员）两关。
+
+**判断：这条路成本高于当前收益。** 第 26 条的证据已经有两层：
+1. 源码层的不一致（同函数内链接分支 `fchownat(NOFOLLOW)`、源侧 `PathToRealPath`，唯独普通文件目的侧裸路径）；
+2. 机制层演示（同样的三步系统调用作用于预置链接，目标被截断并改权限）。
+
+缺的只是"这段函数本身被执行过"。考虑到 installd 是 root 守护进程、真实利用还需要"目的目录可写"这个前提未证，**把机制演示当作当前证据上限、如实标注，比硬凑一个半成品编译更有价值**。
+
+### 给后续的交接
+
+`tools/harness/repro/installd/build.sh` 保留在此，继续补 include 或改用 `gn` 构建产物（`out/x86_64_virt/.../installd` 的 .o）都可接上。**更省事的路径**：直接链树内已构建的 `libbms*.z.so` / installd 目标文件，而不是重编这一份源。
