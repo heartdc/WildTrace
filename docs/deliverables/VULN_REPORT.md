@@ -2,7 +2,7 @@
 
 生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入三条新发现）
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：27 个案例（公开 CVE 缺口回验 + 新发现候选）；修复补丁见 `patches/`；证据层级：真库 5、重建库 8、等价 1、源级 13
+分析范围：27 个案例（公开 CVE 缺口回验 16 条 + 新发现 11 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 8、等价 1、源级 13
 
 > **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 8**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK）；**✅ 等价 1**＝KV（受 AbilityRuntime 上下文隔离，未进真库）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
@@ -4302,3 +4302,37 @@ if (metadataArraySize > MAX_ALLOWED_SIZE) { ... return false; }
 - curl 相关案例因缺 libpsl 依赖链未执行；
 - fuzz 覆盖面限于已搭起 harness 的两个函数，非全组件。
 
+---
+
+## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
+
+正文 27 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
+
+**确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：
+
+| CVE | CWE | 文件:函数 | 上游修复 | 树内核对（修复签名 0 命中 / 漏洞代码在位） |
+|---|---|---|---|---|
+| CVE-2026-64834 | CWE-835 | `libavformat/rtpdec_asf.c` `rtp_asf_fix_header` | `11d5f475` | 只有 `if (chunksize > end - p)`，无 `chunksize < sizeof(ff_asf_guid) + 8` 守卫 |
+| CVE-2026-66039 | CWE-190/CWE-122 | `libavcodec/mace.c` `mace_decode_frame` | `aafb5c65` | `frame->nb_samples = 3 * (buf_size << (1 - is_mace3)) / channels;`，无 int64 提升、无 `INT_MAX` 检查 |
+| CVE-2026-65703 | CWE-787 | `libavcodec/tdsc.c` `tdsc_decode_frame` | `fd3ee52f` | `init_refframe` 分支直接 `av_frame_get_buffer`，无 `av_frame_unref(ctx->refframe)` |
+| CVE-2026-70630 | CWE-908 | `libavcodec/screenpresso.c` `screenpresso_decode_frame` | `c22667d0` | `uncompress` 后不检查 `length` 是否覆盖 `src_linesize * height` |
+| CVE-2026-70631 | CWE-908 | `libavcodec/tiff.c` `tiff_unpack_zlib` / `tiff_uncompress` | `3c287af3` | 无 `outlen < (unsigned long)width * rows` 检查，随后按 `lines` 行读 `zbuf` |
+| CVE-2026-75142 | CWE-121 | `libavformat/mpegenc.c` `flush_packet` / `get_system_header_size` | `9d786e4b` | `uint8_t buffer[128]`；system header 随流数增长，无 `> 128 - 14` 守卫 |
+| CVE-2026-75146 | CWE-125 | `libavformat/dashdec.c` `move_timelines` | `65b0dab9` | 直接 `rep_dest->cur_seq_no = rep_src->cur_seq_no;`，无 `cur_seq_no < 0` 拒绝 |
+| CVE-2026-8461 | CWE-787 | `libavcodec/magicyuv.c` `magy_decode_slice10` / `magy_decode_frame` | upstream PR 23159 | L597 仍是旧判断 `< 2`；`lefttop = left = dst[0]` 无 `1 + interlaced < height` 守卫 |
+| CVE-2026-90815 | CWE-125/CWE-119 | `libavfilter/vf_convolution.c` `setup_3x3`/`5x5`/`7x7` + `convolution.h` | `8970658472d1` | 仍是手写 `xoff = xoff >= w ? 2 * w - 1 - xoff : xoff;` 镜像算法（4 处），无 `avpriv_mirror` |
+
+**核过但不计入的 5 条**：
+
+| CVE | 结论 | 依据 |
+|---|---|---|
+| CVE-2026-66040 | 不适用（功能不在树内） | `libavcodec/pngenc.c` 全文 0 处 `exif`，被修的 exif 写块路径不存在 |
+| CVE-2026-52295 | 不成立（已修） | L4 报缺的三行树内均在位：`> INT_MAX - AV_INPUT_BUFFER_PADDING_SIZE`、`av_malloc(... + AV_INPUT_BUFFER_PADDING_SIZE)`、`ff_alloc_extradata(..., descriptors_size)` → L4 行匹配误报 |
+| CVE-2026-52297 | 不成立（已修） | 同上（同一修复 `8439e020`） |
+| CVE-2026-75147 | 不适用 | 修复文件 `libavformat/rtpenc_av1.c` 不在树内 |
+| CVE-2025-7425 | 不适用 | 缺陷在 libxslt，OH 树无 `third_party/libxslt` |
+
+**汇总**：公开 CVE 回验合计 **25 条**（正文 16 + 附录 9），其中可执行 PoC 5 条（均在正文）。
+证据边界：附录 9 条只到源码级（无 PoC、无运行级验证），不并入「可执行 PoC」计数。
+核对明细（含复算命令）：`docs/analysis/CVE_RECHECK_BATCH2_20261215.md`。
