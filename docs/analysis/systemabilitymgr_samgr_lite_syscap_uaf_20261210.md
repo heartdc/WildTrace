@@ -1,6 +1,6 @@
 # Candidate: OpenHarmony samgr_lite 系统能力注册失败路径释放后使用（UAF）
 
-Status: `candidate`, source-level confirmed（释放与使用同一函数体内相邻两行，无分支可绕开）；未在真机复现。
+Status: `candidate` → **第 29 条（2026-12-15 立）**：等价 ASan 复现已归档（`tools/harness/repro/samgr_syscap/build.sh`，trigger=heap-use-after-free / control=exit 0），未在真机复现。
 
 ## 一、缺陷
 

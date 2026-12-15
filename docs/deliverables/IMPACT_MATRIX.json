@@ -1836,6 +1836,77 @@
       "probe": 2
     }
   },
+  "samgr_lite_syscap_uaf": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.1,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/systemabilitymgr/samgr_lite",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "affected",
+        "source_commit": "a63f223ae60307c9b656fbb27155aa546e338292",
+        "reference": "2026-12-15 实证：gitee systemabilitymgr_samgr_lite@OpenHarmony-4.1-Release 取 samgr_server.c，L638 SAMGR_Free 后 L639 HILOG_ERROR 读 impl->name，在位。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "8716ddd272f67e56d97d4a78c509702aae42823f",
+        "reference": "2026-12-15 实证：v5.0-Release 同形（L638 free → L639 log），在位。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "2c0246aecda5aa6a8e93886cdf6b02f3dabf09c3",
+        "reference": "2026-12-15 实证：v5.1.0-Release 同形，在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "560c52f6a1fe227796cf2833ec62e4da72fb1131",
+        "reference": "2026-12-15 实证：v6.0-Release 同形（与 master 同提交 560c52f6），在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "560c52f6a1fe227796cf2833ec62e4da72fb1131",
+        "reference": "2026-12-15 实证：gitee master 取 samgr_server.c，L638-639 顺序为 free 后读，在位。"
+      }
+    },
+    "affected_count": 5,
+    "unknown_count": 1,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": null,
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 4
+    }
+  },
   "udmf_ffi_setproperties_null_tag": {
     "cve": "",
     "severity": "Medium",

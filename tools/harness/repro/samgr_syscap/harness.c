@@ -81,12 +81,14 @@ static cJSON *GetJsonStream(void)
 
 #include "parse_syscap_body.inc"
 
-int main(void)
+int main(int argc, char **argv)
 {
+    int control = (argc > 1 && strcmp(argv[1], "control") == 0);
     g_server.sysCapabilitys = VECTOR_Make((VECTOR_Key)GetSysCapName, (VECTOR_Compare)strcmp);
     /* VECTOR_Add's first growth asks for sizeof(void*) * GROW_STEP; refuse it so
-     * the INVALID_INDEX branch runs on the very first capability. */
-    g_fail_size = (int)(sizeof(void *) * 4);
+     * the INVALID_INDEX branch runs on the very first capability.
+     * control mode: no injection -> VECTOR_Add succeeds, branch never entered. */
+    g_fail_size = control ? -1 : (int)(sizeof(void *) * 4);
     fprintf(stderr, "[run] ParseSysCap with growth allocation refused (size=%d)\n", g_fail_size);
     cJSON *dbgRoot = GetJsonStream();
     cJSON *dbgArr = cJSON_GetObjectItem(dbgRoot, "systemCapability");

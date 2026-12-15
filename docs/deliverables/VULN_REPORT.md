@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入三条新发现）
+生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入五条新发现（第 25-29 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：28 个案例（公开 CVE 缺口回验 16 条 + 新发现 12 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 1、源级 13
+分析范围：29 个案例（公开 CVE 缺口回验 16 条 + 新发现 13 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 2、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 8**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK）；**✅ 等价 1**＝KV（受 AbilityRuntime 上下文隔离，未进真库）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 9**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account）；**✅ 等价 2**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取，等价 ASan 重现）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -33,7 +33,8 @@
 | base/web/webview | 1 | 1 |
 | foundation/distributeddatamgr/relational_store | 1 | 0 |
 | base/account/os_account | 1 | 1 |
-| **合计** | **28** | **15** |
+| foundation/systemabilitymgr/samgr_lite | 1 | 1 |
+| **合计** | **29** | **16** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -85,6 +86,7 @@
 | 26 | installd_copydir_dest_symlink | 新发现 | CWE-59 / CWE-367 | foundation/bundlemanager/bundle_framework | P11 特权路径模式 → 人工核读 | High (7.0) | 源级（root 守护进程，无法隔离驱动） |
 | 27 | bundle_ndk_resourceinfo_int_overflow | 新发现 | CWE-190 / CWE-787 | foundation/bundlemanager/bundle_framework | P7_alloc_overflow（全树 4 处）→ 逐处核读 | Medium (5.5) | ✅ 重建库（ASan） |
 | 28 | osaccount_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/account/os_account | v9 P1_null_len 剩余命中 → 核读 | Medium (5.5) | ✅ 重建库 |
+| 29 | samgr_lite_syscap_uaf | 新发现 | CWE-416 | foundation/systemabilitymgr/samgr_lite | v9 P8_cross_uaf → 核读 + 等价 ASan | Medium (5.1) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -4355,6 +4357,83 @@ if (parameters.size <= 0 || parameters.head == nullptr) {
 
 ---
 
+## samgr-lite-syscap-uaf
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/systemabilitymgr/samgr_lite |
+| 源码文件 | samgr_server/source/samgr_server.c |
+| 关键行号 | `ParseSysCap` 第 594-645 行；释放第 638 行、读取第 639 行 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-416（释放后使用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H` = 5.1） |
+| 评级依据 | 错误处理分支内先 `SAMGR_Free(impl)` 再用 `impl->name` 进日志；触发需 `VECTOR_Add` 失败（内存紧张或容量溢出），故 AC:H |
+
+```c
+if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
+    SAMGR_Free(impl);                                                     // 638 释放
+    HILOG_ERROR(HILOG_MODULE_SAMGR, "system capability %s register failed!",
+                impl->name);                                              // 639 读已释放内存
+    continue;
+}
+```
+
+### 2. 漏洞详细描述
+
+`ParseSysCap` 解析 `syscap.json` 的 `systemCapability` 数组，为每个能力分配 `SysCapImpl` 后 `VECTOR_Add` 入表。入表失败时，错误分支先 `SAMGR_Free(impl)`，紧接着的 `HILOG_ERROR` 又把 `impl->name` 作为 `%s` 实参读出——**释放与读取在同一基本块内相邻，中间无分支、无重新赋值**。
+
+同一函数第 633 行的另一处失败分支写法是对的：`SAMGR_Free(impl); continue;` 释放后不再触碰 `impl`。638-639 是顺序写反：把「释放」插在了「记录日志」之前。
+
+`SAMGR_Free` 实体就是 `free`（`samgr/adapter/posix/memory_adapter.c:25`），不是引用计数或池化回收。
+
+**触发条件（如实说明）**：`VECTOR_Add` 返回 `INVALID_INDEX` 有两条路——扩容那次 `SAMGR_Malloc` 失败，或 `vector->max + GROW_STEP` 把 int16 撑爆（需已注册 32767 个能力）。日常启动路径不可达；这是**错误处理分支本身写错**——分配失败本应被妥善处理，代码却在失败处理里读了已回收堆块。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 ASan harness：ParseSysCap 函数体（samgr_server.c:594-645 逐行） + OH 原样 common.c（VECTOR_*） */
+/* trigger：注入 VECTOR_Add 首次扩容的 32 字节分配失败 -> 进入 INVALID_INDEX 分支 */
+g_fail_size = (int)(sizeof(void *) * 4);
+ParseSysCap();          // 638 释放 -> 639 以 impl->name 为 %s 读取
+```
+
+完整驱动见 `cases/samgr_lite_syscap_uaf/poc.c`，脚本见 `tools/harness/repro/samgr_syscap/build.sh`。
+
+**运行结果（2026-12-15，等价 ASan）**：
+
+```
+trigger: [inject] refusing 32-byte allocation (call #2)
+         ERROR: AddressSanitizer: heap-use-after-free on address 0x507000000090
+         READ of size 2, 栈顶 ParseSysCap parse_syscap_body.inc:46 (HILOG_ERROR 行)
+         free 于 SAMGR_Free harness.c:64        -> trigger_exit=1
+control: 不注入分配失败，注册成功返回       -> control_exit=0
+```
+
+函数体与 `samgr_server.c:594-645` 逐行一致（diff 0 行），`common.c` 与 OH `samgr/source/common.c` 仅行尾不同；cJSON / hilog / securec 为测试替身。**层级为「等价 ASan」**：未在真机/镜像上运行，触发依赖分配失败注入而非真实内存压力。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/systemabilitymgr/samgr_lite` 的 `samgr_server`（系统能力管理）。
+- **影响功能**：启动期 `InitializeRegistry` → `ParseSysCap` 的系统能力注册失败分支。
+- **影响版本**：v4.1 / v5.0 / v5.1 / v6.0 / master 分支均在位（见 IMPACT_MATRIX）。
+- **严重程度**：Medium（5.1）。读取已释放内存（非写入），后果是日志内容不可信；该块被重新分配后可能读到非法页导致 samgr 崩溃。不构成提权。
+
+### 5. 修复建议
+
+```c
+if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
+    HILOG_ERROR(HILOG_MODULE_SAMGR, "system capability %s register failed!", impl->name);
+    SAMGR_Free(impl);          /* 先记录，再释放 */
+    continue;
+}
+```
+
+补丁见 `cases/samgr_lite_syscap_uaf/patch.diff`（镜像 `patches/samgr_lite_syscap_uaf.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -4402,7 +4481,7 @@ if (parameters.size <= 0 || parameters.head == nullptr) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 28 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 29 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

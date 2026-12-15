@@ -1,0 +1,6 @@
+[run] ParseSysCap with growth allocation refused (size=-1)
+[dbg] root=0x621dbef26060 arr=0x621dbef260c0 isArray=1 size=1
+[alloc] #1 size=72
+[alloc] #2 size=32
+[run] returned without a reported error
+control_exit=0

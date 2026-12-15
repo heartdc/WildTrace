@@ -30,10 +30,11 @@
 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | High (7.4) | openssl | 3.0.0 | 4.0.1 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | osaccount_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 | rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | ✅ | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
+| samgr_lite_syscap_uaf | — | Medium (5.1) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 5 | 1 | 0 | 4 | 1 |
 | udmf_ffi_setproperties_null_tag | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 
-**总计**：28 案 × 6 分支 = **168 格**（114 + 21 + 33）；🔴 证实 affected 114 格（检出级 23 / 钉版联接 72 / 符号探测 19）；— 证实不受影响 21 格；？待定 33 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：29 案 × 6 分支 = **174 格**（119 + 21 + 34）；🔴 证实 affected 119 格（检出级 24 / 钉版联接 72 / 符号探测 23）；— 证实不受影响 21 格；？待定 34 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -72,6 +73,7 @@
 | openssl_ocb_oneshot_iv_discard | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | osaccount_cj_setdataparameters_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
 | rdb_cj_blob_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
+| samgr_lite_syscap_uaf | ？ | ？ | ？ | ？ | ？ | ？ |
 | udmf_ffi_setproperties_null_tag | ？ | ？ | ？ | ？ | ？ | ？ |
 | webview_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
 

@@ -1,0 +1,12 @@
+--- a/foundation/systemabilitymgr/samgr_lite/samgr_server/source/samgr_server.c
++++ b/foundation/systemabilitymgr/samgr_lite/samgr_server/source/samgr_server.c
+@@ -635,8 +635,8 @@
+         }
+         impl->isRegister = cJSON_IsTrue(isRegister);
+         if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
+-            SAMGR_Free(impl);
+             HILOG_ERROR(HILOG_MODULE_SAMGR, "system capability %s register failed!", impl->name);
++            SAMGR_Free(impl);
+             continue;
+         }
+         sysCapNum++;
