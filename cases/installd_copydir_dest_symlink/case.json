@@ -104,7 +104,14 @@
     "observed": "前置：target mode=0644 size=17 content=\"PROTECTED-CONTENT\"；三步之后：target mode=0666 size=1 content=\"X\"。目标文件被截断且权限被改。",
     "evidence": "tools/harness/repro/installd/evidence/primitive_demo.log",
     "poc": "cases/installd_copydir_dest_symlink/poc.c（cc -O1 -o poc_symlink poc.c && ./poc_symlink）",
-    "conclusion": "机制层面已可复现，但服务层面的端到端证据缺失，层级保持源码级。"
+    "conclusion": "机制层面已可复现，但服务层面的端到端证据缺失，层级保持源码级。",
+    "real_function_attempt": {
+      "date": "2026-12-15",
+      "goal": "独立编译 installd_operator.cpp 并直接调用 InstalldOperator::CopyDir()，把机制演示升级为真函数执行",
+      "progress": "tools/harness/repro/installd/build.sh 已补 10 个 include 路径 + ffrt.h 桩头",
+      "blocked_at": "el5_filekey_manager_kit.h 缺 data_lock_type.h —— 每补一个头拉出下一个子系统，链条未收敛",
+      "decision": "停止追头；保留脚本供后续接手。第 26 条维持源码级 + 机制演示。"
+    }
   },
   "fix_recommendation": "目的侧统一改为不跟随符号链接：拷贝前用 O_NOFOLLOW 打开目的文件（已有 L4244、L7554 的先例可参照），随后对已打开的 fd 调用 fchown/fchmod；或拷贝前用 fstatat(AT_SYMLINK_NOFOLLOW) 拒绝目的路径上的链接。",
   "branch_evidence": {
