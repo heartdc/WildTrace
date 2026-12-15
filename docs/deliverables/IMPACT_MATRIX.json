@@ -1,4 +1,75 @@
 {
+  "audio_usb_mixer_buildunitctl_null_deref": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "drivers/hdf_core",
+    "component_type": "other",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "4a9f9088e087e2999f81118f34792d3cbe8c87dd",
+        "reference": "2026-12-15 实证：v4.1-Release 取 audio_usb_mixer.c，AudioUsbBuildMixerUnitCtl 内联写法（L1667 直接在函数体中 kcontrol = &g_usbFeatureUnitCtl 再初始化），无按值传参丢失 → 未受影响。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "d2350a28b94e8199d66e9392ddf4c475b66b1b9a",
+        "reference": "2026-12-15 实证：v5.0-Release 已拆出 UsbBuildMixerUnitCtlInitKcontrol（L1647），L1649 改本地副本、调用方解引用 → 在位。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "2e068cf88df085ae24ffa9b0f0ff25a41e10ee88",
+        "reference": "2026-12-15 实证：v5.1.0-Release 同形（L1647-1651）→ 在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "5cd460b64c287a260464a31d801a0d7ec2a89ec6",
+        "reference": "2026-12-15 实证：v6.0-Release 同形 → 在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "c5b2c04a7303f0e7d203a56dd064be59a25ee4de",
+        "reference": "2026-12-15 实证：gitee drivers_hdf_core master c5b2c04a 与本地检出同形（L1647/L1649/L1698-1699）→ 在位。"
+      }
+    },
+    "affected_count": 4,
+    "unknown_count": 1,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": null,
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": null,
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 3
+    }
+  },
   "bundle_cj_ffi_null_cstr": {
     "cve": "",
     "severity": "Medium",

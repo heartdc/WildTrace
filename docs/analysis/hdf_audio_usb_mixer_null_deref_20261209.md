@@ -1,6 +1,6 @@
 # Candidate: HDF 音频 USB 驱动 mixer 单元必然空指针解引用
 
-Status: `candidate`, source-level confirmed（调用点无条件、指针无任何其它赋值路径）; 未在真机 / QEMU 上跑通，未做运行时复现。
+Status: `candidate` → **第 32 条（2026-12-15 立）**：等价 ASan 复现已归档（`tools/harness/repro/audio_usb_mixer/build.sh`，trigger=SEGV on NULL / control=k after helper=(nil)）；分支：v5.0/v5.1/v6.0/master 在位，v4.1 为内联写法未受影响。
 
 ## 一、缺陷
 

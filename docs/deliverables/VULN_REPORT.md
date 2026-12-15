@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入七条新发现（第 25-31 条））
+生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入八条新发现（第 25-32 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：31 个案例（公开 CVE 缺口回验 16 条 + 新发现 15 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 4、源级 13
+分析范围：32 个案例（公开 CVE 缺口回验 16 条 + 新发现 16 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 5、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 9**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account）；**✅ 等价 4**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 9**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account）；**✅ 等价 5**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -36,7 +36,8 @@
 | foundation/systemabilitymgr/samgr_lite | 1 | 1 |
 | drivers/peripheral/usb | 1 | 1 |
 | applications/standard/calendardata | 1 | 1 |
-| **合计** | **31** | **18** |
+| drivers/hdf_core | 1 | 1 |
+| **合计** | **32** | **19** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -91,6 +92,7 @@
 | 29 | samgr_lite_syscap_uaf | 新发现 | CWE-416 | foundation/systemabilitymgr/samgr_lite | v9 P8_cross_uaf → 核读 + 等价 ASan | Medium (5.1) | ✅ 等价（ASan） |
 | 30 | usbfn_cfgmgr_registerprop_null_deref | 新发现 | CWE-476 / CWE-401 | drivers/peripheral/usb | v9 P6_null_deref → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 31 | calendar_cj_eventfree_invalid_free | 新发现 | CWE-416 / CWE-590 | applications/standard/calendardata | v9 P3_nested_deref → 同循环发现 free(&head[i]) + 等价 ASan | Medium (5.1) | ✅ 等价（ASan） |
+| 32 | audio_usb_mixer_buildunitctl_null_deref | 新发现 | CWE-476 | drivers/hdf_core | v9 P6_null_deref → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -4649,6 +4651,104 @@ control: size=1 -> free(arr.head) 合法，返回                               
 
 ---
 
+## audio-usb-mixer-buildunitctl-null-deref
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | drivers/hdf_core（HDF 音频 USB 驱动） |
+| 源码文件 | framework/model/audio/usb/src/audio_usb_mixer.c |
+| 关键行号 | `UsbBuildMixerUnitCtlInitKcontrol` 1647-1659；`AudioUsbBuildMixerUnitCtl` 1661-1714（L1698 调用 / L1699 解引用） |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 必然空指针读；触发为 USB 音频设备描述符中的 MIXER UNIT，驱动域崩溃 |
+
+```c
+static void UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol *kcontrol, struct UsbMixerElemInfo *mixElemInfo)
+{
+    kcontrol = &g_usbFeatureUnitCtl;                    // 1649 只改本地副本
+    kcontrol->name = (char *)OsalMemCalloc(KCTL_NAME_LEN);
+    ...
+    DListHeadInit(&kcontrol->list);
+}
+
+static void AudioUsbBuildMixerUnitCtl(...)
+{
+    struct AudioKcontrol *kcontrol = NULL;              // 1666
+    ...
+    UsbBuildMixerUnitCtlInitKcontrol(kcontrol, mixElemInfo);            // 1698 按值
+    len = AudioUsbCheckMappedName(map, kcontrol->name, KCTL_NAME_LEN);  // 1699 解引用 NULL
+```
+
+### 2. 漏洞详细描述
+
+`kcontrol` 是 `struct AudioKcontrol *` 初值 NULL；按值传给 helper 后被调方把**形参**重指向全局对象，调用方仍拿到 NULL，紧接着 `kcontrol->name` 就是对 NULL 的解引用。
+
+同文件对照：`AudioUsbFeatureCtlInit(..., struct AudioKcontrol **kcontrol, ...)`（L1367）用二级指针 `*kcontrol = &g_usbFeatureUnitCtl`，调用方（L1495）随即 `if (ret != HDF_SUCCESS || kcontrol == NULL)` 复检——两份实现面向同一个全局对象，mixer 版是把 `**` 降成 `*`、丢了 `&`。
+
+**可达性**（逐层）：
+
+| 层级 | 位置 | 说明 |
+|---|---|---|
+| 触发 | `audio_usb_codec_ops.c:34` | `AudioUsbCreateMixer()`，HDF 音频 codec 设备初始化 |
+| → | `audio_usb_mixer.c:2067` | `AudioUsbMixerControls()` 遍历接口描述符 |
+| → | `AudioUsbParseUnit` → `AudioUsbParseMixerUnit` | MIXER UNIT（0x0004/0x2004）分支 |
+| → | `AudioUsbBuildMixerUnitCtl` | L1698 → L1699 崩溃 |
+
+L1673 的 `map` 守卫不拦：`state->map` 被 memset 清零 → `AudioUsbFindMap(NULL,…)` 返回 NULL → 条件为假，继续往下走。描述符来自外部 USB 设备。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 ASan harness：两个函数逐字取自 audio_usb_mixer.c L1647-1714 */
+struct AudioKcontrol *kcontrol = NULL;          /* 与被调函数入口同形 */
+...
+AudioUsbBuildMixerUnitCtl(&state, desc, &param, 1, NULL);
+   // → UsbBuildMixerUnitCtlInitKcontrol(NULL, info) 返回后 kcontrol 仍是 NULL
+   // → len = AudioUsbCheckMappedName(map, kcontrol->name, ...)  → SEGV
+```
+
+完整驱动见 `cases/audio_usb_mixer_buildunitctl_null_deref/poc.c`，脚本 `tools/harness/repro/audio_usb_mixer/build.sh`（-O0 编译：-O1 下桩被内联会把 `kcontrol->name` 的加载优化掉）。
+
+**运行结果（2026-12-15，等价 ASan）**：
+
+```
+trigger: [run] AudioUsbBuildMixerUnitCtl numOuts=1 itemChannels=2
+         ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000
+         READ memory access；栈顶 AudioUsbBuildMixerUnitCtl extracted.inc:54
+         （= audio_usb_mixer.c:1699 的 kcontrol->name 行）  -> trigger_exit=1
+control: 直接调 helper：k before=(nil) -> k after=(nil) (still NULL)，exit 0
+```
+
+**层级为「等价 ASan」**：两个函数逐字取自 OH；结构体按源文件复制，OSAL / audio core 为桩；未在真机驱动域运行。
+
+### 4. 影响分析
+
+- **影响模块**：`drivers/hdf_core` 的音频 USB 驱动（HDF usb audio）。
+- **影响功能**：带 MIXER UNIT 描述符的 USB 音频设备建卡流程；`AudioUsbBuildMixerUnitCtl` 必然空指针读 → 驱动域崩溃。
+- **影响版本**：v5.0 / v5.1 / v6.0 / master 在位；v4.1 为内联写法未受影响。
+- **严重程度**：Medium（5.5）。属拒绝服务 / 稳定性缺陷，不是越权或内存破坏。
+
+### 5. 修复建议
+
+```c
+static void UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol **kcontrol,
+                                             struct UsbMixerElemInfo *mixElemInfo)
+{
+    *kcontrol = &g_usbFeatureUnitCtl;
+    (*kcontrol)->name = (char *)OsalMemCalloc(KCTL_NAME_LEN);
+    ...
+}
+/* 调用处 */
+UsbBuildMixerUnitCtlInitKcontrol(&kcontrol, mixElemInfo);
+```
+
+补丁见 `cases/audio_usb_mixer_buildunitctl_null_deref/patch.diff`（镜像 `patches/audio_usb_mixer_buildunitctl_null_deref.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -4696,7 +4796,7 @@ control: size=1 -> free(arr.head) 合法，返回                               
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 31 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 32 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

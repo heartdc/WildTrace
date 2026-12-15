@@ -4,6 +4,7 @@
 
 | 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| audio_usb_mixer_buildunitctl_null_deref | — | Medium (5.5) | other | unknown | pending | — | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 4 | 1 | 0 | 3 | 1 |
 | bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 | bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | ？ | 🔴 | 1 | 1 | 0 | 0 | 1 |
 | calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | ？ | 🔴 | 2 | 1 | 0 | 1 | 1 |
@@ -36,7 +37,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 
-**总计**：31 案 × 6 分支 = **186 格**（124 + 26 + 36）；🔴 证实 affected 124 格（检出级 26 / 钉版联接 72 / 符号探测 26）；— 证实不受影响 26 格；？待定 36 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：32 案 × 6 分支 = **192 格**（128 + 27 + 37）；🔴 证实 affected 128 格（检出级 27 / 钉版联接 72 / 符号探测 29）；— 证实不受影响 27 格；？待定 37 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -49,6 +50,7 @@
 
 | 案例 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master |
 |---|---|---|---|---|---|---|
+| audio_usb_mixer_buildunitctl_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_ndk_resourceinfo_int_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | calendar_cj_eventfree_invalid_free | ？ | ？ | ？ | ？ | ？ | ？ |

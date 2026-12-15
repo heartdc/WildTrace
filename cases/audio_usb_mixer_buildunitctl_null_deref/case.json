@@ -1,0 +1,76 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "audio-usb-mixer-buildunitctl-null-deref",
+  "component": "drivers/hdf_core",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "AudioUsbBuildMixerUnitCtl 把初始为 NULL 的 kcontrol 按值传给 UsbBuildMixerUnitCtlInitKcontrol，被调方把形参改成 &g_usbFeatureUnitCtl（只改本地副本）；返回后调用方立刻解引用 kcontrol->name → 必然空指针读。触发为 USB 音频设备描述符中的 MIXER UNIT。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "v9 全树扫描 P6_null_deref（audio_usb_mixer.c:1663）→ 人工核读 → 等价 ASan harness 复现",
+  "candidate": {
+    "source": "drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c",
+    "lines": [
+      1647,
+      1699
+    ],
+    "entry_point": "AudioUsbCreateMixer（audio_usb_codec_ops.c:34）→ AudioUsbMixerControls → AudioUsbParseUnit → AudioUsbBuildMixerUnitCtl",
+    "input_type": "USB 音频设备描述符（uac_mixer_unit_descriptor；输出端子/混音单元）",
+    "description": "UsbBuildMixerUnitCtlInitKcontrol 的形参是一级指针，函数体首句把形参重指向全局 g_usbFeatureUnitCtl 并初始化其 name/privateValue/list——调用方 kcontrol 仍是 NULL；下一行 AudioUsbCheckMappedName(map, kcontrol->name, ...) 解引用。同文件 AudioUsbFeatureCtlInit 用二级指针并让调用方复检（L1367/L1495），大小写对照可见是抄写时把 ** 降成 *。"
+  },
+  "trigger_conditions": "插入带 MIXER UNIT 描述符的 USB 音频设备 → 枚举 → HDF 音频驱动建卡 → AudioUsbMixerControls → AudioUsbParseUnit → AudioUsbBuildMixerUnitCtl → UsbBuildMixerUnitCtlInitKcontrol(kcontrol=NULL, ...) → L1699 kcontrol->name 解引用。路径上无提前返回（map==NULL 直达，见 L1673 条件）。",
+  "evidence_locations": [
+    "drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c:1647-1659（UsbBuildMixerUnitCtlInitKcontrol）",
+    "drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c:1661-1714（AudioUsbBuildMixerUnitCtl，L1698 调用 / L1699 解引用）",
+    "drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c:1367,1495（AudioUsbFeatureCtlInit 二级指针正确写法对照）",
+    "drivers/hdf_core/framework/model/audio/usb/src/audio_usb_codec_ops.c:34（AudioUsbCreateMixer 入口）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/audio_usb_mixer/build.sh：host cc -O0 + ASan，harness.c 含 extracted.inc（两个函数逐字取自 OH audio_usb_mixer.c L1647-1714）+ shim.h（结构体按 audio_usb_mixer.c / audio_control.h 复制；OSAL/audio core 为桩）",
+    "command": "bash tools/harness/repro/audio_usb_mixer/build.sh [control]",
+    "observed": "trigger：ASan SEGV on unknown address 0x000000000000（READ，zero page），栈顶 AudioUsbBuildMixerUnitCtl extracted.inc:54 = audio_usb_mixer.c:1699 的 kcontrol->name 行；trigger_exit=1。control：直接调 UsbBuildMixerUnitCtlInitKcontrol(k=NULL,&info) 后打印 k 仍为 (nil) → exit 0。",
+    "evidence": "tools/harness/repro/audio_usb_mixer/evidence/{trigger,control}.log",
+    "scope": "等价 ASan 级：两个函数逐字取自 OH；-O0 编译（-O1 时桩内联会把 kcontrol->name 加载优化掉，崩溃点将后移到桩调用）；未在真机驱动域运行。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/audio_usb_mixer/build.sh          # trigger -> ASan SEGV at kcontrol->name",
+    "bash tools/harness/repro/audio_usb_mixer/build.sh control  # helper leaves caller pointer NULL"
+  ],
+  "fix_recommendation": "UsbBuildMixerUnitCtlInitKcontrol 的形参改为二级指针 struct AudioKcontrol **kcontrol，调用处传 &kcontrol（同文件 AudioUsbFeatureCtlInit 的写法），并在调用后复检 kcontrol == NULL。见 cases/audio_usb_mixer_buildunitctl_null_deref/patch.diff（镜像 patches/audio_usb_mixer_buildunitctl_null_deref.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "4a9f9088e087e2999f81118f34792d3cbe8c87dd",
+      "reference": "2026-12-15 实证：v4.1-Release 取 audio_usb_mixer.c，AudioUsbBuildMixerUnitCtl 内联写法（L1667 直接在函数体中 kcontrol = &g_usbFeatureUnitCtl 再初始化），无按值传参丢失 → 未受影响。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "d2350a28b94e8199d66e9392ddf4c475b66b1b9a",
+      "reference": "2026-12-15 实证：v5.0-Release 已拆出 UsbBuildMixerUnitCtlInitKcontrol（L1647），L1649 改本地副本、调用方解引用 → 在位。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "2e068cf88df085ae24ffa9b0f0ff25a41e10ee88",
+      "reference": "2026-12-15 实证：v5.1.0-Release 同形（L1647-1651）→ 在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "5cd460b64c287a260464a31d801a0d7ec2a89ec6",
+      "reference": "2026-12-15 实证：v6.0-Release 同形 → 在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "c5b2c04a7303f0e7d203a56dd064be59a25ee4de",
+      "reference": "2026-12-15 实证：gitee drivers_hdf_core master c5b2c04a 与本地检出同形（L1647/L1649/L1698-1699）→ 在位。"
+    }
+  },
+  "notes": "候选文档 docs/analysis/hdf_audio_usb_mixer_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 32 条。v4.1 为内联写法不受影响，缺陷随 helper 拆分（5.0）引入。v7.0 分支 gitee 未发布标 unknown。"
+}

@@ -1,0 +1,36 @@
+--- a/drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c
++++ b/drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c
+@@ -1644,18 +1644,18 @@
+     return ctlTem > hdrTem;
+ }
+ 
+-static void UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol *kcontrol, struct UsbMixerElemInfo *mixElemInfo)
++static void UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol **kcontrol, struct UsbMixerElemInfo *mixElemInfo)
+ {
+-    kcontrol = &g_usbFeatureUnitCtl;
+-    kcontrol->name = (char *)OsalMemCalloc(KCTL_NAME_LEN);
+-    if (kcontrol->name == NULL) {
++    *kcontrol = &g_usbFeatureUnitCtl;
++    (*kcontrol)->name = (char *)OsalMemCalloc(KCTL_NAME_LEN);
++    if ((*kcontrol)->name == NULL) {
+         AUDIO_DEVICE_LOG_ERR("OsalMemCalloc name is failed");
+         OsalMemFree(mixElemInfo->privateData);
+         OsalMemFree(mixElemInfo);
+         return;
+     }
+-    kcontrol->privateValue = (unsigned long)(uintptr_t)(void *)mixElemInfo;
+-    DListHeadInit(&kcontrol->list);
++    (*kcontrol)->privateValue = (unsigned long)(uintptr_t)(void *)mixElemInfo;
++    DListHeadInit(&(*kcontrol)->list);
+ }
+ 
+ static void AudioUsbBuildMixerUnitCtl(struct UsbMixerBuild *state, struct uac_mixer_unit_descriptor *desc,
+@@ -1695,7 +1695,7 @@
+     /* get min/max values */
+     AudioUsbCtlGetMinMaxVal(mixElemInfo, 0, NULL);
+ 
+-    UsbBuildMixerUnitCtlInitKcontrol(kcontrol, mixElemInfo);
++    UsbBuildMixerUnitCtlInitKcontrol(&kcontrol, mixElemInfo);
+     len = AudioUsbCheckMappedName(map, kcontrol->name, KCTL_NAME_LEN);
+     if (len == 0 && AudioUsbGetTermName(state->audioUsbDriver, usbAudioTerm, kcontrol->name, KCTL_NAME_LEN, 0) == 0) {
+         (void)sprintf_s(kcontrol->name, KCTL_NAME_LEN, "Mixer Source %d", mixCtlParam->itemChannels + 1);

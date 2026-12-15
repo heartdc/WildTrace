@@ -1,0 +1,4 @@
+[run] control: k before = (nil)
+[run] control: k after helper = (nil) (still NULL)
+[run] control: done
+control_exit=0
