@@ -1,0 +1,38 @@
+--- a/drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c
++++ b/drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c
+@@ -1239,21 +1239,21 @@
+ }
+ 
+ static int32_t UsbFnCfgMgrCheckRegist(const struct UsbFnInterface *intf, const struct UsbFnRegistInfo *registInfo,
+-    uint8_t isDevProp, int32_t isRegist, struct UsbFnCfgPropMgr *fnCfgPropMgr)
++    uint8_t isDevProp, int32_t isRegist, struct UsbFnCfgPropMgr **fnCfgPropMgr)
+ {
+     if (isRegist != 0) {
+         if (isDevProp == 0) {
+             return HDF_FAILURE;
+         } else {
+-            fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);
+-            if (fnCfgPropMgr == NULL) {
++            *fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);
++            if (*fnCfgPropMgr == NULL) {
+                 HDF_LOGE("%{public}s:%{public}s not found", __func__, registInfo->name);
+                 return HDF_FAILURE;
+             }
+         }
+     } else {
+-        fnCfgPropMgr = UsbFnMemCalloc(sizeof(struct UsbFnCfgPropMgr));
+-        if (fnCfgPropMgr == NULL) {
++        *fnCfgPropMgr = UsbFnMemCalloc(sizeof(struct UsbFnCfgPropMgr));
++        if (*fnCfgPropMgr == NULL) {
+             HDF_LOGE("%{public}s:%{public}d UsbFnMemCalloc failed", __func__, __LINE__);
+             return HDF_FAILURE;
+         }
+@@ -1273,7 +1273,7 @@
+     struct UsbFnCfgPropMgr *fnCfgPropMgr = NULL;
+     uint8_t isDevProp = (uint8_t)IsDevDescProp(registInfo->name);
+     int32_t isRegist = IsPropRegisted(intf, registInfo->name);
+-    int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, fnCfgPropMgr);
++    int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, &fnCfgPropMgr);
+     if (ret != HDF_SUCCESS) {
+         HDF_LOGE("%{public}s: UsbFnCfgMgrCheckRegist failed", __func__);
+         return HDF_FAILURE;

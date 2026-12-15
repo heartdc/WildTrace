@@ -1,6 +1,6 @@
 # Candidate: OpenHarmony USB Device DDK 属性注册接口必然空指针解引用
 
-Status: `candidate`, source-level confirmed（指针无任何赋值路径、调用链完整、上游 master 未修）; 未在真机 / QEMU 上跑通，未做运行时复现。
+Status: `candidate` → **第 30 条（2026-12-15 立）**：等价 ASan 复现已归档（`tools/harness/repro/usbfn_cfg/build.sh`，trigger=ASan SEGV 0x88 WRITE / control=returned -1 exit 0）；分支核对 v4.1、v5.0 未受影响（内联写法），v5.1/v6.0/master 在位。
 
 ## 一、缺陷
 

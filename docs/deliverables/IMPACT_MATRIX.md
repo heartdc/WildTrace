@@ -32,9 +32,10 @@
 | rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | ✅ | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
 | samgr_lite_syscap_uaf | — | Medium (5.1) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 5 | 1 | 0 | 4 | 1 |
 | udmf_ffi_setproperties_null_tag | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
+| usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 
-**总计**：29 案 × 6 分支 = **174 格**（119 + 21 + 34）；🔴 证实 affected 119 格（检出级 24 / 钉版联接 72 / 符号探测 23）；— 证实不受影响 21 格；？待定 34 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：30 案 × 6 分支 = **180 格**（122 + 23 + 35）；🔴 证实 affected 122 格（检出级 25 / 钉版联接 72 / 符号探测 25）；— 证实不受影响 23 格；？待定 35 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -75,6 +76,7 @@
 | rdb_cj_blob_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
 | samgr_lite_syscap_uaf | ？ | ？ | ？ | ？ | ？ | ？ |
 | udmf_ffi_setproperties_null_tag | ？ | ？ | ？ | ？ | ？ | ？ |
+| usbfn_cfgmgr_registerprop_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | webview_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
 
 > 本节按上游受影响范围与各分支基线比对得到**预测**，回答"上游版本视角该基线是否在风险范围内"；它不证明对应 OH 分支包含缺陷代码、也不证明已回移修复。分支级结论以上方主表（严格口径）为准，两区信息分别保留、互不覆盖。

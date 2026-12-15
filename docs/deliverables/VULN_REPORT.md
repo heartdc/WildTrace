@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入五条新发现（第 25-29 条））
+生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入六条新发现（第 25-30 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：29 个案例（公开 CVE 缺口回验 16 条 + 新发现 13 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 2、源级 13
+分析范围：30 个案例（公开 CVE 缺口回验 16 条 + 新发现 14 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 3、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 9**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account）；**✅ 等价 2**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取，等价 ASan 重现）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 9**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account）；**✅ 等价 3**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -34,7 +34,8 @@
 | foundation/distributeddatamgr/relational_store | 1 | 0 |
 | base/account/os_account | 1 | 1 |
 | foundation/systemabilitymgr/samgr_lite | 1 | 1 |
-| **合计** | **29** | **16** |
+| drivers/peripheral/usb | 1 | 1 |
+| **合计** | **30** | **17** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -87,6 +88,7 @@
 | 27 | bundle_ndk_resourceinfo_int_overflow | 新发现 | CWE-190 / CWE-787 | foundation/bundlemanager/bundle_framework | P7_alloc_overflow（全树 4 处）→ 逐处核读 | Medium (5.5) | ✅ 重建库（ASan） |
 | 28 | osaccount_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/account/os_account | v9 P1_null_len 剩余命中 → 核读 | Medium (5.5) | ✅ 重建库 |
 | 29 | samgr_lite_syscap_uaf | 新发现 | CWE-416 | foundation/systemabilitymgr/samgr_lite | v9 P8_cross_uaf → 核读 + 等价 ASan | Medium (5.1) | ✅ 等价（ASan） |
+| 30 | usbfn_cfgmgr_registerprop_null_deref | 新发现 | CWE-476 / CWE-401 | drivers/peripheral/usb | v9 P6_null_deref → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -4434,6 +4436,109 @@ if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
 
 ---
 
+## usbfn-cfgmgr-registerprop-null-deref
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | drivers/peripheral/usb（USB Device DDK） |
+| 源码文件 | usb/ddk/device/src/usbfn_cfg_mgr.c |
+| 关键行号 | `UsbFnCfgMgrCheckRegist` 1241-1262；`UsbFnCfgMgrRegisterProp` 1273-1281 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476（空指针解引用）/ CWE-401（内存泄漏） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 公开 DDK 接口，用户态 IOCTL 可达；必然空指针写导致驱动域崩溃 |
+
+```c
+static int32_t UsbFnCfgMgrCheckRegist(..., struct UsbFnCfgPropMgr *fnCfgPropMgr)  // 1241 一级指针
+{
+    if (isRegist != 0) {
+        ...
+        fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);   // 1248 只改本地副本
+    } else {
+        fnCfgPropMgr = UsbFnMemCalloc(sizeof(struct UsbFnCfgPropMgr));   // 1255 同上
+    }
+    return HDF_SUCCESS;
+}
+
+int32_t UsbFnCfgMgrRegisterProp(const struct UsbFnInterface *intf, const struct UsbFnRegistInfo *registInfo)
+{
+    struct UsbFnCfgPropMgr *fnCfgPropMgr = NULL;                                    // 1273
+    ...
+    int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, fnCfgPropMgr);  // 1276 传值
+    if (ret != HDF_SUCCESS) { ... return HDF_FAILURE; }
+    fnCfgPropMgr->isDevProp = isDevProp;                                            // 1281 解引用 NULL
+}
+```
+
+### 2. 漏洞详细描述
+
+C 按值传参：被调方 `fnCfgPropMgr = ...` 改的是自己的副本，调用方仍然拿到 `NULL`。`UsbFnCfgMgrCheckRegist` 返回 `HDF_SUCCESS` 的两条路径（查找已注册对象、新分配对象）在返回前都只改了本地副本，因此**走到 1281 的每一条路径上指针都是 NULL**——必然空指针写，不是"可能"。
+
+旁证：同文件 `UsbFnCfgMgrSetProp`（1397 行起）直接在调用方自己做查找、不指望 helper 回填；这个函数却把查找/分配整体交给 helper，再指望它把结果传回来。
+
+**可达性**（逐层已核）：
+
+| 层级 | 位置 | 说明 |
+|---|---|---|
+| 触发 | `gadget/function/acm/cdcacm.c:918` | `case USB_SERIAL_REGIST_PROP:` IOCTL 分支 |
+| → | `cdcacm.c:888` | `UsbSerialRegistProp` 从 SBuf 读 `propName`/`propValue` 后调 `UsbFnRegistInterfaceProp` |
+| → | `usbfn_sdk_if.c:230-236` | `UsbFnRegistInterfaceProp` → `UsbFnCfgMgrRegisterProp` |
+| → | `usbfn_cfg_mgr.c:1276` | 按值传 `fnCfgPropMgr`（NULL） |
+| → | `usbfn_cfg_mgr.c:1281` | `fnCfgPropMgr->isDevProp` 写入 0x88 偏移 → 崩溃 |
+
+`propName` / `propValue` 来自 `HdfSbufReadString(data)`，即用户态下发、长度内容不受驱动控制。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 ASan harness：5 个函数逐字取自 usbfn_cfg_mgr.c
+   (IsPropRegisted / IsDevDescProp / UsbfnCfgMgrFindPropMgr / CheckRegist / RegisterProp) */
+ri.name = "myProp";  ri.value = "1";        // 非设备描述符属性 -> isRegist=0 -> calloc 分支
+UsbFnCfgMgrRegisterProp(iface, &ri);        // 1276 传值 -> 1281 写 NULL+0x88
+```
+
+完整驱动见 `cases/usbfn_cfgmgr_registerprop_null_deref/poc.c`，脚本见 `tools/harness/repro/usbfn_cfg/build.sh`。
+
+**运行结果（2026-12-15，等价 ASan）**：
+
+```
+trigger: [run] UsbFnCfgMgrRegisterProp(name=myProp value=1)
+         ERROR: AddressSanitizer: SEGV on unknown address 0x000000000088
+         WRITE memory access；栈顶 UsbFnCfgMgrRegisterProp extracted.inc:94
+         （即 usbfn_cfg_mgr.c:1281，0x88 = isDevProp 字段偏移）   -> trigger_exit=1
+control: name=NULL 命中前置守卫 -> returned -1, control_exit=0
+```
+
+**层级为「等价 ASan」**：5 个函数逐字取自 OH 源文件，DList 定义取自 `hdf_dlist.h`，HDF_LOGE / UsbFnMemCalloc 为替身；未在真机驱动域运行。
+
+### 4. 影响分析
+
+- **影响模块**：`drivers/peripheral/usb` 的 USB Device DDK（`usbfn_cfg_mgr`）。
+- **影响功能**：USB 串口（CDC-ACM）属性注册通道 `USB_SERIAL_REGIST_PROP`；该公开 API `UsbFnRegistInterfaceProp` 整体不可用。
+- **影响版本**：v5.1 / v6.0 / master 在位（v4.1、v5.0 为内联写法未受影响）。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。驱动域空指针写 → 崩溃；另有每次调用泄漏一个 `UsbFnCfgPropMgr` 对象（列表唯一插入点永远到不了）。
+
+### 5. 修复建议
+
+把出参改为二级指针（与同文件 `AudioUsbFeatureCtlInit(..., struct AudioKcontrol **kcontrol, ...)` 的写法对齐），调用处传 `&fnCfgPropMgr`：
+
+```c
+static int32_t UsbFnCfgMgrCheckRegist(..., struct UsbFnCfgPropMgr **fnCfgPropMgr)
+{
+    ...
+    *fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);
+    if (*fnCfgPropMgr == NULL) { ... }
+    ...
+}
+int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, &fnCfgPropMgr);
+```
+
+补丁见 `cases/usbfn_cfgmgr_registerprop_null_deref/patch.diff`（镜像 `patches/usbfn_cfgmgr_registerprop_null_deref.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -4481,7 +4586,7 @@ if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 29 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 30 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

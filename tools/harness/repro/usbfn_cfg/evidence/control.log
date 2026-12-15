@@ -1,0 +1,3 @@
+[run] UsbFnCfgMgrRegisterProp(name=(NULL) value=1)
+[run] returned -1
+control_exit=0

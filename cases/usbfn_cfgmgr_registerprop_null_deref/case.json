@@ -1,0 +1,77 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "usbfn-cfgmgr-registerprop-null-deref",
+  "component": "drivers/peripheral/usb",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-476",
+    "CWE-401"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "UsbFnCfgMgrRegisterProp 把 NULL 指针按值传给 UsbFnCfgMgrCheckRegist，被调方赋的是自己的副本，返回成功后调用方以 fnCfgPropMgr->isDevProp 写空指针；触发路径为 USB 串口(CDC-ACM)属性注册 ioctl，用户态可下发",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "v9 全树扫描 P6_null_deref（usbfn_cfg_mgr.c:1265）→ 人工核读 → 等价 ASan harness 复现",
+  "candidate": {
+    "source": "drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c",
+    "lines": [
+      1273,
+      1281
+    ],
+    "entry_point": "UsbFnRegistInterfaceProp（usbfn_sdk_if.c:230）← cdcacm.c:918 USB_SERIAL_REGIST_PROP ioctl → UsbSerialRegistProp（cdcacm.c:888）",
+    "input_type": "HdfSbufReadString(data) 读出的 propName / propValue（用户态 IOCTL 数据）",
+    "description": "UsbFnCfgMgrCheckRegist 的最后一个形参是一级指针（struct UsbFnCfgPropMgr *），函数内在 find/calloc 分支把结果赋给该形参；因 C 按值传参，调用方 fnCfgPropMgr 仍是 NULL，返回 HDF_SUCCESS 后 L1281 写 fnCfgPropMgr->isDevProp 必崩。且 calloc 的对象每次泄漏（列表唯一插入点永远到不了）。"
+  },
+  "trigger_conditions": "用户态下发 USB_SERIAL_REGIST_PROP IOCTL（cdcacm.c:918）→ UsbSerialRegistProp 从 SBuf 读 propName/propValue → UsbFnRegistInterfaceProp → UsbFnCfgMgrRegisterProp：isRegist=0（列表永远空）→ CheckRegist 走 calloc 分支并返回 HDF_SUCCESS → fnCfgPropMgr 仍为 NULL → 写 isDevProp 崩。",
+  "evidence_locations": [
+    "drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c:1241-1262（UsbFnCfgMgrCheckRegist，形参一级指针）",
+    "drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c:1273-1281（fnCfgPropMgr=NULL → 传值 → 解引用）",
+    "drivers/peripheral/usb/ddk/device/src/usbfn_sdk_if.c:230-236（UsbFnRegistInterfaceProp → UsbFnCfgMgrRegisterProp）",
+    "drivers/peripheral/usb/gadget/function/acm/cdcacm.c:918 → 888（USB_SERIAL_REGIST_PROP → UsbFnRegistInterfaceProp）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/usbfn_cfg/build.sh：host cc + ASan，harness.c 包含 extracted.inc（5 个函数逐字取自 OH usbfn_cfg_mgr.c）+ shim.h（DList 定义取自 hdf_dlist.h；HDF_LOGE/UsbFnMemCalloc/snprintf_s 为替身）",
+    "command": "bash tools/harness/repro/usbfn_cfg/build.sh [control]",
+    "observed": "trigger：ASan SEGV on unknown address 0x000000000088（WRITE），栈顶 UsbFnCfgMgrRegisterProp extracted.inc:94（即 usbfn_cfg_mgr.c:1281 fnCfgPropMgr->isDevProp，0x88 为 isDevProp 在结构体内的偏移），trigger_exit=1；control：name=NULL 命中前置守卫返回 HDF_FAILURE(-1)，control_exit=0。",
+    "evidence": "tools/harness/repro/usbfn_cfg/evidence/{trigger,control}.log",
+    "scope": "等价 ASan 级：5 个函数逐字取自 OH 源文件，未在真机/驱动域运行。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/usbfn_cfg/build.sh          # trigger -> ASan SEGV 0x88 WRITE",
+    "bash tools/harness/repro/usbfn_cfg/build.sh control  # guard path -> returned -1, exit 0"
+  ],
+  "fix_recommendation": "把 UsbFnCfgMgrCheckRegist 的出参改为二级指针（struct UsbFnCfgPropMgr **fnCfgPropMgr），函数内解引用赋值，调用处传 &fnCfgPropMgr；或改为返回值返回指针。见 cases/usbfn_cfgmgr_registerprop_null_deref/patch.diff（镜像 patches/usbfn_cfgmgr_registerprop_null_deref.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "0e8eb01cfd46ce0d87c112e96dda2d469c19bbda",
+      "reference": "2026-12-15 实证：v4.1-Release 取 usbfn_cfg_mgr.c，RegisterProp 为内联写法（无 UsbFnCfgMgrCheckRegist），fnCfgPropMgr 在同一函数内赋值，不存在按值传递丢失 → 未受影响。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "2756429705921a3b989b7092ffcbd4a07991c824",
+      "reference": "2026-12-15 实证：v5.0-Release 同为内联写法（无 CheckRegist helper）→ 未受影响。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "5f3e103b24b8154957d846d3ada60fb1691d7dd4",
+      "reference": "2026-12-15 实证：v5.1.0-Release 已拆出 UsbFnCfgMgrCheckRegist（L1241），L1276 按值传入、L1281 解引用，与 master 文本一致（diff -q 相同）→ 在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "dfe02461b19b000c4c1f157d5adcff3cd72293ec",
+      "reference": "2026-12-15 实证：v6.0-Release 同形（CheckRegist L1241、传值 L1276、解引用 L1281）→ 在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "c4579da480cc524ad6229d90c5c5fd65d675ceab",
+      "reference": "2026-12-15 实证：gitee drivers_peripheral master c4579da4 与本地检出同形（L1241/L1276/L1281）→ 在位。"
+    }
+  },
+  "notes": "候选文档 docs/analysis/drivers_peripheral_usbfn_cfgmgr_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 30 条。v4.1/v5.0 为重构前内联写法不受影响，缺陷随 CheckRegist 拆分引入。v7.0 分支 gitee 未发布，标 unknown。"
+}
