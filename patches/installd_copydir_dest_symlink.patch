@@ -1,0 +1,21 @@
+# 修复建议补丁（installd_copydir_dest_symlink）
+# 口径：CopyFile 拷贝前用 lstat 拒绝符号链接目的路径（lstat 不跟随）。
+#       等价修法：改用 open(..., O_NOFOLLOW) + fd 写出；或对已打开的 fd 做 fchown/fchmod。
+# 基线：/d/oh_full 对应检出（见 case.json）
+# 生成：2026-12-15，由原始源文件机械生成
+--- a/foundation/bundlemanager/bundle_framework/services/bundlemgr/src/installd/installd_operator.cpp
++++ b/foundation/bundlemanager/bundle_framework/services/bundlemgr/src/installd/installd_operator.cpp
+@@ -2506,6 +2506,13 @@
+         LOG_E(BMS_TAG_INSTALLD, "Copy file failed due to sourceFile or destinationFile is empty");
+         return false;
+     }
++    // 目的侧不接受符号链接：目的目录位于应用可写区域，攻击者可预置链接指向任意文件，
++    // 后续的 ofstream/chown/chmod 都会跟随它作用到链接目标上（见 CopyDir L4488-4493）。
++    struct stat dstStat = {};
++    if (lstat(destinationFile.c_str(), &dstStat) == 0 && S_ISLNK(dstStat.st_mode)) {
++        LOG_E(BMS_TAG_INSTALLD, "destination file(%{private}s) is a symlink, refuse", destinationFile.c_str());
++        return false;
++    }
+ 
+     std::ifstream in(sourceFile);
+     if (!in.is_open()) {
