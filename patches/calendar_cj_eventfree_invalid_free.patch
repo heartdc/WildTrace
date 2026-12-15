@@ -1,0 +1,30 @@
+--- a/applications/standard/calendardata/calendarmanager/cj/src/cj_calendar.cpp
++++ b/applications/standard/calendardata/calendarmanager/cj/src/cj_calendar.cpp
+@@ -297,8 +297,8 @@
+                 free(arr.head[i].location.location);
+             }
+             CRecurrenceRuleFree(arr.head[i].recurrenceRule);
+-            free(&arr.head[i]);
+         }
++        free(arr.head);
+     }
+ 
+     int32_t CJCalendar::EventToCArrEvent(CEvent& cevent, Event& event)
+@@ -356,15 +356,16 @@
+             *errcode = CJ_ERR_OUT_OF_MEMORY;
+             return arr;
+         }
+-        arr.size = static_cast<int64_t>(events.size());
+         for (size_t i = 0; i < events.size(); i++) {
+             memset_s(&arr.head[i], sizeof(arr.head[i]), 0, sizeof(arr.head[i]));
+             *errcode = EventToCArrEvent(arr.head[i], events[i]);
+             if (*errcode != CJ_OK) {
+                 LOG_ERROR("Event To CArrEvent failed.");
++                arr.size = static_cast<int64_t>(i);
+                 return arr;
+             }
+         }
++        arr.size = static_cast<int64_t>(events.size());
+         return arr;
+     }
+ 

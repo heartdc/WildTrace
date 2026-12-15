@@ -1,6 +1,6 @@
 # Candidate: OpenHarmony Calendar 仓颉 FFI 事件数组按元素地址释放 —— 堆破坏
 
-Status: `candidate`, source-level confirmed（分配方式确定、释放地址确定、上游 master 未修）；未在真机 / QEMU 上跑通，未做运行时复现。
+Status: `candidate` → **第 31 条（2026-12-15 立）**：等价 ASan 复现已归档（`tools/harness/repro/calendar_cj/build.sh`，trigger=heap-use-after-free / control=exit 0）；分支：v6.0、master 在位，v4.1/5.0/5.1 无 cj 目录。
 
 ## 一、缺陷
 

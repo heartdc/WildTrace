@@ -6,6 +6,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 | bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | ？ | 🔴 | 1 | 1 | 0 | 0 | 1 |
+| calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | ？ | 🔴 | 2 | 1 | 0 | 1 | 1 |
 | cjson_merge_alias | CVE-2026-87933 | High (8.1) | cjson | 1.7.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | curl_native_ca_reuse | CVE-2026-80231 | Medium (4.8) | curl | 7.71.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | curl_psl_supercookie | CVE-2026-82209 | Low (3.7) | curl | 7.46.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
@@ -35,7 +36,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 
-**总计**：30 案 × 6 分支 = **180 格**（122 + 23 + 35）；🔴 证实 affected 122 格（检出级 25 / 钉版联接 72 / 符号探测 25）；— 证实不受影响 23 格；？待定 35 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：31 案 × 6 分支 = **186 格**（124 + 26 + 36）；🔴 证实 affected 124 格（检出级 26 / 钉版联接 72 / 符号探测 26）；— 证实不受影响 26 格；？待定 36 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -50,6 +51,7 @@
 |---|---|---|---|---|---|---|
 | bundle_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_ndk_resourceinfo_int_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
+| calendar_cj_eventfree_invalid_free | ？ | ？ | ？ | ？ | ？ | ？ |
 | cjson_merge_alias | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | curl_native_ca_reuse | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | curl_psl_supercookie | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |

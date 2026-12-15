@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入六条新发现（第 25-30 条））
+生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入七条新发现（第 25-31 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：30 个案例（公开 CVE 缺口回验 16 条 + 新发现 14 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 3、源级 13
+分析范围：31 个案例（公开 CVE 缺口回验 16 条 + 新发现 15 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 4、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 9**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account）；**✅ 等价 3**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 9**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account）；**✅ 等价 4**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -35,7 +35,8 @@
 | base/account/os_account | 1 | 1 |
 | foundation/systemabilitymgr/samgr_lite | 1 | 1 |
 | drivers/peripheral/usb | 1 | 1 |
-| **合计** | **30** | **17** |
+| applications/standard/calendardata | 1 | 1 |
+| **合计** | **31** | **18** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -89,6 +90,7 @@
 | 28 | osaccount_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/account/os_account | v9 P1_null_len 剩余命中 → 核读 | Medium (5.5) | ✅ 重建库 |
 | 29 | samgr_lite_syscap_uaf | 新发现 | CWE-416 | foundation/systemabilitymgr/samgr_lite | v9 P8_cross_uaf → 核读 + 等价 ASan | Medium (5.1) | ✅ 等价（ASan） |
 | 30 | usbfn_cfgmgr_registerprop_null_deref | 新发现 | CWE-476 / CWE-401 | drivers/peripheral/usb | v9 P6_null_deref → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
+| 31 | calendar_cj_eventfree_invalid_free | 新发现 | CWE-416 / CWE-590 | applications/standard/calendardata | v9 P3_nested_deref → 同循环发现 free(&head[i]) + 等价 ASan | Medium (5.1) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -4539,6 +4541,114 @@ int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, &fnC
 
 ---
 
+## calendar-cj-eventfree-invalid-free
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | applications/standard/calendardata |
+| 源码文件 | calendarmanager/cj/src/cj_calendar.cpp |
+| 关键行号 | `CArrEventfree` 262-302（`free(&arr.head[i])` 在 300）；`VectorToCArrEvents` 347-369（L354 malloc、L359 提前设 size） |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-416（释放后使用）/ CWE-590（释放非堆起始地址） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H` = 5.1） |
+| 评级依据 | `free(&arr.head[i])` 按元素地址释放 + `size` 提前置 N；错误分支触发，影响限于应用进程 |
+
+```c
+CArrEvents CJCalendar::VectorToCArrEvents(std::vector<Event> &events, int32_t* errcode)
+{
+    arr.head = static_cast<CEvent *>(malloc(sizeof(CEvent) * events.size()));   // 354 整块分配
+    ...
+    arr.size = static_cast<int64_t>(events.size());          // 359 先置满
+    for (size_t i = 0; i < events.size(); i++) {
+        memset_s(&arr.head[i], sizeof(arr.head[i]), 0, sizeof(arr.head[i]));
+        *errcode = EventToCArrEvent(arr.head[i], events[i]);
+        if (*errcode != CJ_OK) { return arr; }               // 失败时 size=N、后段未初始化
+    }
+}
+
+void CJCalendar::CArrEventfree(CArrEvents arr)
+{
+    for (int64_t i = 0; i < arr.size; i++) {
+        ...
+        free(&arr.head[i]);                                  // 300 释放元素地址
+    }
+}
+```
+
+### 2. 漏洞详细描述
+
+`&arr.head[i]` 等于 `arr.head + i * sizeof(CEvent)`，只有 i==0 时才等于 `malloc` 返回的指针。
+
+| i | `&arr.head[i]` | 后果 |
+|---|---|---|
+| 0 | == `arr.head` | 合法地址，但把**整块**释放了 |
+| 1 | `arr.head + sizeof(CEvent)` | 读已释放元素（UAF），对字段再 `free` |
+
+叠加第二层：`size` 在初始化循环**之前**就置成 N；`EventToCArrEvent` 失败返回时后段元素（i+1..N-1）根本没被 `memset_s` 过，是原始堆内容（CWE-457）。清理循环对它们逐个判空并 `free`。
+
+**触发路径**（一个调用点）：
+`FfiOHOSCalendarGetEvents`（calendar_manager_ffi.cpp:110）→ `CJCalendar::GetEvents`（464）→ `*errcode != 0` → `CArrEventfree`（484）。`*errcode` 非零来自 `EventToCArrEvent` 的成块分配失败（attendee / reminderTime / recurrenceRule 数组）。
+
+**如实说明**：日常路径不可达，需要一次成块分配失败；`N >= 2` 才暴露（`N == 1` 时首轮 `free(arr.head)` 恰好合法）。一旦进入，失败处理本身就把「内存不足」升级成「堆破坏」。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 ASan harness：CArrEventfree / CArrAttendeeFree / CRecurrenceRuleFree 逐字取自 cj_calendar.cpp L225-302 */
+CArrEvents arr;
+arr.head = malloc(sizeof(CEvent) * 2);      // 与 VectorToCArrEvents 的失败路径同形：size 已置满
+memset(arr.head, 0, sizeof(CEvent) * 2);
+arr.size = 2;
+cal.CArrEventfree(arr);                     // i=0 free(arr.head) 整块；i=1 读 arr.head[1].title
+```
+
+完整驱动见 `cases/calendar_cj_eventfree_invalid_free/poc.c`（C++ 源，`c++ -x c++` 编译），脚本 `tools/harness/repro/calendar_cj/build.sh`。
+
+**运行结果（2026-12-15，等价 ASan）**：
+
+```
+trigger: [run] CArrEventfree(size=2, arr.head=0x516000000080)
+         ERROR: AddressSanitizer: heap-use-after-free on address 0x5160000001d0
+         READ of size 8；偏移 336 = CEvent[1].title（元素 304 + title 偏移 32）
+         freed by ... CArrEventfree（i=0 的 free(&arr.head[0])）          -> trigger_exit=1
+control: size=1 -> free(arr.head) 合法，返回                                -> control_exit=0
+```
+
+**层级为「等价 ASan」**：三个清理函数逐字取自 OH；输入按失败路径返回时的状态构造（size=N、元素清零），未驱动 `VectorToCArrEvents` 全流程（依赖日历 Event 类）。
+
+### 4. 影响分析
+
+- **影响模块**：`applications/standard/calendardata` 的 CJ FFI 桥接层（`calendarmanager/cj`）。
+- **影响功能**：`FfiOHOSCalendarGetEvents` 的错误清理路径；正常路径下 `CArrEvents` 也无人释放（FFI 无对应 free 导出）→ 泄漏。
+- **影响版本**：v6.0、master 在位；v4.1 / v5.0 / v5.1 无 `cj` 目录（CJ 桥接层 6.0 引入）→ 未受影响。
+- **严重程度**：Medium（5.1）。堆元数据破坏 / 崩溃，限于调用应用进程，不构成提权。
+
+### 5. 修复建议
+
+```c
+/* CArrEventfree：删掉循环内的 free(&arr.head[i])，改为循环外释放整块 */
+        CRecurrenceRuleFree(arr.head[i].recurrenceRule);
+    }
+    free(arr.head);
+}
+
+/* VectorToCArrEvents：size 只在成功后落定；失败时收敛为已初始化元素数 */
+        for (size_t i = 0; i < events.size(); i++) {
+            ...
+            if (*errcode != CJ_OK) {
+                arr.size = static_cast<int64_t>(i);
+                return arr;
+            }
+        }
+        arr.size = static_cast<int64_t>(events.size());
+```
+
+补丁见 `cases/calendar_cj_eventfree_invalid_free/patch.diff`（镜像 `patches/calendar_cj_eventfree_invalid_free.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -4586,7 +4696,7 @@ int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, &fnC
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 30 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 31 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

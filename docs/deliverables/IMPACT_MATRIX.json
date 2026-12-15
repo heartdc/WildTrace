@@ -115,6 +115,77 @@
       "probe": 0
     }
   },
+  "calendar_cj_eventfree_invalid_free": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.1,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+    "component": "applications/standard/calendardata",
+    "component_type": "other",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "353ae11373a88129441cbd99da722644f719ea71",
+        "reference": "2026-12-15 实证：gitee applications_calendar_data@OpenHarmony-4.1-Release 无 calendarmanager/cj 目录/文件（404），CJ FFI 桥接层未引入 → 不受影响。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "b2f83404ddbb0481d8c40a1e484852cf0f51f48c",
+        "reference": "2026-12-15 实证：v5.0-Release 同无 CJ 目录 → 不受影响。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "0279997a0099a3ac0f86a2a6d74e5278fa024358",
+        "reference": "2026-12-15 实证：v5.1.0-Release GD 目录清单（gitee API）仅 common/js/napi/native/test，无 cj → 不受影响。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "39e28774d8195f98d4f1311037bbc13ba94ca5bc",
+        "reference": "2026-12-15 实证：v6.0-Release 取 cj_calendar.cpp(20488B)，L297 free(&arr.head[i])、L309 提前设 size、L463 调用 CArrEventfree，与 master 同形 → 在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "daf262817ba887b981295f68bb023f8b3f1d1b56",
+        "reference": "2026-12-15 实证：gitee master daf26281 同形（L300 / L359 / L484）→ 在位。"
+      }
+    },
+    "affected_count": 2,
+    "unknown_count": 1,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": null,
+      "OpenHarmony-v5.1-Release": null,
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": null,
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 1
+    }
+  },
   "cjson_merge_alias": {
     "cve": "CVE-2026-87933",
     "severity": "High",

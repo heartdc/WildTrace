@@ -1,0 +1,77 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "calendar-cj-eventfree-invalid-free",
+  "component": "applications/standard/calendardata",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-416",
+    "CWE-590"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.1,
+  "severity_rationale": "CJ FFI 桥接层 CArrEventfree 以元素地址 free（&arr.head[i]），且 VectorToCArrEvents 提前把 size 置为 N；EventToCArrEvent 失败（需成块分配失败）后进入清理循环，i=0 释放整块、i>=1 读/释放已回收堆 → 堆破坏。影响限于应用进程，触发需分配失败故 AC:H。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "v9 全树扫描 P3_nested_deref（cj_calendar.cpp:289-294）→ 人工核读同循环末尾发现 free(&arr.head[i]) → 等价 ASan 复现",
+  "candidate": {
+    "source": "applications/standard/calendardata/calendarmanager/cj/src/cj_calendar.cpp",
+    "lines": [
+      262,
+      302
+    ],
+    "entry_point": "FfiOHOSCalendarGetEvents（calendar_manager_ffi.cpp:110）→ CJCalendar::GetEvents（cj_calendar.cpp:464）→ CArrEventfree（L484）",
+    "input_type": "calendar 事件列表（events.size() >= 2），失败由成块分配失败触发",
+    "description": "VectorToCArrEvents 一次性 malloc(sizeof(CEvent)*n) 且先把 size 设为 n 再逐元素初始化；失败返回时 arr.size=n 而仅前 i 个元素被初始化。GetEvents 错误分支调用 CArrEventfree：循环末尾 free(&arr.head[i]) 释放的是数组元素地址——i=0 时等于 free(arr.head) 把整块释放，i>=1 读已释放元素并再次 free 其字段（含未初始化指针）。"
+  },
+  "trigger_conditions": "FfiOHOSCalendarGetEvents → GetEvents；VectorToCArrEvents 中 EventToCArrEvent 失败（attendee / reminderTime / recurrenceRule 的成块 malloc 失败）且 events.size() >= 2，*errcode != 0 后调用 CArrEventfree，首轮即释放整块、第二轮起 UAF。",
+  "evidence_locations": [
+    "calendarmanager/cj/src/cj_calendar.cpp:262-302（CArrEventfree，free(&arr.head[i]) 在 L300）",
+    "calendarmanager/cj/src/cj_calendar.cpp:347-369（VectorToCArrEvents：L354 malloc、L359 提前设 size）",
+    "calendarmanager/cj/src/cj_calendar.cpp:464-486（GetEvents 错误分支 L484 调用 CArrEventfree）",
+    "calendarmanager/cj/include/calendar_manager_ffi.h:68-89（CEvent / CArrEvents 定义）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/calendar_cj/build.sh：host c++ + ASan，harness.cpp 包含 extracted.inc（CArrEventfree / CArrAttendeeFree / CRecurrenceRuleFree 逐字取自 OH cj_calendar.cpp L225-302）+ shim.h（结构体按 calendar_manager_ffi.h 复制）",
+    "command": "bash tools/harness/repro/calendar_cj/build.sh [control]",
+    "observed": "trigger（size=2，元素全零）：ASan heap-use-after-free READ of size 8，位于 608 字节块内偏移 336 = CEvent[1].title（元素 304 + title 偏移 32）；freed by ... CArrEventfree 自己（i=0 的 free(&arr.head[0])）；trigger_exit=1。control（size=1）：free(arr.head) 合法、返回，control_exit=0。",
+    "evidence": "tools/harness/repro/calendar_cj/evidence/{trigger,control}.log",
+    "scope": "等价 ASan 级：三个清理函数逐字取自 OH；输入按「失败路径返回时」的状态构造（size=N、元素清零），未驱动 VectorToCArrEvents 全流程（依赖日历 Event 类）。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/calendar_cj/build.sh          # trigger -> ASan heap-use-after-free",
+    "bash tools/harness/repro/calendar_cj/build.sh control  # size=1 -> exit 0"
+  ],
+  "fix_recommendation": "CArrEventfree 改为循环内只释放元素字段、循环外 free(arr.head)（现 L300 的 free(&arr.head[i]) 删除）；VectorToCArrEvents 的 arr.size 在失败返回前置为已初始化元素数 i。见 cases/calendar_cj_eventfree_invalid_free/patch.diff（镜像 patches/calendar_cj_eventfree_invalid_free.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "353ae11373a88129441cbd99da722644f719ea71",
+      "reference": "2026-12-15 实证：gitee applications_calendar_data@OpenHarmony-4.1-Release 无 calendarmanager/cj 目录/文件（404），CJ FFI 桥接层未引入 → 不受影响。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "b2f83404ddbb0481d8c40a1e484852cf0f51f48c",
+      "reference": "2026-12-15 实证：v5.0-Release 同无 CJ 目录 → 不受影响。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "0279997a0099a3ac0f86a2a6d74e5278fa024358",
+      "reference": "2026-12-15 实证：v5.1.0-Release GD 目录清单（gitee API）仅 common/js/napi/native/test，无 cj → 不受影响。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "39e28774d8195f98d4f1311037bbc13ba94ca5bc",
+      "reference": "2026-12-15 实证：v6.0-Release 取 cj_calendar.cpp(20488B)，L297 free(&arr.head[i])、L309 提前设 size、L463 调用 CArrEventfree，与 master 同形 → 在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "daf262817ba887b981295f68bb023f8b3f1d1b56",
+      "reference": "2026-12-15 实证：gitee master daf26281 同形（L300 / L359 / L484）→ 在位。"
+    }
+  },
+  "notes": "候选文档 docs/analysis/applications_calendar_cj_eventfree_invalid_free_20261210.md；2026-12-15 补等价 ASan 复现并立为第 31 条。v4.1/5.0/5.1 无 CJ 目录（该桥接层 6.0 引入）。v7.0 分支未发布标 unknown。"
+}
