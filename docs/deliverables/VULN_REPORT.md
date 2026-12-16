@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十九条新发现（第 25-53 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入三十一条新发现（第 25-55 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：53 个案例（公开 CVE 缺口回验 16 条 + 新发现 37 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 14、重建库 10、等价 16、源级 13
+分析范围：55 个案例（公开 CVE 缺口回验 16 条 + 新发现 39 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 16、重建库 10、等价 16、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 14**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 16**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`）、image RGBA1010102 中间缓冲 uint32 回绕真库 SIGSEGV（`libimage_native`）、ImageFormatConvert P010 目标尺寸不一致真库 SIGSEGV（`libimage_native`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -44,11 +44,11 @@
 | foundation/multimedia/av_session | 1 | 1 |
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
-| foundation/multimedia/image_framework | 2 | 2 |
+| foundation/multimedia/image_framework | 4 | 4 |
 | foundation/ability/ability_runtime | 3 | 3 |
 | base/security/asset | 1 | 1 |
 | foundation/graphic/graphic_2d | 2 | 2 |
-| **合计** | **53** | **40** |
+| **合计** | **55** | **42** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -125,6 +125,8 @@
 | 51 | bundle_cj_zip_null_errptr | 新发现 | CWE-476 | foundation/bundlemanager/bundle_framework | 真库库审计（libcj_bundle_manager_ffi zip/gzip 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 | 52 | ipc_cj_write_array_len_overflow | 新发现 | CWE-190 / CWE-125 | foundation/communication/ipc/interfaces/innerkits/cj | 真库库审计（libcj_ipc_ffi Write*Array 容量预检）→ 真库 UBSan trap SIGILL | Medium (5.5) | ✅ 真库 |
 | 53 | ability_cj_getwantinfo_null_handle | 新发现 | CWE-476 | foundation/ability/ability_runtime | 真库库审计（libcj_ability_ffi Want Getter 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 54 | image_rgba1010102_budget_wrap | 新发现 | CWE-190 / CWE-787 | foundation/multimedia/image_framework | 真库库审计（libimage_native NV12ToRGBA1010102 导出）→ 真库 SIGSEGV | Medium (5.3) | ✅ 真库 |
+| 55 | image_convert_dest_size_mismatch_p010 | 新发现 | CWE-787 / CWE-122 | foundation/multimedia/image_framework | 真库库审计（libimage_native ConvertImageFormat 导出）→ 真库 SIGSEGV | Medium (5.3) | ✅ 真库 |
 
 ## cjson_merge_alias
 
@@ -6648,6 +6650,171 @@ if (want == nullptr) {
 
 ---
 
+
+## image-rgba1010102-budget-wrap
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/multimedia/image_framework（libimage_native.z.so） |
+| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp |
+| 关键行号 | `YUVToRGBA1010102SoftDecode` L586-607（L589 `static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB)`）；同形 L235 / L479 / L517 |
+| CVE 编号 | （新发现；master 08b939bc 已修复） |
+| CWE 分类 | CWE-190（整数溢出/回绕）→ CWE-787（堆越界写） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H` = 5.3） |
+| 评级依据 | 宽度×高度×3 在 uint32 内回绕为 1，new uint8_t[1] 后 swscale 按 45761×62571 写 RGB24，在 yuv2rgb_write_full 目的写处 SIGSEGV（真库 run_exit=139）；触发需极端几何参数，定 Medium 5.3 |
+
+```cpp
+// image_format_convert_utils.cpp（本地修复前形态，YUVToRGBA1010102SoftDecode）
+size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB); // L589
+if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) return false;
+uint8_t *midBuffer = new(std::nothrow) uint8_t[midBufferSize]();
+...
+if (!SoftDecode(srcParam, midParam)) ... // swscale NV12->RGB888 输出到 midBuffer
+```
+
+### 2. 漏洞详细描述
+
+`ImageFormatConvertUtils::NV12ToRGBA1010102` / `NV21ToRGBA1010102` 经 `YUVToRGB10` 进入 `YUVToRGBA1010102SoftDecode`，中间缓冲大小在 L589 用 `yDInfo.yWidth * yDInfo.yHeight * 3` 计算：三个操作数均为 uint32，先乘后 `static_cast<size_t>`。取 `w=45761、h=62571` 时 `45761*62571*3 = 8,589,934,593 = 2*2^32+1`，回绕为 1，`new uint8_t[1]` 通过 `==0 || >600MB` 检查；随后 `SoftDecode`（swscale NV12→RGB888）按 45761×62571 输出，在 `libswscale/output.c:1948` `yuv2rgb_write_full` 的 `dest[0] = R >> 22;` 写入 1 字节分配之外的堆内存，SIGSEGV。同文件 L235 `P010ToRGBA10101012SoftDecode`、L479 `RGB10ToYuv`、L517 `RGBA1010102ToP010SoftDecode` 采用同一 uint32 乘法模式（未在本次 PoC 逐一触发）。
+
+**前置条件（如实说明）**：调用方直接调用导出符号并给出极端 `YUVDataInfo` 宽度/高度（正常解码路径需极大图像元数据组合），AC:H；影响为堆破坏/进程崩溃，按 Medium 5.3 计（与 image_framework_p010_budget_wrap 同口径）。
+
+**上游状态**：v5.0/v5.1/v6.0/v7.0 同文件均保留 `(yWidth * yHeight * bpp)` uint32 乘法且无 `CheckMulOverflow`；master 08b939bc 在 L624 增加 `ImageUtils::CheckMulOverflow<uint32_t>(yWidth, yHeight, BYTES_PER_PIXEL_RGB)` 并将乘法改为 `static_cast<size_t>(yWidth) * yHeight * bpp`，全文件 8 处 CheckMulOverflow，已修复（fixed）。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/image_rgba1010102_budget_wrap/poc.c） */
+uint8_t *src = mmap(NULL, need, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE, -1, 0);
+YUVDataInfo yuv = { .yWidth=45761, .yHeight=62571, .uvWidth=22881, .uvHeight=31286,
+                    .yStride=45761, .uvStride=45762, .uvOffset=45761u*62571u };
+DestConvertInfo dest = { .width=45761, .height=62571, .format=RGBA_1010102, .buffer=dst64 };
+NV12ToRGBA1010102(src, yuv, dest, SRGB);  /* midBufferSize=1; swscale 目的写 SIGSEGV */
+```
+
+完整驱动见 `cases/image_rgba1010102_budget_wrap/poc.c`；脚本 `tools/harness/repro/image_rgba1010102_budget_wrap/run.sh`。
+
+**运行结果（2026-12-16，真库 libimage_native.z.so）**：
+
+```
+trigger: [run] trigger NV12ToRGBA1010102 w=45761 h=62571 ... midBufferSize=(uint32)(w*h*3)=1
+         (SIGSEGV) trigger_exit=139
+         gdb: pc -> libohosffmpeg.z.so file offset 0x64fc34
+         llvm-addr2line：yuv2rgb_write_full third_party/ffmpeg/libswscale/output.c:1948
+                        (dest[0] = R >> 22;)，调用帧 yuv2rgb_full_1_c_template output.c:2184
+control: [run] control NV12ToRGBA1010102 w=8 h=8 ... midBufferSize=192
+         [run] returned true，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_rgba1010102_budget_wrap/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/multimedia/image_framework` 的 `libimage_native.z.so`（图像格式转换）。
+- **影响功能**：`NV12ToRGBA1010102` / `NV21ToRGBA1010102` 及同文件 L235/L479/L517 三处中间缓冲分配。
+- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 affected；v4.1 无 converter 文件 → not_affected；master 08b939bc 已修复 → fixed。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.3）。整数回绕导致堆越界写（真库 SIGSEGV），触发需极端尺寸元数据。
+
+### 5. 修复建议
+
+四处中间缓冲尺寸先在 64 位/显式溢出检查下计算，再转 `size_t`（与上游 master 修复一致；补丁 `cases/image_rgba1010102_budget_wrap/patch.diff`，镜像 `patches/image_rgba1010102_budget_wrap.patch`）：
+
+```cpp
+if (static_cast<uint64_t>(yDInfo.yWidth) * yDInfo.yHeight * BYTES_PER_PIXEL_RGB > PIXEL_MAP_MAX_RAM_SIZE) {
+    return false;
+}
+size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * BYTES_PER_PIXEL_RGB;
+```
+
+---
+
+## image-convert-dest-size-mismatch-p010
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/multimedia/image_framework（libimage_native.z.so） |
+| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert.cpp；image_format_convert_utils.cpp |
+| 关键行号 | `ConvertImageFormat(ConvertDataInfo,DestConvertInfo)` L354-368；`YUVConvert` L279-317；`YuvP010ToYuv` image_format_convert_utils.cpp:738-748（`DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`） |
+| CVE 编号 | （新发现；master 08b939bc 仍未修复） |
+| CWE 分类 | CWE-787 / CWE-122（堆越界写） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H` = 5.3） |
+| 评级依据 | YUVConvert 按 destInfo.width/height=1x1 分配目标缓冲，YuvP010ToYuv 却按源 yuvDataInfo 64x64 写 6144 字节，堆元数据损坏后 sws_freeContext→ff_free_filters→free 崩溃（真库 run_exit=139）；入口未校验目标尺寸一致性，定 Medium 5.3 |
+
+```cpp
+// image_format_convert.cpp（本地修复前形态）
+uint32_t ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo &srcDataInfo, DestConvertInfo &destInfo)
+{
+    if (!CheckConvertDataInfo(srcDataInfo)) return ERR_IMAGE_INVALID_PARAMETER;
+    if (!IsSupport(destInfo.format)) return ERR_IMAGE_INVALID_PARAMETER;
+    if (IsYUVConvert(srcDataInfo.pixelFormat)) return YUVConvert(srcDataInfo, destInfo); // 无 dest 尺寸校验
+    return RGBConvert(srcDataInfo, destInfo);
+}
+// YUVConvert：CreateMemory(destInfo.format, destInfo.allocType, {destInfo.width, destInfo.height}, ...)
+// YuvP010ToYuv：DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight};  // 忽略 destInfo 尺寸
+```
+
+### 2. 漏洞详细描述
+
+`ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)` 校验源缓冲、源格式与目标格式后，对 YUV 源调用 `YUVConvert`；`YUVConvert` 用调用方提供的 `destInfo.width/height` 通过 `CreateMemory` 分配目标缓冲并把 `destInfo.bufferSize` 设为该尺寸对应大小。对 `YCBCR_P010 → NV12`，转换函数 `NV12P010ToNV12` → `YuvP010ToYuv` 却用 `DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`（由源 imageSize/yuvDataInfo 决定）计算目的 stride 与 second slice 偏移，`SoftDecode` 将完整 64×64 P010（6144 字节 NV12）写入仅 1×1（约 2–4 字节）的分配，冲毁堆元数据；随后 `sws_freeContext → ff_free_filters → free` 检测到损坏并 SIGSEGV。`YuvP010ToRGB10`、`RGBToYuvP010` 等以源尺寸构造 destParam 的路径同样存在该不一致。
+
+**前置条件（如实说明）**：需直接调用导出 API 并传入与源尺寸不一致的 `destInfo.width/height`（例如 1×1）；正常 PixelMap 转换路径内部把 dest 尺寸设为源尺寸故不触发。影响为堆越界写/崩溃，按 Medium 5.3 计。
+
+**上游状态**：v5.0/v5.1 的 `ConvertImageFormat(ConvertDataInfo,...)` 走 RGB `cvtFuncMap`（无 `YUVConvert`，无 `YCBCR_P010→NV12` 映射），不受影响；v6.0（bb307c2d）、v7.0（a495bcfa）、master（08b939bc）引入/保留 `YUVConvert` 且无目标尺寸一致性校验，仍未修复。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/image_convert_dest_size_mismatch_p010/poc.c） */
+ConvertDataInfo src = { .buffer=srcP010, .bufferSize=12288, .imageSize={64,64},
+    .pixelFormat=YCBCR_P010, .yuvDataInfo={ .yWidth=64,.yHeight=64,.uvWidth=32,.uvHeight=32,
+    .yStride=64,.uvStride=64,.uvOffset=4096 } };
+DestConvertInfo dest = { .width=1, .height=1, .format=NV12 };
+ImageFormatConvert::ConvertImageFormat(src, dest);  /* 目标 1x1 分配被 64x64 写入冲毁 */
+```
+
+完整驱动见 `cases/image_convert_dest_size_mismatch_p010/poc.c`；脚本 `tools/harness/repro/image_convert_dest_size_mismatch_p010/run.sh`。
+
+**运行结果（2026-12-16，真库 libimage_native.z.so）**：
+
+```
+trigger: [run] trigger ConvertImageFormat src=64x64 P010 dest=1x1 NV12
+         (SIGSEGV) trigger_exit=139
+         gdb: pc -> libc.so offset 0xced5d (get_meta/__libc_free)
+         frame #2 libohosffmpeg.z.so offset 0x669e7f = ff_free_filters libswscale/slice.c:393
+               caller sws_freeContext libswscale/utils.c:2533
+control: [run] control ConvertImageFormat src=64x64 P010 dest=64x64 NV12
+         [run] returned 0 dest.bufferSize=6144，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_convert_dest_size_mismatch_p010/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/multimedia/image_framework` 的 `libimage_native.z.so`（ImageFormatConvert）。
+- **影响功能**：`ConvertImageFormat(ConvertDataInfo, DestConvertInfo)` 的 YUV P010 / RGB→P010 等以源尺寸写目的的转换路径。
+- **影响版本**：v6.0 / v7.0 / master affected；v4.1 无 converter；v5.0 / v5.1 该入口无 YUVConvert 且无 P010→NV12 映射 → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.3）。目标尺寸未校验导致堆越界写（真库 SIGSEGV）。
+
+### 5. 修复建议
+
+在 `ConvertImageFormat(ConvertDataInfo, DestConvertInfo)` 入口按源尺寸补齐/校验 `destInfo.width/height`（不一致即返回 `ERR_IMAGE_INVALID_PARAMETER`），或统一让 P010 转换函数按 `destInfo.width/height` 构造 `DestConvertParam`（补丁 `cases/image_convert_dest_size_mismatch_p010/patch.diff`，镜像 `patches/image_convert_dest_size_mismatch_p010.patch`）：
+
+```cpp
+if (destInfo.width == 0 || destInfo.height == 0) {
+    destInfo.width = static_cast<uint32_t>(srcDataInfo.imageSize.width);
+    destInfo.height = static_cast<uint32_t>(srcDataInfo.imageSize.height);
+}
+if (destInfo.width != static_cast<uint32_t>(srcDataInfo.imageSize.width) ||
+    destInfo.height != static_cast<uint32_t>(srcDataInfo.imageSize.height)) {
+    return ERR_IMAGE_INVALID_PARAMETER;
+}
+```
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -6695,7 +6862,7 @@ if (want == nullptr) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 53 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 55 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

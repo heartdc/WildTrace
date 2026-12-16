@@ -1,0 +1,26 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/multimedia/image_framework/libimage_native.z.so
+Call: ImageFormatConvert::ConvertImageFormat(
+        ConvertDataInfo{buffer=64x64 YCBCR_P010 (12288B), imageSize=64x64,
+                        pixelFormat=YCBCR_P010, yuvDataInfo{yWidth=64,yHeight=64,
+                        uvWidth=32,uvHeight=32,yStride=64,uvStride=64,uvOffset=4096}},
+        DestConvertInfo{width=1, height=1, format=NV12, allocType=0})
+SIGSEGV, run_exit=139.
+
+Source path:
+  image_format_convert.cpp YUVConvert: CreateMemory(destInfo.format, ..., {destInfo.width,
+    destInfo.height}) allocates a 1x1 NV12 buffer from destInfo.width/height;
+  image_format_convert_utils.cpp YuvP010ToYuv:
+    DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight};  // 64x64, ignores destInfo
+  YuvP010ToYuvParam computes dst slices from destParam 64x64 and SoftDecode writes the
+  full 64*64*3/2 = 6144 bytes into the small 1x1 allocation -> heap metadata corruption.
+
+gdb trigger:
+  rip 0x7ffff7f6ad5d -> libc.so offset 0xced5d (get_meta / __libc_free abort path)
+  frame #1 __libc_free
+  frame #2 0x7ffff45a9e7f -> libohosffmpeg.z.so offset 0x669e7f
+     llvm-addr2line: ff_free_filters third_party/ffmpeg/libswscale/slice.c:393
+     caller: sws_freeContext third_party/ffmpeg/libswscale/utils.c:2533
+  (heap corruption detected when swscale frees its context after the OOB write).
+
+Control: dest 64x64 -> alloc 6144B, ConvertImageFormat returns 0, control_exit=0.

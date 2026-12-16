@@ -1,0 +1,19 @@
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp
+@@ -361,6 +361,16 @@
+         IMAGE_LOGE("destination format is not support or invalid");
+         return ERR_IMAGE_INVALID_PARAMETER;
+     }
++    if (destInfo.width == 0 || destInfo.height == 0) {
++        destInfo.width = static_cast<uint32_t>(srcDataInfo.imageSize.width);
++        destInfo.height = static_cast<uint32_t>(srcDataInfo.imageSize.height);
++    }
++    if (destInfo.width != static_cast<uint32_t>(srcDataInfo.imageSize.width) ||
++        destInfo.height != static_cast<uint32_t>(srcDataInfo.imageSize.height)) {
++        IMAGE_LOGE("destination size mismatch: %{public}u x %{public}u vs %{public}d x %{public}d",
++            destInfo.width, destInfo.height, srcDataInfo.imageSize.width, srcDataInfo.imageSize.height);
++        return ERR_IMAGE_INVALID_PARAMETER;
++    }
+     if (IsYUVConvert(srcDataInfo.pixelFormat)) {
+         return YUVConvert(srcDataInfo, destInfo);
+     }

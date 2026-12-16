@@ -1,0 +1,31 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/multimedia/image_framework/libimage_native.z.so
+Call: ImageFormatConvertUtils::NV12ToRGBA1010102(
+        src (mapped 6 GiB anonymous NV12 region, lazy zero pages),
+        YUVDataInfo{yWidth=45761, yHeight=62571, uvWidth=22881, uvHeight=31286,
+                   yStride=45761, uvStride=45762, yOffset=0, uvOffset=45761*62571},
+        DestConvertInfo{width=45761, height=62571, format=RGBA_1010102, buffer=64B}, SRGB)
+SIGSEGV, run_exit=139.
+
+Source path (image_format_convert_utils.cpp:589):
+  size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB);
+  (uint32_t)(45761 * 62571 * 3) == 1  -> new uint8_t[1]() is allocated,
+  then SoftDecode(srcParam, midParam) runs swscale NV12->RGB24 with dstW=45761, dstH=62571.
+NOTE: 45761*62571*3 = 8,589,934,593 = 2*2^32 + 1.
+
+gdb trigger:
+  rip 0x7ffff51cfc34 maps to libohosffmpeg.z.so file offset 0x64fc34
+  llvm-addr2line -f -C -e \
+    /home/beichen/oh/out/x86_64_virt/lib.unstripped/thirdparty/ffmpeg/libohosffmpeg.z.so 0x64fc34
+  => yuv2rgb_write_full
+     third_party/ffmpeg/libswscale/output.c:1948
+     `dest[0] = R >> 22;`  (RGB24 output write into the 1-byte midBuffer)
+     caller yuv2rgb_full_1_c_template output.c:2184.
+
+Control: w=8, h=8, midBufferSize=(uint32)(8*8*3)=192, conversion returns true,
+control_exit=0.
+
+Same file has three sibling sites with the same uint32 width*height multiply:
+  L235 P010ToRGBA10101012SoftDecode  (yDInfo.yWidth * yDInfo.yHeight * 8)
+  L479 RGB10ToYuv                    (rgbInfo.width * rgbInfo.height * 8)
+  L517 RGBA1010102ToP010SoftDecode   (rgbInfo.width * rgbInfo.height * 8)

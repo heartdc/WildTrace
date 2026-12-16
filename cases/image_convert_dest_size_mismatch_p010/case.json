@@ -1,0 +1,82 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "image-convert-dest-size-mismatch-p010",
+  "component": "foundation/multimedia/image_framework",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-787",
+    "CWE-122"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H",
+  "cvss_score": 5.3,
+  "severity_rationale": "真库 libimage_native.z.so 导出 ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)：YUVConvert 按调用方给的 destInfo.width/height 分配目标缓冲（1x1 NV12 ≈2-4 字节），但 YuvP010ToYuv 用 yuvDataInfo.yWidth/yHeight（源 64x64）构造 DestConvertParam 并 swscale 写入完整 6144 字节，堆元数据被冲毁后 sws_freeContext→ff_free_filters→free 崩溃（真库 SIGSEGV run_exit=139）。ConvertImageFormat 未校验目标尺寸与源尺寸关系；master 08b939bc 仍未修复。后果为堆越界写/崩溃，定 Medium 5.3。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：libimage_native.z.so 导出 ImageFormatConvert::ConvertImageFormat(ConvertDataInfo,DestConvertInfo) → 核读 YUVConvert 与 YuvP010ToYuv 发现目标分配尺寸用 destInfo.width/height、转换用 yDInfo.yWidth/yHeight，且入口无一致性校验 → 真库 dlopen 驱动：源 64x64 YCBCR_P010、目标 1x1 NV12，触发堆破坏后 free 崩溃（gdb 符号化 sws_freeContext/ff_free_filters）",
+  "candidate": {
+    "source": "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp",
+    "lines": [
+      279,
+      368
+    ],
+    "entry_point": "ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)（L354）→ YUVConvert（L279）→ NV12P010ToNV12 → YuvP010ToYuv（image_format_convert_utils.cpp:738）",
+    "input_type": "ConvertDataInfo{pixelFormat=YCBCR_P010, imageSize=64x64, yuvDataInfo.yWidth=64,yHeight=64} + DestConvertInfo{width=1,height=1,format=NV12}",
+    "description": "YUVConvert 填充 yuvDataInfo（字段为 0 时取源 imageSize）后，用 `CreateMemory(destInfo.format, destInfo.allocType, {destInfo.width, destInfo.height}, ...)` 分配目标缓冲，只把 destInfo.width/height=1x1 传给分配器；随后 `yuvConvertFunction(...)` 走 ImageFormatConvertUtils::NV12P010ToNV12 → YuvP010ToYuv，其 `DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`（64x64）并以此计算目的 slice/stride，调用 SoftDecode 将 64×64 P010（6144 字节 NV12）写入 1×1 目标分配，造成堆越界写；ConvertImageFormat 入口仅校验源 bufferSize 与 dest format，未校验 destInfo 与 yuvDataInfo/源尺寸关系。同路径 YuvP010ToRGB10 与 RGBToYuvP010 等以源尺寸构造 destParam 的转换同样受影响。master 08b939bc 的 ConvertImageFormat/YUVConvert 仍无此校验。"
+  },
+  "trigger_conditions": "调用 ImageFormatConvert::ConvertImageFormat(ConvertDataInfo{buffer=12288B P010, bufferSize=12288, imageSize=64x64, pixelFormat=YCBCR_P010, yuvDataInfo{yWidth=64,yHeight=64,uvWidth=32,uvHeight=32,yStride=64,uvStride=64,uvOffset=4096}}, DestConvertInfo{width=1,height=1,format=NV12,allocType=0})。对照：dest 64x64 返回 0。",
+  "evidence_locations": [
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp:279-317（YUVConvert：按 destInfo.width/height 分配；无尺寸一致性校验）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp:354-368（ConvertImageFormat 入口仅校验源与目标格式）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:738-748（YuvP010ToYuv：destParam 取 yDInfo.yWidth/yHeight）",
+    "tools/harness/repro/image_convert_dest_size_mismatch_p010/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库 SIGSEGV；gdb 帧 sws_freeContext→ff_free_filters→free）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/image_convert_dest_size_mismatch_p010/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端，驱动随树产出 libimage_native.z.so（dlsym ImageFormatConvert::ConvertImageFormat 符号）",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/image_convert_dest_size_mismatch_p010/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：源 64x64 P010、dest 1x1 NV12 → SIGSEGV（run_exit=139）；gdb pc 落 libc.so get_meta/__libc_free，栈帧 #2 libohosffmpeg.z.so offset 0x669e7f = ff_free_filters slice.c:393 ← sws_freeContext utils.c:2533（堆元数据被 6144 字节越界写破坏后在释放时崩溃）。control：dest 64x64 → returned 0 dest.bufferSize=6144，control_exit=0。",
+    "evidence": "tools/harness/repro/image_convert_dest_size_mismatch_p010/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/multimedia/image_framework/libimage_native.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/image_convert_dest_size_mismatch_p010/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0",
+    "bash tools/harness/repro/image_convert_dest_size_mismatch_p010/run_gdb.sh  # gdb：libohosffmpeg 0x669e7f = swscale slice.c:393 (sws_freeContext)"
+  ],
+  "fix_recommendation": "在 ConvertImageFormat(ConvertDataInfo,DestConvertInfo) 入口补齐目标尺寸约定：destInfo.width/height 为 0 时按源 imageSize 填充，非 0 且小于/不等于源尺寸时拒绝（或让 YuvP010ToYuv/YuvP010ToRGB10/RGBToYuvP010 统一用 destInfo.width/height 构造 DestConvertParam 并保证分配尺寸一致）。补丁见 cases/image_convert_dest_size_mismatch_p010/patch.diff（镜像 patches/image_convert_dest_size_mismatch_p010.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp raw 404（converter 未引入）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
+      "reference": "2026-12-16 实证：gitee 5.0-Release image_format_convert.cpp 39507B：ConvertImageFormat(ConvertDataInfo,DestConvertInfo) 走 RGB cvtFuncMap，GetConvertFuncByFormat 无 YCBCR_P010→NV12 映射（无 YUVConvert 路径）；P010 源在此入口直接返回 invalid parameter → not_affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release image_format_convert.cpp 42146B：同 5.0，ConvertImageFormat(ConvertDataInfo,...) 仅 RGB cvtFuncMap，无 YCBCR_P010→NV12 项（无 YUVConvert）→ not_affected。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
+      "reference": "2026-12-16 实证：gitee 6.0-Release image_format_convert.cpp 44620B：L346 引入 IsYUVConvert→YUVConvert（L271），yuvCvtFuncMap 含 YCBCR_P010→NV12（L152）；utils YuvP010ToYuv 以 yDInfo.yWidth/yHeight 构造 destParam，入口无尺寸校验 → 漏洞形态在位 affected。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）image_format_convert.cpp 48263B：L364 YUVConvert 路径在位，L155 含 P010→NV12 映射，YuvP010ToYuv destParam 仍取 yWidth/yHeight → 在位 affected。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
+      "reference": "2026-12-16 实证：gitcode master（08b939bc）image_format_convert.cpp L354-367 / YUVConvert L279-317：仍仅按 destInfo.width/height 分配、未校验与 yuvDataInfo 尺寸关系；utils YuvP010ToYuv（L778 起，L788 `DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`）仍以源尺寸构造目的参数 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+    }
+  },
+  "notes": "与 image_rgba1010102_budget_wrap 不同：本案不依赖整数回绕，而是目标分配尺寸（destInfo）与转换写入尺寸（yuvDataInfo）不一致且入口未校验。"
+}
