@@ -1,0 +1,19 @@
+# 修复建议补丁（bundle_ndk_resourceinfo_int_overflow）
+# 口径：OH_AbilityResourceInfo_Create 在 elementSize == 0 校验之后补上界判断，
+#       取 size_t 溢出临界值；与同目录 native_interface_bundle.cpp 的 MAX_ALLOWED_SIZE 写法同源。
+# 基线：/d/oh_full 对应检出（见 case.json）
+# 生成：2026-12-15，由原始源文件机械生成
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/native/bundle/src/ability_resource_info.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/native/bundle/src/ability_resource_info.cpp
+@@ -147,6 +147,11 @@
+         APP_LOGE("failed due to the length of value is 0");
+         return nullptr;
+     }
++    // 上界校验：elementSize * sizeof(...) 会回绕到小于一个元素，导致分配不足而越界写
++    if (elementSize > SIZE_MAX / sizeof(OH_NativeBundle_AbilityResourceInfo)) {
++        APP_LOGE("failed due to the length of value is too large");
++        return nullptr;
++    }
+ 
+     OH_NativeBundle_AbilityResourceInfo* abilityResourceInfo = static_cast<OH_NativeBundle_AbilityResourceInfo *>(
+         malloc(elementSize * sizeof(OH_NativeBundle_AbilityResourceInfo)));

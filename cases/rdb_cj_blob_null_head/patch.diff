@@ -1,0 +1,18 @@
+# 修复建议补丁（rdb_cj_blob_null_head）
+# 口径：ValueTypeToValueObjectBlob 循环前对 head 判空；size > 0 且 head 为空时返回空 ValueObject。
+#       与 udmf / ipc / kv 的修法一致（入口层判空）。
+# 基线：/d/oh_full 对应检出（见 case.json）
+# 生成：2026-12-15，由原始源文件机械生成
+--- a/foundation/distributeddatamgr/relational_store/frameworks/cj/src/relational_store_utils.cpp
++++ b/foundation/distributeddatamgr/relational_store/frameworks/cj/src/relational_store_utils.cpp
+@@ -73,6 +73,10 @@
+ 
+ NativeRdb::ValueObject ValueTypeToValueObjectBlob(const ValueType& value)
+ {
++    // CJ 数组字段的 head 由调用方填充：size > 0 而 head 为空时按空值处理，防空指针解引用
++    if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) {
++        return NativeRdb::ValueObject();
++    }
+     std::vector<uint8_t> blob = std::vector<uint8_t>();
+     for (int64_t j = 0; j < value.Uint8Array.size; j++) {
+         blob.push_back(value.Uint8Array.head[j]);

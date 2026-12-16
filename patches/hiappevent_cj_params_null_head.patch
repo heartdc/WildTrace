@@ -1,0 +1,23 @@
+--- a/frameworks/cj/ffi/src/hiappevent_ffi.cpp
++++ b/frameworks/cj/ffi/src/hiappevent_ffi.cpp
+@@ -134,9 +134,19 @@
+ 
+ void AddParams2EventPack(const CArrParameters& params, std::shared_ptr<AppEventPack> appEventPack_)
+ {
++    if (params.size < 0) {
++        LOGE("invalid params size");
++        return;
++    }
++    if (params.size > 0 && params.head == nullptr) {
++        LOGE("params head is null while size is %{public}" PRId64, params.size);
++        return;
++    }
+     for (int i = 0; i < params.size; i++) {
+         auto head = params.head + i;
++        if (head->key == nullptr || head->value == nullptr) {
++            LOGE("skip invalid param at index %{public}d", i);
++            continue;
++        }
+         switch (head->valueType) {
+             case INT32_VALUE: // int32_t
+                 appEventPack_->AddParam(std::string(head->key), *(static_cast<int32_t*>(head->value)));
