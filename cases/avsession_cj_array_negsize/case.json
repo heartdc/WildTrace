@@ -1,0 +1,83 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "avsession_cj_array_negsize",
+  "component": "foundation/multimedia/av_session",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-1284"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "InnerSetWantParamsArrayInt 以调用方可控的 head->size（int64）作为 vector 区间长度：负值使 intArr + size 越到数组之前，vector 构造按巨大长度抛出 std::length_error；FFI 入口无 try/catch，异常越过边界 → std::terminate/abort，调用进程崩溃",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "cjffi_sweep 20260928 lead（CParameters null+len，av_session 9 条）→ 人工核读发现 head->size 未校验（负值）→ 等价 ASan 复现",
+  "candidate": {
+    "source": "foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp",
+    "lines": [
+      166,
+      181
+    ],
+    "entry_point": "FfiMultimediaAVSessionDispatchSessionEvent（cj_avsession_ffi.cpp:114）→ CJAVSessionImpl::DispatchSessionEvent（cj_avsession_impl.cpp:233-236）→ convertCJStructToNative(CArray)（cj_avsession_utils.cpp:1062-1068，仅判 cj.size>0）→ SetDataParameters（:234）→ I32_PTR_TYPE 分支 → InnerSetWantParamsArrayInt（:166）；另一入口 FfiMultimediaAVSessionSetExtras（ffi:60）→ SetExtras（impl:122）→ 同一转换路径",
+    "input_type": "CArray{head, size} → CParameters{valueType=I32_PTR_TYPE, key, value=int*, size=<int64 调用方可控>}",
+    "description": "convertCJStructToNative(const CArray&, WantParams&) 只检查外层 cj.size > 0 就进入 SetDataParameters；SetDataParameters 逐元素按 head->valueType 分发，I32_PTR_TYPE 进入 InnerSetWantParamsArrayInt，在 L169 直接 std::vector<int> intVec(intArr, intArr + head->size)。head->size 为 CParameters 的 int64 字段、随调用方 IPC 结构而来，代码中没有任何 >=0/上界校验：负值使迭代器区间反向（intArr + size 位于数组之前），libstdc++ 的区间构造按极大长度计算并抛 std::length_error（cannot create std::vector larger than max_size()），异常未被捕获而终止进程。Bool/Double/FD 三个数组辅助函数同样用 head->size 构造 vector，缺同一校验。"
+  },
+  "trigger_conditions": "通过 CJ FFI 调用 FfiMultimediaAVSessionDispatchSessionEvent(sessionId, &event, &args)（或 FfiMultimediaAVSessionSetExtras），令 args.size=1、args.head[0] = {valueType=I32_PTR_TYPE, key=\"k\", value=合法 int 数组, size=-1}：外层 size>0 通过，head->size=-1 进入 L169 → std::length_error → abort。",
+  "evidence_locations": [
+    "foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp:166-181（InnerSetWantParamsArrayInt；L169 负 size 进 vector 构造）",
+    "foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp:234-275（SetDataParameters；无 head->size 校验）",
+    "foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp:1062-1068（convertCJStructToNative(CArray)，仅判 cj.size>0）",
+    "foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_ffi.cpp:114（FfiMultimediaAVSessionDispatchSessionEvent）",
+    "foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_impl.cpp:233-236（DispatchSessionEvent → convertCJStructToNative）",
+    "foundation/multimedia/av_session/frameworks/cj/include/cj_avsession_prototypes.h:28-43（CArray / CParameters 布局）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/avsession_negsize/build.sh：host c++ + ASan，harness.cpp 含 extracted.inc（InnerSetWantParamsArrayInt L166-181 逐字取自 OH 上游）+ shim.h（CParameters 布局照 cj_avsession_prototypes.h；AAFwk::* 为替身）",
+    "command": "bash tools/harness/repro/avsession_negsize/build.sh [control]",
+    "observed": "trigger：size=-1 → 'terminate called after throwing an instance of std::length_error  what(): cannot create std::vector larger than max_size()'，SIGABRT，trigger_exit=134（Aborted, core dumped）；control：size=3 → returned 1，control_exit=0。",
+    "evidence": "tools/harness/repro/avsession_negsize/evidence/{trigger,control}.log",
+    "scope": "等价 ASan 级：被测函数逐字取自 OH 上游（六分支同一实现；5.1 为 SetDataParameters 内联同形）；CParameters 布局照抄；AAFwk 类型为替身；未在真机/真库运行。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/avsession_negsize/build.sh          # trigger -> std::length_error -> SIGABRT(134)",
+    "bash tools/harness/repro/avsession_negsize/build.sh control  # size=3 -> returned 1, exit 0"
+  ],
+  "fix_recommendation": "在 SetDataParameters 循环内对 head->size 做校验（< 0 直接返回错误；数组类型另加合理上界），或在 InnerSetWantParamsArrayInt/Bool/Double/FD 各自入口校验 head->size。见 cases/avsession_cj_array_negsize/patch.diff（镜像 patches/avsession_cj_array_negsize.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "dea857d33b5dfa30e4a5a5d1761668d5a0f9a418",
+      "reference": "2026-12-16 实证：gitee multimedia_av_session@OpenHarmony-4.1-Release 的 frameworks/cj 目录不存在（API contents count=0），CJ FFI 层未引入 → 缺陷代码不存在。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "64334d6cc36acdf4da08e0e6bca1bcd3a9875c90",
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 frameworks/cj 目录不存在（count=0）→ 未引入。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "b3f741d6f414710e9359531ef93a0b7291cfa5e7",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 浅取 cj_avsession_utils.cpp（49760 字节），SetDataParameters 的 I32_PTR_TYPE 分支 L269 `std::vector<int> intVec(intArr, intArr + head->size);` 内联构造，无 head->size 校验 → 在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "10c60e9ddea0104202359f829c6735a08c8792a8",
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件（50968 字节），InnerSetWantParamsArrayInt L166-181、L169 vector 构造同形，无 size 校验 → 在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "7817defb7b33cd19a18fd78b7078bef6a3ce953a",
+      "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release（7817defb）浅取同文件（50968 字节），L169 同形 → 在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "9cda4e90ae87f06e423595278c932dd4abdbf8c8",
+      "reference": "2026-12-16 实证：gitee master（9cda4e90）与本地检出同形（50968 字节，L166-181 / L169）→ 在位。"
+    }
+  },
+  "notes": "来源：cjffi_sweep 20260928 的 av_session 9 条 CParameters 线索 → 核读发现 size 负值路径；2026-12-16 补等价 ASan 复现并立为第 37 条。v4.1/v5.0 无 frameworks/cj（未引入）；v5.1 为内联写法（L269）同形；v6.0/v7.0/master 为 InnerSetWantParamsArrayInt（L169）同形。"
+}

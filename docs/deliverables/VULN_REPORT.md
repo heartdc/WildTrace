@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十二条新发现（第 25-36 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十三条新发现（第 25-37 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：36 个案例（公开 CVE 缺口回验 16 条 + 新发现 20 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 7、源级 14
+分析范围：37 个案例（公开 CVE 缺口回验 16 条 + 新发现 21 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 8、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 7**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 8**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -41,7 +41,8 @@
 | drivers/peripheral/camera | 1 | 1 |
 | foundation/communication/netmanager_ext | 1 | 0 |
 | applications/standard/photos | 1 | 1 |
-| **合计** | **36** | **22** |
+| foundation/multimedia/av_session | 1 | 1 |
+| **合计** | **37** | **23** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -101,6 +102,7 @@
 | 34 | camera_requestbuffer_null_deref | 新发现 | CWE-476 | drivers/peripheral/camera | 候选文档 20261209 → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 35 | netmanager_ext_networkslice_missing_authz | 新发现 | CWE-862 | foundation/communication/netmanager_ext | SA 反查（sa_profile 枚举 + stub 闸门）→ 核读 | Medium (6.6) | 源级 |
 | 36 | photos_imageeditor_format_string | 新发现 | CWE-134 | applications/standard/photos | v9 P9_format_string → 核读 + 等价 ASan | Medium (4.4) | ✅ 等价（ASan） |
+| 37 | avsession_cj_array_negsize | 新发现 | CWE-1284 | foundation/multimedia/av_session | cjffi_sweep lead → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -5071,6 +5073,91 @@ snprintf(absolutePath, sizeof(absolutePath), "%s/%s",
 
 ---
 
+## avsession-cj-array-negsize
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/multimedia/av_session（CJ FFI 桥接层） |
+| 源码文件 | frameworks/cj/src/cj_avsession_utils.cpp |
+| 关键行号 | `InnerSetWantParamsArrayInt` 166-181（`std::vector` 构造 169）；`SetDataParameters` 234-275；`convertCJStructToNative(CArray)` 1062-1068 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-1284（数量输入校验不当） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | CParameters.size 按 int64 由调用方给出，负值进 `std::vector` 区间构造抛 `std::length_error`，FFI 无 try/catch → 进程 abort |
+
+```cpp
+/* cj_avsession_utils.cpp:166-169 */
+bool InnerSetWantParamsArrayInt(CParameters* head, WantParams &wantParams)
+{
+    int *intArr = static_cast<int *>(head->value);
+    std::vector<int> intVec(intArr, intArr + head->size);   // 169：head->size 负值 → 区间反向
+    ...
+}
+
+/* 调用链上的唯一"校验"：只看外层 CArray.size */
+int32_t convertCJStructToNative(const CArray& cj, AAFwk::WantParams &native)   // 1062
+{
+    if (cj.size > 0) { return SetDataParameters(cj, native); }
+    return CJNO_ERROR;
+}
+```
+
+### 2. 漏洞详细描述
+
+`CArray` 为 `{void* head; uint64_t size;}`，数组元素是 `CParameters{valueType, key, value, int64_t size}`（`cj_avsession_prototypes.h:28-43`）。入口 `convertCJStructToNative` 只判外层 `cj.size > 0`；`SetDataParameters` 再按 `head->valueType` 分发，`I32_PTR_TYPE` 走到 `InnerSetWantParamsArrayInt`，第 169 行直接用 `head->size` 作为 `std::vector<int>` 的区间长度——`head->size` 全程没有 `>= 0` 或上界校验。
+
+负值使 `intArr + head->size` 落到数组之前（迭代器区间反向），libstdc++ 的区间构造按极大长度计算并抛出 `std::length_error`（`cannot create std::vector larger than max_size()`）。FFI 导出函数没有 try/catch，异常越过 C 边界后 `std::terminate` → `SIGABRT`。`InnerSetWantParamsArrayBool` / `Double` / `FD` 同样以 `head->size` 构造容器，缺同一校验。
+
+**可达链**：`FfiMultimediaAVSessionDispatchSessionEvent`（`cj_avsession_ffi.cpp:114`）→ `CJAVSessionImpl::DispatchSessionEvent`（`cj_avsession_impl.cpp:233-236`）→ `convertCJStructToNative(args, paras)` → `SetDataParameters` → I32_PTR_TYPE 分支 → `InnerSetWantParamsArrayInt`；另一入口 `FfiMultimediaAVSessionSetExtras`（`cj_avsession_ffi.cpp:60`）→ `SetExtras` 走同一转换路径。
+
+### 3. PoC 源代码
+
+```cpp
+/* 等价 ASan harness：InnerSetWantParamsArrayInt（L166-181）逐字取自 OH 上游 */
+int values[4] = {1, 2, 3, 4};
+CParameters head = { .valueType = I32_PTR_TYPE, .key = "k", .value = values, .size = -1 };
+InnerSetWantParamsArrayInt(&head, wp);   // L169 → std::vector<int>(values, values - 1)
+```
+
+完整驱动见 `cases/avsession_cj_array_negsize/poc.c`，脚本见 `tools/harness/repro/avsession_negsize/build.sh`。
+
+**运行结果（2026-12-16，等价 ASan）**：
+
+```
+trigger: [run] InnerSetWantParamsArrayInt(key=k, valueType=8, size=-1)
+         terminate called after throwing an instance of 'std::length_error'
+         what():  cannot create std::vector larger than max_size()
+         Aborted (core dumped)                                  -> trigger_exit=134
+control: size=3 -> returned 1                                    -> control_exit=0
+```
+
+函数体与 `cj_avsession_utils.cpp` L166-181 逐行一致（gitee master == v6.0 == v7.0）；`CParameters` 布局照 `cj_avsession_prototypes.h`；`AAFwk::*` 为测试替身。**层级为「等价 ASan」**，未在真机运行。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/multimedia/av_session` 的 CJ FFI 桥接层。
+- **影响功能**：`FfiMultimediaAVSessionDispatchSessionEvent` / `FfiMultimediaAVSessionSetExtras` 的 WantParams 转换。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v5.1（`SetDataParameters` 内联同形）、v6.0、v7.0、master 在位；v4.1、v5.0 无 `frameworks/cj` 目录 → 未引入。
+- **严重程度**：Medium（5.5）。调用方进程 abort，属拒绝服务，不涉及内存破坏或提权。
+
+### 5. 修复建议
+
+在 `SetDataParameters` 循环内（或各数组辅助函数入口）校验 `head->size`：
+
+```cpp
+auto key = std::string(head->key);
+if (head->size < 0) {
+    SLOGE("CParameters size is negative!");
+    return AVSESSION_ERROR;
+}
+```
+
+补丁见 `cases/avsession_cj_array_negsize/patch.diff`（镜像 `patches/avsession_cj_array_negsize.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -5118,7 +5205,7 @@ snprintf(absolutePath, sizeof(absolutePath), "%s/%s",
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 36 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 37 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

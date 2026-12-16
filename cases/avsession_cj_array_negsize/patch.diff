@@ -1,0 +1,13 @@
+--- a/foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp
++++ b/foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp
+@@ -240,6 +240,10 @@
+     }
+     for (uint64_t i = 0; i < parameters.size; i++, head++) {
+         auto key = std::string(head->key);
++        if (head->size < 0) {
++            SLOGE("CParameters size is negative!");
++            return AVSESSION_ERROR;
++        }
+         if (head->valueType == I32_TYPE) { // int32_t
+             wantP.SetParam(key, OHOS::AAFwk::Integer::Box(*static_cast<int32_t *>(head->value)));
+         } else if (head->valueType == DOUBLE_TYPE) { // double

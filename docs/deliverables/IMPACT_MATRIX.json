@@ -75,6 +75,82 @@
       "probe": 4
     }
   },
+  "avsession_cj_array_negsize": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/multimedia/av_session",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "dea857d33b5dfa30e4a5a5d1761668d5a0f9a418",
+        "reference": "2026-12-16 实证：gitee multimedia_av_session@OpenHarmony-4.1-Release 的 frameworks/cj 目录不存在（API contents count=0），CJ FFI 层未引入 → 缺陷代码不存在。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "64334d6cc36acdf4da08e0e6bca1bcd3a9875c90",
+        "reference": "2026-12-16 实证：gitee 5.0-Release 的 frameworks/cj 目录不存在（count=0）→ 未引入。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "b3f741d6f414710e9359531ef93a0b7291cfa5e7",
+        "reference": "2026-12-16 实证：gitee 5.1.0-Release 浅取 cj_avsession_utils.cpp（49760 字节），SetDataParameters 的 I32_PTR_TYPE 分支 L269 `std::vector<int> intVec(intArr, intArr + head->size);` 内联构造，无 head->size 校验 → 在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "10c60e9ddea0104202359f829c6735a08c8792a8",
+        "reference": "2026-12-16 实证：gitee 6.0-Release 同文件（50968 字节），InnerSetWantParamsArrayInt L166-181、L169 vector 构造同形，无 size 校验 → 在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "7817defb7b33cd19a18fd78b7078bef6a3ce953a",
+        "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release（7817defb）浅取同文件（50968 字节），L169 同形 → 在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "9cda4e90ae87f06e423595278c932dd4abdbf8c8",
+        "reference": "2026-12-16 实证：gitee master（9cda4e90）与本地检出同形（50968 字节，L166-181 / L169）→ 在位。"
+      }
+    },
+    "affected_count": 4,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 3
+    }
+  },
   "bundle_cj_ffi_null_cstr": {
     "cve": "",
     "severity": "Medium",

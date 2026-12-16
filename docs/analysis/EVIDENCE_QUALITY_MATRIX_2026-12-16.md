@@ -8,6 +8,7 @@
 | 案例 | CVE | 漏洞描述 | 触发条件 | 攻击路径 | 源码片段 | PoC代码 | PoC用法 | 模块定位 | 修复建议 | 补丁 | 版本判定 | 真库复现 | 得分 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | audio_usb_mixer_buildunitctl_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| avsession_cj_array_negsize | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | bundle_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ● | — | 11/20 |
 | bundle_ndk_resourceinfo_int_overflow | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | calendar_cj_eventfree_invalid_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
@@ -48,22 +49,28 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 16 | 0 |
-| 攻击路径 | 16 | 13 | 7 | 0 |
-| PoC用法 | 1 | 29 | 6 | 0 |
-| 补丁 | 34 | 0 | 2 | 0 |
-| 模块定位 | 0 | 36 | 0 | 0 |
-| 修复建议 | 31 | 5 | 0 | 0 |
-| 触发条件 | 33 | 3 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 20 |
-| 漏洞描述 | 36 | 0 | 0 | 0 |
-| PoC代码 | 36 | 0 | 0 | 0 |
-| 版本判定 | 36 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 33 |
+| 源码片段 | 1 | 19 | 17 | 0 |
+| 攻击路径 | 16 | 14 | 7 | 0 |
+| PoC用法 | 1 | 30 | 6 | 0 |
+| 补丁 | 35 | 0 | 2 | 0 |
+| 模块定位 | 0 | 37 | 0 | 0 |
+| 修复建议 | 32 | 5 | 0 | 0 |
+| 触发条件 | 34 | 3 | 0 | 0 |
+| CVE | 16 | 0 | 0 | 21 |
+| 漏洞描述 | 37 | 0 | 0 | 0 |
+| PoC代码 | 37 | 0 | 0 | 0 |
+| 版本判定 | 37 | 0 | 0 | 0 |
+| 真库复现 | 3 | 0 | 0 | 34 |
 
 ## 逐案降级/占位明细
 
 ### audio_usb_mixer_buildunitctl_null_deref
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
+### avsession_cj_array_negsize
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
@@ -282,26 +289,26 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [36案] affected
-- [20案] wildtrace-candidate-case-0.2
+- [37案] affected
+- [21案] wildtrace-candidate-case-0.2
+- [20案] not_affected
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [19案] not_affected
-- [15案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [16案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [15案] case-specific-validation-0.2
 - [15案] source_verified
+- [12案] REPRODUCED
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c
-- [11案] REPRODUCED
 - [10案] reproduced_rebuilt_library
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
+- [8案] reproduced_equivalent
 - [8案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
-- [7案] reproduced_equivalent
 - [7案] 0a0c4dd33c (2026-09-10)
 - [6案] FFmpeg 7.1.1, snapshot 2026-06-01
 - [6案] build_all_cases.sh 宿主原生 ASan 重建

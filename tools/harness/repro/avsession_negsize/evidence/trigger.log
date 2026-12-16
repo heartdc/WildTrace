@@ -1,0 +1,4 @@
+[run] InnerSetWantParamsArrayInt(key=k, valueType=8, size=-1)
+terminate called after throwing an instance of 'std::length_error'
+  what():  cannot create std::vector larger than max_size()
+trigger_exit=134
