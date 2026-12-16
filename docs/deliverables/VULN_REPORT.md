@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十七条新发现（第 25-41 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十八条新发现（第 25-42 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：41 个案例（公开 CVE 缺口回验 16 条 + 新发现 25 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 12、源级 14
+分析范围：42 个案例（公开 CVE 缺口回验 16 条 + 新发现 26 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 13、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 12**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 13**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -45,7 +45,8 @@
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
 | foundation/multimedia/image_framework | 1 | 1 |
-| **合计** | **41** | **27** |
+| foundation/ability/ability_runtime | 1 | 1 |
+| **合计** | **42** | **28** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -110,6 +111,7 @@
 | 39 | dsoftbus_compress_flag_prefix_cmp | 新发现 | CWE-697 | foundation/communication/dsoftbus | v9 P11_cmp_bypass → 核读 + 等价 harness | Low (3.5) | ✅ 等价（ASan） |
 | 40 | usb_ddk_permission_dangling_fnptr | 新发现 | CWE-672 | drivers/peripheral/usb | 人工核读（P10 复核时发现）→ 等价 harness | Medium (5.3) | ✅ 等价（SIGSEGV） |
 | 41 | image_framework_p010_budget_wrap | 新发现 | CWE-190 / CWE-787 | foundation/multimedia/image_framework | 快照缺口复核（上游加固 abcf51c4/dbbfec05）→ 等价 ASan | Medium (5.3) | ✅ 等价（ASan） |
+| 42 | insight_intent_query_type_null_deref | 新发现 | CWE-476 | foundation/ability/ability_runtime | 快照缺口复核（上游修复 7cdf147c）→ 等价 ASan | Medium (4.4) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -5536,6 +5538,95 @@ static bool CheckP010IntermediateBudget(const YUVDataInfo &yDInfo)
 ```
 
 并在 `YuvP010ToRGB10` / `YuvP010ToYuv` 的 `YCRCB_P010` 分支分配前调用；同时在 `NV12P010ToNV21P010SoftDecode` 入口校验 `uvStride*uvHeight >= uvOffset/2`，拒绝不自洽的平面元数据。补丁见 `cases/image_framework_p010_budget_wrap/patch.diff`（镜像 `patches/image_framework_p010_budget_wrap.patch`）。
+
+---
+
+## insight-intent-query-type-null-deref
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/ability/ability_runtime（AbilityManagerService / InsightIntent） |
+| 源码文件 | services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp |
+| 关键行号 | `CheckAndUpdateQueryEntityParam` L1601-1635；`CheckEntityQueryable` L1637-1687（L1647 byProperty 判空、L1667 all 分支、L1672 `parameters_->KeySet()`）；`GenerateQueryEntityWant` L1718 |
+| CVE 编号 | （新发现；快照缺失的上游修复 `7cdf147c`） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:H/UI:N/S:U/C:N/I:N/A:H` = 4.4） |
+| 评级依据 | queryType 仅 JS 侧校验；非 JS 直接 IPC 传未知 queryType 且 parameters_=nullptr，绕过仅针对 byProperty 的判空，在 L1672 解引用空指针使 AMS 崩溃。需通过 CheckCallerPermission（PR:H） |
+
+```cpp
+// CheckAndUpdateQueryEntityParam L1604-1615：权限/判空后直接 AddRecord，未校验 queryType_
+if (callerToken == nullptr || param == nullptr) { ... }
+...
+// CheckEntityQueryable L1647 / L1667 / L1672
+if (queryEntityParam.queryType_.compare("byProperty") == 0 && queryEntityParam.parameters_ == nullptr) {
+    return nullptr;                                        // 只覆盖 byProperty
+}
+...
+if (queryEntityParam.queryType_.compare("all") == 0) {    // 只处理 all
+    return std::make_shared<...>(entity);
+}
+bool found = true;
+auto queryKeys = queryEntityParam.parameters_->KeySet();   // 其它 queryType：空指针解引用
+```
+
+### 2. 漏洞详细描述
+
+`QueryEntityInfo` IPC（`AbilityManagerStub::QueryEntityInner` L4748-4767 直接从 Parcel 读取 `InsightIntentQueryParam`）→ `AbilityManagerService::QueryEntityInfo` L16728 → `CheckAndUpdateQueryEntityParam`（L16755）→ `GenerateQueryEntityWant`（L16763）→ `CheckEntityQueryable`（L1718）。`queryEntityParam_.queryType_` 是调用方随 Parcel 传入的任意字符串，JS 侧校验为 `all`/`byProperty` 并不能约束非 JS 直接 IPC 调用者（shell、具 EXECUTE_INSIGHT_INTENT 权限的系统应用或系统 SA）。
+
+`CheckEntityQueryable` 的空指针保护只针对 `queryType == "byProperty"`（L1647），后续只特判 `"all"`（L1667）；传入任何其它字符串时，若 `parameters_` 为 nullptr，执行到 L1672 `queryEntityParam.parameters_->KeySet()` 即空指针解引用，AMS 进程崩溃。触发只需 `className` 命中 intentInfo 中一个 queryable 实体（`parentClassName == "insightIntent.AppIntentEntity"`）。
+
+**前置条件（如实说明）**：调用需通过 `CheckCallerPermission()`——shell、匹配同一 bundle 的系统应用、或持有 `EXECUTE_INSIGHT_INTENT` 权限的系统应用；目标 intent 需含 queryable 实体。故按 PR:H 计 4.4，不主张第三方普通应用可直接触发；危险面是系统服务对非 JS 直接 IPC 输入缺少白名单校验。
+
+**与上游时间线**：本地检出快照为 2026-12-10 01:22；上游 `7cdf147c`（2026-12-13 17:18，MR !21270）在 `CheckAndUpdateQueryEntityParam` 增加 `queryType` 仅允许 `all`/`byProperty` 的白名单并在其它取值返回 `ERR_INVALID_VALUE`，gitcode master `9e413b4d`（2026-12-16）已含该修复。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 harness：CheckEntityQueryable（L1637-1687）逐字 */
+AppExecFwk::InsightIntentQueryEntityParam param;
+param.queryType_ = "invalid";   /* 非 JS 直接 IPC 传入未知类型 */
+param.parameters_ = nullptr;
+mgr.CheckEntityQueryable(intentInfo, "com.example.TestEntity", param);  /* L1672 空指针解引用 */
+```
+
+完整驱动见 `cases/insight_intent_query_type_null_deref/poc.c`（C++ 源）；脚本 `tools/harness/repro/query_entity_type/build.sh`。
+
+**运行结果（2026-12-16，等价 ASan harness）**：
+
+```
+trigger: [run] trigger queryType=invalid parameters_=(nil) className=com.example.TestEntity
+         ==670==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000010
+         The signal is caused by a READ memory access. Hint: address points to the zero page.
+           #3 OHOS::AppExecFwk::WantParams::KeySet ... shim.h:49
+           #4 InsightIntentExecuteManager::CheckEntityQueryable extracted.inc:38（= 源 L1672）
+         trigger_exit=1
+control: [run] control queryType=all parameters_=(nil) -> returned entity, control_exit=0
+```
+
+**层级为「等价 harness」**：`CheckEntityQueryable` 逐字取自本地修复前文件；其余结构按原头文件字段复刻（`isQueryable()`、`KeySet()` 返回 `std::set`），日志宏为空桩。`CheckCallerPermission`/`AddRecord`/`IntentDbCache` 未在 harness 内执行，属外部前置条件；未在设备/服务上运行。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/ability/ability_runtime` 的 AMS / InsightIntent 子系统。
+- **影响功能**：AMS 的 `QueryEntityInfo` 事务；任何未捕获的 SIGSEGV 使 ability manager 进程（system_server）崩溃重启，期间应用启动/生命周期调用不可用。
+- **影响版本**：v7.0-Release（af53a61a，2026-12-11）在位；v4.1 / v5.0 无文件、v5.1 / v6.0 未引入 QueryEntity 特性 → not_affected；gitcode master（9e413b4d）已含 `7cdf147c` 修复；本地 2026-12-10 01:22 检出在位。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（4.4）。确定的空指针解引用与服务崩溃；需 shell 或具权限系统应用（PR:H）。
+
+### 5. 修复建议
+
+按上游 `7cdf147c` 在 `CheckAndUpdateQueryEntityParam` 的判空之后增加白名单：
+
+```cpp
+const std::string &queryType = param->queryEntityParam_.queryType_;
+if (queryType.compare("all") != 0 && queryType.compare("byProperty") != 0) {
+    TAG_LOGE(AAFwkTag::INTENT, "invalid queryType: %{public}s", queryType.c_str());
+    return ERR_INVALID_VALUE;
+}
+```
+
+并在 `CheckEntityQueryable` 中对所有非 `all` 分支统一判 `parameters_` 非空作防御纵深。补丁见 `cases/insight_intent_query_type_null_deref/patch.diff`（镜像 `patches/insight_intent_query_type_null_deref.patch`）。
 
 ---
 

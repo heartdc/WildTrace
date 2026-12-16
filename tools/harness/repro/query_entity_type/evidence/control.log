@@ -1,0 +1,3 @@
+[run] control queryType=all parameters_=(nil) className=com.example.TestEntity
+[run] CheckEntityQueryable returned entity
+control_exit=0

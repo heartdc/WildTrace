@@ -1,0 +1,86 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "insight_intent_query_type_null_deref",
+  "component": "foundation/ability/ability_runtime",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:H/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 4.4,
+  "severity_rationale": "QueryEntityInfo IPC 把调用方提供的 InsightIntentQueryParam.queryEntityParam_.queryType_ 原样透传到 CheckEntityQueryable；queryType 只在 JS 侧校验为 all/byProperty，非 JS 直接 IPC 调用方可传任意串。CheckEntityQueryable 仅对 byProperty 判 parameters_ 空；当 queryType 既非 byProperty 也非 all 且 parameters_=nullptr、className 命中一个 queryable 实体时，L1672 直接 queryEntityParam.parameters_->KeySet() 解引用空指针，使 AMS（system_server）崩溃。需通过 CheckCallerPermission（shell，或 system app 且有 EXECUTE_INSIGHT_INTENT 权限/同包目标），故 PR:H、AC:L；影响为服务崩溃（A:H），定 Medium 4.4。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "快照缺口复核：本地检出（2026-12-10 01:22 快照）缺上游 2026-12-13 提交 7cdf147c（MR !21270）的 queryType 白名单校验 → 人工核读调用链 → 逐字提取 CheckEntityQueryable 做等价 ASan harness 复现",
+  "candidate": {
+    "source": "foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp",
+    "lines": [
+      1601,
+      1687
+    ],
+    "entry_point": "AMS IPC QueryEntityInfo（ability_manager_stub.cpp:4748-4767 → ability_manager_service.cpp:16728 QueryEntityInfo → L16755 CheckAndUpdateQueryEntityParam → L16763 GenerateQueryEntityWant → L1718 CheckEntityQueryable）",
+    "input_type": "IPC 反序列化的 InsightIntentQueryParam：queryEntityParam_.queryType_（任意字符串）与 parameters_（std::shared_ptr<WantParams>，可为 nullptr）；className / bundleName / moduleName / intentName / userId 共同决定查到的 intentInfo.entities",
+    "description": "CheckAndUpdateQueryEntityParam（L1601-1635）在 CheckCallerPermission 与判空后，不校验 queryEntityParam_.queryType_，直接 AddRecord 返回。随后 QueryEntityInfo 调 GenerateQueryEntityWant（L1704），L1718 调 CheckEntityQueryable（L1637-1687）。该函数只在 L1647 处理 \"byProperty\" 且 parameters_==nullptr 的空指针保护，在 L1667 对 \"all\" 直接返回实体；其余任意 queryType 会落到 L1672 `auto queryKeys = queryEntityParam.parameters_->KeySet();`。当调用方把 queryType_ 设为非 \"all\"/\"byProperty\"（如 \"invalid\"）、parameters_ 保持 nullptr，且 className 匹配到 intentInfo.entities 里一个 isQueryable() 为真的实体（entity.parentClassName == \"insightIntent.AppIntentEntity\"）时，parameters_ 空指针解引用 → Focus/AMS 进程崩溃。修复：上游 7cdf147c 在 CheckAndUpdateQueryEntityParam 增加 queryType 白名单（all/byProperty）并拒绝其它值。",
+    "notes": "本地检出 2026-12-10 01:22 早于修复 7cdf147c（2026-12-13 17:18）；gitcode master 9e413b4d（2026-12-16）已含 L1619-1623 白名单。v7.0-Release（af53a61a，2026-12-11）仍有函数但无白名单 → 受影响；v4.1/5.0/5.1/6.0 未引入 QueryEntity 特性或文件不存在。"
+  },
+  "trigger_conditions": "调用方通过 CheckCallerPermission（shell，或 isSystemAppCall 且（callerBundleName==targetBundleName 或具有 EXECUTE_INSIGHT_INTENT 权限））；QueryEntityInfo 入参 queryEntityParam_.queryType_ = 任意非 \"all\"/\"byProperty\" 字符串（如 \"invalid\"），parameters_ = nullptr；bundleName/moduleName/intentName/className 指向已安装且含 queryable 实体（parentClassName=\"insightIntent.AppIntentEntity\"）的 insight intent。",
+  "evidence_locations": [
+    "foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp:1601-1635（CheckAndUpdateQueryEntityParam：权限检查后无 queryType 白名单）",
+    "foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp:1637-1687（CheckEntityQueryable：L1647 byProperty 专用判空、L1667 all 分支、L1672 parameters_->KeySet() 解引用）",
+    "foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp:1704-1723（GenerateQueryEntityWant：L1718 调用 CheckEntityQueryable）",
+    "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp:16728-16767（QueryEntityInfo：L16755 CheckAndUpdateQueryEntityParam、L16763 GenerateQueryEntityWant）",
+    "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_stub.cpp:4748-4767（QueryEntityInner：IPC 直读 InsightIntentQueryParam）",
+    "interfaces/inner_api/ability_manager/include/insight_intent/insight_intent_query_param.h:27-31（queryType_/parameters_ 字段）",
+    "services/abilitymgr/include/insight_intent/extract_insight_intent_profile.h:154-168（InsightIntentEntityInfo::isQueryable 判定 parentClassName）",
+    "tools/harness/repro/query_entity_type/{extracted.inc,shim.h,harness.cpp,build.sh}；evidence/{trigger,control}.log"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/query_entity_type/build.sh：host c++ -g -O0 -fsanitize=address；harness.cpp 含 extracted.inc（CheckEntityQueryable L1637-1687 逐字，取自本地 2026-12-10 01:22 快照）+ shim.h（复刻 InsightIntentEntityInfo/InsightIntentQueryEntityParam/ExtractInsightIntentInfo 字段与 WantParams::KeySet()；TAG_LOG 宏为空）",
+    "command": "bash tools/harness/repro/query_entity_type/build.sh [control]",
+    "observed": "trigger：queryType=\"invalid\", parameters_=nullptr → ASan SEGV on unknown address 0x000000000010（READ，空指针页），栈 #3 WantParams::KeySet（shim.h:49）、#4 InsightIntentExecuteManager::CheckEntityQueryable extracted.inc:38（= 源 L1672 parameters_->KeySet()），trigger_exit=1。control：queryType=\"all\" → 返回 entity，control_exit=0。",
+    "evidence": "tools/harness/repro/query_entity_type/evidence/{trigger,control}.log",
+    "scope": "等价 harness：CheckEntityQueryable 逐字取自本地修复前文件；其余结构按原头文件字段复刻，WantParams::KeySet 以 std::set 表示参数键集合，TAG_LOG 为空桩。调用权限检查（CheckCallerPermission）与 IntentDbCache/AddRecord 未在 harness 内执行，属外部前置条件；未在设备/服务上运行。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/query_entity_type/build.sh          # trigger -> ASan SEGV READ at 0x10, exit 1",
+    "bash tools/harness/repro/query_entity_type/build.sh control  # returns entity, exit 0"
+  ],
+  "fix_recommendation": "在 CheckAndUpdateQueryEntityParam 校验 queryEntityParam_ 的 queryType_ 仅允许 \"all\"/\"byProperty\"，否则返回 ERR_INVALID_VALUE（与上游 7cdf147c 一致）；同时在 CheckEntityQueryable 中为所有非 \"all\" 分支统一判 parameters_ 非空（防御纵深）。见 cases/insight_intent_query_type_null_deref/patch.diff（镜像 patches/insight_intent_query_type_null_deref.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
+      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 取 services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp 返回 404（该分支无此文件/QueryEntity 特性）→ 未引入。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同路径 raw 404（特性未引入）→ not_affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "ece6c4ad287d52697e626cffc88abf2337530bd4",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 14780B，grep QueryEntity/InsightIntentQueryParam 命中 0 次，无 CheckEntityQueryable → 未引入。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "67996fa597896ad6e65dfe20074ecc3588bbd4e5",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 26390B，grep QueryEntity/InsightIntentQueryParam 命中 0 次 → 未引入。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "af53a61a2e440c21a9f045e824c6406e91833778",
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（af53a61a，2026-12-11）同文件 43924B：L878 CheckAndUpdateQueryEntityParam 无 queryType 白名单、L907 CheckEntityQueryable 仅 L917 对 byProperty 判空、L942 `parameters_->KeySet()` 直接解引用 → 在位（与本地修复前同形）。"
+    },
+    "master": {
+      "verdict": "fixed",
+      "source_commit": "9e413b4d2f522d72bd45d1ce15af9972690771b2",
+      "reference": "2026-12-16 实证：gitcode master 9e413b4d（2026-12-16）含 7cdf147c（2026-12-13，MR !21270）：L1604 CheckAndUpdateQueryEntityParam 在 L1619-1623 增加 queryType 仅允许 all/byProperty 的白名单（L1681 queryKeys 仍在）→ 已修复。本地 2026-12-10 01:22 检出早于该提交，缺陷在位。"
+    }
+  },
+  "notes": "第 42 条。快照缺口复核（本地 2026-12-10 01:22 缺少 7cdf147c 2026-12-13 修复）：CheckEntityQueryable 的 byProperty 专用判空被任意未知 queryType 绕过，parameters_=nullptr 时在 L1672 解引用空指针，导致 AMS 崩溃。前置条件为通过 CheckCallerPermission（shell 或 system app 带 EXECUTE_INSIGHT_INTENT 权限），如实按 Medium 4.4（PR:H/AC:L/A:H）计；危险面是系统服务对非 JS 直接 IPC 输入的校验缺失。"
+}
