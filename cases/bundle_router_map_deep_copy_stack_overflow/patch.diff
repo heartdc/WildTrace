@@ -1,0 +1,32 @@
+--- a/foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_parser.cpp
++++ b/foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_parser.cpp
+@@ -631,7 +631,7 @@
+     return preBundleProfile.TransformJsonToExtensionTypeList(jsonBuf, extensionTypeList);
+ }
+ 
+-bool BundleParser::CheckRouterData(nlohmann::json data) const
++bool BundleParser::CheckRouterData(const nlohmann::json &data) const
+ {
+     if (data.find(ROUTER_MAP_DATA) == data.end()) {
+         APP_LOGW("data is not existed");
+@@ -641,7 +641,8 @@
+         APP_LOGW("data is not a json object");
+         return false;
+     }
+-    for (nlohmann::json::iterator kt = data.at(ROUTER_MAP_DATA).begin(); kt != data.at(ROUTER_MAP_DATA).end(); ++kt) {
++    for (nlohmann::json::const_iterator kt = data.at(ROUTER_MAP_DATA).begin();
++        kt != data.at(ROUTER_MAP_DATA).end(); ++kt) {
+         // check every value is string
+         if (!kt.value().is_string()) {
+             APP_LOGW("Error: Value in data object for key %{public}s must be a string", kt.key().c_str());
+@@ -668,7 +669,9 @@
+         APP_LOGE("routerMap no exist");
+         return ERR_APPEXECFWK_PARSE_PROFILE_PROP_TYPE_ERROR;
+     }
+-    nlohmann::json routerJson = jsonBuf.at(ROUTER_MAP);
++    // reference instead of copy: json copy construction recurses per nesting level,
++    // a deep copy of a hostile routerMap overflows the 128KB thread stack
++    const nlohmann::json &routerJson = jsonBuf.at(ROUTER_MAP);
+     if (!routerJson.is_array()) {
+         APP_LOGE("json under routerMap is not a json array");
+         return ERR_APPEXECFWK_PARSE_PROFILE_PROP_TYPE_ERROR;

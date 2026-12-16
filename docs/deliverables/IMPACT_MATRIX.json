@@ -303,6 +303,82 @@
       "probe": 1
     }
   },
+  "bundle_router_map_deep_copy_stack_overflow": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/bundlemanager/bundle_framework",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "fixed"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
+        "reference": "2026-12-16 实证：gitee bundlemanager_bundle_framework@OpenHarmony-4.1-Release 取 services/bundlemgr/src/bundle_parser.cpp 为 9643B，grep ParseRouterArray/routerMap 命中 0 次 → 未引入 routerMap 解析特性。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件 13585B：L316 ParseRouterArray、L333 `nlohmann::json routerJson = jsonBuf.at(ROUTER_MAP);` 值拷贝、L395-397 customData 先 dump().size() 后判 <=4096 → 同形在位（与本地修复前一致）。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 15211B：L362 ParseRouterArray、L379 值拷贝 routerMap、L395-397 customData 先 dump 后判长度 → 同形在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 16377B：L362 ParseRouterArray、L379 值拷贝、L395-397 customData 先 dump 后判长度 → 同形在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "5e3923a48e6a781738c9f457a3f69652ba63d83b",
+        "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（5e3923a4）同文件 16823B：L370 ParseRouterArray、L387 `nlohmann::json routerJson = jsonBuf.at(ROUTER_MAP);`、L403-405 customData 先 dump 后检查 → 同形在位。"
+      },
+      "master": {
+        "verdict": "fixed",
+        "source_commit": "907747ddceef477d3b5b37c7e18f63bfbae4f673",
+        "reference": "2026-12-16 实证：gitcode master 907747dd（2026-12-15）bundle_parser.cpp 30146B 已含 87847710（2026-12-14，MR !12628）：L131 FillRouterItemCustomData（IsJsonNestedWithinDepth/IsJsonDumpWithinLength 先校验）、L695 `const nlohmann::json &routerJson = jsonBuf.at(ROUTER_MAP);`、L711 调用 → 已修复；本地 2026-12-10 01:21 快照早于该提交，缺陷在位。"
+      }
+    },
+    "affected_count": 4,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 0,
+      "pin": 0,
+      "probe": 4
+    }
+  },
   "calendar_cj_eventfree_invalid_free": {
     "cve": "",
     "severity": "Medium",

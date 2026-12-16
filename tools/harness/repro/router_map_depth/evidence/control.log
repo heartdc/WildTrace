@@ -1,0 +1,4 @@
+[run] control BundleParser::ParseRouterArray(payload=55 bytes)
+[run] ParseRouterArray returned 0 routerArray.size=1 customData={"k":"v"}
+[run] control PASS
+control_exit=0

@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十八条新发现（第 25-42 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十九条新发现（第 25-43 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：42 个案例（公开 CVE 缺口回验 16 条 + 新发现 26 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 13、源级 14
+分析范围：43 个案例（公开 CVE 缺口回验 16 条 + 新发现 27 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 14、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 13**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 14**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -21,7 +21,7 @@
 | 组件 | 案例数 | 其中可执行 PoC |
 |---|---|---|
 | third_party/ffmpeg | 12 | 3 |
-| foundation/bundlemanager/bundle_framework | 3 | 2 |
+| foundation/bundlemanager/bundle_framework | 4 | 3 |
 | third_party/curl | 2 | 0 |
 | base/hiviewdfx/hiappevent | 2 | 2 |
 | third_party/cJSON | 1 | 1 |
@@ -46,7 +46,7 @@
 | foundation/communication/dsoftbus | 1 | 1 |
 | foundation/multimedia/image_framework | 1 | 1 |
 | foundation/ability/ability_runtime | 1 | 1 |
-| **合计** | **42** | **28** |
+| **合计** | **43** | **29** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -112,6 +112,7 @@
 | 40 | usb_ddk_permission_dangling_fnptr | 新发现 | CWE-672 | drivers/peripheral/usb | 人工核读（P10 复核时发现）→ 等价 harness | Medium (5.3) | ✅ 等价（SIGSEGV） |
 | 41 | image_framework_p010_budget_wrap | 新发现 | CWE-190 / CWE-787 | foundation/multimedia/image_framework | 快照缺口复核（上游加固 abcf51c4/dbbfec05）→ 等价 ASan | Medium (5.3) | ✅ 等价（ASan） |
 | 42 | insight_intent_query_type_null_deref | 新发现 | CWE-476 | foundation/ability/ability_runtime | 快照缺口复核（上游修复 7cdf147c）→ 等价 ASan | Medium (4.4) | ✅ 等价（ASan） |
+| 43 | bundle_router_map_deep_copy_stack_overflow | 新发现 | CWE-674 | foundation/bundlemanager/bundle_framework | 快照缺口复核（上游加固 87847710 / MR !12628）→ 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -5627,6 +5628,95 @@ if (queryType.compare("all") != 0 && queryType.compare("byProperty") != 0) {
 ```
 
 并在 `CheckEntityQueryable` 中对所有非 `all` 分支统一判 `parameters_` 非空作防御纵深。补丁见 `cases/insight_intent_query_type_null_deref/patch.diff`（镜像 `patches/insight_intent_query_type_null_deref.patch`）。
+
+---
+
+## bundle-router-map-deep-copy-stack-overflow
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/bundlemanager/bundle_framework（BundleManagerService / bundlemgr） |
+| 源码文件 | services/bundlemgr/src/bundle_parser.cpp |
+| 关键行号 | `CheckRouterData` L634-652；`ParseRouterArray` L654-697（L662 parse、L671 值拷贝 routerMap、L686 from_json、L687-689 customData 先 dump 后判长度） |
+| CVE 编号 | （新发现；快照缺失的上游加固 87847710 / MR !12628） |
+| CWE 分类 | CWE-674（不受控递归 → 栈耗尽） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | L671 按值拷贝 routerMap 子树使 nlohmann::json 逐层递归，2000 层嵌套在 128KB 线程栈耗尽栈致 bundlemgr 崩溃；同函数 customData 先 dump 后判长（控制字符转义约 20 倍放大且递归）。需经安装/共享 HSP 链路送入恶意 profile（PR:L） |
+
+```cpp
+    nlohmann::json jsonBuf = nlohmann::json::parse(jsonString, nullptr, false, true);  // 662
+    ...
+    nlohmann::json routerJson = jsonBuf.at(ROUTER_MAP);      // 671 值拷贝整棵 routerMap 子树
+    if (!routerJson.is_array()) { ... }
+    ...
+        if (object.find(ROUTER_ITEM_KEY_CUSTOM_DATA) != object.end()) {          // 687
+            if (object[ROUTER_ITEM_KEY_CUSTOM_DATA].dump().size() <= DATA_MAX_LENGTH) {  // 688 先 dump
+                routerItem.customData = object[ROUTER_ITEM_KEY_CUSTOM_DATA].dump();      // 689 再 dump
+```
+
+### 2. 漏洞详细描述
+
+`BundleParser::ParseRouterArray` 解析 HAP 的 routerMap profile。L671 把 `jsonBuf.at(ROUTER_MAP)` 的返回值**按值**初始化一个新的 `nlohmann::json`，深拷贝整棵 routerMap 子树。`nlohmann::json` 的拷贝构造（以及析构、容器复制）按嵌套层数递归，攻击者只需把 routerMap 写成深层嵌套（如 2000 层数组），在 128KB 线程栈上就会栈耗尽（ASan `stack-overflow`），SIGSEGV 落在 bundlemgr 服务进程，导致路由表相关安装/查询与 bundle 管理服务崩溃重启。
+
+同一函数 L687-689 还存在次生问题：`customData` 先调用 `dump()` 再比较长度 `<= 4096`。`dump()` 递归且会对控制字符转义膨胀（`\u0001` 每个 6 字节，约 20 倍内存放大），超深/超大子树在检查前就消耗栈/内存；上游同一提交把两步合并为迭代式深度/长度下界前置校验（`BundleUtil::IsJsonNestedWithinDepth` 深度上限 1000、`BundleUtil::IsJsonDumpWithinLength` 长度 4096，dump 后再精确比较）。
+
+**输入来源与调用链**：routerMap profile 字符串来自 HAP 包内 module.json / router map 资源。`BundleDataMgr::InsertRouterInfo`（bundle_data_mgr.cpp:5077-5092）通过 `GetJsonProfileByExtractor` 读出后原样写入路由 RDB；读取时 `RouterDataStorageRdb::GetRouterInfo`（router_data_storage_rdb.cpp:137,188）把该字符串交给 `ParseRouterArray`；另一路 `BundleDataMgr::GetRouterInfoForSharedBundle`（bundle_data_mgr.cpp:5030）直接对共享 HSP 的 profile 调用 `ParseRouterArray`。
+
+**前置条件（如实说明）**：需要把恶意 profile 随 HAP 进入安装/路由存储，或作为共享 HSP 依赖被解析（系统安装器、shell、应用市场安装链路或共享包依赖）；本机未做设备端完整安装链路触发，也不主张普通三方应用可直接调用 `ParseRouterArray`。按 CWE-674、Medium 5.5 计。
+
+**与上游时间线**：本地文件 mtime 为 2026-12-10 01:21；上游 `87847710`（2026-12-14 12:05，MR !12628）合并 `ParseRouterArray` 加固；gitcode master `907747dd`（2026-12-15）已含 `FillRouterItemCustomData`（L131）、const 引用（L695）与 `BundleUtil` 迭代校验；v4.1 未引入该特性，v5.0/v5.1/v6.0/v7.0 均仍为旧代码，本地快照因此处于修复前。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 harness：bundle_parser.cpp L634-697 逐字；128KB 线程栈 */
+std::string payload = "{\"routerMap\":" + std::string(2000, '[') + "1" +
+                      std::string(2000, ']') + "}";
+/* 先在 128KB 栈线程 nlohmann::json::parse(payload) 成功（discarded=0），
+   再调用 BundleParser::ParseRouterArray(payload, routerArray) → L671 值拷贝递归栈溢出 */
+```
+
+完整驱动见 `cases/bundle_router_map_deep_copy_stack_overflow/poc.c`（C++ 源）；脚本 `tools/harness/repro/router_map_depth/build.sh`。
+
+**运行结果（2026-12-16，等价 ASan harness）**：
+
+```
+trigger: [probe] nlohmann::json::parse on 128KB stack ... ok discarded=0
+         [run] trigger BundleParser::ParseRouterArray(payload=4015 bytes)
+         AddressSanitizer:DEADLYSIGNAL
+         ERROR: AddressSanitizer: stack-overflow on address 0x7e4934edfbf0 (T1)
+         SUMMARY: AddressSanitizer: stack-overflow
+         trigger_exit=1
+control: [run] control BundleParser::ParseRouterArray(payload=55 bytes)
+         [run] ParseRouterArray returned 0 routerArray.size=1 customData={"k":"v"}
+         [run] control PASS
+         control_exit=0
+```
+
+**层级为「等价 harness」**：`CheckRouterData`/`ParseRouterArray` 逐字取自本地修复前文件；`nlohmann::json` 为树内真实 3.12.0 单头文件；`shim.h` 按原头文件复刻 `RouterItem`、`from_json` 字符串字段、错误码与空日志宏。线程栈显式设为 128KB（与上游说明一致）。未在设备/服务上运行安装链路。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/bundlemanager/bundle_framework` 的 bundlemgr（BundleManagerService）。
+- **影响功能**：HAP 路由表 profile 解析（安装/读取路由表、`GET_BUNDLE_INFO_WITH_ROUTER_MAP`、共享 HSP 路由查询）；未捕获的栈溢出使 bundlemgr 进程崩溃重启，安装与包信息查询受影响。
+- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 均为旧代码 → affected；v4.1 无 `ParseRouterArray`/routerMap 逻辑 → not_affected；gitcode master（907747dd）已含 `87847710` 修复；本地 2026-12-10 01:21 快照在位。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的栈耗尽崩溃（等价 ASan 实测），触发需把恶意 profile 送达解析路径（PR:L）；同提交另修的 customData 先 dump 后判长可放大内存/递归深度。
+
+### 5. 修复建议
+
+按上游 `87847710` / MR !12628：
+
+```cpp
+// L671：引用而不是值拷贝；CheckRouterData 参数同步改 const 引用
+const nlohmann::json &routerJson = jsonBuf.at(ROUTER_MAP);
+```
+
+并在处理 `customData` 前使用迭代式 `BundleUtil::IsJsonNestedWithinDepth`（深度上限 1000）与
+`BundleUtil::IsJsonDumpWithinLength`（长度上限 4096）拒绝超深/超长子树，`dump()` 后再精确比较长度；
+`FillRouterItemCustomData` 抽为 helper 避免重复 dump。补丁见
+`cases/bundle_router_map_deep_copy_stack_overflow/patch.diff`（镜像 `patches/bundle_router_map_deep_copy_stack_overflow.patch`，含 `bundle_parser.cpp` 的 const 引用最小修复）。
 
 ---
 

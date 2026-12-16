@@ -8,6 +8,7 @@
 | avsession_cj_array_negsize | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 |
+| bundle_router_map_deep_copy_stack_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 |
 | calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
 | camera_requestbuffer_null_deref | — | Medium (5.5) | other | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
 | cjson_merge_alias | CVE-2026-87933 | High (8.1) | cjson | 1.7.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
@@ -47,7 +48,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 
-**总计**：42 案 × 6 分支 = **252 格**（196 + 52 + 4 + 0）；🔴 证实 affected 196 格（检出级 39 / 钉版联接 72 / 符号探测 85）；— 证实不受影响 52 格；✅ 证实已修复 4 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：43 案 × 6 分支 = **258 格**（200 + 53 + 5 + 0）；🔴 证实 affected 200 格（检出级 39 / 钉版联接 72 / 符号探测 89）；— 证实不受影响 53 格；✅ 证实已修复 5 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -64,6 +65,7 @@
 | avsession_cj_array_negsize | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_ndk_resourceinfo_int_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
+| bundle_router_map_deep_copy_stack_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | calendar_cj_eventfree_invalid_free | ？ | ？ | ？ | ？ | ？ | ？ |
 | camera_requestbuffer_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | cjson_merge_alias | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
