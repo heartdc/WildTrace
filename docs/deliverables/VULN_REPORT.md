@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-15（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-15 逐条核验 PoC 并补入八条新发现（第 25-32 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入九条新发现（第 25-33 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：32 个案例（公开 CVE 缺口回验 16 条 + 新发现 16 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 9、等价 5、源级 13
+分析范围：33 个案例（公开 CVE 缺口回验 16 条 + 新发现 17 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 5、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 9**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account）；**✅ 等价 5**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 5**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -37,11 +37,12 @@
 | drivers/peripheral/usb | 1 | 1 |
 | applications/standard/calendardata | 1 | 1 |
 | drivers/hdf_core | 1 | 1 |
-| **合计** | **32** | **19** |
+| base/notification/common_event_service | 1 | 1 |
+| **合计** | **33** | **20** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
-扫描与复核时间窗口：2026-09-22 至 2026-12-14（12-11 至 12-14 为逐条 PoC 核验期）。覆盖三批代码——dsoftbus 主扫描（1,737
+扫描与复核时间窗口：2026-09-22 至 2026-12-16（12-11 至 12-16 为逐条 PoC 核验期）。覆盖三批代码——dsoftbus 主扫描（1,737
 文件 / 681,529 行）、CJ FFI 清扫集（714 文件 / 173,901 行）、CVE 富集 6 组件（2,339,964
 行）；逐批规模与耗时见《工具性能说明》。
 
@@ -93,6 +94,7 @@
 | 30 | usbfn_cfgmgr_registerprop_null_deref | 新发现 | CWE-476 / CWE-401 | drivers/peripheral/usb | v9 P6_null_deref → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 31 | calendar_cj_eventfree_invalid_free | 新发现 | CWE-416 / CWE-590 | applications/standard/calendardata | v9 P3_nested_deref → 同循环发现 free(&head[i]) + 等价 ASan | Medium (5.1) | ✅ 等价（ASan） |
 | 32 | audio_usb_mixer_buildunitctl_null_deref | 新发现 | CWE-476 | drivers/hdf_core | v9 P6_null_deref → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
+| 33 | comevent_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/notification/common_event_service | cjffi_sweep lead → 核读 + 重建库 | Medium (5.5) | ✅ 重建库 |
 
 ## cjson_merge_alias
 
@@ -4749,6 +4751,101 @@ UsbBuildMixerUnitCtlInitKcontrol(&kcontrol, mixElemInfo);
 
 ---
 
+## comevent-cj-setdataparameters-null-head
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | base/notification/common_event_service |
+| 源码文件 | interfaces/kits/cj/src/parameter_parse.cpp |
+| 关键行号 | `SetDataParameters` 第 160-165 行（循环 162、`head->key` 解引用 164） |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 本地 CJ FFI 入口，调用方可控 CArrParameters{head=NULL,size>0} 进入循环后对 head->key 解引用；影响限于调用进程 |
+
+```cpp
+void SetDataParameters(CArrParameters parameters, WantParams &wantP)   // parameter_parse.cpp:160
+{
+    for (int i = 0; i < parameters.size; i++) {
+        auto head = parameters.head + i;          // head 本身从未判空
+        auto key = std::string(head->key);        // 164：head->key 解引用（且 key 也不判空）
+        ...
+```
+
+### 2. 漏洞详细描述
+
+循环边界只取 `parameters.size`，`parameters.head` 未做判空。`CArrParameters` 是 CJ 结构体 `{CParameters *head; int64_t size;}`（`common_event_defination.h`），由调用方填充。传 `{head=NULL, size>0}` 时 `head = parameters.head + i` 为小地址，第 164 行 `head->key`（偏移 8）解引用即 SIGSEGV。
+
+**可达性**：`CJ_PublishEventWithData`（`common_event_manager_ffi.cpp:504`，`extern "C"` 导出）→ `CommonEventManagerImpl::PublishEventWithData`（`common_event_manager_impl.cpp:37`）：
+
+```cpp
+if (options.parameters.size != 0) {
+    WantParams wantP;
+    SetDataParameters(options.parameters, wantP);   // 只判 size != 0
+    want.SetParams(wantP);
+}
+```
+
+即调用方只判 `size != 0`——正是进循环的条件。
+
+**同族对照**：这是「CJ 数组字段 head 未判空」族在 common_event_service 上的第 10 个组件实例（udmf / ipc / kv / hiappevent / i18n / webview / bundle / rdb / os_account 之后）。与 os_account 那处相比还多一层：os_account 循环内有 `if (head->key == nullptr) continue;`，这里的 `head->key` 直接构造 `std::string`，key 为空同样会崩。
+
+### 3. PoC 源代码
+
+```c
+static int32_t ival = 7;
+static CParametersStub one = {0 /* I32_TYPE */, "k", &ival, 0};
+void *head = &one;  long long size = 1;
+if (trigger) { head = NULL; }              // {head=NULL, size=1}
+int rc = set_params(head, size);           // → SetDataParameters → std::string(head->key) → SIGSEGV
+```
+
+完整客户端见 `cases/comevent_cj_setdataparameters_null_head/poc.c`。
+
+**运行结果（2026-12-16，重建库）**：common_event_service 的 CJ 库本产品未产出。用树内 clang + musl sysroot 编译 OH 的 `parameter_parse.cpp`（未改一行），链 `libwant.z.so` / `libutils.z.so` / `libcesfwk_innerkits.z.so`，加 C-linkage shim：
+
+```
+trigger : head=NULL size=1  -> Segmentation fault (core dumped), run_exit=139
+control : valid, size=1     -> returned=0, run_exit=0
+control0: head=NULL size=0  -> returned=0, run_exit=0
+```
+
+gdb 崩溃 PC 落在 `libce_parse_rt.so` 内，`addr2line` 定位：
+
+```
+OHOS::CommonEventManager::SetDataParameters(CArrParameters, OHOS::AAFwk::WantParams&)
+base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp:164
+```
+
+即 `auto key = std::string(head->key);` 那一行。证据：`tools/harness/repro/common_event_cj/evidence/{trigger,control,control0,addr2line}.log`。**层级为「重建库（部分目标）」**。
+
+### 4. 影响分析
+
+- **影响模块**：`base/notification/common_event_service` 的 CJ FFI 层。
+- **影响功能**：`CJ_PublishEventWithData` 的 `options.parameters` → WantParams 转换。
+- **影响版本**：v5.0 / v5.1 / v6.0 / master 在位；v4.1 的 kits 只有 napi（无 cj 目录）→ 未引入。
+- **严重程度**：Medium（5.5）。调用方进程内 SIGSEGV，不涉及跨进程或提权。
+
+### 5. 修复建议
+
+```cpp
+void SetDataParameters(CArrParameters parameters, WantParams &wantP)
+{
+    if (parameters.size <= 0 || parameters.head == nullptr) {
+        return;
+    }
+    for (int i = 0; i < parameters.size; i++) {
+        auto head = parameters.head + i;
+        if (head->key == nullptr) { continue; }
+        ...
+```
+
+补丁见 `cases/comevent_cj_setdataparameters_null_head/patch.diff`（镜像 `patches/comevent_cj_setdataparameters_null_head.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -4796,7 +4893,7 @@ UsbBuildMixerUnitCtlInitKcontrol(&kcontrol, mixElemInfo);
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 32 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 33 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

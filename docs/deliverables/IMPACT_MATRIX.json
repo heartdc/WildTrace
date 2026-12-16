@@ -333,6 +333,77 @@
       "probe": 0
     }
   },
+  "comevent_cj_setdataparameters_null_head": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "base/notification/common_event_service",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "49a66219adac6134b350f8c3fa1bb374b2a7e0bf",
+        "reference": "2026-12-16 实证：gitee notification_common_event_service@OpenHarmony-4.1-Release 的 interfaces/kits 只有 napi（无 cj 目录，404），CJ FFI 层未引入 → 不受影响。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "280218b8094b2299fafefa046d00e531ca7c6568",
+        "reference": "2026-12-16 实证：v5.0-Release 的 parameter_parse.cpp L161-165 同形（无 head 判空）→ 在位。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "35983f56f09b27bd148b2fa51b5bbfbb30548ca7",
+        "reference": "2026-12-16 实证：v5.1.0-Release L160-164 同形 → 在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "a7c31d80f838e8d62f252761e7d7ba2fbb5bddd3",
+        "reference": "2026-12-16 实证：v6.0-Release L160-164 同形 → 在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "5ee1b4f273fe5bab5c2c14b85b7efbd76ece9558",
+        "reference": "2026-12-16 实证：gitee master 5ee1b4f2 与本地检出同形（L160-164）→ 在位。"
+      }
+    },
+    "affected_count": 4,
+    "unknown_count": 1,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": null,
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 3
+    }
+  },
   "curl_native_ca_reuse": {
     "cve": "CVE-2026-80231",
     "severity": "Medium",

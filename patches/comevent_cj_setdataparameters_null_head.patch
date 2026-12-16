@@ -1,0 +1,12 @@
+--- a/base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp
++++ b/base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp
+@@ -159,6 +159,9 @@
+ 
+     void SetDataParameters(CArrParameters parameters, WantParams &wantP)
+     {
++        if (parameters.size <= 0 || parameters.head == nullptr) {
++            return;
++        }
+         for (int i = 0; i < parameters.size; i++) {
+             auto head = parameters.head + i;
+             auto key = std::string(head->key);

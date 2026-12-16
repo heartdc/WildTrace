@@ -1,0 +1,78 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "comevent-cj-setdataparameters-null-head",
+  "component": "base/notification/common_event_service",
+  "status": "reproduced_rebuilt_library",
+  "runtime_status": "reproduced_rebuilt_library",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 入口，调用方可控的 CArrParameters{head=NULL,size>0} 进入 SetDataParameters 循环后对 head->key 解引用（std::string(NULL)）；影响限于调用进程",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "cjffi_sweep 20260928 lead（CParameters null+len，common_event_service 5 条）→ 人工核读 → 重建库运行级复现",
+  "candidate": {
+    "source": "base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp",
+    "lines": [
+      160,
+      165
+    ],
+    "entry_point": "CJ_PublishEventWithData（common_event_manager_ffi.cpp:504）→ CommonEventManagerImpl::PublishEventWithData（common_event_manager_impl.cpp:45）→ SetDataParameters（parameter_parse.cpp:160）",
+    "input_type": "CommonEventPublishDataBycj.parameters（CArrParameters{head,size}，调用方填充）",
+    "description": "SetDataParameters 以 parameters.size 为循环边界，循环体内 `auto head = parameters.head + i; auto key = std::string(head->key);`——parameters.head 本身未判空。传 {head=NULL,size>0} 时 head+i 为小地址，head->key（偏移 8）在第 164 行解引用即崩。另：head->key 也不判空（os_account 同族在第 163 行有 key 判空，这里是直接 std::string(head->key)）。"
+  },
+  "trigger_conditions": "调用 CJ_PublishEventWithData(event, userId, options)，把 options.parameters 置为 {head=NULL,size>0}。调用方 PublishEventWithData 只判 `options.parameters.size != 0` 即进入 SetDataParameters——正是进循环的条件。",
+  "evidence_locations": [
+    "base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp:160-165（SetDataParameters）",
+    "base/notification/common_event_service/interfaces/kits/cj/src/common_event_manager_impl.cpp:44-46（PublishEventWithData，判 size!=0）",
+    "base/notification/common_event_service/interfaces/kits/cj/src/common_event_manager_ffi.cpp:504-507（CJ_PublishEventWithData 导出）",
+    "base/notification/common_event_service/interfaces/kits/cj/src/common_event_defination.h:33-40（CommonEventPublishDataBycj.parameters）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/common_event_cj/build.sh：树内 clang + musl sysroot 编译 OH parameter_parse.cpp 原文件（未改）+ C shim，链接已构建 libwant.z.so / libutils.z.so / libcesfwk_innerkits.z.so（本产品未产出 common_event_service 的 CJ 库）",
+    "command": "bash tools/harness/repro/common_event_cj/run.sh trigger|control|control0",
+    "observed": "trigger（head=NULL,size=1）：Segmentation fault (core dumped)，run_exit=139；gdb 崩溃 PC 落在 libce_parse_rt.so 内，addr2line 定位 OHOS::CommonEventManager::SetDataParameters @ parameter_parse.cpp:164（auto key = std::string(head->key) 行）。control（有效单元素数组）returned=0, run_exit=0；control0（head=NULL,size=0）returned=0, run_exit=0。",
+    "evidence": "tools/harness/repro/common_event_cj/evidence/{trigger,control,control0,addr2line}.log",
+    "scope": "证据层级为「重建库（部分目标）」：编译 OH 的 parameter_parse.cpp 全文件（未改一行），加 C-linkage shim 以便 C 客户端调用；不是完整的 libcj_commonEvent_ffi.z.so。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/common_event_cj/build.sh",
+    "bash tools/harness/repro/common_event_cj/run.sh trigger   # expect SIGSEGV, run_exit=139",
+    "bash tools/harness/repro/common_event_cj/run.sh control   # expect returned=0, run_exit=0",
+    "bash tools/harness/repro/common_event_cj/run.sh control0  # head=NULL size=0 -> run_exit=0"
+  ],
+  "fix_recommendation": "在 SetDataParameters 入口对 parameters.head 判空（size<=0 或 head==nullptr 直接返回）；循环内对 head->key 判空后再构造 std::string。见 cases/comevent_cj_setdataparameters_null_head/patch.diff（镜像 patches/comevent_cj_setdataparameters_null_head.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "49a66219adac6134b350f8c3fa1bb374b2a7e0bf",
+      "reference": "2026-12-16 实证：gitee notification_common_event_service@OpenHarmony-4.1-Release 的 interfaces/kits 只有 napi（无 cj 目录，404），CJ FFI 层未引入 → 不受影响。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "280218b8094b2299fafefa046d00e531ca7c6568",
+      "reference": "2026-12-16 实证：v5.0-Release 的 parameter_parse.cpp L161-165 同形（无 head 判空）→ 在位。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "35983f56f09b27bd148b2fa51b5bbfbb30548ca7",
+      "reference": "2026-12-16 实证：v5.1.0-Release L160-164 同形 → 在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "a7c31d80f838e8d62f252761e7d7ba2fbb5bddd3",
+      "reference": "2026-12-16 实证：v6.0-Release L160-164 同形 → 在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "5ee1b4f273fe5bab5c2c14b85b7efbd76ece9558",
+      "reference": "2026-12-16 实证：gitee master 5ee1b4f2 与本地检出同形（L160-164）→ 在位。"
+    }
+  },
+  "notes": "CJ FFI 数组字段 head 未判空族的新实例（第 10 个组件：udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb/os_account 之后，common_event_service）。另 head->key 未判空（同族 os_account 在循环内有 key 判空，这里没有）。v7.0 分支 gitee 未发布标 unknown。"
+}

@@ -1,6 +1,6 @@
 # 版本分支影响矩阵
 
-生成日期：2026-12-15（工具 `ohvul.impact_matrix` 从 cases/ 自动生成）
+生成日期：2026-12-16（工具 `ohvul.impact_matrix` 从 cases/ 自动生成）
 
 | 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -9,6 +9,7 @@
 | bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | ？ | 🔴 | 1 | 1 | 0 | 0 | 1 |
 | calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | ？ | 🔴 | 2 | 1 | 0 | 1 | 1 |
 | cjson_merge_alias | CVE-2026-87933 | High (8.1) | cjson | 1.7.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
+| comevent_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 4 | 1 | 0 | 3 | 1 |
 | curl_native_ca_reuse | CVE-2026-80231 | Medium (4.8) | curl | 7.71.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | curl_psl_supercookie | CVE-2026-82209 | Low (3.7) | curl | 7.46.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | High (8.8) | ffmpeg | 4.4 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
@@ -37,7 +38,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
 
-**总计**：32 案 × 6 分支 = **192 格**（128 + 27 + 37）；🔴 证实 affected 128 格（检出级 27 / 钉版联接 72 / 符号探测 29）；— 证实不受影响 27 格；？待定 37 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：33 案 × 6 分支 = **198 格**（132 + 28 + 38）；🔴 证实 affected 132 格（检出级 28 / 钉版联接 72 / 符号探测 32）；— 证实不受影响 28 格；？待定 38 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -55,6 +56,7 @@
 | bundle_ndk_resourceinfo_int_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | calendar_cj_eventfree_invalid_free | ？ | ？ | ？ | ？ | ？ | ？ |
 | cjson_merge_alias | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
+| comevent_cj_setdataparameters_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
 | curl_native_ca_reuse | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | curl_psl_supercookie | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | ffmpeg_cfhd_transform2_width_oob | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
