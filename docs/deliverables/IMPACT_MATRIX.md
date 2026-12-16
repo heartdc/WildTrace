@@ -31,6 +31,7 @@
 | installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
 | ipc_cj_array_null_validation | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | kv_ffi_array_validation | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
+| netmanager_ext_networkslice_missing_authz | — | Medium (6.6) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | High (7.4) | openssl | 3.0.0 | 4.0.1 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | osaccount_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | ✅ | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
@@ -39,7 +40,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 
-**总计**：34 案 × 6 分支 = **204 格**（169 + 34 + 1 + 0）；🔴 证实 affected 169 格（检出级 34 / 钉版联接 72 / 符号探测 63）；— 证实不受影响 34 格；✅ 证实已修复 1 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：35 案 × 6 分支 = **210 格**（173 + 36 + 1 + 0）；🔴 证实 affected 173 格（检出级 35 / 钉版联接 72 / 符号探测 66）；— 证实不受影响 36 格；✅ 证实已修复 1 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -79,6 +80,7 @@
 | installd_copydir_dest_symlink | ？ | ？ | ？ | ？ | ？ | ？ |
 | ipc_cj_array_null_validation | ？ | ？ | ？ | ？ | ？ | ？ |
 | kv_ffi_array_validation | ？ | ？ | ？ | ？ | ？ | ？ |
+| netmanager_ext_networkslice_missing_authz | ？ | ？ | ？ | ？ | ？ | ？ |
 | openssl_ocb_oneshot_iv_discard | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | osaccount_cj_setdataparameters_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
 | rdb_cj_blob_null_head | ？ | ？ | ？ | ？ | ？ | ？ |

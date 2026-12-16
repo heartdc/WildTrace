@@ -2051,6 +2051,82 @@
       "probe": 4
     }
   },
+  "netmanager_ext_networkslice_missing_authz": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 6.6,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:H/A:L",
+    "component": "foundation/communication/netmanager_ext",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "7650cbb583c0a44e065ad380123c67b872698e99",
+        "reference": "2026-12-16 实证：gitee communication_netmanager_ext@OpenHarmony-4.1-Release 的 services 目录只有 etc/ethernetmanager/mdnsmanager/networksharemanager/vpnmanager（无 networkslicemanager），网络切片 SA 未引入 → 缺陷代码不存在。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "6fc2e92fe176e3cb96c99a0c29085348cf857e4d",
+        "reference": "2026-12-16 实证：gitee 5.0-Release 的 services 目录为 etc/ethernetmanager/mdnsmanager/netfirewallmanager/networksharemanager/vpnmanager（仍无 networkslicemanager），缺陷代码未引入。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "31368673807f07e4a03fb4d3131b749c4bfc5705",
+        "reference": "2026-12-16 实证：gitee 5.1.0-Release 浅取 services/networkslicemanager/src/networkslice_stub.cpp（6837 字节），L51 OnRemoteRequest 仅比对描述符，分发表 7 个裸成员函数指针、无 Permission 判定 → 在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "829e6611c9db21ab8e4e685f6c5edd0feaff189f",
+        "reference": "2026-12-16 实证：gitee 6.0-Release 同文件（7424 字节），L50 OnRemoteRequest 同形（仅描述符），全文件 0 处 Permission/VerifyAccessToken/IsSystemCalling → 在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "9ee47c71a4da7001e5d4477f8f266739314eb601",
+        "reference": "2026-12-16 实证：gitcode 镜像 communication_netmanager_ext@OpenHarmony-7.0-Release（9ee47c71）浅取同文件（7424 字节），L50 OnRemoteRequest 同形，无鉴权 → 在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "0f8c2ef2f0e1fb1a409f3613096948e21da3e26b",
+        "reference": "2026-12-16 实证：gitee master（0f8c2ef2）与本地检出同形（7424 字节，L50 OnRemoteRequest 仅描述符、7 事务无权限位）→ 在位。"
+      }
+    },
+    "affected_count": 4,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 3
+    }
+  },
   "openssl_ocb_oneshot_iv_discard": {
     "cve": "CVE-2026-45445",
     "severity": "High",

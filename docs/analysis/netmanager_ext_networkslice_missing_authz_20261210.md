@@ -4,7 +4,7 @@
 - 位置：`services/networkslicemanager/src/networkslice_stub.cpp`
 - SA：`8301`（`libnetworkslice_manager.z.so`，进程 `netmanager`，`run-on-create: true`，`distributed: false`）
 - 类型：权限提升 / 缺失授权（CWE-862 Missing Authorization）
-- 证据等级：源级确认（未做运行时复现）
+- 证据等级：源级确认（未做运行时复现）→ **第 35 条（2026-12-16 立）**；分支实证：v5.1/v6.0/v7.0/master 在位，v4.1/v5.0 未引入
 
 ## 一、形态
 

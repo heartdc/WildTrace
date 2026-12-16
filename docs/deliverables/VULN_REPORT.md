@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十条新发现（第 25-34 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十一条新发现（第 25-35 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：34 个案例（公开 CVE 缺口回验 16 条 + 新发现 18 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 6、源级 13
+分析范围：35 个案例（公开 CVE 缺口回验 16 条 + 新发现 19 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 6、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 6**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 6**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -39,7 +39,8 @@
 | drivers/hdf_core | 1 | 1 |
 | base/notification/common_event_service | 1 | 1 |
 | drivers/peripheral/camera | 1 | 1 |
-| **合计** | **34** | **21** |
+| foundation/communication/netmanager_ext | 1 | 0 |
+| **合计** | **35** | **21** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -97,6 +98,7 @@
 | 32 | audio_usb_mixer_buildunitctl_null_deref | 新发现 | CWE-476 | drivers/hdf_core | v9 P6_null_deref → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 33 | comevent_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/notification/common_event_service | cjffi_sweep lead → 核读 + 重建库 | Medium (5.5) | ✅ 重建库 |
 | 34 | camera_requestbuffer_null_deref | 新发现 | CWE-476 | drivers/peripheral/camera | 候选文档 20261209 → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
+| 35 | netmanager_ext_networkslice_missing_authz | 新发现 | CWE-862 | foundation/communication/netmanager_ext | SA 反查（sa_profile 枚举 + stub 闸门）→ 核读 | Medium (6.6) | 源级 |
 
 ## cjson_merge_alias
 
@@ -4917,6 +4919,87 @@ BufferHandle* handle = sb->GetBufferHandle();
 
 ---
 
+## netmanager-ext-networkslice-missing-authz
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/communication/netmanager_ext |
+| 源码文件 | services/networkslicemanager/src/networkslice_stub.cpp（SA 8301，libnetworkslice_manager.z.so） |
+| 关键行号 | 构造函数 32-48；`OnRemoteRequest` 50-67；处理函数 69-179 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-862（缺失授权） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:H/A:L` = 6.6） |
+| 评级依据 | SA 8301 七个事务无调用者鉴别，本地进程可改写全网 URSP 策略；SELinux 域策略未核实，按 Medium 计 |
+
+```cpp
+NetworkSliceStub::NetworkSliceStub()
+{
+    memberFuncMap_[SET_NETWORKSLICE_UEPOLICY] = &NetworkSliceStub::OnSetNetworkSlicePolicy;   // 32-48
+    ...   // 共 7 项，均为裸成员函数指针，无权限位
+}
+
+int32_t NetworkSliceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, ...)
+{
+    std::u16string myDescripter = NetworkSliceStub::GetDescriptor();
+    std::u16string remoteDescripter = data.ReadInterfaceToken();
+    if (myDescripter != remoteDescripter) { return ...DESCRIPTOR_MISMATCH; }   // 只比对公开描述符
+    auto itFunc = memberFuncMap_.find(code);
+    if (itFunc != memberFuncMap_.end()) { return (this->*requestFunc)(data, reply); }   // 直接分发
+    ...
+}
+```
+
+### 2. 漏洞详细描述
+
+OpenHarmony 的 SA 调用可在三处设闸门，该服务三层全空：
+
+| 层 | 位置 | 现状 |
+|---|---|---|
+| SA 获取 | samgr `GetSystemAbility` / `sa_profile` schema | 不校验调用者；schema 无 `permission` 字段，任何进程可拿到 SA 8301 代理 |
+| stub 分发表 | `networkslice_stub.cpp:32-48` | 7 个表项均为裸成员函数指针；无 `netmanager_base` 那种 `{Permission::…}` 声明 |
+| 服务实现 | `services/networkslicemanager/` 16 个 `.cpp` | `CheckPermission` / `VerifyAccessToken` / `IsSystemCalling` / `IsSystemApp` 计数为 0 |
+
+`OnRemoteRequest` 只比对接口描述符——`OHOS.NetManagerStandard.INetworksliceService` 是公开常量（`i_networkslice_service.h:28`），它区分“调哪个接口”，不区分“谁在调”。7 个事务中：
+
+- `SET_NETWORKSLICE_UEPOLICY` → `OnSetNetworkSlicePolicy`（L69）：只校验 `0 < size <= 65535`，随后 `NetworkSliceService::SetNetworkSliceUePolicy`（`networkslice_service.cpp:188`）发布事件并重组 URSP，`UrspConfig::setUrspRules` 覆盖全网唯一的 `mUePolicyMap[plmn]`；
+- `NETWORKSLICE_INIT_UEPOLICY` → 清空策略回初始态；
+- `NETWORKSLICE_SETSASTATE` → 开关切片能力；
+- `ALLOWEDNSSAI_RPT` / `EHPLMN_RPT` → 注入口电上报数据；
+- `GETRSDBYDNN` / `GETRSDBYNETCAP` → 读策略。
+
+预期调用方只有电话数据栈（`data_connection_manager.cpp:501`），但服务端没有做对应的调用者鉴别。
+
+**影响边界（不夸大）**：未做运行时复现；SELinux 是否限制应用域访问该 SA 未核实（若存在 neverallow 类域隔离，可达性降到系统域内）；URSP 需按 3GPP TS 24.526 合法编码，解析失败会提前返回。因此本文只断言“缺失鉴权的服务面”，不下“任意应用可利用”的结论。
+
+### 3. 触发条件与前提
+
+1. 进程可调用 `GetSystemAbility(8301)` 并 IPC 到 netmanager 进程（SELinux 域策略未核实）；
+2. 按公开描述符填 `WriteInterfaceToken`，直接向事务 `SET_NETWORKSLICE_UEPOLICY`（或 INIT / SETSASTATE）发送按 3GPP 编码的 URSP 字节；
+3. 无需任何权限声明或用户交互。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/communication/netmanager_ext` 的网络切片 SA（8301）。
+- **影响功能**：运营商 URSP 路由策略（全网唯一策略源）、切片开关、切片查询。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v5.1、v6.0、v7.0、master 在位；v4.1、v5.0 的 `services` 无 `networkslicemanager` 目录（SA 未引入）→ 未受影响。
+- **严重程度**：Medium（6.6）。可改写其他应用的切片/DNN 选择或拒绝服务；不涉及内存破坏，未核 SELinux。
+
+### 5. 修复建议
+
+在 `OnRemoteRequest` 的 `memberFuncMap_` 分发前统一校验调用者（只放行电话数据栈），或改用带权限位的分发表：
+
+```cpp
+if (!NetworkSlicePermission::IsSystemCaller()) {
+    return NETMANAGER_EXT_ERR_PERMISSION_DENIED;
+}
+```
+
+或按 `netmanager_base` 的写法：写类事务声明 `Permission::CONNECTIVITY_INTERNAL`，读类声明 `Permission::GET_NETWORK_INFO`。本条仅给修改方向，未附可应用补丁（权限 API 接线需平台侧确认）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -4964,7 +5047,7 @@ BufferHandle* handle = sb->GetBufferHandle();
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 34 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 35 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

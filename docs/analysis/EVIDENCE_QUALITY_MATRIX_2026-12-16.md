@@ -34,6 +34,7 @@
 | installd_copydir_dest_symlink | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | ipc_cj_array_null_validation | — | ● | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 17/22 |
 | kv_ffi_array_validation | — | ● | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| netmanager_ext_networkslice_missing_authz | — | ● | ● | ◐ | ○ | ○ | ○ | ◐ | ● | ○ | ● | — | 10/20 |
 | openssl_ocb_oneshot_iv_discard | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | osaccount_cj_setdataparameters_null_head | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 14/20 |
 | rdb_cj_blob_null_head | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
@@ -46,18 +47,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 14 | 0 |
-| 攻击路径 | 16 | 11 | 7 | 0 |
-| PoC用法 | 1 | 28 | 5 | 0 |
-| 补丁 | 33 | 0 | 1 | 0 |
-| 模块定位 | 0 | 34 | 0 | 0 |
-| 修复建议 | 29 | 5 | 0 | 0 |
-| 触发条件 | 31 | 3 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 18 |
-| 漏洞描述 | 34 | 0 | 0 | 0 |
-| PoC代码 | 34 | 0 | 0 | 0 |
-| 版本判定 | 34 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 31 |
+| 源码片段 | 1 | 19 | 15 | 0 |
+| 攻击路径 | 16 | 12 | 7 | 0 |
+| PoC用法 | 1 | 28 | 6 | 0 |
+| 补丁 | 33 | 0 | 2 | 0 |
+| PoC代码 | 34 | 0 | 1 | 0 |
+| 模块定位 | 0 | 35 | 0 | 0 |
+| 修复建议 | 30 | 5 | 0 | 0 |
+| 触发条件 | 32 | 3 | 0 | 0 |
+| CVE | 16 | 0 | 0 | 19 |
+| 漏洞描述 | 35 | 0 | 0 | 0 |
+| 版本判定 | 35 | 0 | 0 | 0 |
+| 真库复现 | 3 | 0 | 0 | 32 |
 
 ## 逐案降级/占位明细
 
@@ -219,6 +220,15 @@
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
+### netmanager_ext_networkslice_missing_authz
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- PoC代码: 源级对照,无可执行PoC
+- PoC用法: 通用模板+待补充声明
+- 模块定位: 缺省回退component尾段
+- 补丁: 无补丁文件
+- 版本判定: 6实/0unknown
+
 ### openssl_ocb_oneshot_iv_discard
 - 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
@@ -266,17 +276,17 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [34案] affected
+- [35案] affected
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [18案] wildtrace-candidate-case-0.2
-- [17案] not_affected
+- [19案] wildtrace-candidate-case-0.2
+- [18案] not_affected
 - [15案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [15案] case-specific-validation-0.2
-- [14案] source_verified
+- [15案] source_verified
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c
