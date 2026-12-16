@@ -2,8 +2,8 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "image-framework-p010-budget-wrap",
   "component": "foundation/multimedia/image_framework",
-  "status": "reproduced_equivalent",
-  "runtime_status": "reproduced_equivalent",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
   "cwe_candidate": [
     "CWE-190",
     "CWE-787"
@@ -14,7 +14,7 @@
   "severity_rationale": "YuvP010ToYuv / YuvP010ToRGB10 的 YCRCB_P010 分支用 (size_t(uvOffset) + size_t(uvStride)*uvHeight)*2 计算中间缓冲区大小；uvStride/uvHeight/uvOffset 为 32 位元数据字段，乘积与乘 2 在 size_t 内回绕后可得到 2 并通过 ==0/超 600MB 检查，new uint8_t[2]() 后 swap helper 按 uvOffset=3 写 dst[0..2]（uint16_t，6 字节）→ 堆越界写（ASan heap-buffer-overflow WRITE of size 2）。触发需调用方/解码元数据给出极端 YUVDataInfo 组合（具体跨进程或文件入口未闭合），故 AC:H；后果为堆破坏/进程崩溃（A:H、I:L），定 Medium 5.3。",
   "confirmed_vulnerability": false,
   "new_discovery": true,
-  "discovery_method": "快照缺口复核：本地检出（2026-12-10 01:22 快照）缺上游 2026-12-10 18:38/19:11 合入的 image_framework 安全加固提交 abcf51c4 / dbbfec05（fix(image) / fix(converter): prevent P010 budget byte-count wraparound）→ 人工复核本地修复前代码 → 逐字提取三个函数做等价 ASan harness 复现",
+  "discovery_method": "快照缺口复核：本地检出（2026-12-10 01:22 快照）缺上游 2026-12-10 18:38/19:11 合入的 image_framework 安全加固提交 abcf51c4 / dbbfec05 → 人工复核本地修复前代码 → 逐字提取三个函数做等价 ASan harness 复现 → 2026-12-16 直接驱动树内 x86_64_virt 产出的 libimage_native.z.so 导出符号 NV21P010ToNV12 做真库复现（SIGSEGV in __libc_free, YuvP010ToYuv）",
   "candidate": {
     "source": "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp",
     "lines": [
@@ -32,20 +32,31 @@
     "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:301-340（YuvP010ToRGB10 同形：L318-319 预算、L330 调用）",
     "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:724-751（YuvP010ToYuvParam：L728 uvOffset*2、L731 uvStride*2）",
     "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp:164（YCRCB_P010→NV12 映射）、:794-843（YUVConvertImageFormatOption：L805 GetImageYUVInfo、L833 调用 converter）",
-    "tools/harness/repro/image_p010/extracted.inc（上述三函数逐字副本）、shim.h、harness.cpp、build.sh；evidence/{trigger,control}.log"
+    "tools/harness/repro/image_p010/extracted.inc（上述三函数逐字副本）、shim.h、harness.cpp、build.sh；evidence/{trigger,control}.log",
+    "tools/harness/repro/image_p010_real/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库：libimage_native.z.so NV21P010ToNV12 → SIGSEGV in __libc_free, YuvP010ToYuv）",
+    "cases/image_framework_p010_budget_wrap/poc_real.c（真库 dlopen 驱动）"
   ],
   "runtime_evidence": {
     "archived": true,
     "result": "REPRODUCED",
-    "build": "tools/harness/repro/image_p010/build.sh：host c++ -g -O0 -fsanitize=address -fno-omit-frame-pointer；harness.cpp 含 extracted.inc（image_format_convert_utils.cpp L159-174、L724-751、L753-803 逐字，取自本地 2026-12-10 01:22 检出）+ shim.h（YUVDataInfo / DestConvertInfo / 枚举与常量；SoftDecode 为桩）",
-    "command": "bash tools/harness/repro/image_p010/build.sh [control]",
-    "observed": "trigger：midBufferSize=2 → ASan: heap-buffer-overflow WRITE of size 2 at 0x502000000012（0 bytes after 2-byte region），栈 #0 NV12P010ToNV21P010SoftDecode extracted.inc:17（= 源 L167）、#1 YuvP010ToYuv extracted.inc:84（= 源 L782），trigger_exit=1。control：midBufferSize=12 → YuvP010ToYuv returned true，control_exit=0。",
-    "evidence": "tools/harness/repro/image_p010/evidence/{trigger,control}.log",
-    "scope": "等价 harness：三个函数逐字取自本地修复前文件；shim 仅提供结构体/枚举/常量，SoftDecode（ffmpeg/libyuv 后端）为返回 true 的桩——触发路径在到达它之前即越界，对照路径只验证预算计算与返回。未在设备/服务上运行。"
+    "build": "tools/harness/repro/image_p010_real/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端（--target=x86_64-linux-ohos --sysroot=$OUT/obj/third_party/musl），直接调用随树产出 libimage_native.z.so 的导出符号 NV21P010ToNV12；等价 ASan harness 见 tools/harness/repro/image_p010/（extracted.inc 逐字三函数 + ASan）",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/image_p010_real/run.sh（及 run_gdb.sh）",
+    "observed": "真库 trigger：FfiOhos 接口返回前 midBufferSize=2，NV21P010ToNV12 调用后 SIGSEGV（run_exit=139），gdb #0 __libc_free+150、栈返回地址 libimage_native file offset 0xbcb59 = YuvP010ToYuv；control（midBufferSize=12）NV21P010ToNV12 returned true，control_exit=0。等价 ASan trigger：heap-buffer-overflow WRITE of size 2 at 0x502000000012（0 bytes after 2-byte region），栈 NV12P010ToNV21P010SoftDecode extracted.inc:17（= 源 L167）→ YuvP010ToYuv extracted.inc:84（= 源 L782）；control：returned true。",
+    "evidence": "tools/harness/repro/image_p010_real/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt；等价证据 tools/harness/repro/image_p010/evidence/{trigger,control}.log",
+    "scope": "真库：直接驱动 out/x86_64_virt/multimedia/image_framework/libimage_native.z.so（由树内源码构建，修复前形态），trigger 在 YuvP010ToYuv 释放越界写后的 2 字节 midBuffer 时于 musl __libc_free 触发 SIGSEGV；ASan 等价 harness 逐字提取三函数精确给出 WRITE of size 2。未在设备/服务上运行。",
+    "equivalent_harness": {
+      "build": "tools/harness/repro/image_p010/build.sh：host c++ -g -O0 -fsanitize=address -fno-omit-frame-pointer；harness.cpp 含 extracted.inc（image_format_convert_utils.cpp L159-174、L724-751、L753-803 逐字，取自本地 2026-12-10 01:22 检出）+ shim.h（YUVDataInfo / DestConvertInfo / 枚举与常量；SoftDecode 为桩）",
+      "command": "bash tools/harness/repro/image_p010/build.sh [control]",
+      "observed": "trigger：midBufferSize=2 → ASan: heap-buffer-overflow WRITE of size 2 at 0x502000000012（0 bytes after 2-byte region），栈 #0 NV12P010ToNV21P010SoftDecode extracted.inc:17（= 源 L167）、#1 YuvP010ToYuv extracted.inc:84（= 源 L782），trigger_exit=1。control：midBufferSize=12 → YuvP010ToYuv returned true，control_exit=0。",
+      "evidence": "tools/harness/repro/image_p010/evidence/{trigger,control}.log",
+      "scope": "等价 harness：三个函数逐字取自本地修复前文件；shim 仅提供结构体/枚举/常量，SoftDecode（ffmpeg/libyuv 后端）为返回 true 的桩——触发路径在到达它之前即越界，对照路径只验证预算计算与返回。未在设备/服务上运行。"
+    }
   },
   "reproduction_commands": [
-    "bash tools/harness/repro/image_p010/build.sh          # trigger -> ASan heap-buffer-overflow, exit 1",
-    "bash tools/harness/repro/image_p010/build.sh control  # returned true, exit 0"
+    "bash tools/harness/repro/image_p010/build.sh          # 等价 ASan trigger -> heap-buffer-overflow, exit 1",
+    "bash tools/harness/repro/image_p010/build.sh control  # 等价 control returned true, exit 0",
+    "bash tools/harness/repro/image_p010_real/run.sh       # 真库 trigger -> SIGSEGV (__libc_free), exit 139; control -> true, exit 0",
+    "bash tools/harness/repro/image_p010_real/run_gdb.sh   # 真库 gdb：__libc_free，返回地址 libimage_native 0xbcb59 = YuvP010ToYuv"
   ],
   "fix_recommendation": "按上游 abcf51c4/dbbfec05（master 08b939bc）修复：在 YCRCB_P010 中间缓冲分配前用 64 位无回绕算术校验样本数不超过预算（CheckP010IntermediateBudget：outerSamples = uint64(uvOffset) + uint64(uvStride)*uvHeight，与 PIXEL_MAP_MAX_RAM_SIZE/2 比较），并在 NV12P010ToNV21P010SoftDecode 入口校验 uvStride*uvHeight >= uvOffset/2 以拒绝不一致的 YUVDataInfo；YuvP010ToRGB10 与 YuvP010ToYuv 两处都要调用。见 cases/image_framework_p010_budget_wrap/patch.diff（镜像 patches/image_framework_p010_budget_wrap.patch）。",
   "branch_evidence": {
@@ -80,5 +91,21 @@
       "reference": "2026-12-16 实证：gitcode master 08b939bc（2026-12-15）已含 abcf51c4（2026-12-10 18:38）与 dbbfec05（19:11）：L311-325 CheckP010IntermediateBudget 用 uint64 outerSamples 比较预算、L343/L795/L907 调用，L164-170 uvSamples >= uvOffset/2 守卫 → 已修复；本地 2026-12-10 01:22 检出早于两提交，缺陷在位。"
     }
   },
-  "notes": "第 41 条。性质为「本地检出缺失的上游安全加固」：缺陷与修复均由上游 2026-12-10 提交确认，案例价值在于本地快照（12-10 01:22）仍含修复前代码且已用等价 ASan harness 证明可导致堆越界写；未主张端到端利用链（触发需特定 YUVDataInfo 几何，跨进程/文件入口未闭合），按 Medium 5.3 计。"
+  "notes": "第 41 条。性质为「本地检出缺失的上游安全加固」：缺陷与修复均由上游 2026-12-10 提交确认。证据层级已由等价 ASan harness 升级为真库（2026-12-16）：直接驱动树内 libimage_native.z.so 的导出符号 NV21P010ToNV12，同一几何下 budget=2、进程在 __libc_free 崩溃（run_exit=139，返回地址符号化到 YuvP010ToYuv），control 返回 true；ASan 等价 harness 精确显示 2 字节堆块被写 6 字节（WRITE of size 2）。未主张端到端利用链（触发需特定 YUVDataInfo 几何，跨进程/文件入口未闭合），按 Medium 5.3 计。",
+  "validation_evidence": {
+    "real_library_reproduction": {
+      "date": "2026-12-16",
+      "library": "out/x86_64_virt/multimedia/image_framework/libimage_native.z.so（树内 x86_64_virt 产出；导出符号 OHOS::Media::ImageFormatConvertUtils::NV21P010ToNV12@@1.0）",
+      "result": "trigger：dlopen 真库后调用 NV21P010ToNV12(src, yDInfo{uvStride=0x80000001, uvHeight=0xFFFFFFFE, uvOffset=3}, dest, SRGB)，midBufferSize=2 → SIGSEGV（run_exit=139），崩溃于 __libc_free；control：uvStride=2,uvHeight=1,uvOffset=4（budget=12）→ 返回 true，exit=0。",
+      "frame_attribution": "gdb：SIGSEGV in __libc_free+150；栈上返回地址落 libimage_native.z.so r-xp 段 file offset 0xbcb59，llvm-addr2line（lib.unstripped）符号化为 OHOS::Media::YuvP010ToYuv（image_format_convert_utils.cpp）；ASan 等价 harness 已证明 2 字节 midBuffer 被写 6 字节（NV12P010ToNV21P010SoftDecode）。",
+      "record": "tools/harness/repro/image_p010_real/{client.cpp,run.sh,run_gdb.sh,evidence/{trigger,control,gdb_trigger}.log,evidence/symbolize.txt}"
+    },
+    "equivalent_harness": {
+      "build": "tools/harness/repro/image_p010/build.sh：host c++ -g -O0 -fsanitize=address -fno-omit-frame-pointer；harness.cpp 含 extracted.inc（image_format_convert_utils.cpp L159-174、L724-751、L753-803 逐字，取自本地 2026-12-10 01:22 检出）+ shim.h（YUVDataInfo / DestConvertInfo / 枚举与常量；SoftDecode 为桩）",
+      "command": "bash tools/harness/repro/image_p010/build.sh [control]",
+      "observed": "trigger：midBufferSize=2 → ASan: heap-buffer-overflow WRITE of size 2 at 0x502000000012（0 bytes after 2-byte region），栈 #0 NV12P010ToNV21P010SoftDecode extracted.inc:17（= 源 L167）、#1 YuvP010ToYuv extracted.inc:84（= 源 L782），trigger_exit=1。control：midBufferSize=12 → YuvP010ToYuv returned true，control_exit=0。",
+      "evidence": "tools/harness/repro/image_p010/evidence/{trigger,control}.log",
+      "scope": "等价 harness：三个函数逐字取自本地修复前文件；shim 仅提供结构体/枚举/常量，SoftDecode（ffmpeg/libyuv 后端）为返回 true 的桩——触发路径在到达它之前即越界，对照路径只验证预算计算与返回。未在设备/服务上运行。"
+    }
+  }
 }

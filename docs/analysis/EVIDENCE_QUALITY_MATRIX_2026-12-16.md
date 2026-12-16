@@ -7,6 +7,7 @@
 
 | 案例 | CVE | 漏洞描述 | 触发条件 | 攻击路径 | 源码片段 | PoC代码 | PoC用法 | 模块定位 | 修复建议 | 补丁 | 版本判定 | 真库复现 | 得分 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ability_cj_want_null_element | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | asset_group_ids_overflow | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | audio_usb_mixer_buildunitctl_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | avsession_cj_array_negsize | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
@@ -36,7 +37,8 @@
 | hiappevent_cj_params_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | hiappevent_ffi_watcher_null_filter | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
 | i18n_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 14/20 |
-| image_framework_p010_budget_wrap | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| image_cj_props_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| image_framework_p010_budget_wrap | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | ◐ | 16/22 |
 | insight_intent_query_type_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | installd_copydir_dest_symlink | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | ipc_cj_array_null_validation | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
@@ -57,20 +59,26 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 25 | 0 |
-| 攻击路径 | 16 | 22 | 7 | 0 |
-| PoC用法 | 1 | 38 | 6 | 0 |
-| 补丁 | 43 | 0 | 2 | 0 |
-| 模块定位 | 0 | 45 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 29 |
-| 漏洞描述 | 45 | 0 | 0 | 0 |
-| 触发条件 | 45 | 0 | 0 | 0 |
-| PoC代码 | 45 | 0 | 0 | 0 |
-| 修复建议 | 45 | 0 | 0 | 0 |
-| 版本判定 | 45 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 42 |
+| 源码片段 | 1 | 19 | 27 | 0 |
+| 攻击路径 | 16 | 24 | 7 | 0 |
+| PoC用法 | 1 | 40 | 6 | 0 |
+| 补丁 | 45 | 0 | 2 | 0 |
+| 模块定位 | 0 | 47 | 0 | 0 |
+| 真库复现 | 3 | 1 | 0 | 43 |
+| CVE | 16 | 0 | 0 | 31 |
+| 漏洞描述 | 47 | 0 | 0 | 0 |
+| 触发条件 | 47 | 0 | 0 | 0 |
+| PoC代码 | 47 | 0 | 0 | 0 |
+| 修复建议 | 47 | 0 | 0 | 0 |
+| 版本判定 | 47 | 0 | 0 | 0 |
 
 ## 逐案降级/占位明细
+
+### ability_cj_want_null_element
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
 
 ### asset_group_ids_overflow
 - 攻击路径: 回退到 candidate.entry_point
@@ -234,11 +242,18 @@
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
+### image_cj_props_null_head
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
 ### image_framework_p010_budget_wrap
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
+- 真库复现: 缺evidence zip sha256
 
 ### insight_intent_query_type_null_deref
 - 攻击路径: 回退到 candidate.entry_point
@@ -337,17 +352,17 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [45案] affected
-- [32案] REPRODUCED
-- [29案] wildtrace-candidate-case-0.2
-- [27案] not_affected
+- [47案] affected
+- [34案] REPRODUCED
+- [31案] wildtrace-candidate-case-0.2
+- [29案] not_affected
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [17案] reproduced_equivalent
-- [17案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [19案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [16案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
 - [14案] source_verified
 - [12案] third_party/ffmpeg
@@ -356,12 +371,12 @@
 - [10案] reproduced_rebuilt_library
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
+- [8案] reproduced_real_library
 - [8案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
 - [7案] 0a0c4dd33c (2026-09-10)
 - [6案] FFmpeg 7.1.1, snapshot 2026-06-01
 - [6案] build_all_cases.sh 宿主原生 ASan 重建
 - [6案] 缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。
-- [5案] reproduced_real_library
 - [5案] third_party_ffmpeg
 - [5案] tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）
 - [5案] verified

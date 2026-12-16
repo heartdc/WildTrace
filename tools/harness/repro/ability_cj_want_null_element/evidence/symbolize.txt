@@ -1,0 +1,23 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so
+Crash: SIGSEGV at pc 0x7ffff7d5199d (inside libc++.so std::__h::basic_string::__grow_by_and_replace),
+invoked from ElementName copy triggered by null ElementName dereference.
+
+Raw stack scan found return addresses:
+  0x7ffff7d5199d -> libc++.so file offset 0xd099d (std::__h::basic_string__grow_by_and_replace)
+  0x7ffff0067ac9 -> libcj_ability_ffi.z.so r-xp segment, file offset 0x27ac9
+  0x7ffff4fc6c9d -> libwant.z.so r-xp segment, file offset 0x86c9d
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/ability/ability_runtime/libcj_ability_ffi.z.so 0x27ac9
+=> FFICJWantCreateWithWantInfo.cfi
+   foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp:142
+   (want->SetElement(*element) at L141, element = nullptr)
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/ability/ability_base/libwant.z.so 0x86c9d
+=> OHOS::AppExecFwk::ElementName::GetBundleNameRef() const
+   foundation/ability/ability_base/interfaces/kits/native/want/include/element_name.h:40
+
+Control run: valid FFICJElementNameCreateWithContent handle passed to
+FFICJWantCreateWithWantInfo returned a WantHandle and exit 0.

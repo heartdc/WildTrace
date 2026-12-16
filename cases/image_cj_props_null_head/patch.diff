@@ -1,0 +1,36 @@
+--- a/foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp
++++ b/foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp
+@@ -700,6 +700,10 @@
+         IMAGE_LOGE("[ImageSource] instance not exist %{public}" PRId64, id);
+         return ERR_IMAGE_INIT_ABNORMAL;
+     }
++    if (key.size > 0 && key.head == nullptr) {
++        IMAGE_LOGE("[ImageSource] get image properties key head is nullptr");
++        return ERR_IMAGE_INIT_ABNORMAL;
++    }
+     std::vector<std::string> keyStrArray;
+     for (int64_t i = 0; i < key.size; i++) {
+         keyStrArray.push_back(key.head[i]);
+@@ -723,6 +727,11 @@
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+     if (!instance) {
+         IMAGE_LOGE("[ImageSource] instance not exist %{public}" PRId64, id);
++        errorInfo.code = ERR_IMAGE_INIT_ABNORMAL;
++        return errorInfo;
++    }
++    if (key.size > 0 && key.head == nullptr) {
++        IMAGE_LOGE("[ImageSource] get image properties key head is nullptr");
+         errorInfo.code = ERR_IMAGE_INIT_ABNORMAL;
+         return errorInfo;
+     }
+@@ -760,6 +769,10 @@
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+     if (!instance) {
+         IMAGE_LOGE("[ImageSource] instance not exist %{public}" PRId64, id);
++        return ERR_IMAGE_INIT_ABNORMAL;
++    }
++    if ((key.size > 0 && key.head == nullptr) || (value.size > 0 && value.head == nullptr)) {
++        IMAGE_LOGE("[ImageSource] modify image properties key/value head is nullptr");
+         return ERR_IMAGE_INIT_ABNORMAL;
+     }
+     std::vector<std::string> keyStrArray;

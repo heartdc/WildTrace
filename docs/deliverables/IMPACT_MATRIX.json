@@ -1,4 +1,80 @@
 {
+  "ability_cj_want_null_element": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/ability/ability_runtime",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
+        "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release cj_want_ffi.cpp 4095B：L31 FFICJWantCreateWithWantInfo，L39 cast elementName、L40 SetElement(*element) 无判空 → 同形在位（仅有 V1）。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "ece6c4ad287d52697e626cffc88abf2337530bd4",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release cj_want_ffi.cpp 4107B：L31/L39-40 同形（仅有 V1）→ 在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "67996fa597896ad6e65dfe20074ecc3588bbd4e5",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release cj_want_ffi.cpp 4107B：L31/L39-40 同形 → 在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "af53a61a2e440c21a9f045e824c6406e91833778",
+        "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（af53a61a）cj_want_ffi.cpp 10193B：L132/L140-141 V1、L151/L159-160 V2 均无判空 → 在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "9e413b4d2f522d72bd45d1ce15af9972690771b2",
+        "reference": "2026-12-16 实证：gitcode master 9e413b4d cj_want_ffi.cpp 10193B：L132/L140-141 与 L151/L159-160 仍无 elementName 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      }
+    },
+    "affected_count": 5,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 4
+    }
+  },
   "asset_group_ids_overflow": {
     "cve": "",
     "severity": "High",
@@ -2185,6 +2261,82 @@
         "verdict": "affected",
         "source_commit": "0f769d4d04c1911dc7bceed74034b9fe185dfa48",
         "reference": "2026-12-16 实证：gitee master（0f769d4d）与本地检出同形（i18n_ffi.cpp L52-54），std::string(locale) 无判空；重建库已复现 SIGSEGV。"
+      }
+    },
+    "affected_count": 4,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 3
+    }
+  },
+  "image_cj_props_null_head": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/multimedia/image_framework",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
+        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp 不存在（raw 404；CJ 图像 FFI 未引入该分支）→ not_affected。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件 53734B，仅含 GetSupportedFormats/Packer 等早期入口，无 FfiImageImageSourceImplGetImageProperties/ModifyImageProperties（属性数组 FFI 未引入）→ not_affected。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release image_ffi.cpp 69581B：L628 FfiImageImageSourceImplGetImageProperties，L636-639 循环 key.head[i] 无判空（L652 Modify 直接传 key.head）→ 同形在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release image_ffi.cpp 58422B：L615 GetImageProperties、L623-626 key.head[i] 循环无判空；L639 Modify 直传 head → 同形在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
+        "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（a495bcfa）image_ffi.cpp 62778B：L673/L697/L734 三函数，L683/L709/L744/L748 均对 key.head[i]/value.head[i] 无判空 → 同形在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
+        "reference": "2026-12-16 实证：gitcode master 08b939bc（2026-12-15）image_ffi.cpp 64249B：L695 GetImageProperties、L704-705 循环 key.head[i] 仍无判空；V2/Modify 同形 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
       }
     },
     "affected_count": 4,

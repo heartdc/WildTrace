@@ -65,3 +65,20 @@ control: uvStride=2 uvHeight=1 uvOffset=4 -> midBufferSize=12 -> YuvP010ToYuv re
 - 未证：端到端攻击入口。触发需要调用方/元数据给出极端 `YUVDataInfo` 平面几何（非典型解码宽高组合），
   跨进程 PixelMap 或文件解析到该几何的链路未闭合，故按 Medium 5.3、AC:H 计，不主张任意攻击者可直接触发。
 - 性质说明：这是「本地快照缺失的更上游安全加固」，非独立 CVE；案例价值在快照缺口确认 + ASan 证据。
+
+## 五、真库升级（2026-12-16 复核）
+
+- 真库：`out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`（树内构建，导出符号
+  `OHOS::Media::ImageFormatConvertUtils::NV21P010ToNV12@@1.0`）。
+- 驱动：`tools/harness/repro/image_p010_real/`（`client.cpp` dlopen 真库，`run.sh` / `run_gdb.sh`，musl 加载器）；
+  `cases/image_framework_p010_budget_wrap/poc_real.c` 为同源驱动。
+- 结果：
+  - trigger：`uvStride=0x80000001 uvHeight=0xFFFFFFFE uvOffset=3` → budget=2 → `NV21P010ToNV12` 内 SIGSEGV
+    （`run_exit=139`）；gdb `#0 __libc_free+150`，栈返回地址落 `libimage_native.z.so` file offset `0xbcb59`，
+    `llvm-addr2line` 符号化为 `OHOS::Media::YuvP010ToYuv`。
+  - control：`uvStride=2 uvHeight=1 uvOffset=4` → budget=12 → 返回 true，exit=0。
+- 解释：真库同样把中间缓冲按回绕后的 2 字节分配，`NV12P010ToNV21P010SoftDecode` 写 6 字节破坏堆后，
+  `delete[] midBuffer` 进入 musl `__libc_free` 崩溃；等价 ASan harness 已逐字确认 `WRITE of size 2`。
+- 证据文件：`tools/harness/repro/image_p010_real/evidence/{trigger,control,gdb_trigger}.log`、
+  `symbolize.txt`。
+- 层级由 `reproduced_equivalent` 升为 `reproduced_real_library`。

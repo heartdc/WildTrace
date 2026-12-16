@@ -1,0 +1,24 @@
+--- a/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp
++++ b/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp
+@@ -131,6 +131,10 @@
+ // Attention: The function does not handle entities.
+ WantHandle FFICJWantCreateWithWantInfo(CJWantParams params)
+ {
++    if (params.elementName == nullptr) {
++        TAG_LOGE(AAFwkTag::DEFAULT, "null elementName");
++        return nullptr;
++    }
+     Want* want = new (std::nothrow) Want();
+     if (want == nullptr) {
+         TAG_LOGE(AAFwkTag::DEFAULT, "null want");
+@@ -150,6 +154,10 @@
+ 
+ WantHandle FFICJWantCreateWithWantInfoV2(CJWantParamsV2 params)
+ {
++    if (params.elementName == nullptr) {
++        TAG_LOGE(AAFwkTag::DEFAULT, "null elementName");
++        return nullptr;
++    }
+     Want* want = new (std::nothrow) Want();
+     if (want == nullptr) {
+         TAG_LOGE(AAFwkTag::DEFAULT, "null want");

@@ -1,0 +1,13 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/multimedia/image_framework/libcj_image_ffi.z.so
+Crash: SIGSEGV at pc 0x7ffff11626c1; no libc frame (direct null deref of key.head[0])
+Crash address maps to libcj_image_ffi.z.so r-xp segment, file offset 0x226c1
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/multimedia/image_framework/libcj_image_ffi.z.so 0x226c1
+=> FfiImageImageSourceImplGetImageProperties.cfi
+   foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:705
+   (loop: keyStrArray.push_back(key.head[i]);
+
+Control run: valid CArrString{"Orientation",1} -> CreateImageSourceByPath id=1 errCode=0,
+GetImageProperties returned 0, exit 0. Trigger supplied {head=nullptr,size=1}.

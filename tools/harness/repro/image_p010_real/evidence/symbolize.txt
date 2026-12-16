@@ -1,0 +1,14 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/multimedia/image_framework/libimage_native.z.so
+Crash: SIGSEGV in __libc_free + 150 (musl libc.so)
+Stack return address (gdb frame #1): 0x7ffff5f3cb59 -> libimage_native.z.so r-xp segment, file offset 0xbcb59
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/multimedia/image_framework/libimage_native.z.so 0xbcb59
+=> OHOS::Media::YuvP010ToYuv(unsigned char const*, OHOS::Media::YUVDataInfo const&, OHOS::Media::PixelFormat, OHOS::Media::DestConvertInfo&, OHOS::Media::PixelFormat)
+   foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
+
+Interpretation: YuvP010ToYuv allocated a 2-byte midBuffer (wrapped budget), the
+NV12P010ToNV21P010SoftDecode copy wrote 6 bytes into it (proved by the ASan
+harness in tools/harness/repro/image_p010), and the corrupted heap aborts in
+__libc_free when YuvP010ToYuv releases the buffer. Control geometry returns true.

@@ -4,6 +4,7 @@
 
 | 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ability_cj_want_null_element | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | asset_group_ids_overflow | — | High (7.1) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 |
 | audio_usb_mixer_buildunitctl_null_deref | — | Medium (5.5) | other | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | avsession_cj_array_negsize | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
@@ -33,6 +34,7 @@
 | hiappevent_cj_params_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | hiappevent_ffi_watcher_null_filter | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | i18n_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
+| image_cj_props_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | image_framework_p010_budget_wrap | — | Medium (5.3) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 |
 | insight_intent_query_type_null_deref | — | Medium (4.4) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 |
 | installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
@@ -50,7 +52,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 
-**总计**：45 案 × 6 分支 = **270 格**（203 + 60 + 7 + 0）；🔴 证实 affected 203 格（检出级 39 / 钉版联接 72 / 符号探测 92）；— 证实不受影响 60 格；✅ 证实已修复 7 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：47 案 × 6 分支 = **282 格**（212 + 63 + 7 + 0）；🔴 证实 affected 212 格（检出级 41 / 钉版联接 72 / 符号探测 99）；— 证实不受影响 63 格；✅ 证实已修复 7 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -63,6 +65,7 @@
 
 | 案例 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master |
 |---|---|---|---|---|---|---|
+| ability_cj_want_null_element | ？ | ？ | ？ | ？ | ？ | ？ |
 | asset_group_ids_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | audio_usb_mixer_buildunitctl_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | avsession_cj_array_negsize | ？ | ？ | ？ | ？ | ？ | ？ |
@@ -92,6 +95,7 @@
 | hiappevent_cj_params_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
 | hiappevent_ffi_watcher_null_filter | ？ | ？ | ？ | ？ | ？ | ？ |
 | i18n_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
+| image_cj_props_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
 | image_framework_p010_budget_wrap | ？ | ？ | ？ | ？ | ？ | ？ |
 | insight_intent_query_type_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | installd_copydir_dest_symlink | ？ | ？ | ？ | ？ | ？ | ？ |

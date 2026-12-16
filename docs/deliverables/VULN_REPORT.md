@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十一条新发现（第 25-45 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十三条新发现（第 25-47 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：45 个案例（公开 CVE 缺口回验 16 条 + 新发现 29 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 17、源级 13
+分析范围：47 个案例（公开 CVE 缺口回验 16 条 + 新发现 31 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 8、重建库 10、等价 16、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 17**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 8**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -44,11 +44,11 @@
 | foundation/multimedia/av_session | 1 | 1 |
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
-| foundation/multimedia/image_framework | 1 | 1 |
-| foundation/ability/ability_runtime | 1 | 1 |
+| foundation/multimedia/image_framework | 2 | 2 |
+| foundation/ability/ability_runtime | 2 | 2 |
 | base/security/asset | 1 | 1 |
 | foundation/graphic/graphic_2d | 1 | 1 |
-| **合计** | **45** | **32** |
+| **合计** | **47** | **34** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -112,11 +112,13 @@
 | 38 | tee_os_kernel_procmgr_unlock_after_free | 新发现 | CWE-416 | base/tee/tee_os_kernel | v9 P8_use_after_free → 核读 + 等价 ASan | High (7.1) | ✅ 等价（ASan） |
 | 39 | dsoftbus_compress_flag_prefix_cmp | 新发现 | CWE-697 | foundation/communication/dsoftbus | v9 P11_cmp_bypass → 核读 + 等价 harness | Low (3.5) | ✅ 等价（ASan） |
 | 40 | usb_ddk_permission_dangling_fnptr | 新发现 | CWE-672 | drivers/peripheral/usb | 人工核读（P10 复核时发现）→ 等价 harness | Medium (5.3) | ✅ 等价（SIGSEGV） |
-| 41 | image_framework_p010_budget_wrap | 新发现 | CWE-190 / CWE-787 | foundation/multimedia/image_framework | 快照缺口复核（上游加固 abcf51c4/dbbfec05）→ 等价 ASan | Medium (5.3) | ✅ 等价（ASan） |
+| 41 | image_framework_p010_budget_wrap | 新发现 | CWE-190 / CWE-787 | foundation/multimedia/image_framework | 快照缺口复核（上游加固 abcf51c4/dbbfec05）→ 等价 ASan + 真库 libimage_native SIGSEGV | Medium (5.3) | ✅ 真库（SIGSEGV） |
 | 42 | insight_intent_query_type_null_deref | 新发现 | CWE-476 | foundation/ability/ability_runtime | 快照缺口复核（上游修复 7cdf147c）→ 等价 ASan | Medium (4.4) | ✅ 等价（ASan） |
 | 43 | bundle_router_map_deep_copy_stack_overflow | 新发现 | CWE-674 | foundation/bundlemanager/bundle_framework | 快照缺口复核（上游加固 87847710 / MR !12628）→ 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 44 | asset_group_ids_overflow | 新发现 | CWE-787 / CWE-125 | base/security/asset | 快照缺口复核（上游修复 7ca53ef3）→ 等价 ASan | High (7.1) | ✅ 等价（ASan） |
 | 45 | egl_mesa_null_hook | 新发现 | CWE-476 | foundation/graphic/graphic_2d | 快照缺口复核（上游修复 9c208058）→ 等价 ASan | Medium (4.7) | ✅ 等价（ASan） |
+| 46 | image_cj_props_null_head | 新发现 | CWE-476 | foundation/multimedia/image_framework | 真库库审计（libcj_image_ffi 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 47 | ability_cj_want_null_element | 新发现 | CWE-476 | foundation/ability/ability_runtime | 真库库审计（libcj_ability_ffi 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 
 ## cjson_merge_alias
 
@@ -5527,7 +5529,19 @@ control: [run] control uvStride=0x00000002 uvHeight=0x00000001 uvOffset=4 -> mid
          control_exit=0
 ```
 
-**层级为「等价 harness」**：三个函数逐字取自本地修复前文件；shim 仅提供 `YUVDataInfo`/`DestConvertInfo` 等类型与常量，`SoftDecode`（ffmpeg/libyuv 后端）为桩（触发路径在到达它之前即越界，对照路径返回 true）。未在设备/服务上运行。
+**等价 harness（保留作逐字节对照）**：三个函数逐字取自本地修复前文件；shim 仅提供 `YUVDataInfo`/`DestConvertInfo` 等类型与常量，`SoftDecode`（ffmpeg/libyuv 后端）为桩（触发路径在到达它之前即越界，对照路径返回 true）。
+
+**真库复验（2026-12-16，真库 libimage_native.z.so）**：直接 dlopen 树内 x86_64_virt 产出的 `libimage_native.z.so`，调用其导出符号 `OHOS::Media::ImageFormatConvertUtils::NV21P010ToNV12@@1.0`（客户端 `poc_real.c`，脚本 `tools/harness/repro/image_p010_real/run.sh`）：
+
+```
+trigger: [run] trigger real libimage_native NV21P010ToNV12 uvStride=0x80000001 uvHeight=0xFFFFFFFE uvOffset=3 -> budget=2
+         SIGSEGV（run_exit=139）；gdb #0 __libc_free+150，栈返回地址落 libimage_native.z.so file offset 0xbcb59
+         llvm-addr2line(lib.unstripped)：OHOS::Media::YuvP010ToYuv（image_format_convert_utils.cpp）
+control: [run] control ... uvStride=0x00000002 uvHeight=0x00000001 uvOffset=4 -> budget=12
+         [run] NV21P010ToNV12 returned true，control_exit=0
+```
+
+即同一几何下真库分配 2 字节 `midBuffer`，交换循环写坏堆后由 `delete[]` 触发 `__libc_free` 崩溃；ASan 等价 harness 精确指出越界写为 `WRITE of size 2`。证据：`tools/harness/repro/image_p010_real/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
 
 ### 4. 影响分析
 
@@ -5979,6 +5993,164 @@ if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {
 
 ---
 
+## image-cj-props-null-head
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/multimedia/image_framework（CJ 图像 FFI 库 libcj_image_ffi.z.so） |
+| 源码文件 | frameworks/kits/cj/src/image_ffi.cpp |
+| 关键行号 | `FfiImageImageSourceImplGetImageProperties` L695-717（L704-706 `keyStrArray.push_back(key.head[i])`）；`FfiImageImageSourceImplGetImagePropertiesV2` L719-755（L730-732 `emplace_back(key.head[i])`）；`FfiImageImageSourceImplModifyImageProperties` L757-775（L766-772 key/value 两段循环） |
+| CVE 编号 | （新发现；master 08b939bc 仍无修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | CJ FFI 导出入口以 `key.size` 为循环边界直接解引用 `key.head[i]`，未校验 `head` 是否为空；合法 ImageSource id 下传入 `CArrString{head=NULL,size>0}` 即空指针解引用（真库 SIGSEGV，image_ffi.cpp:705，run_exit=139），影响限调用进程 |
+
+```cpp
+    // image_ffi.cpp L703-706（GetImageProperties；V2/Modify 同形）
+    std::vector<std::string> keyStrArray;
+    for (int64_t i = 0; i < key.size; i++) {
+        keyStrArray.push_back(key.head[i]);     // key.head == nullptr 时解引用空地址
+    }
+```
+
+### 2. 漏洞详细描述
+
+`libcj_image_ffi.z.so` 导出三个图像属性入口：`FfiImageImageSourceImplGetImageProperties`（L695）、`FfiImageImageSourceImplGetImagePropertiesV2`（L719）与 `FfiImageImageSourceImplModifyImageProperties`（L757）。三者在 `FFIData::GetData<ImageSourceImpl>(id)` 成功后，直接按调用方传入的 `CArrString{char** head; int64_t size;}` 以 `size` 为边界循环访问 `head[i]`，没有任何 `size > 0 && head == nullptr` 的校验；`ModifyImageProperties` 对 `key` 与 `value` 各有一组同形循环。
+
+真库复现：先调用公开 FFI 导出 `FfiOHOSCreateImageSourceByPath` 打开任意有效图片（1x1 PNG，返回 id=1、errCode=0），再调用 `FfiImageImageSourceImplGetImageProperties(id, {head=nullptr,size=1}, &value)`，在 L705 解引用空指针触发 SIGSEGV。`GetImagePropertiesV2` 与 `ModifyImageProperties` 的循环未单独触发，但代码形态相同，修复需一并覆盖。
+
+**前置条件（如实说明）**：`CArrString` 由 CJ 调用方填充，正常 ArkTS 编译器生成的数组 head 非空；此缺陷属于 FFI 边界对畸形结构的信任问题（与本案族 UDMF/IPC/KV 等 CJ 数组 head 未判空同类），需直接以畸形 `CArrString` 调用 FFI 导出。影响限于调用进程，按 CWE-476、Medium 5.5 计。
+
+**上游状态**：本地 2026-12-10 快照与各分支（v5.1/v6.0/v7.0）均无 head 判空；2026-12-16 复核 gitcode master 08b939bc（2026-12-15）仍无判空（L704-706），该缺陷未见上游修复，修复建议见本报告补丁。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/image_cj_props_null_head/poc.c） */
+uint32_t err = 0;
+int64_t id = create_by_path("tiny.png", &err);        /* -> id=1, err=0 */
+CArrString key = { nullptr, 1 };                       /* head=NULL, size=1 */
+get_props(id, key, &value);                            /* image_ffi.cpp:705 SEGV */
+```
+
+完整驱动见 `cases/image_cj_props_null_head/poc.c`；脚本 `tools/harness/repro/image_cj_props_null_head/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_image_ffi.z.so）**：
+
+```
+trigger: [run] FfiOHOSCreateImageSourceByPath -> id=1 errCode=0
+         [run] trigger GetImageProperties head=0 size=1
+         (SIGSEGV) trigger_exit=139
+         gdb: pc -> libcj_image_ffi.z.so file offset 0x226c1
+         llvm-addr2line(lib.unstripped)：FfiImageImageSourceImplGetImageProperties.cfi image_ffi.cpp:705
+control: [run] control GetImageProperties head=0x... size=1（"Orientation"）
+         [run] GetImageProperties returned 0，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libcj_image_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译（未复制被测实现）。证据：`tools/harness/repro/image_cj_props_null_head/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/multimedia/image_framework` 的 `libcj_image_ffi.z.so`（CJ 图像属性 FFI）。
+- **影响功能**：`FfiImageImageSourceImplGetImageProperties` / `GetImagePropertiesV2` / `ModifyImageProperties`；经 `FfiOHOSCreateImageSourceByPath` 等取得 ImageSource id 后调用。
+- **影响版本**：v5.1 / v6.0 / v7.0 与 master（08b939bc）均含未判空循环 → affected；v4.1 无 image_ffi.cpp、v5.0 尚未引入属性数组 FFI → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+在三个入口循环前校验 `head`/`size` 组合（补丁见 `cases/image_cj_props_null_head/patch.diff`，镜像 `patches/image_cj_props_null_head.patch`）：
+
+```cpp
+if (key.size > 0 && key.head == nullptr) {
+    IMAGE_LOGE("[ImageSource] key head is nullptr");
+    return ERR_IMAGE_INIT_ABNORMAL;      // V2 置 errorInfo.code 后返回
+}
+```
+
+`ModifyImageProperties` 同时校验 `key` 与 `value`。建议在 CJ FFI 公共层统一提供 `CArrString` 校验 helper，覆盖全部数组参数入口。
+
+---
+
+## ability-cj-want-null-element
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/ability/ability_runtime（CJ Ability FFI 库 libcj_ability_ffi.z.so） |
+| 源码文件 | frameworks/cj/ffi/cj_want_ffi.cpp |
+| 关键行号 | `FFICJWantCreateWithWantInfo` L132-149（L140 cast、L141 `want->SetElement(*element)`）；`FFICJWantCreateWithWantInfoV2` L151-174（L159-160 同形）；结构定义 `cj_want_ffi.h:29-37,63-64` |
+| CVE 编号 | （新发现；master 9e413b4d 仍无修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | CJ FFI 导出函数将 `CJWantParams.elementName` 直接 `reinterpret_cast` 为 `ElementName*` 并解引用 `SetElement(*element)`，未判空；传 `elementName=NULL` 的零初始化参数即触发空指针解引用（真库 SIGSEGV，返回地址符号化到 cj_want_ffi.cpp:142，run_exit=139） |
+
+```cpp
+// cj_want_ffi.cpp L132-142（V2 位于 L151-160）
+WantHandle FFICJWantCreateWithWantInfo(CJWantParams params)
+{
+    Want* want = new (std::nothrow) Want();
+    ...
+    auto element = reinterpret_cast<ElementName*>(params.elementName);
+    want->SetElement(*element);          // elementName == nullptr 时解引用空指针
+```
+
+### 2. 漏洞详细描述
+
+`FFICJWantCreateWithWantInfo`（与 V2）是 `libcj_ability_ffi.z.so` 导出的 C 接口，接收按值传入的 `CJWantParams`（字段 `ElementNameHandle elementName` 等）。函数分配 `Want` 后把 `params.elementName` 直接 `reinterpret_cast<ElementName*>` 并调用 `want->SetElement(*element)`，全程不检查句柄是否为空。传零初始化 `CJWantParams`（`elementName=NULL`，其余 `uri/action/wantType/parameters` 置为空串、`flags=0`）时，`SetElement` 对空 `ElementName` 做 `std::string` 拷贝，崩溃于 libc++ `basic_string::__grow_by_and_replace`；gdb 栈上返回地址映射回 `libcj_ability_ffi.z.so` 的 `FFICJWantCreateWithWantInfo.cfi`（`cj_want_ffi.cpp:142`），并可见 `libwant.z.so` 的 `ElementName::GetBundleNameRef`。V2 在 L159-160 同形。
+
+**前置条件（如实说明）**：与 CJ 数组 head 未判空族同类，需直接向 FFI 导出传入畸形 `CJWantParams`（正常 CJ 运行时创建的 `ElementNameHandle` 非空）；影响限于调用进程，按 CWE-476、Medium 5.5 计。对照使用 `FFICJElementNameCreateWithContent` 构造有效句柄，函数正常返回 `WantHandle`。
+
+**上游状态**：本地 2026-12-10 快照与 v5.0/v5.1/v6.0/v7.0 均无判空；2026-12-16 复核 gitcode master 9e413b4d 仍无判空（L140-141、L159-160），未见上游修复，修复建议见本报告补丁。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/ability_cj_want_null_element/poc.c） */
+CJWantParams params = {0};
+params.elementName = NULL;                  /* trigger；control 用 FFICJElementNameCreateWithContent 句柄 */
+params.uri = ""; params.action = ""; params.wantType = ""; params.parameters = "{}";
+create_want(params);                        /* FFICJWantCreateWithWantInfo → SetElement(*nullptr) */
+```
+
+完整驱动见 `cases/ability_cj_want_null_element/poc.c`；脚本 `tools/harness/repro/ability_cj_want_null_element/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_ability_ffi.z.so）**：
+
+```
+trigger: [run] trigger FFICJWantCreateWithWantInfo elementName=0
+         (SIGSEGV) trigger_exit=139
+         gdb: #0 libc++ basic_string::__grow_by_and_replace；栈返回地址 libcj_ability_ffi file offset 0x27ac9
+         llvm-addr2line(lib.unstripped)：FFICJWantCreateWithWantInfo.cfi cj_want_ffi.cpp:142
+         （libwant 0x86c9d = ElementName::GetBundleNameRef, element_name.h:40）
+control: [run] control valid ElementName handle=0x...
+         [run] FFICJWantCreateWithWantInfo returned 0x...，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/ability_cj_want_null_element/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/ability/ability_runtime` 的 `libcj_ability_ffi.z.so`（CJ Want FFI）。
+- **影响功能**：`FFICJWantCreateWithWantInfo` / `FFICJWantCreateWithWantInfoV2`；CJ 侧构造 Want 时调用。
+- **影响版本**：v5.0 / v5.1 / v6.0（仅 V1，L31/L39-40）与 v7.0 / master（V1+V2，L140-141/L159-160）均无判空 → affected；v4.1 无 cj_want_ffi.cpp → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+在两个函数分配 `Want` 前判空（补丁见 `cases/ability_cj_want_null_element/patch.diff`，镜像 `patches/ability_cj_want_null_element.patch`）：
+
+```cpp
+if (params.elementName == nullptr) {
+    TAG_LOGE(AAFwkTag::DEFAULT, "null elementName");
+    return nullptr;
+}
+```
+
+---
+
 ---
 
 ## 审计范围、误报与负结果
@@ -6028,7 +6200,7 @@ if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 45 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 47 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

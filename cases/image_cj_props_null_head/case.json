@@ -1,0 +1,81 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "image-cj-props-null-head",
+  "component": "foundation/multimedia/image_framework",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 库 libcj_image_ffi.z.so 导出入口：FfiImageImageSourceImplGetImageProperties/V2/ModifyImageProperties 遍历 CArrString（head,size）时以 key.size 为循环边界直接解引用 key.head[i]，未校验 head 是否为空。通过 FfiOHOSCreateImageSourceByPath 取得有效 ImageSource id 后传入 {head=NULL,size=1} 即空指针解引用（真库 SIGSEGV run_exit=139，image_ffi.cpp:705）；影响限于调用进程（A:H），按 Medium 5.5 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：已构建 CJ FFI 库 libcj_image_ffi.z.so 导出 FfiImageImageSourceImplGetImageProperties 等 → 人工核读 image_ffi.cpp 数组循环缺 head 判空 → 真库 dlopen 驱动：创建合法 ImageSource id 后传入 CArrString{head=NULL,size=1} 触发 SIGSEGV（gdb 符号化到 image_ffi.cpp:705）",
+  "candidate": {
+    "source": "foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp",
+    "lines": [
+      695,
+      774
+    ],
+    "entry_point": "FfiImageImageSourceImplGetImageProperties（L695）/ GetImagePropertiesV2（L719）/ ModifyImageProperties（L757）；ImageSource id 经 FfiOHOSCreateImageSourceByPath 获取",
+    "input_type": "CArrString { char** head; int64_t size; }（CJ 结构体，直接经 FFI 导出传入）；head=NULL, size>0",
+    "description": "FfiImageImageSourceImplGetImageProperties 在 FFIData::GetData<ImageSourceImpl>(id) 成功后，以 `for (int64_t i = 0; i < key.size; i++) keyStrArray.push_back(key.head[i]);` 遍历调用方传入的 CArrString，未检查 key.head；GetImagePropertiesV2（emplace_back 同形）与 ModifyImageProperties（key/value 两段循环）同理。CArrString 两字段由调用方填充，传 {head=NULL,size>0} 时 key.head[i] 解引用空指针，SIGSEGV 落在库内 L705（V2/Modify 同族）。上游 master（08b939bc）仍无判空，修复建议见 patch.diff。"
+  },
+  "trigger_conditions": "先用 FfiOHOSCreateImageSourceByPath 打开任意有效图片文件取得 ImageSource id（本例 1x1 PNG，返回 id=1, errCode=0）；再调用 FfiImageImageSourceImplGetImageProperties(id, CArrString{head=nullptr,size=1}, &value)。对照：key={{\"Orientation\"},1} 返回 0。",
+  "evidence_locations": [
+    "foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:695-717（GetImageProperties：L704-706 循环 key.head[i] 未判空）",
+    "foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:719-755（GetImagePropertiesV2：L730-732 emplace_back(key.head[i]) 同形）",
+    "foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:757-775（ModifyImageProperties：L766-772 key/value 两段 head[i] 循环）",
+    "tools/harness/repro/image_cj_props_null_head/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库 SIGSEGV at image_ffi.cpp:705）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/image_cj_props_null_head/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端（--target=x86_64-linux-ohos --sysroot=$OUT/obj/third_party/musl），直接驱动随树产出的 libcj_image_ffi.z.so（导出符号 FfiOHOSCreateImageSourceByPath / FfiImageImageSourceImplGetImageProperties）",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/image_cj_props_null_head/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：FfiOHOSCreateImageSourceByPath -> id=1 errCode=0；随后 GetImageProperties head=0 size=1 → SIGSEGV（run_exit=139），gdb pc 映射 libcj_image_ffi.z.so file offset 0x226c1、llvm-addr2line 符号化为 FfiImageImageSourceImplGetImageProperties.cfi image_ffi.cpp:705。control：head 指向 \"Orientation\" size=1 → GetImageProperties returned 0，control_exit=0。",
+    "evidence": "tools/harness/repro/image_cj_props_null_head/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/multimedia/image_framework/libcj_image_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/image_cj_props_null_head/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0",
+    "bash tools/harness/repro/image_cj_props_null_head/run_gdb.sh      # gdb：libcj_image_ffi 0x226c1 = image_ffi.cpp:705"
+  ],
+  "fix_recommendation": "在 FfiImageImageSourceImplGetImageProperties / GetImagePropertiesV2 进入循环前校验 `if (key.size > 0 && key.head == nullptr) return ERR_IMAGE_INIT_ABNORMAL;`（V2 置 errorInfo.code 后返回）；ModifyImageProperties 同时校验 key 与 value 的 head/size 组合。补丁见 cases/image_cj_props_null_head/patch.diff（镜像 patches/image_cj_props_null_head.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp 不存在（raw 404；CJ 图像 FFI 未引入该分支）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件 53734B，仅含 GetSupportedFormats/Packer 等早期入口，无 FfiImageImageSourceImplGetImageProperties/ModifyImageProperties（属性数组 FFI 未引入）→ not_affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release image_ffi.cpp 69581B：L628 FfiImageImageSourceImplGetImageProperties，L636-639 循环 key.head[i] 无判空（L652 Modify 直接传 key.head）→ 同形在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release image_ffi.cpp 58422B：L615 GetImageProperties、L623-626 key.head[i] 循环无判空；L639 Modify 直传 head → 同形在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（a495bcfa）image_ffi.cpp 62778B：L673/L697/L734 三函数，L683/L709/L744/L748 均对 key.head[i]/value.head[i] 无判空 → 同形在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
+      "reference": "2026-12-16 实证：gitcode master 08b939bc（2026-12-15）image_ffi.cpp 64249B：L695 GetImageProperties、L704-705 循环 key.head[i] 仍无判空；V2/Modify 同形 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+    }
+  },
+  "notes": "第 46 条。真库级新发现（非快照缺口）：树内 x86_64_virt 产出的 libcj_image_ffi.z.so 直接驱动复现；FfiOHOSCreateImageSourceByPath 取得合法 id 后，CArrString{head=NULL,size=1} 在 image_ffi.cpp:705 空指针解引用（gdb 符号化确认）。v5.1/v6.0/v7.0/master 受影响，v4.1 无文件、v5.0 未引入该批属性 FFI。master 仍无修复。"
+}
