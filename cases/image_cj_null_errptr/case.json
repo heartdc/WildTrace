@@ -1,0 +1,81 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "image-cj-null-errptr",
+  "component": "foundation/multimedia/image_framework",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 库 libcj_image_ffi.z.so 导出 20 个 ImageSource/ImageCreator/Picture/Metadata 入口（均接收 uint32_t *errCode 或 errorCode），入口未判 errCode 为空即把 *errCode 作为 uint32_t& 传入 ImageSourceImpl::CreateImageSource，或直接解引用判断错误码；传 errCode=NULL 时进入 ImageSource::DoImageSourceCreate（image_source.cpp:380 `errorCode = ERR_IMAGE_SOURCE_DATA`）写地址 0 → SIGSEGV（真库 run_exit=139，反汇编 `movl $62980110,(%r15)`）。影响限调用进程，按 Medium 5.5 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：libcj_image_ffi.z.so 导出 69 个 FFI 入口，其中 20 个带 uint32_t* errCode/errorCode → 核读 image_ffi.cpp 发现所有入口均未判 errCode 为空，FfiOHOSCreateImageSourceByPath 将 *errCode 以引用传入 ImageSource::DoImageSourceCreate → 真库 dlopen 驱动：以无效路径 + errCode=NULL 触发 SIGSEGV（gdb 符号化到 image_source.cpp:380）",
+  "candidate": {
+    "source": "foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp",
+    "lines": [
+      46,
+      70
+    ],
+    "entry_point": "FfiOHOSCreateImageSourceByPath（image_ffi.cpp:46-70）；同文件 20 个带 uint32_t* errCode/errorCode 的导出入口（51 处 *errCode + 23 处 *errorCode）",
+    "input_type": "char* uri 为任意路径（如 \"/nonexistent-img\" 触发失败分支）；uint32_t* errCode = NULL",
+    "description": "image_ffi.cpp 中 20 个 CJ FFI 导出入口（FfiOHOSCreateImageSourceByPath/PathWithOption/ByFd/ByFdWithOption/ByBuffer/ByBufferWithOption/ByRawFile、FfiOHOSCreateIncrementalSource、FfiOHOSImageSourceGetImageInfo/V2、FfiOHOSGetSupportedFormats、FfiOHOSGetImageProperty、FfiOHOSImageSourceCreatePixelMapList/V2、FfiOHOSImageSourceGetDelayTime、FfiImageImageSourceImplGetDisposalTypeList、FFiOHOSImageCreatorDequeueImage、FfiImagePictureImplCreatePicture、FfiImagePictureImplGetMetadata、FfiImageMetadataImplGetAllProperties）均接收 uint32_t* errCode（或 errorCode）输出指针且不判空。以 FfiOHOSCreateImageSourceByPath 为例，L49-50 将路径与 `*errCode` 传入 `ImageSourceImpl::CreateImageSource(const std::string&, uint32_t&)`，内部进入 `ImageSource::DoImageSourceCreate(..., uint32_t &errorCode, ...)`，在 image_source.cpp:380 先写 `errorCode = ERR_IMAGE_SOURCE_DATA;`（62980110/0x03C1000E）；errCode 为 NULL 时该引用绑定空地址，写操作 SIGSEGV。v5.0-6.0 入口向 CreateImageSource 传 errCode 指针并在返回后立即 `if (*errCode != SUCCESS_CODE)`，同样空指针解引用。master 08b939bc 仍未判空。"
+  },
+  "trigger_conditions": "调用 FfiOHOSCreateImageSourceByPath(\"/nonexistent-img\", nullptr)。对照：errCode 指向有效 uint32_t 时返回 id=-1、err=62980110；FfiOHOSCreateImageSourceByFd(-1, &err) 同返回 id=-1、err=62980110，control_exit=0。",
+  "evidence_locations": [
+    "foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:46-70（FfiOHOSCreateImageSourceByPath：L50 `ImageSourceImpl::CreateImageSource(path, *errCode)`，L51 解引用）",
+    "foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:78-210,218-684,1493-1725（其余 19 个带 errCode/errorCode 入口同形）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/codec/src/image_source.cpp:378-381（DoImageSourceCreate：L380 `errorCode = ERR_IMAGE_SOURCE_DATA;`）",
+    "tools/harness/repro/image_cj_null_errptr/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库 SIGSEGV at image_source.cpp:380）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/image_cj_null_errptr/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端（--target=x86_64-linux-ohos --sysroot=$OUT/obj/third_party/musl），直接驱动随树产出 libcj_image_ffi.z.so（dlsym FfiOHOSCreateImageSourceByPath / ByFd）",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/image_cj_null_errptr/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：FfiOHOSCreateImageSourceByPath(\"/nonexistent-img\", errCode=0) 打印调用行后 SIGSEGV（run_exit=139）；gdb pc 0x7fffefb1610c 映射 libimage_native.z.so file offset 0xd610c，llvm-addr2line 符号化为 ImageSource::DoImageSourceCreate image_source.cpp:380；反汇编 0xd610c `movl $62980110,(%r15)`（ERR_IMAGE_SOURCE_DATA）。control：有效 errCode 时返回 id=-1 err=62980110；ByFd(-1,&err) 返回 id=-1 err=62980110，control_exit=0。",
+    "evidence": "tools/harness/repro/image_cj_null_errptr/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/multimedia/image_framework/libcj_image_ffi.z.so（树内构建产物，修复前形态）及其依赖 libimage_native.z.so；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/image_cj_null_errptr/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0",
+    "bash tools/harness/repro/image_cj_null_errptr/run_gdb.sh  # gdb：libimage_native 0xd610c = image_source.cpp:380"
+  ],
+  "fix_recommendation": "在 20 个带 `uint32_t* errCode` / `errorCode` 的 image_ffi.cpp 导出入口首行增加判空并返回默认值（int64_t 返回 INIT_FAILED，uint32_t 返回 ERR_IMAGE_INIT_ABNORMAL，char* 返回 nullptr，结构体返回 {}）；补丁见 cases/image_cj_null_errptr/patch.diff（镜像 patches/image_cj_null_errptr.patch，覆盖 20 个函数）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp raw 404（CJ 层未引入）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
+      "reference": "2026-12-16 实证：gitee 5.0-Release image_ffi.cpp 53734B：L55-64 FfiOHOSCreateImageSourceByPath 将 errCode 传入并在 L60 `if (*errCode != SUCCESS_CODE)` 解引用、无判空（全文件 55 处 *errCode），漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release image_ffi.cpp 69581B：L58-66 同形，L63 解引用无判空（59 处 *errCode），漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
+      "reference": "2026-12-16 实证：gitee 6.0-Release image_ffi.cpp 58422B：L45-53 同形，L50 解引用无判空（47 处 *errCode），漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）image_ffi.cpp 62778B：L46-54 FfiOHOSCreateImageSourceByPath 以 `*errCode` 传引用（L50），无判空（53 处 *errCode），漏洞形态在位 → affected。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
+      "reference": "2026-12-16 实证：gitcode master（08b939bc）image_ffi.cpp 64249B：与本地源码一致，L50 `ImageSourceImpl::CreateImageSource(path, *errCode)`、L51 `if (*errCode != SUCCESS_CODE)` 仍无判空（20 个带 errCode/errorCode 入口），漏洞形态在位 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+    }
+  },
+  "notes": "崩溃 pc 落在 libimage_native.z.so 的 DoImageSourceCreate，是由于 C++ 引用参数由空指针形成后在其内部首次写入；触发仅需 dlopen libcj_image_ffi.z.so 并调用一个导出入口，无需有效图片文件或服务。"
+}

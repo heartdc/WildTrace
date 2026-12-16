@@ -41,6 +41,7 @@
 | hiappevent_cj_params_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | hiappevent_ffi_watcher_null_filter | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
 | i18n_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 14/20 |
+| image_cj_null_errptr | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | image_cj_props_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | image_convert_dest_size_mismatch_p010 | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | image_framework_p010_budget_wrap | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | ◐ | 16/22 |
@@ -68,18 +69,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 36 | 0 |
-| 攻击路径 | 16 | 33 | 7 | 0 |
-| PoC用法 | 1 | 49 | 6 | 0 |
-| 补丁 | 54 | 0 | 2 | 0 |
-| 模块定位 | 0 | 56 | 0 | 0 |
-| 真库复现 | 3 | 1 | 0 | 52 |
-| CVE | 16 | 0 | 0 | 40 |
-| 漏洞描述 | 56 | 0 | 0 | 0 |
-| 触发条件 | 56 | 0 | 0 | 0 |
-| PoC代码 | 56 | 0 | 0 | 0 |
-| 修复建议 | 56 | 0 | 0 | 0 |
-| 版本判定 | 56 | 0 | 0 | 0 |
+| 源码片段 | 1 | 19 | 37 | 0 |
+| 攻击路径 | 16 | 34 | 7 | 0 |
+| PoC用法 | 1 | 50 | 6 | 0 |
+| 补丁 | 55 | 0 | 2 | 0 |
+| 模块定位 | 0 | 57 | 0 | 0 |
+| 真库复现 | 3 | 1 | 0 | 53 |
+| CVE | 16 | 0 | 0 | 41 |
+| 漏洞描述 | 57 | 0 | 0 | 0 |
+| 触发条件 | 57 | 0 | 0 | 0 |
+| PoC代码 | 57 | 0 | 0 | 0 |
+| 修复建议 | 57 | 0 | 0 | 0 |
+| 版本判定 | 57 | 0 | 0 | 0 |
 
 ## 逐案降级/占位明细
 
@@ -275,6 +276,12 @@
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
+### image_cj_null_errptr
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
 ### image_cj_props_null_head
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
@@ -415,17 +422,17 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [56案] affected
-- [43案] REPRODUCED
-- [40案] wildtrace-candidate-case-0.2
-- [38案] not_affected
-- [26案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [57案] affected
+- [44案] REPRODUCED
+- [41案] wildtrace-candidate-case-0.2
+- [39案] not_affected
+- [27案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [17案] reproduced_real_library
+- [18案] reproduced_real_library
 - [16案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
 - [14案] source_verified
@@ -450,6 +457,13 @@
 - [5案] tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）
 - [5案] verified
 - [5案] real_library_reproduction_confirmed
+- [5案] foundation/multimedia/image_framework
+- [5案] dffe729842d89c0e96d1e9ed779104d7f9ed97c6
+- [5案] b7622e00e2058cb30b5be4aacde0680efd5da669
+- [5案] 3d19879d2a6c5fe119a1a74837273e7a0ddcb657
+- [5案] bb307c2d4d7ec9764fcd2d274b48fb916a6a7171
+- [5案] a495bcfa9f04fa7aca9071f67f35c2442adc128b
+- [5案] 08b939bce6fc57bc449a89f3b01ac3c5767e466f
 - [4案] foundation/ability/ability_runtime
 - [4案] 84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f
 - [4案] 537c7c5933ec23745ef531020cc89f3e37f58311
@@ -458,13 +472,6 @@
 - [4案] af53a61a2e440c21a9f045e824c6406e91833778
 - [4案] 2026-09-21
 - [4案] 2026-09-28
-- [4案] foundation/multimedia/image_framework
-- [4案] dffe729842d89c0e96d1e9ed779104d7f9ed97c6
-- [4案] b7622e00e2058cb30b5be4aacde0680efd5da669
-- [4案] 3d19879d2a6c5fe119a1a74837273e7a0ddcb657
-- [4案] bb307c2d4d7ec9764fcd2d274b48fb916a6a7171
-- [4案] a495bcfa9f04fa7aca9071f67f35c2442adc128b
-- [4案] 08b939bce6fc57bc449a89f3b01ac3c5767e466f
 - [4案] CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H
 - [3案] 真库：直接驱动 out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制
 - [3案] 9e413b4d2f522d72bd45d1ce15af9972690771b2

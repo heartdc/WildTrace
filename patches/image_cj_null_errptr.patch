@@ -1,0 +1,222 @@
+--- a/foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp
++++ b/foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp
+@@ -45,6 +45,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByPath(char* uri, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByPath] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByPath start");
+     std::string path = FileUrlToRawPath(uri);
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(path, *errCode);
+@@ -77,6 +81,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByPathWithOption(char* uri, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByPathWithOption] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByPathWithOption start");
+     std::string path = FileUrlToRawPath(uri);
+     SourceOptions options = ParseCSourceOptions(opts);
+@@ -98,6 +106,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByFd(int fd, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByFd] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByFd start");
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(fd, *errCode);
+     if (*errCode != SUCCESS_CODE) {
+@@ -117,6 +129,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByFdWithOption(int fd, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByFdWithOption] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByFdWithOption start");
+     SourceOptions options = ParseCSourceOptions(opts);
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSourceWithOption(fd, options, *errCode);
+@@ -137,6 +153,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByBuffer(uint8_t* data, uint32_t size, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByBuffer] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByBuffer start");
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(data, size, *errCode);
+     if (*errCode != SUCCESS_CODE) {
+@@ -157,6 +177,10 @@
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByBufferWithOption(
+     uint8_t* data, uint32_t size, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByBufferWithOption] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByBufferWithOption start");
+     SourceOptions options = ParseCSourceOptions(opts);
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSourceWithOption(data, size, options, *errCode);
+@@ -178,6 +202,10 @@
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByRawFile(
+     int fd, int32_t offset, int32_t length, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByRawFile] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByRawFile start");
+     SourceOptions options = ParseCSourceOptions(opts);
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(fd, offset, length, options, *errCode);
+@@ -198,6 +226,10 @@
+ FFI_EXPORT int64_t FfiOHOSCreateIncrementalSource(
+     const uint8_t* data, uint32_t size, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateIncrementalSource] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateIncrementalSource start");
+     SourceOptions options = ParseCSourceOptions(opts);
+     auto ptr = ImageSourceImpl::CreateIncrementalSource(data, size, options, *errCode);
+@@ -217,6 +249,10 @@
+ 
+ FFI_EXPORT CImageInfo FfiOHOSImageSourceGetImageInfo(int64_t id, uint32_t index, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceGetImageInfo] errCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSImageSourceGetImageInfo start");
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+     CImageInfo ret = {};
+@@ -256,6 +292,10 @@
+ 
+ FFI_EXPORT CImageInfoV2 FfiOHOSImageSourceGetImageInfoV2(int64_t id, uint32_t index, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceGetImageInfoV2] errCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSImageSourceGetImageInfoV2 start");
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+     CImageInfoV2 ret = {};
+@@ -309,6 +349,10 @@
+ 
+ FFI_EXPORT CArrString FfiOHOSGetSupportedFormats(int64_t id, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSGetSupportedFormats] errCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSGetSupportedFormats start");
+     CArrString ret = { .head = nullptr, .size = 0 };
+     *errCode = ERR_IMAGE_INIT_ABNORMAL;
+@@ -362,6 +406,10 @@
+ 
+ FFI_EXPORT char* FfiOHOSGetImageProperty(int64_t id, char* key, uint32_t index, char* defaultValue, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSGetImageProperty] errCode is nullptr");
++        return nullptr;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSGetImageProperty start");
+     char* ret = nullptr;
+     *errCode = ERR_IMAGE_INIT_ABNORMAL;
+@@ -519,6 +567,10 @@
+ FFI_EXPORT CArrI64 FfiOHOSImageSourceCreatePixelMapList(
+     int64_t id, uint32_t index, CDecodingOptions opts, uint32_t* errorCode)
+ {
++    if (errorCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceCreatePixelMapList] errorCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] CreatePixelMapList start");
+     CArrI64 ret = { .head = nullptr, .size = 0 };
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+@@ -561,6 +613,10 @@
+ FFI_EXPORT CArrI64 FfiOHOSImageSourceCreatePixelMapListV2(
+     int64_t id, uint32_t index, CDecodingOptionsV2 opts, uint32_t* errorCode)
+ {
++    if (errorCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceCreatePixelMapListV2] errorCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSImageSourceCreatePixelMapListV2 start");
+     CArrI64 ret = { .head = nullptr, .size = 0 };
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+@@ -602,6 +658,10 @@
+ 
+ FFI_EXPORT CArrI32 FfiOHOSImageSourceGetDelayTime(int64_t id, uint32_t* errorCode)
+ {
++    if (errorCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceGetDelayTime] errorCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSImageSourceGetDelayTime start");
+     CArrI32 ret = { .head = nullptr, .size = 0 };
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+@@ -641,6 +701,10 @@
+ 
+ FFI_EXPORT CArrI32 FfiImageImageSourceImplGetDisposalTypeList(int64_t id, uint32_t* errorCode)
+ {
++    if (errorCode == nullptr) {
++        IMAGE_LOGE("[FfiImageImageSourceImplGetDisposalTypeList] errorCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiImageImageSourceImplGetDisposalTypeList start");
+     CArrI32 ret = { .head = nullptr, .size = 0 };
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+@@ -1493,6 +1557,10 @@
+ 
+ FFI_EXPORT int64_t FFiOHOSImageCreatorDequeueImage(int64_t id, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FFiOHOSImageCreatorDequeueImage] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("FFiOHOSImageCreatorDequeueImage start");
+     auto instance = FFIData::GetData<ImageCreatorImpl>(id);
+     if (!instance) {
+@@ -1569,6 +1637,10 @@
+ //  Picture
+ FFI_EXPORT int64_t FfiImagePictureImplCreatePicture(int64_t id, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiImagePictureImplCreatePicture] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[Picture] FfiImagePictureImplCreatePicture in");
+     auto pixelMapImpl = FFIData::GetData<PixelMapImpl>(id);
+     if (!pixelMapImpl) {
+@@ -1617,6 +1689,10 @@
+ 
+ FFI_EXPORT int64_t FfiImagePictureImplGetMetadata(int64_t id, int32_t metadataType, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiImagePictureImplGetMetadata] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[Picture] FfiImagePictureImplGetMetadata in");
+     if (!Picture::IsValidPictureMetadataType(static_cast<MetadataType>(metadataType))) {
+         IMAGE_LOGE("Unsupport MetadataType");
+@@ -1697,6 +1773,10 @@
+ 
+ FFI_EXPORT CjProperties FfiImageMetadataImplGetAllProperties(int64_t id, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiImageMetadataImplGetAllProperties] errCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[Metadata] FfiImageMetadataImplGetAllProperties in");
+     CjProperties res = { 0 };
+     auto metadata = FFIData::GetData<MetadataImpl>(id);

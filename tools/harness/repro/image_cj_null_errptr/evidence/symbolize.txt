@@ -1,0 +1,31 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/multimedia/image_framework/libcj_image_ffi.z.so
+           (transitively drives out/x86_64_virt/multimedia/image_framework/libimage_native.z.so)
+Signature call:
+  FfiOHOSCreateImageSourceByPath("/nonexistent-img", nullptr)
+  -> ImageSourceImpl::CreateImageSource(path, *errCode)
+  -> ImageSource::CreateImageSource(uri, opts, uint32_t& errorCode)
+  -> ImageSource::DoImageSourceCreate(...)
+-> SIGSEGV, run_exit=139.
+
+Crash pc 0x7fffefb1610c maps to libimage_native.z.so file offset 0xd610c
+(r-xp segment 0x7fffefab9000-0x7fffefb8a000, file offset 0x79000;
+ 0x79000 + (0x7fffefb1610c - 0x7fffefab9000) = 0xd610c).
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/multimedia/image_framework/libimage_native.z.so 0xd610c
+=> OHOS::Media::ImageSource::DoImageSourceCreate(...)
+   foundation/multimedia/image_framework/frameworks/innerkitsimpl/codec/src/image_source.cpp:380
+   (L379 `errorCode = ERR_IMAGE_SOURCE_DATA;` / L380 write to uint32_t& errorCode)
+
+llvm-objdump -d --start-address=0xd60d0 --stop-address=0xd6130 shows:
+  d610c: movl $62980110,(%r15)   # 0x03C1000E = ERR_IMAGE_SOURCE_DATA
+  (writes through the reference formed from the null errCode pointer)
+
+Control: invalid path with valid &err returns id=-1, err=62980110 (0x03C1000E);
+FfiOHOSCreateImageSourceByFd(-1, &err) also returns id=-1, err=62980110;
+control_exit=0.
+
+image_ffi.cpp has 20 exported ImageSource/ImageCreator/Picture/Metadata FFI
+entry points taking uint32_t* errCode / errorCode (51 `*errCode` and 23
+`*errorCode` occurrences), none of which checks the output pointer for null.
