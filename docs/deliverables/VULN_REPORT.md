@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入三十一条新发现（第 25-55 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入三十二条新发现（第 25-56 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：55 个案例（公开 CVE 缺口回验 16 条 + 新发现 39 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 16、重建库 10、等价 16、源级 13
+分析范围：56 个案例（公开 CVE 缺口回验 16 条 + 新发现 40 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 17、重建库 10、等价 16、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 16**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`）、image RGBA1010102 中间缓冲 uint32 回绕真库 SIGSEGV（`libimage_native`）、ImageFormatConvert P010 目标尺寸不一致真库 SIGSEGV（`libimage_native`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 17**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`）、image RGBA1010102 中间缓冲 uint32 回绕真库 SIGSEGV（`libimage_native`）、ImageFormatConvert P010 目标尺寸不一致真库 SIGSEGV（`libimage_native`）、ability CJ ApplicationContext FFI 空 `errCode` 真库 SIGSEGV（`libcj_ability_ffi`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -45,10 +45,10 @@
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
 | foundation/multimedia/image_framework | 4 | 4 |
-| foundation/ability/ability_runtime | 3 | 3 |
+| foundation/ability/ability_runtime | 4 | 4 |
 | base/security/asset | 1 | 1 |
 | foundation/graphic/graphic_2d | 2 | 2 |
-| **合计** | **55** | **42** |
+| **合计** | **56** | **43** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -127,6 +127,7 @@
 | 53 | ability_cj_getwantinfo_null_handle | 新发现 | CWE-476 | foundation/ability/ability_runtime | 真库库审计（libcj_ability_ffi Want Getter 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 | 54 | image_rgba1010102_budget_wrap | 新发现 | CWE-190 / CWE-787 | foundation/multimedia/image_framework | 真库库审计（libimage_native NV12ToRGBA1010102 导出）→ 真库 SIGSEGV | Medium (5.3) | ✅ 真库 |
 | 55 | image_convert_dest_size_mismatch_p010 | 新发现 | CWE-787 / CWE-122 | foundation/multimedia/image_framework | 真库库审计（libimage_native ConvertImageFormat 导出）→ 真库 SIGSEGV | Medium (5.3) | ✅ 真库 |
+| 56 | ability_cj_context_null_errptr | 新发现 | CWE-476 | foundation/ability/ability_runtime | 真库库审计（libcj_ability_ffi ApplicationContext 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 
 ## cjson_merge_alias
 
@@ -6815,6 +6816,92 @@ if (destInfo.width != static_cast<uint32_t>(srcDataInfo.imageSize.width) ||
 
 ---
 
+
+## ability-cj-context-null-errptr
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/ability/ability_runtime（CJ Ability FFI 库 libcj_ability_ffi.z.so） |
+| 源码文件 | frameworks/cj/ffi/cj_application_context_ffi.cpp |
+| 关键行号 | `FfiCJApplicationContextSetColorMode` L162-171（L167 `*errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;`）；同文件 14 个带 `int32_t *errCode` 的导出入口、16 处写点（L69/81/92/109/120/134/143/155/167/205/210/216/237/248/259/265/276/287 中的对应分支） |
+| CVE 编号 | （新发现；master 4ae23f04 仍无修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 14 个 ApplicationContext FFI 入口在 `FFIData::GetData` 返回 nullptr 的错误分支直接写 `*errCode`（401），入口不判 errCode 为空；传 id=-1、errCode=NULL 于 L167 写地址 0 SIGSEGV（真库 run_exit=139）；影响限调用进程 |
+
+```cpp
+// cj_application_context_ffi.cpp（本地修复前形态，L162-171）
+void FfiCJApplicationContextSetColorMode(int64_t id, int32_t colorMode, int32_t *errCode)
+{
+    auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+    if (context == nullptr) {
+        TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+        *errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;  // L167 未判 errCode 即解引用
+        return;
+    }
+    context->OnSetColorMode(colorMode);
+}
+```
+
+### 2. 漏洞详细描述
+
+`cj_application_context_ffi.cpp` 中 14 个导出入口（`FfiCJApplicationContextOnOnEnvironment`、`OnOnEnvironmentV2`、`OnOnAbilityLifecycle`、`OnOnApplicationStateChange`、`OnOff`、`SetFont`、`SetLanguage`、`SetColorMode`、`GetRunningProcessInformation`、`KillAllProcesses`、`GetCurrentAppCloneIndex`、`RestartApp`、`ClearUpApplicationData`、`SetSupportedProcessCache`）均以 `int32_t *errCode` 作为调用方提供的输出错误码指针。入口先以 `FFI::FFIData::GetData<CJApplicationContext>(id)` 取句柄，当 id 不存在或已释放（context == nullptr）时，错误分支直接写 `*errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;`（401），没有任何 `errCode == nullptr` 检查。传未知句柄 id=-1 且 `errCode=NULL` 即在错误处理路径写地址 0，SIGSEGV 落库内。代表性入口 `FfiCJApplicationContextSetColorMode` 于 L167 触发；同文件 16 处写点（含 RestartApp 的 want==nullptr 分支）均同缺判空。v5.1/v6.0 为 13 个函数/15 处写点，v7.0/master 为 14 个函数/16 处写点。
+
+**前置条件（如实说明）**：正常 CJ 运行时 errCode 指向栈上 int32 变量，id 来自 `FFI::FFIData::Create`；本条为 FFI 导出边界对输出指针缺少判空的 CWE-476（与 color_cj_null_errptr、bundle_cj_zip_null_errptr 同类但组件与入口族不同），需直接调用导出符号并传 errCode=NULL；无需注册任何 context，纯本地 dlopen 即可触发。影响限于调用进程，按 Medium 5.5 计。
+
+**上游状态**：v4.1（84b5ccf4）与 v5.0（537c7c59）无 `cj_application_context_ffi.cpp`（raw 404），not_affected；v5.1（ece6c4ad）、v6.0（67996fa5）、v7.0（af53a61a）、master（4ae23f04）同形且无判空，2026-12-16 复核 master 仍未见修复。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/ability_cj_context_null_errptr/poc.c） */
+int32_t err = -12345;
+FfiCJApplicationContextSetColorMode(-1, 0, NULL);       /* cj_application_context_ffi.cpp:167 SEGV */
+/* control */
+FfiCJApplicationContextSetColorMode(-1, 0, &err);       /* returns, err = 401 */
+```
+
+完整驱动见 `cases/ability_cj_context_null_errptr/poc.c`；脚本 `tools/harness/repro/ability_cj_context_null_errptr/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_ability_ffi.z.so）**：
+
+```
+trigger: [run] trigger FfiCJApplicationContextSetColorMode(id=-1, colorMode=0, errCode=0)
+         (SIGSEGV) trigger_exit=139
+         gdb: pc 0x7fffec8664c1 -> libcj_ability_ffi.z.so file offset 0x264c1
+         llvm-addr2line(lib.unstripped)：FfiCJApplicationContextSetColorMode.cfi
+             cj_application_context_ffi.cpp:167
+         反汇编 264c1: movl $401,(%r14)
+control: [run] control FfiCJApplicationContextSetColorMode(id=-1, colorMode=0, errCode=0x...)
+         [run] returned err=401
+         [run] control FfiCJApplicationContextClearUpApplicationData(id=-1, errCode=0x...)
+         [run] returned err=401，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/ability_cj_context_null_errptr/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/ability/ability_runtime` 的 `libcj_ability_ffi.z.so`（CJ ApplicationContext FFI）。
+- **影响功能**：14 个带 `int32_t *errCode` 的 `FfiCJApplicationContext*` 导出入口（错误路径写 *errCode）。
+- **影响版本**：v5.1（ece6c4ad）、v6.0（67996fa5）、v7.0（af53a61a）、master（4ae23f04）affected；v4.1/v5.0 无该文件 → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针写（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+在 14 个带 `int32_t *errCode` 的入口首行判空 errCode 并立即返回（void 返回、int32_t 返回 -1、`CArrProcessInformation` 返回 `{}`；补丁 `cases/ability_cj_context_null_errptr/patch.diff`，镜像 `patches/ability_cj_context_null_errptr.patch`）：
+
+```cpp
+if (errCode == nullptr) {
+    TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
+    return;  /* 或 -1 / {} */
+}
+```
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -6862,7 +6949,7 @@ if (destInfo.width != static_cast<uint32_t>(srcDataInfo.imageSize.width) ||
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 55 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 56 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

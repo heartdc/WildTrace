@@ -1,0 +1,156 @@
+--- a/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_application_context_ffi.cpp
++++ b/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_application_context_ffi.cpp
+@@ -63,6 +63,10 @@
+ int32_t FfiCJApplicationContextOnOnEnvironment(int64_t id, void (*cfgCallback)(CConfiguration),
+                                                void (*memCallback)(int32_t), int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -75,6 +79,10 @@
+ int32_t FfiCJApplicationContextOnOnEnvironmentV2(int64_t id, void (*cfgCallback)(CConfigurationV2),
+                                                  void (*memCallback)(int32_t), int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -86,6 +94,10 @@
+ 
+ int32_t FfiCJApplicationContextOnOnAbilityLifecycle(int64_t id, CArrI64 cFuncIds, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -103,6 +115,10 @@
+ int32_t FfiCJApplicationContextOnOnApplicationStateChange(int64_t id, void (*foregroundCallback)(void),
+                                                           void (*backgroundCallback)(void), int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -114,6 +130,10 @@
+ 
+ void FfiCJApplicationContextOnOff(int64_t id, const char *type, int32_t callbackId, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -137,6 +157,10 @@
+ 
+ void FfiCJApplicationContextSetFont(int64_t id, const char *font, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -149,6 +173,10 @@
+ 
+ void FfiCJApplicationContextSetLanguage(int64_t id, const char *language, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -161,6 +189,10 @@
+ 
+ void FfiCJApplicationContextSetColorMode(int64_t id, int32_t colorMode, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -198,6 +230,10 @@
+ 
+ CArrProcessInformation FfiCJApplicationContextGetRunningProcessInformation(int64_t id, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return {};
++    }
+     CArrProcessInformation cArrProcessInformation = {.head = nullptr, .size = 0};
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+@@ -231,6 +267,10 @@
+ 
+ void FfiCJApplicationContextKillAllProcesses(int64_t id, bool clearPageStack, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -242,6 +282,10 @@
+ 
+ int32_t FfiCJApplicationContextGetCurrentAppCloneIndex(int64_t id, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -253,6 +297,10 @@
+ 
+ void FfiCJApplicationContextRestartApp(int64_t id, WantHandle want, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -270,6 +318,10 @@
+ 
+ void FfiCJApplicationContextClearUpApplicationData(int64_t id, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -281,6 +333,10 @@
+ 
+ void FfiCJApplicationContextSetSupportedProcessCache(int64_t id, bool isSupported, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");

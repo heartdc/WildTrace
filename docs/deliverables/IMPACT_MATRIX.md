@@ -4,6 +4,7 @@
 
 | 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ability_cj_context_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | ability_cj_getwantinfo_null_handle | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | ability_cj_want_null_element | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | asset_group_ids_overflow | — | High (7.1) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 |
@@ -60,7 +61,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 
-**总计**：55 案 × 6 分支 = **330 格**（243 + 79 + 8 + 0）；🔴 证实 affected 243 格（检出级 48 / 钉版联接 72 / 符号探测 123）；— 证实不受影响 79 格；✅ 证实已修复 8 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：56 案 × 6 分支 = **336 格**（247 + 81 + 8 + 0）；🔴 证实 affected 247 格（检出级 49 / 钉版联接 72 / 符号探测 126）；— 证实不受影响 81 格；✅ 证实已修复 8 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -73,6 +74,7 @@
 
 | 案例 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master |
 |---|---|---|---|---|---|---|
+| ability_cj_context_null_errptr | ？ | ？ | ？ | ？ | ？ | ？ |
 | ability_cj_getwantinfo_null_handle | ？ | ？ | ？ | ？ | ？ | ？ |
 | ability_cj_want_null_element | ？ | ？ | ？ | ？ | ？ | ？ |
 | asset_group_ids_overflow | ？ | ？ | ？ | ？ | ？ | ？ |

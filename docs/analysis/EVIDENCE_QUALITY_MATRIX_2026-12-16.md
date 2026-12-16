@@ -7,6 +7,7 @@
 
 | 案例 | CVE | 漏洞描述 | 触发条件 | 攻击路径 | 源码片段 | PoC代码 | PoC用法 | 模块定位 | 修复建议 | 补丁 | 版本判定 | 真库复现 | 得分 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ability_cj_context_null_errptr | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | ability_cj_getwantinfo_null_handle | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | ability_cj_want_null_element | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | asset_group_ids_overflow | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
@@ -67,20 +68,26 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 35 | 0 |
-| 攻击路径 | 16 | 32 | 7 | 0 |
-| PoC用法 | 1 | 48 | 6 | 0 |
-| 补丁 | 53 | 0 | 2 | 0 |
-| 模块定位 | 0 | 55 | 0 | 0 |
-| 真库复现 | 3 | 1 | 0 | 51 |
-| CVE | 16 | 0 | 0 | 39 |
-| 漏洞描述 | 55 | 0 | 0 | 0 |
-| 触发条件 | 55 | 0 | 0 | 0 |
-| PoC代码 | 55 | 0 | 0 | 0 |
-| 修复建议 | 55 | 0 | 0 | 0 |
-| 版本判定 | 55 | 0 | 0 | 0 |
+| 源码片段 | 1 | 19 | 36 | 0 |
+| 攻击路径 | 16 | 33 | 7 | 0 |
+| PoC用法 | 1 | 49 | 6 | 0 |
+| 补丁 | 54 | 0 | 2 | 0 |
+| 模块定位 | 0 | 56 | 0 | 0 |
+| 真库复现 | 3 | 1 | 0 | 52 |
+| CVE | 16 | 0 | 0 | 40 |
+| 漏洞描述 | 56 | 0 | 0 | 0 |
+| 触发条件 | 56 | 0 | 0 | 0 |
+| PoC代码 | 56 | 0 | 0 | 0 |
+| 修复建议 | 56 | 0 | 0 | 0 |
+| 版本判定 | 56 | 0 | 0 | 0 |
 
 ## 逐案降级/占位明细
+
+### ability_cj_context_null_errptr
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
 
 ### ability_cj_getwantinfo_null_handle
 - 攻击路径: 回退到 candidate.entry_point
@@ -408,17 +415,17 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [55案] affected
-- [42案] REPRODUCED
-- [39案] wildtrace-candidate-case-0.2
-- [37案] not_affected
-- [25案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [56案] affected
+- [43案] REPRODUCED
+- [40案] wildtrace-candidate-case-0.2
+- [38案] not_affected
+- [26案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [16案] reproduced_real_library
+- [17案] reproduced_real_library
 - [16案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
 - [14案] source_verified
@@ -443,6 +450,12 @@
 - [5案] tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）
 - [5案] verified
 - [5案] real_library_reproduction_confirmed
+- [4案] foundation/ability/ability_runtime
+- [4案] 84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f
+- [4案] 537c7c5933ec23745ef531020cc89f3e37f58311
+- [4案] ece6c4ad287d52697e626cffc88abf2337530bd4
+- [4案] 67996fa597896ad6e65dfe20074ecc3588bbd4e5
+- [4案] af53a61a2e440c21a9f045e824c6406e91833778
 - [4案] 2026-09-21
 - [4案] 2026-09-28
 - [4案] foundation/multimedia/image_framework
@@ -453,12 +466,7 @@
 - [4案] a495bcfa9f04fa7aca9071f67f35c2442adc128b
 - [4案] 08b939bce6fc57bc449a89f3b01ac3c5767e466f
 - [4案] CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H
-- [3案] foundation/ability/ability_runtime
-- [3案] 84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f
-- [3案] 537c7c5933ec23745ef531020cc89f3e37f58311
-- [3案] ece6c4ad287d52697e626cffc88abf2337530bd4
-- [3案] 67996fa597896ad6e65dfe20074ecc3588bbd4e5
-- [3案] af53a61a2e440c21a9f045e824c6406e91833778
+- [3案] 真库：直接驱动 out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制
 - [3案] 9e413b4d2f522d72bd45d1ce15af9972690771b2
 - [3案] 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程
 - [3案] 89882654172b6bfba2a4a1ebfacdd6c9296f6f21

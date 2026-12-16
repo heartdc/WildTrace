@@ -1,0 +1,31 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so
+Signature call: FfiCJApplicationContextSetColorMode(id=-1, colorMode=0, errCode=nullptr)
+-> SIGSEGV, run_exit=139.
+
+Crash pc 0x7fffec8664c1 maps to libcj_ability_ffi.z.so file offset 0x264c1
+(r-xp segment 0x7fffec854000-0x7fffec872000, file offset 0x14000;
+ base mapping 0x7fffec840000 file offset 0).
+Note: r14 holds errCode (NULL).
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/ability/ability_runtime/libcj_ability_ffi.z.so 0x264c1
+=> FfiCJApplicationContextSetColorMode.cfi
+   foundation/ability/ability_runtime/frameworks/cj/ffi/cj_application_context_ffi.cpp:167
+   (L166 `if (context == nullptr) {`
+    L167 `*errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;`)
+
+llvm-objdump -d --start-address=0x26490 --stop-address=0x264e0 shows:
+  264b9: movq %rbx,%rdi
+  264bc: callq std::string::~basic_string
+  264c1: movl $401,(%r14)   # 0x191 = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER
+  (writes to address 0 when errCode == nullptr)
+
+Control: FfiCJApplicationContextSetColorMode(-1, 0, &err) returns normally,
+err=401; FfiCJApplicationContextClearUpApplicationData(-1, &err) returns with
+err=401; control_exit=0.
+
+Same file has 14 exported ApplicationContext FFI functions taking int32_t* errCode
+(5.1/6.0: 13 functions, 15 write sites; 7.0/master: 14 functions, 16 write sites),
+all writing *errCode on the null-context or unknown-handle error path without
+checking errCode for null.
