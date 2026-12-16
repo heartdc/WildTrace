@@ -1,0 +1,17 @@
+[run] trigger useMesa=1 eglCreateImageKHR=(nil)
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==673==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000 (pc 0x000000000000 bp 0x7ffd3fbd3990 sp 0x7ffd3fbd3948 T0)
+==673==Hint: pc points to the zero page.
+==673==The signal is caused by a READ memory access.
+==673==Hint: address points to the zero page.
+    #0 0x0  (<unknown module>)
+    #1 0x584bb7efd196 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/egl_mesa_null_hook/harness.cpp:53
+    #2 0x7d962e62a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #3 0x7d962e62a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #4 0x584bb7efa184 in _start (/home/beichen/wt_rt/egl_mesa_null_hook/repro+0x3184) (BuildId: febae2bc4254135c147296365ba488c7f88b1768)
+
+AddressSanitizer can not provide additional info.
+SUMMARY: AddressSanitizer: SEGV (<unknown module>) 
+==673==ABORTING
+trigger_exit=1

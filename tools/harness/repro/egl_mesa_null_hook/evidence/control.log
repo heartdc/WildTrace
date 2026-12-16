@@ -1,0 +1,5 @@
+[run] control useMesa=1 eglCreateImageKHR=0x585bff5e9fc9
+[run] stub mesa eglCreateImageKHR invoked
+[run] eglCreateImageKHR returned 0x1234
+[run] control PASS
+control_exit=0

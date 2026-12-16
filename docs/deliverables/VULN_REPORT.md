@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十条新发现（第 25-44 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十一条新发现（第 25-45 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：44 个案例（公开 CVE 缺口回验 16 条 + 新发现 28 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 15、源级 14
+分析范围：45 个案例（公开 CVE 缺口回验 16 条 + 新发现 29 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 16、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 15**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -47,7 +47,8 @@
 | foundation/multimedia/image_framework | 1 | 1 |
 | foundation/ability/ability_runtime | 1 | 1 |
 | base/security/asset | 1 | 1 |
-| **合计** | **44** | **30** |
+| foundation/graphic/graphic_2d | 1 | 1 |
+| **合计** | **45** | **31** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -115,6 +116,7 @@
 | 42 | insight_intent_query_type_null_deref | 新发现 | CWE-476 | foundation/ability/ability_runtime | 快照缺口复核（上游修复 7cdf147c）→ 等价 ASan | Medium (4.4) | ✅ 等价（ASan） |
 | 43 | bundle_router_map_deep_copy_stack_overflow | 新发现 | CWE-674 | foundation/bundlemanager/bundle_framework | 快照缺口复核（上游加固 87847710 / MR !12628）→ 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 44 | asset_group_ids_overflow | 新发现 | CWE-787 / CWE-125 | base/security/asset | 快照缺口复核（上游修复 7ca53ef3）→ 等价 ASan | High (7.1) | ✅ 等价（ASan） |
+| 45 | egl_mesa_null_hook | 新发现 | CWE-476 | foundation/graphic/graphic_2d | 快照缺口复核（上游修复 9c208058）→ 等价 ASan | Medium (4.7) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -5850,6 +5852,118 @@ int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangea
 同时在 `bms_wrapper.h` 与 Rust 侧共享常量 `ASSET_MAX_GROUP_ID_COUNT` / `MAX_GROUP_ID_COUNT = 512`，
 并校验 `GetCallingHapGroups` 入参非空（null groupIds/developerId 返回 ASSET_INVALID_ARGUMENT）。
 补丁见 `cases/asset_group_ids_overflow/patch.diff`（镜像 `patches/asset_group_ids_overflow.patch`）。
+
+---
+
+## egl-mesa-null-hook
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/graphic/graphic_2d（opengl_wrapper / libEGL 分发层） |
+| 源码文件 | frameworks/opengl_wrapper/src/EGL/egl.cpp；frameworks/opengl_wrapper/src/EGL/egl_wrapper_loader.cpp |
+| 关键行号 | `egl.cpp` L20-48（OPENGL_WRAPPER_ENABLE_GL4 下 CALL_HOOK_API/CALL_HOOK_API_RET 的 mesa 分支无判空）、L74-79（HOOK_API_ENTRY 生成 79 个入口）；`egl_hook_entries.in:148-149`（eglCreateImageKHR）；`egl_wrapper_loader.cpp:50-84`（LoadEgl 将缺失入口存 nullptr，L79）、L150-173（useMesa 加载 mesa EGL）；`egl_core.cpp:34-44,130`（useMesa 条件） |
+| CVE 编号 | （新发现；快照缺失的上游加固 9c208058） |
+| CWE 分类 | CWE-476（空指针解引用/空函数指针调用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:H` = 4.7） |
+| 评级依据 | GL4 构建下 mesa 分发宏直接调用 `gWrapperHook.egl.api(...)` 不判空，而 LoadEgl 会把驱动未导出的 EGL 入口存为 nullptr；调用该入口即跳转空函数指针（ASan pc=0x0 SEGV）。需 GL-to-VK/mesa 配置及驱动缺入口（AC:H），影响为调用进程崩溃（A:H），未证明跨进程/代码执行 |
+
+```cpp
+// egl.cpp L20-48（OPENGL_WRAPPER_ENABLE_GL4）
+#define CALL_HOOK_API_RET(api, ...)                                     \
+    do {                                                                \
+        bool eglCoreInitRet = OHOS::EglCoreInit();                      \
+        if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {             \
+            return OHOS::gWrapperHook.egl.api(__VA_ARGS__);             \  // 未判空
+        } else if (eglCoreInitRet && OHOS::CheckEglWrapperApi(#api)) {  \
+            return OHOS::gWrapperHook.wrapper.api(__VA_ARGS__);         \
+        } ...
+// egl_wrapper_loader.cpp L70-79（LoadEgl）
+FunctionPointerType func = (FunctionPointerType)dlsym(dlEglHandle_, name);
+if (func == nullptr) { func = getProcAddr(name); if (func == nullptr) { ... } }
+*current++ = func;     // 缺失入口写入 nullptr
+```
+
+### 2. 漏洞详细描述
+
+`OPENGL_WRAPPER_ENABLE_GL4` 构建（BUILD.gn:33/281）启用 mesa/GL-to-VK 路径。`EglCoreInit`
+（egl_core.cpp:130）在 `CheckIfEnableOpengl()` 为真时设置 `gWrapperHook.useMesa=true` 并
+`Load(&gWrapperHook)`；`LoadVendorDriver` 在 `useMesa` 时调用
+`LoadEgl(LIB_EGL_MESA_NAME, &table->egl)`。`LoadEgl`（egl_wrapper_loader.cpp:50-84）对
+`gEglApiNames` 每个入口先 `dlsym` 再 `eglGetProcAddress`，若都找不到则保留 `func=nullptr`
+并写入分发表（L79）。
+
+egl.cpp L22-48 的 `CALL_HOOK_API` / `CALL_HOOK_API_RET` 在
+`eglCoreInitRet && OHOS::gWrapperHook.useMesa` 成立时直接执行
+`OHOS::gWrapperHook.egl.api(...)`，没有检查槽位是否为空。因此 mesa 驱动未导出的任意
+EGL 入口（例如可选扩展 `eglCreateImageKHR`，egl_hook_entries.in:148-149 生成）被调用时，
+生成函数经宏展开 `call *0`，CPU 跳到 0 地址 SIGSEGV（pc=0x0）。
+
+**前置条件（如实说明）**：需设备/环境满足 `NEED_OPENGL=1` 与
+`const.graphic.gl_to_vk_support=true`（`CheckIfEnableOpengl`，egl_core.cpp:34-44），且 mesa
+EGL 驱动缺少被调入口；调用发生在链接/加载该 EGL wrapper 的进程内（调用进程自身崩溃；
+未在真实 GL-to-VK 设备上验证跨进程影响）。按 CWE-476、Medium 4.7 计。
+
+**与上游时间线**：本地 egl.cpp mtime 2026-12-10 01:23；上游 `9c208058`（2026-12-15 16:21）
+在 mesa 分支前置 `if (OHOS::gWrapperHook.egl.api)`，空时记录日志并返回 0；gitcode master
+`fca40fb5` 的 egl.cpp（7588B）已含两处守卫。v6.0（7d7c436d）与 v7.0（4694cb8d）为旧代码；
+v4.1/v5.0/v5.1 无该 mesa 分支。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 harness：egl.cpp L20-72 宏 + L74-80 入口生成 + egl_hook_entries.in 79 入口逐字 */
+OHOS::gWrapperHook.useMesa = true;
+OHOS::gWrapperHook.egl.eglCreateImageKHR = nullptr;  /* LoadEgl 对缺失入口的存储结果 */
+eglCreateImageKHR(nullptr, nullptr, 0, nullptr, nullptr);  /* 宏 return gWrapperHook.egl.api(...) */
+```
+
+完整驱动见 `cases/egl_mesa_null_hook/poc.c`（C++ 源）；脚本 `tools/harness/repro/egl_mesa_null_hook/build.sh`。
+
+**运行结果（2026-12-16，等价 ASan harness）**：
+
+```
+trigger: [run] trigger useMesa=1 eglCreateImageKHR=(nil)
+         AddressSanitizer: SEGV on unknown address 0x000000000000
+         (pc 0x000000000000 bp 0x7ffd3fbd3990 sp 0x7ffd3fbd3948 T0)
+         #0 0x0  (<unknown module>)
+         #1 main ... harness.cpp:53（eglCreateImageKHR 调用）
+         trigger_exit=1
+control: [run] control useMesa=1 eglCreateImageKHR=0x585bff5e9fc9
+         [run] stub mesa eglCreateImageKHR invoked
+         [run] eglCreateImageKHR returned 0x1234
+         [run] control PASS
+         control_exit=0
+```
+
+**层级为「等价 harness」**：宏与全部 79 个 `egl_hook_entries.in` 入口逐字取自本地修复前
+文件；`shim.h` 按 `egl_defs.h` 复刻分发表结构（槽位默认 nullptr），`EglCoreInit()` 恒真；
+useMesa 与空槽位由 harness 直接设置以模拟 LoadEgl 结果。未在真实 GL-to-VK 设备上运行。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/graphic/graphic_2d` 的 opengl_wrapper（libEGL 分发层）。
+- **影响功能**：GL-to-VK/mesa 路径下所有经 wrapper 导出的 EGL API 调用；调用驱动未导出的入口时跳空函数指针崩溃。
+- **影响版本**：v6.0-Release（7d7c436d，6902B）与 v7.0-Release（4694cb8d，6996B）L20-40 旧宏在位 → affected；v4.1/v5.0/v5.1 无 `OPENGL_WRAPPER_ENABLE_GL4`/`useMesa` 分支 → not_affected；master（fca40fb5）已含 `9c208058` 守卫；本地 2026-12-10 01:23 快照在位。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（4.7）。空函数指针调用导致调用进程崩溃；触发受 GL-to-VK/mesa 配置与驱动缺失入口限制（AC:H）。
+
+### 5. 修复建议
+
+按上游 `9c208058` 在两个宏的 mesa 分支调用前判空：
+
+```cpp
+if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {
+    if (OHOS::gWrapperHook.egl.api) {
+        return OHOS::gWrapperHook.egl.api(__VA_ARGS__);   // CALL_HOOK_API 为无 return 调用
+    }
+    WLOGE("%{public}s is invalid.", #api);
+    return 0;
+} else if (...)
+```
+
+与 GL stub 宏和 wrapper Impl 的判空语义保持一致；可另在 LoadEgl 记录未解析入口名单便于诊断。
+补丁见 `cases/egl_mesa_null_hook/patch.diff`（镜像 `patches/egl_mesa_null_hook.patch`）。
 
 ---
 

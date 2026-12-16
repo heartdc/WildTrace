@@ -20,6 +20,7 @@
 | curl_native_ca_reuse | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | curl_psl_supercookie | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | dsoftbus_compress_flag_prefix_cmp | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| egl_mesa_null_hook | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | ffmpeg_cfhd_transform2_width_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ◐ | ● | ● | — | 18/22 |
 | ffmpeg_dvbsub_parser_capacity_overflow | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_floodfill_point_stack_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
@@ -56,18 +57,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 24 | 0 |
-| 攻击路径 | 16 | 21 | 7 | 0 |
-| PoC用法 | 1 | 37 | 6 | 0 |
-| 补丁 | 42 | 0 | 2 | 0 |
-| 模块定位 | 0 | 44 | 0 | 0 |
-| 修复建议 | 39 | 5 | 0 | 0 |
-| 触发条件 | 41 | 3 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 28 |
-| 漏洞描述 | 44 | 0 | 0 | 0 |
-| PoC代码 | 44 | 0 | 0 | 0 |
-| 版本判定 | 44 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 41 |
+| 源码片段 | 1 | 19 | 25 | 0 |
+| 攻击路径 | 16 | 22 | 7 | 0 |
+| PoC用法 | 1 | 38 | 6 | 0 |
+| 补丁 | 43 | 0 | 2 | 0 |
+| 模块定位 | 0 | 45 | 0 | 0 |
+| 修复建议 | 40 | 5 | 0 | 0 |
+| 触发条件 | 42 | 3 | 0 | 0 |
+| CVE | 16 | 0 | 0 | 29 |
+| 漏洞描述 | 45 | 0 | 0 | 0 |
+| PoC代码 | 45 | 0 | 0 | 0 |
+| 版本判定 | 45 | 0 | 0 | 0 |
+| 真库复现 | 3 | 0 | 0 | 42 |
 
 ## 逐案降级/占位明细
 
@@ -145,6 +146,12 @@
 - 版本判定: 6实/0unknown
 
 ### dsoftbus_compress_flag_prefix_cmp
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
+### egl_mesa_null_hook
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
@@ -338,17 +345,17 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [44案] affected
-- [28案] wildtrace-candidate-case-0.2
-- [26案] not_affected
+- [45案] affected
+- [29案] wildtrace-candidate-case-0.2
+- [27案] not_affected
+- [20案] REPRODUCED
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [19案] REPRODUCED
 - [17案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
-- [15案] reproduced_equivalent
+- [16案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
 - [15案] source_verified
 - [12案] third_party/ffmpeg
@@ -390,6 +397,7 @@
 
 ## case.json 原文占位模式命中
 
+- egl_mesa_null_hook: .candidate.input_type: EGL API 调用名/参数由调用方选择；关键输入是设备 mesa 驱动未导出的入口集合与 useMesa 开关。CALL_HOOK_API_RET 在 use
 - ffmpeg_ty_ac3_trim_underflow: .runtime_blocker.reason: TY 解复用器未编入本机构建的 libohosffmpeg.z.so（av_find_input_format("ty") 返回 NULL）；仓库内 poc.c
 
 ## VULN_REPORT.md 渲染占位计数（逐案）

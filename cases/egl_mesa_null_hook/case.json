@@ -1,0 +1,86 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "egl_mesa_null_hook",
+  "component": "foundation/graphic/graphic_2d",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 4.7,
+  "severity_rationale": "OPENGL_WRAPPER_ENABLE_GL4 构建下，CALL_HOOK_API / CALL_HOOK_API_RET 在 gWrapperHook.useMesa 为真时直接调用 OHOS::gWrapperHook.egl.api(...) 而不判空；EglWrapperLoader::LoadEgl 对 mesa 驱动未导出的 EGL 入口（dlsym 与 eglGetProcAddress 都返回空）写入 nullptr，于是调用该 EGL API 会在调用进程跳转空函数指针（ASan 实测 pc=0x0 SEGV）。触发需 GL4/GL-to-VK mesa 配置（NEED_OPENGL=1 且 const.graphic.gl_to_vk_support 为真）且驱动程序缺少所调用的可选入口（AC:H）；影响为调用进程崩溃（A:H），未证明跨进程/代码执行，按 Medium 4.7 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "快照缺口复核：本地 2026-12-10 01:23 快照缺上游 2026-12-15 提交 9c208058（fix(egl): guard mesa dispatch against missing driver entries）→ 人工核读 egl.cpp 宏与 LoadEgl 空表项 → 逐字提取宏与全部 79 个 egl 入口做等价 ASan harness 复现",
+  "candidate": {
+    "source": "foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl.cpp",
+    "lines": [
+      20,
+      79
+    ],
+    "entry_point": "任意经 libEGL wrapper 调用的 EGL 入口（例如 eglCreateImageKHR，egl_hook_entries.in:148-149 生成）；EglWrapperLoader::LoadEgl（egl_wrapper_loader.cpp:50-84）把驱动缺失的入口存为 nullptr；EglCoreInit 开启 mesa 分支（egl_core.cpp:130 设置 useMesa=CheckIfEnableOpengl()，egl_core.cpp:34-44 要求 NEED_OPENGL=1 且 const.graphic.gl_to_vk_support 为真）",
+    "input_type": "EGL API 调用名/参数由调用方选择；关键输入是设备 mesa 驱动未导出的入口集合与 useMesa 开关。CALL_HOOK_API_RET 在 useMesa 分支直接调用 gWrapperHook.egl.<api>，当该槽位为 nullptr 时 CPU 跳到 0 地址（参数可为空占位；eglCreateImageKHR 5 参数即可）",
+    "description": "在 OPENGL_WRAPPER_ENABLE_GL4 宏开启时，egl.cpp L22-48 的两个分发宏在 `eglCoreInitRet && OHOS::gWrapperHook.useMesa` 成立时直接执行 `OHOS::gWrapperHook.egl.api(__VA_ARGS__)` / `return ...egl.api(...)`，没有检查 api 函数指针是否为空（对比 GL stub 宏与 wrapper Impl 函数都有判空）。EglWrapperLoader::LoadEgl（egl_wrapper_loader.cpp:50-84）遍历 gEglApiNames，对每个入口先 dlsym 再 eglGetProcAddress，若二者都失败则令 `func = nullptr` 并 `*current++ = func`（L79），即 mesa 驱动缺失可选 EGL 入口（如 KHR/EXT 扩展）时表项为 NULL。之后任何进程调用该 EGL wrapper 入口都会在宏的 mesa 分支跳转空函数指针（pc=0x0）崩溃；GL4/GL-to-VK 设备上可被触发。上游 9c208058 在两个宏的 mesa 分支前置检查 `if (OHOS::gWrapperHook.egl.api)`，空时记日志并返回 0/继续。",
+    "notes": "本地 egl.cpp mtime 2026-12-10 01:23 早于修复 9c208058（2026-12-15 16:21）；gitcode master fca40fb5 的 egl.cpp 7588B 已含两处 `if (OHOS::gWrapperHook.egl.api)` 守卫。v6.0-Release（7d7c436d）6902B 与 v7.0-Release（4694cb8d）6996B 同为旧宏（L20-40 无判空）→ affected；v4.1/v5.0/v5.1 的 egl.cpp 仅 4619/4719/5013B，无 OPENGL_WRAPPER_ENABLE_GL4/useMesa/gWrapperHook.egl.api 分支 → not_affected。"
+  },
+  "trigger_conditions": "构建开启 OPENGL_WRAPPER_ENABLE_GL4，运行时 useMesa 为真（CheckIfEnableOpengl：环境变量 NEED_OPENGL=1 且系统参数 const.graphic.gl_to_vk_support=true）；mesa EGL 驱动（LIB_EGL_MESA_NAME）未导出被调用的 EGL 入口（如 eglCreateImageKHR 等可选扩展），使 gWrapperHook.egl.<api>==nullptr；随后调用该 EGL API。未在真实 GL-to-VK 设备上端到端触发。",
+  "evidence_locations": [
+    "foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl.cpp:20-48（OPENGL_WRAPPER_ENABLE_GL4 下 CALL_HOOK_API/CALL_HOOK_API_RET 的 mesa 分支直接调用 gWrapperHook.egl.api，无判空）",
+    "foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl.cpp:74-79（HOOK_API_ENTRY 生成 79 个 EGL wrapper 入口）",
+    "foundation/graphic/graphic_2d/frameworks/opengl_wrapper/include/egl_hook_entries.in:148-149（EGLImageKHR eglCreateImageKHR 入口定义）",
+    "foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl_wrapper_loader.cpp:50-84（LoadEgl：dlsym/getProcAddr 失败时将 nullptr 存入表项，L79 `*current++ = func;`）",
+    "foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl_wrapper_loader.cpp:150-173（LoadVendorDriver：useMesa 时 LoadEgl(LIB_EGL_MESA_NAME, &table->egl)）",
+    "foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl_core.cpp:34-44,130-140（useMesa=CheckIfEnableOpengl() 条件与初始化）",
+    "foundation/graphic/graphic_2d/frameworks/opengl_wrapper/BUILD.gn:33,281（OPENGL_WRAPPER_ENABLE_GL4 构建开关）",
+    "tools/harness/repro/egl_mesa_null_hook/{extracted.inc,egl_hook_entries.in,shim.h,harness.cpp,build.sh}；evidence/{trigger,control}.log"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/egl_mesa_null_hook/build.sh：host c++ -g -O0 -fsanitize=address -fno-omit-frame-pointer -DOPENGL_WRAPPER_ENABLE_GL4；extracted.inc 逐字包含 egl.cpp L20-72 宏与 L74-80 入口生成块；egl_hook_entries.in 逐字 79 个入口；shim.h 提供 EGL 类型与 EglHookTable/WrapperHookTable/EglWrapperDispatchTable（全部槽位默认 nullptr），EglCoreInit 返回 true",
+    "command": "bash tools/harness/repro/egl_mesa_null_hook/build.sh [control]",
+    "observed": "trigger：useMesa=1，eglCreateImageKHR 槽位置为 nullptr（对应 LoadEgl 未解析）→ 调 eglCreateImageKHR 后 AddressSanitizer: SEGV on unknown address 0x000000000000（pc 0x000000000000，READ），栈顶 #0 0x0、#1 harness.cpp:53（调用 eglCreateImageKHR），trigger_exit=1。control：槽位挂桩函数 StubCreateImageKHR → 桩被调用并返回 0x1234，control PASS，control_exit=0。",
+    "evidence": "tools/harness/repro/egl_mesa_null_hook/evidence/{trigger,control}.log",
+    "scope": "等价 harness：宏与全部 79 个入口函数逐字取自本地修复前 egl.cpp + egl_hook_entries.in；EGL 类型/分发表结构与日志宏按头文件复刻，EglCoreInit 恒真、useMesa 与表项由 harness 直接设置以模拟 LoadEgl 对缺失入口写入 nullptr 的结果。未在真实 GL-to-VK 设备/mesa 驱动上运行。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/egl_mesa_null_hook/build.sh          # trigger -> ASan SEGV pc=0x0 via null mesa entry, exit 1",
+    "bash tools/harness/repro/egl_mesa_null_hook/build.sh control  # stub returns 0x1234, exit 0"
+  ],
+  "fix_recommendation": "与上游 9c208058 一致：在 CALL_HOOK_API / CALL_HOOK_API_RET 的 useMesa 分支调用前检查 `if (OHOS::gWrapperHook.egl.api)`，为空时 WLOGE 并 return 0（void 分支仅记日志），与 GL stub 宏及 wrapper Impl 函数的判空保持同一语义；可进一步在 LoadEgl 记录缺失入口名单便于诊断。补丁见 cases/egl_mesa_null_hook/patch.diff（镜像 patches/egl_mesa_null_hook.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "8edb59c85a7947b515d80789dd5a37c4a44b4bc8",
+      "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 取 frameworks/opengl_wrapper/src/EGL/egl.cpp 为 4619B，grep OPENGL_WRAPPER_ENABLE_GL4/useMesa/gWrapperHook.egl.api 命中 0 次（仅有 CheckEglWrapperApi 保护的 wrapper 分支）→ 未引入该 mesa 分支。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "4b1f83e1aa18c2d0c51418514cf21d7575e32595",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件 4719B，无 OPENGL_WRAPPER_ENABLE_GL4/useMesa 分支 → 未引入。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "0a5b717fd9c9d55fdde1c64c67e05ebdac22808e",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 5013B，无 OPENGL_WRAPPER_ENABLE_GL4/useMesa 分支 → 未引入。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "7d7c436d5c8fe2ff9fb8090508c3ee13a514679b",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 6902B：L20 `#ifdef OPENGL_WRAPPER_ENABLE_GL4`，L25-26 与 L39-40 的 mesa 分支直接调用 `OHOS::gWrapperHook.egl.api(__VA_ARGS__)` 无判空 → 同形在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "4694cb8dc43df6631ea3334d4b6657aa299cddfb",
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（4694cb8d）同文件 6996B：L20 GL4 分支、L25-26/L39-40 直接调用 mesa 槽位无判空 → 同形在位。"
+    },
+    "master": {
+      "verdict": "fixed",
+      "source_commit": "fca40fb547f010a81083f65a274aafc27402e114",
+      "reference": "2026-12-16 实证：git ls-remote gitcode master=fca40fb5；raw master egl.cpp 7588B 已含 9c208058（2026-12-15 16:21）：L26-30 与 L44-48 在 mesa 分支前置 `if (OHOS::gWrapperHook.egl.api)`，空则日志并返回 0 → 已修复。本地 2026-12-10 01:23 快照早于修复，缺陷在位。"
+    }
+  },
+  "notes": "第 45 条。快照缺口复核（本地 2026-12-10 01:23 缺少 2026-12-15 9c208058 修复）：OPENGL_WRAPPER_ENABLE_GL4 的 mesa 分支不判空直接调用 gWrapperHook.egl.api；LoadEgl 对驱动未导出的入口存 nullptr，调用对应 EGL API 跳转空函数指针崩溃（ASan 实测 pc=0x0 SEGV）。v6.0/v7.0 affected，v4.1/v5.0/v5.1 无 mesa 分支，master 已修。前置条件为 GL4/GL-to-VK mesa 配置且驱动缺该入口（AC:H），按 Medium 4.7 计；未在真实设备/服务上端到端触发。"
+}
