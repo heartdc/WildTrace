@@ -1,0 +1,82 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "bundle-cj-zip-null-errptr",
+  "component": "foundation/bundlemanager/bundle_framework",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 库 libcj_bundle_manager_ffi.z.so 导出 zip/gzip/checksum 共 22 个入口，进入函数首条语句即写 `*errCode = 0;`，随后才做参数校验；errCode 为调用方可传的可空输出指针，传 NULL 在首条语句写地址 0 → SIGSEGV（真库 run_exit=139，zip_ffi.cpp:410）。影响限调用进程，按 Medium 5.5 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：导出符号清单中 bundle CJ 库含 FfiBundleManagerZip*/GZip*/Checksum* 共 22 个带 int32_t* errCode 的入口 → 核读 zip_ffi.cpp/gzip_ffi.cpp/checksum_ffi.cpp 发现 `*errCode = 0;` 均位于参数校验之前 → 真库 dlopen 驱动：ZipInstCreate 后以 errCode=NULL 调 ZipCompress 触发 SIGSEGV（gdb 符号化到 zip_ffi.cpp:410）",
+  "candidate": {
+    "source": "foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp",
+    "lines": [
+      408,
+      594
+    ],
+    "entry_point": "FfiBundleManagerZipCompress（zip_ffi.cpp:408）；同族含 zip_ffi.cpp 13 个、gzip_ffi.cpp 8 个、checksum_ffi.cpp 1 个导出入口（共 22 个）",
+    "input_type": "int32_t* errCode（输出错误码指针）= NULL；ZipCompressParam 为合法压缩参数（destBuf/destBufLen/srcBuf/srcBufLen）",
+    "description": "zip_ffi.cpp:410 `FfiBundleManagerZipCompress` 在检查 ffiInst/param 之前执行 `*errCode = 0;`，errCode 本身未判空；同文件 FfiBundleManagerZipCompress2/CompressBound/Deflate/DeflateEnd/DeflateInit2/GetZStream/Inflate/InflateEnd/InflateInit/InflateInit2/UnCompress/GetOriginalSize，以及 gzip_ffi.cpp:145-231 的 8 个 GZip 入口、checksum_ffi.cpp:49 的 ChecksumCrc32 全部同形（`*errCode = 0;` 为函数首条语句或首条可执行语句之一）。传 errCode=NULL 即空指针写。上游 6.0/7.0/master 仍同形无修复。"
+  },
+  "trigger_conditions": "先调用 FfiBundleManagerZipInstCreate() 取得合法实例；再调用 FfiBundleManagerZipCompress(inst, &ZipCompressParam{destBuf,destBufLen=128,srcBuf,srcBufLen=14,level=6}, nullptr)。对照：errCode 指向有效 int32 时返回 err=0、outStatus=0、outDestLen=22。",
+  "evidence_locations": [
+    "foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp:408-418（FfiBundleManagerZipCompress：L410 `*errCode = 0;` 先于 L411 参数校验）",
+    "foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp:421-594（其余 12 个 Zip* 入口同形，含 GetOriginalSize L581）",
+    "foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/gzip_ffi.cpp:143-239（8 个 GZip 入口均先写 `*errCode = 0;`）",
+    "foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/checksum_ffi.cpp:46-57（ChecksumCrc32 先写 `*errCode = 0;`）",
+    "tools/harness/repro/bundle_cj_zip_null_errptr/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库 SIGSEGV at zip_ffi.cpp:410）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/bundle_cj_zip_null_errptr/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端（--target=x86_64-linux-ohos --sysroot=$OUT/obj/third_party/musl），直接驱动随树产出 libcj_bundle_manager_ffi.z.so",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/bundle_cj_zip_null_errptr/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：ZipInstCreate -> inst 非空，ZipCompress(inst, &param, errCode=NULL) 打印调用行后 SIGSEGV（run_exit=139）；gdb pc 映射 libcj_bundle_manager_ffi.z.so file offset 0x4e784，llvm-addr2line 符号化为 FfiBundleManagerZipCompress.cfi zip_ffi.cpp:410。control：errCode=&err -> 返回 err=0 outStatus=0 outDestLen=22，control_exit=0。",
+    "evidence": "tools/harness/repro/bundle_cj_zip_null_errptr/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/bundlemanager/bundle_framework/libcj_bundle_manager_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/bundle_cj_zip_null_errptr/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0",
+    "bash tools/harness/repro/bundle_cj_zip_null_errptr/run_gdb.sh      # gdb：libcj_bundle_manager_ffi 0x4e784 = zip_ffi.cpp:410"
+  ],
+  "fix_recommendation": "在 zip_ffi.cpp / gzip_ffi.cpp / checksum_ffi.cpp 的全部 22 个带 `int32_t* errCode` 的导出入口首行增加 `if (errCode == nullptr) { APP_LOGE(...); return <0/空>; }`，并将 `*errCode = 0;` 保留在判空之后。补丁见 cases/bundle_cj_zip_null_errptr/patch.diff（镜像 patches/bundle_cj_zip_null_errptr.patch，覆盖 22 处）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
+      "reference": "2026-12-16 实证：gitee bundlemanager_bundle_framework@OpenHarmony-4.1-Release 的 interfaces/kits 只有 js/native（无 cj 目录；zip_ffi.cpp raw 404）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 interfaces/kits/cj/src/zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp 均 raw 404（该分支 CJ 层无这组 zlib FFI 文件）→ not_affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release zip_ffi.cpp 3578B 使用旧签名 FfiBundleManagerCompressFile(CArrUI8,...)，无 errCode 指针；gzip_ffi.cpp / checksum_ffi.cpp raw 404 → 缺陷形态不在位，not_affected。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
+      "reference": "2026-12-16 实证：gitee 6.0-Release zip_ffi.cpp 18832B：L386 FfiBundleManagerZipCompress、L388 `*errCode = 0;`（共 13 处）；gzip_ffi.cpp 7659B 8 处、checksum_ffi.cpp 1901B 1 处，均在参数校验前解引用 errCode，漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "5e3923a48e6a781738c9f457a3f69652ba63d83b",
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（5e3923a4）zip_ffi.cpp 18997B：L390 FfiBundleManagerZipCompress、L392 `*errCode = 0;`（13 处），gzip 8 处/checksum 1 处同形在位 → affected。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "907747ddceef477d3b5b37c7e18f63bfbae4f673",
+      "reference": "2026-12-16 实证：gitcode master（907747dd）zip_ffi.cpp 19955B：L412 FfiBundleManagerZipCompress、L414 `*errCode = 0;`（13 处），gzip_ffi.cpp 7999B 8 处、checksum_ffi.cpp 1901B 1 处，仍无 errCode 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+    }
+  },
+  "notes": "同族 22 个入口全部为『先写 *errCode=0 再校验』；本 PoC 选择 FfiBundleManagerZipCompress 最小路径（ZipInstCreate 不需服务/文件系统）。"
+}

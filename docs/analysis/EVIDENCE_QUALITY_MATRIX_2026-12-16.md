@@ -7,11 +7,13 @@
 
 | 案例 | CVE | 漏洞描述 | 触发条件 | 攻击路径 | 源码片段 | PoC代码 | PoC用法 | 模块定位 | 修复建议 | 补丁 | 版本判定 | 真库复现 | 得分 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ability_cj_getwantinfo_null_handle | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | ability_cj_want_null_element | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | asset_group_ids_overflow | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | audio_usb_mixer_buildunitctl_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | avsession_cj_array_negsize | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | bundle_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ● | — | 11/20 |
+| bundle_cj_zip_null_errptr | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | bundle_ndk_resourceinfo_int_overflow | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | bundle_router_map_deep_copy_stack_overflow | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | calendar_cj_eventfree_invalid_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
@@ -43,6 +45,7 @@
 | insight_intent_query_type_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | installd_copydir_dest_symlink | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | ipc_cj_array_null_validation | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
+| ipc_cj_write_array_len_overflow | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | kv_ffi_array_validation | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 16/20 |
 | netmanager_ext_networkslice_missing_authz | — | ● | ● | ◐ | ○ | ● | ○ | ◐ | ● | ○ | ● | — | 12/20 |
 | openssl_ocb_oneshot_iv_discard | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
@@ -62,20 +65,26 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 30 | 0 |
-| 攻击路径 | 16 | 27 | 7 | 0 |
-| PoC用法 | 1 | 43 | 6 | 0 |
-| 补丁 | 48 | 0 | 2 | 0 |
-| 模块定位 | 0 | 50 | 0 | 0 |
-| 真库复现 | 3 | 1 | 0 | 46 |
-| CVE | 16 | 0 | 0 | 34 |
-| 漏洞描述 | 50 | 0 | 0 | 0 |
-| 触发条件 | 50 | 0 | 0 | 0 |
-| PoC代码 | 50 | 0 | 0 | 0 |
-| 修复建议 | 50 | 0 | 0 | 0 |
-| 版本判定 | 50 | 0 | 0 | 0 |
+| 源码片段 | 1 | 19 | 33 | 0 |
+| 攻击路径 | 16 | 30 | 7 | 0 |
+| PoC用法 | 1 | 46 | 6 | 0 |
+| 补丁 | 51 | 0 | 2 | 0 |
+| 模块定位 | 0 | 53 | 0 | 0 |
+| 真库复现 | 3 | 1 | 0 | 49 |
+| CVE | 16 | 0 | 0 | 37 |
+| 漏洞描述 | 53 | 0 | 0 | 0 |
+| 触发条件 | 53 | 0 | 0 | 0 |
+| PoC代码 | 53 | 0 | 0 | 0 |
+| 修复建议 | 53 | 0 | 0 | 0 |
+| 版本判定 | 53 | 0 | 0 | 0 |
 
 ## 逐案降级/占位明细
+
+### ability_cj_getwantinfo_null_handle
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
 
 ### ability_cj_want_null_element
 - 攻击路径: 回退到 candidate.entry_point
@@ -107,6 +116,12 @@
 - PoC用法: 通用模板+待补充声明
 - 模块定位: 缺省回退component尾段
 - 补丁: 无补丁文件
+- 版本判定: 6实/0unknown
+
+### bundle_cj_zip_null_errptr
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
 ### bundle_ndk_resourceinfo_int_overflow
@@ -283,6 +298,12 @@
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
+### ipc_cj_write_array_len_overflow
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
 ### kv_ffi_array_validation
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 指针+证据引文,未嵌码
@@ -373,11 +394,11 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [50案] affected
-- [37案] REPRODUCED
-- [34案] wildtrace-candidate-case-0.2
-- [32案] not_affected
-- [22案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [53案] affected
+- [40案] REPRODUCED
+- [37案] wildtrace-candidate-case-0.2
+- [35案] not_affected
+- [25案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
@@ -385,11 +406,11 @@
 - [20案] OpenHarmony-7.0-Release
 - [16案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
+- [14案] reproduced_real_library
 - [14案] source_verified
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c
-- [11案] reproduced_real_library
 - [10案] reproduced_rebuilt_library
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
@@ -398,18 +419,25 @@
 - [6案] FFmpeg 7.1.1, snapshot 2026-06-01
 - [6案] build_all_cases.sh 宿主原生 ASan 重建
 - [6案] 缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。
+- [5案] foundation/bundlemanager/bundle_framework
+- [5案] 446a506197945a3c574ac48557c5f03bbda835f7
+- [5案] d88b1550841c6530ecb39da4a3cf327434e598ad
+- [5案] 49b808e50bd4a964fe5917abc445214711433129
+- [5案] 927d49696e459b42acba1e05a761d330ec2ae846
+- [5案] 5e3923a48e6a781738c9f457a3f69652ba63d83b
 - [5案] third_party_ffmpeg
 - [5案] tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）
 - [5案] verified
 - [5案] real_library_reproduction_confirmed
-- [4案] foundation/bundlemanager/bundle_framework
-- [4案] 446a506197945a3c574ac48557c5f03bbda835f7
-- [4案] d88b1550841c6530ecb39da4a3cf327434e598ad
-- [4案] 49b808e50bd4a964fe5917abc445214711433129
-- [4案] 927d49696e459b42acba1e05a761d330ec2ae846
-- [4案] 5e3923a48e6a781738c9f457a3f69652ba63d83b
 - [4案] 2026-09-21
 - [4案] 2026-09-28
+- [3案] foundation/ability/ability_runtime
+- [3案] 84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f
+- [3案] 537c7c5933ec23745ef531020cc89f3e37f58311
+- [3案] ece6c4ad287d52697e626cffc88abf2337530bd4
+- [3案] 67996fa597896ad6e65dfe20074ecc3588bbd4e5
+- [3案] af53a61a2e440c21a9f045e824c6406e91833778
+- [3案] 9e413b4d2f522d72bd45d1ce15af9972690771b2
 - [3案] 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程
 - [3案] 89882654172b6bfba2a4a1ebfacdd6c9296f6f21
 - [3案] 0e8eb01cfd46ce0d87c112e96dda2d469c19bbda

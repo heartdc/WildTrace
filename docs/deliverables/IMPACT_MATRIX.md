@@ -4,11 +4,13 @@
 
 | 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ability_cj_getwantinfo_null_handle | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | ability_cj_want_null_element | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | asset_group_ids_overflow | — | High (7.1) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 |
 | audio_usb_mixer_buildunitctl_null_deref | — | Medium (5.5) | other | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | avsession_cj_array_negsize | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
+| bundle_cj_zip_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
 | bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 |
 | bundle_router_map_deep_copy_stack_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 |
 | calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
@@ -40,6 +42,7 @@
 | insight_intent_query_type_null_deref | — | Medium (4.4) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 |
 | installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
 | ipc_cj_array_null_validation | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
+| ipc_cj_write_array_len_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | kv_ffi_array_validation | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | netmanager_ext_networkslice_missing_authz | — | Medium (6.6) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | High (7.4) | openssl | 3.0.0 | 4.0.1 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
@@ -55,7 +58,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 
-**总计**：50 案 × 6 分支 = **300 格**（224 + 69 + 7 + 0）；🔴 证实 affected 224 格（检出级 44 / 钉版联接 72 / 符号探测 108）；— 证实不受影响 69 格；✅ 证实已修复 7 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：53 案 × 6 分支 = **318 格**（236 + 75 + 7 + 0）；🔴 证实 affected 236 格（检出级 47 / 钉版联接 72 / 符号探测 117）；— 证实不受影响 75 格；✅ 证实已修复 7 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -68,11 +71,13 @@
 
 | 案例 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master |
 |---|---|---|---|---|---|---|
+| ability_cj_getwantinfo_null_handle | ？ | ？ | ？ | ？ | ？ | ？ |
 | ability_cj_want_null_element | ？ | ？ | ？ | ？ | ？ | ？ |
 | asset_group_ids_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | audio_usb_mixer_buildunitctl_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | avsession_cj_array_negsize | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
+| bundle_cj_zip_null_errptr | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_ndk_resourceinfo_int_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_router_map_deep_copy_stack_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | calendar_cj_eventfree_invalid_free | ？ | ？ | ？ | ？ | ？ | ？ |
@@ -104,6 +109,7 @@
 | insight_intent_query_type_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | installd_copydir_dest_symlink | ？ | ？ | ？ | ？ | ？ | ？ |
 | ipc_cj_array_null_validation | ？ | ？ | ？ | ？ | ？ | ？ |
+| ipc_cj_write_array_len_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | kv_ffi_array_validation | ？ | ？ | ？ | ？ | ？ | ？ |
 | netmanager_ext_networkslice_missing_authz | ？ | ？ | ？ | ？ | ？ | ？ |
 | openssl_ocb_oneshot_iv_discard | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |

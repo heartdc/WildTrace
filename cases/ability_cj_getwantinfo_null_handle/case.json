@@ -1,0 +1,80 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "ability-cj-getwantinfo-null-handle",
+  "component": "foundation/ability/ability_runtime",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 库 libcj_ability_ffi.z.so 导出 FFICJWantGetWantInfo / FFICJWantGetWantInfoV2：两入口未判 want 为空即把 want 强转为 AAFwk::Want* 并调用 actualWant->GetElement()（cj_want_ffi.cpp:195-196 / 259-260）；传 WantHandle=NULL 触发空指针解引用 SIGSEGV（真库 run_exit=139）。同文件 FFICJWantDelete/AddEntity/ParseUri 均有判空，唯两 Getter 缺失。影响限调用进程，按 Medium 5.5 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：libcj_ability_ffi.z.so 导出符号 FFICJWantGetWantInfo/V2 → 核读 cj_want_ffi.cpp 发现两 Getter 对 want 参数无判空（邻居入口均判空）→ 真库 dlopen 驱动：以合法 ElementName/Want 作 control 返回 uri/action；传 nullptr 于 cj_want_ffi.cpp:196 SIGSEGV（gdb 符号化）",
+  "candidate": {
+    "source": "foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp",
+    "lines": [
+      187,
+      277
+    ],
+    "entry_point": "FFICJWantGetWantInfo（L187）/ FFICJWantGetWantInfoV2（L251）（CJ_EXPORT，libcj_ability_ffi.z.so 导出）",
+    "input_type": "WantHandle（void*）= NULL",
+    "description": "FFICJWantGetWantInfo 先 malloc(buffer) 后执行 `auto actualWant = reinterpret_cast<Want*>(want);`（L195）、`auto element = actualWant->GetElement();`（L196），未检查 want 为 NULL；FFICJWantGetWantInfoV2（L251-277，L260 同行 GetElement）同缺。对照同文件 FFICJWantDelete（L178）、FFICJWantAddEntity（L234）、FFICJWantParseUri（L244）均先判空，说明该 FFI 层约定允许空句柄，Getter 属漏检。上游 master（9e413b4d）仍无修复。"
+  },
+  "trigger_conditions": "调用 FFICJWantGetWantInfo(nullptr)。对照：用 FFICJElementNameCreateWithContent(\"\",\"com.example.test\",\"MainAbility\",\"\") 与 FFICJWantCreateWithWantInfo 创建有效 Want，GetWantInfo/GetWantInfoV2 正常返回 uri=\"ohos://demo\" action=\"act.demo\"。",
+  "evidence_locations": [
+    "foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp:187-212（FFICJWantGetWantInfo：L196 actualWant->GetElement() 无判空）",
+    "foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp:251-277（FFICJWantGetWantInfoV2：L260 同形）",
+    "tools/harness/repro/ability_cj_getwantinfo_null_handle/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库 SIGSEGV at cj_want_ffi.cpp:196）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/ability_cj_getwantinfo_null_handle/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端，直接驱动随树产出 libcj_ability_ffi.z.so（FFICJWantGetWantInfo / V2）",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/ability_cj_getwantinfo_null_handle/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：调用 FFICJWantGetWantInfo(nullptr) 打印后 SIGSEGV（run_exit=139）；gdb pc 映射 libcj_ability_ffi.z.so file offset 0x2829c，llvm-addr2line 符号化为 FFICJWantGetWantInfo.cfi cj_want_ffi.cpp:196。control：创建合法 ElementName+Want 后 GetWantInfo 返回 uri=ohos://demo action=act.demo，GetWantInfoV2 同，control_exit=0。",
+    "evidence": "tools/harness/repro/ability_cj_getwantinfo_null_handle/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/ability_cj_getwantinfo_null_handle/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0",
+    "bash tools/harness/repro/ability_cj_getwantinfo_null_handle/run_gdb.sh  # gdb：libcj_ability_ffi 0x2829c = cj_want_ffi.cpp:196"
+  ],
+  "fix_recommendation": "在 FFICJWantGetWantInfo / FFICJWantGetWantInfoV2 入口增加 `if (want == nullptr) { TAG_LOGE(AAFwkTag::DEFAULT, \"null want\"); return nullptr; }`（补丁见 cases/ability_cj_getwantinfo_null_handle/patch.diff，镜像 patches/ability_cj_getwantinfo_null_handle.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
+      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
+      "reference": "2026-12-16 实证：gitee 5.0-Release cj_want_ffi.cpp 4095B：L61 FFICJWantGetWantInfo、L70 `actualWant->GetElement()` 无 want 判空（仅有 V1），漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "ece6c4ad287d52697e626cffc88abf2337530bd4",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 同文件 4107B：L61/L70 同形（仅有 V1），漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "67996fa597896ad6e65dfe20074ecc3588bbd4e5",
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 4107B：L61/L70 同形（仅有 V1），漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "af53a61a2e440c21a9f045e824c6406e91833778",
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（af53a61a）cj_want_ffi.cpp 10193B：L187/L196 GetWantInfo 与 L251/L260 GetWantInfoV2 均无判空，漏洞形态在位 → affected。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "9e413b4d2f522d72bd45d1ce15af9972690771b2",
+      "reference": "2026-12-16 实证：gitcode master 9e413b4d cj_want_ffi.cpp 10193B：L187/L196 与 L251/L260 仍无 want 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+    }
+  },
+  "notes": "同文件删除/增实体/解析 URI 入口已判空，两个 Getter 遗漏；触发无需服务端，纯本地 dlopen 即可。"
+}

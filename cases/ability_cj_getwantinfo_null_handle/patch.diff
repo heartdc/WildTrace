@@ -1,0 +1,24 @@
+--- a/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp
++++ b/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp
+@@ -186,6 +186,10 @@
+ 
+ CJWantParams* FFICJWantGetWantInfo(WantHandle want)
+ {
++    if (want == nullptr) {
++        TAG_LOGE(AAFwkTag::DEFAULT, "null want");
++        return nullptr;
++    }
+     CJWantParams* buffer = static_cast<CJWantParams*>(malloc(sizeof(CJWantParams)));
+     if (buffer == nullptr) {
+         TAG_LOGE(AAFwkTag::DEFAULT, "null buffer");
+@@ -250,6 +254,10 @@
+ 
+ CJWantParamsV2* FFICJWantGetWantInfoV2(WantHandle want)
+ {
++    if (want == nullptr) {
++        TAG_LOGE(AAFwkTag::DEFAULT, "null want");
++        return nullptr;
++    }
+     CJWantParamsV2* buffer = static_cast<CJWantParamsV2*>(malloc(sizeof(CJWantParamsV2)));
+     if (buffer == nullptr) {
+         TAG_LOGE(AAFwkTag::DEFAULT, "null buffer");

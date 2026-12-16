@@ -1,0 +1,248 @@
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp
+@@ -407,6 +407,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerZipCompress(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipCompress param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || param == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -420,6 +424,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerZipCompress2(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipCompress2 param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || param == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -433,6 +441,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipCompressBound(void* ffiInst, int32_t sourceLen, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipCompressBound param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -445,6 +457,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipDeflate(void* ffiInst, CZStream* cStrm, int32_t flush, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipDeflate param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -457,6 +473,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipDeflateEnd(void* ffiInst, CZStream* cStrm, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipDeflateEnd param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -470,6 +490,10 @@
+ FFI_EXPORT int32_t FfiBundleManagerZipDeflateInit2(
+     void* ffiInst, CZStream* cStrm, DeflateInit2Param* param, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipDeflateInit2 param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr || param == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -482,6 +506,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerZipGetZStream(void* ffiInst, CZStream* cStrm, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipGetZStream param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -494,6 +522,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipInflate(void* ffiInst, CZStream* cStrm, int32_t flush, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipInflate param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -506,6 +538,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipInflateEnd(void* ffiInst, CZStream* cStrm, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipInflateEnd param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -518,6 +554,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipInflateInit(void* ffiInst, CZStream* cStrm, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipInflateInit param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -530,6 +570,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipInflateInit2(void* ffiInst, CZStream* cStrm, int32_t windowBits, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipInflateInit2 param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -542,6 +586,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerZipUnCompress(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipUnCompress param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || param == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -578,6 +626,10 @@
+ 
+ FFI_EXPORT int64_t FfiBundleManagerGetOriginalSize(const char* compressedFile, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGetOriginalSize param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (compressedFile == nullptr) {
+         APP_LOGE("FfiBundleManagerGetOriginalSize param check failed");
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/gzip_ffi.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/gzip_ffi.cpp
+@@ -142,6 +142,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerGZipDopen(void* ffiInst, int32_t fd, const char* mode, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipDopen param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || mode == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -155,6 +159,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerGZipOpen(void* ffiInst, const char* path, const char* mode, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipOpen param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || path == nullptr || mode == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -168,6 +176,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerGZipEof(void* ffiInst, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipEof param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr) {
+         APP_LOGE("FfiBundleManagerGZipEof param check failed");
+@@ -180,6 +192,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerGZipClose(void* ffiInst, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipClose param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -192,6 +208,10 @@
+ 
+ FFI_EXPORT int64_t FfiBundleManagerGZipWrite(void* ffiInst, uint8_t* buf, int64_t len, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipWrite param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || buf == nullptr || len <= 0) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -204,6 +224,10 @@
+ 
+ FFI_EXPORT int64_t FfiBundleManagerGZipRead(void* ffiInst, uint8_t* buf, int64_t len, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipRead param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || buf == nullptr || len <= 0) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -216,6 +240,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerGZipPuts(void* ffiInst, const char* cstr, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipPuts param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cstr == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -228,6 +256,10 @@
+ 
+ FFI_EXPORT char* FfiBundleManagerGZipGets(void* ffiInst, uint8_t* buf, int64_t len, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipGets param check failed");
++        return nullptr;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || buf == nullptr || len <= 0) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/checksum_ffi.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/checksum_ffi.cpp
+@@ -46,6 +46,10 @@
+ FFI_EXPORT uint64_t FfiBundleManagerChecksumCrc32(
+     void* ffiInst, uint64_t crc, uint8_t* buf, uint64_t len, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerChecksumCrc32 param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || buf == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;

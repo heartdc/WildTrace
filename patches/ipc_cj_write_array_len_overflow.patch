@@ -1,0 +1,47 @@
+--- a/foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp
++++ b/foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp
+@@ -369,7 +369,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_8 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_8 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+@@ -391,7 +391,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+@@ -413,7 +413,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+@@ -501,7 +501,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+@@ -523,7 +523,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;

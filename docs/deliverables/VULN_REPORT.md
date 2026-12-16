@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十六条新发现（第 25-50 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十九条新发现（第 25-53 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：50 个案例（公开 CVE 缺口回验 16 条 + 新发现 34 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 11、重建库 10、等价 16、源级 13
+分析范围：53 个案例（公开 CVE 缺口回验 16 条 + 新发现 37 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 14、重建库 10、等价 16、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 11**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 14**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -21,12 +21,12 @@
 | 组件 | 案例数 | 其中可执行 PoC |
 |---|---|---|
 | third_party/ffmpeg | 12 | 3 |
-| foundation/bundlemanager/bundle_framework | 4 | 3 |
+| foundation/bundlemanager/bundle_framework | 5 | 4 |
 | third_party/curl | 2 | 0 |
 | base/hiviewdfx/hiappevent | 2 | 2 |
 | third_party/cJSON | 1 | 1 |
 | third_party/openssl | 1 | 1 |
-| foundation/communication/ipc/interfaces/innerkits/cj | 1 | 1 |
+| foundation/communication/ipc/interfaces/innerkits/cj | 2 | 2 |
 | foundation/distributeddatamgr/udmf | 3 | 3 |
 | foundation/distributeddatamgr/kv_store | 1 | 1 |
 | base/global/i18n | 1 | 1 |
@@ -45,10 +45,10 @@
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
 | foundation/multimedia/image_framework | 2 | 2 |
-| foundation/ability/ability_runtime | 2 | 2 |
+| foundation/ability/ability_runtime | 3 | 3 |
 | base/security/asset | 1 | 1 |
 | foundation/graphic/graphic_2d | 2 | 2 |
-| **合计** | **50** | **37** |
+| **合计** | **53** | **40** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -122,6 +122,9 @@
 | 48 | udmf_record_details_null_head | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 真库库审计（libcj_unified_data_channel_ffi 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 | 49 | udmf_record_null_type | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 真库库审计（record 构造/GetType）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 | 50 | color_cj_null_errptr | 新发现 | CWE-476 | foundation/graphic/graphic_2d | 真库库审计（libcj_color_manager_ffi 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 51 | bundle_cj_zip_null_errptr | 新发现 | CWE-476 | foundation/bundlemanager/bundle_framework | 真库库审计（libcj_bundle_manager_ffi zip/gzip 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 52 | ipc_cj_write_array_len_overflow | 新发现 | CWE-190 / CWE-125 | foundation/communication/ipc/interfaces/innerkits/cj | 真库库审计（libcj_ipc_ffi Write*Array 容量预检）→ 真库 UBSan trap SIGILL | Medium (5.5) | ✅ 真库 |
+| 53 | ability_cj_getwantinfo_null_handle | 新发现 | CWE-476 | foundation/ability/ability_runtime | 真库库审计（libcj_ability_ffi Want Getter 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 
 ## cjson_merge_alias
 
@@ -6406,6 +6409,245 @@ if (errCode == nullptr) {
 
 ---
 
+
+## bundle-cj-zip-null-errptr
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/bundlemanager/bundle_framework（CJ Bundle FFI 库 libcj_bundle_manager_ffi.z.so） |
+| 源码文件 | interfaces/kits/cj/src/zip_ffi.cpp；gzip_ffi.cpp；checksum_ffi.cpp |
+| 关键行号 | `FfiBundleManagerZipCompress` zip_ffi.cpp:408-418（L410 `*errCode = 0;`）；zip_ffi.cpp 共 13 处（L410/423/436/448/460/473/485/497/509/521/533/545/581）；gzip_ffi.cpp 8 处（L145/158/171/183/195/207/219/231）；checksum_ffi.cpp 1 处（L49） |
+| CVE 编号 | （新发现；master 907747dd 仍无修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 22 个 CJ FFI 导出入口在参数校验前无条件写 `*errCode = 0;`；errCode 为可空输出指针，传 NULL 于 zip_ffi.cpp:410 写空地址 SIGSEGV（真库 run_exit=139），影响限调用进程 |
+
+```cpp
+// zip_ffi.cpp（本地修复前形态）
+FFI_EXPORT void FfiBundleManagerZipCompress(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+{
+    *errCode = 0;                                  // L410 未判 errCode 即解引用
+    if (ffiInst == nullptr || param == nullptr) {
+        *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+        APP_LOGE("FfiBundleManagerZipCompress param check failed");
+        return;
+    }
+    ...
+}
+```
+
+### 2. 漏洞详细描述
+
+`zip_ffi.cpp` / `gzip_ffi.cpp` / `checksum_ffi.cpp` 的 22 个导出入口统一把 `int32_t* errCode` 当作调用方提供的输出指针，但首条语句即是 `*errCode = 0;`，随后才检查 `ffiInst`、`param`、`mode` 等参数。全部入口均未判断 `errCode == nullptr`，因此传入空输出指针即在函数序言写地址 0，属于确定的空指针写。代表性入口 `FfiBundleManagerZipCompress`（L408）在 L410 执行 `*errCode = 0;`；同族包括 Zip* 13 个、GZip* 8 个、ChecksumCrc32 1 个。
+
+**前置条件（如实说明）**：正常 CJ 运行时传入栈上 errCode 变量地址；本条为 FFI 导出边界对输出指针缺少判空的 CWE-476（与 color_cj_null_errptr / udmf 等 FFI 空指针族同类），需直接调用导出符号并传 `errCode=NULL`。`ZipInstCreate` 不依赖服务端，可纯本地复现。影响限于调用进程，按 Medium 5.5 计。
+
+**上游状态**：v6.0/v7.0/master 三个文件中 `*errCode = 0;` 仍位于参数校验之前（22 处），2026-12-16 复核 gitcode master 907747dd 仍无判空修复；v4.1 无 CJ 目录、v5.0 无这三个文件、v5.1 zip_ffi.cpp 为无 errCode 的旧 API，均不受影响。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/bundle_cj_zip_null_errptr/poc.c） */
+void *inst = FfiBundleManagerZipInstCreate();
+ZipCompressParam param = { dest, 128, src, 14, -1, -1, 6 };
+FfiBundleManagerZipCompress(inst, &param, NULL);   /* zip_ffi.cpp:410 SEGV */
+```
+
+完整驱动见 `cases/bundle_cj_zip_null_errptr/poc.c`；脚本 `tools/harness/repro/bundle_cj_zip_null_errptr/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_bundle_manager_ffi.z.so）**：
+
+```
+trigger: [run] trigger FfiBundleManagerZipCompress(inst=0x..., destBufLen=128, errCode=0)
+         (SIGSEGV) trigger_exit=139
+         gdb: pc -> libcj_bundle_manager_ffi.z.so file offset 0x4e784
+         llvm-addr2line(lib.unstripped)：FfiBundleManagerZipCompress.cfi zip_ffi.cpp:410
+control: [run] control FfiBundleManagerZipCompress(inst=0x..., destBufLen=128, errCode=0x...)
+         [run] returned err=0 outStatus=0 outDestLen=22，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/bundlemanager/bundle_framework/libcj_bundle_manager_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/bundle_cj_zip_null_errptr/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/bundlemanager/bundle_framework` 的 `libcj_bundle_manager_ffi.z.so`（CJ Bundle/压缩 FFI）。
+- **影响功能**：`FfiBundleManagerZip*`（13 个）、`FfiBundleManagerGZip*`（8 个）、`FfiBundleManagerChecksumCrc32`（1 个）的 errCode 入口。
+- **影响版本**：v6.0（927d4969）、v7.0（5e3923a4）、master（907747dd）均 affected；v4.1/v5.0/v5.1 not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针写（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+在 22 个入口首行判空 errCode 并立即返回（void 返回、整型返回 0、`char*` 返回 nullptr；补丁 `cases/bundle_cj_zip_null_errptr/patch.diff`，镜像 `patches/bundle_cj_zip_null_errptr.patch`）：
+
+```cpp
+if (errCode == nullptr) {
+    APP_LOGE("FfiBundleManagerZipCompress param check failed");
+    return;
+}
+*errCode = 0;
+```
+
+---
+
+## ipc-cj-write-array-len-overflow
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/communication/ipc/interfaces/innerkits/cj（CJ IPC FFI 库 libcj_ipc_ffi.z.so） |
+| 源码文件 | interfaces/innerkits/cj/src/message_sequence_impl.cpp |
+| 关键行号 | `CJ_WriteIntArray` L411-432（容量预检 L416 `BYTE_SIZE_32 * (value.len + 1)`，越界读循环 L419-426）；同族 `CJ_WriteByteArray` L372、`CJ_WriteShortArray` L394、`CJ_WriteBooleanArray` L504、`CJ_WriteCharArray` L526 |
+| CVE 编号 | （新发现；master a7ebe7f5 仍无修复） |
+| CWE 分类 | CWE-190（整数溢出/回绕）→ CWE-125（越界读） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | `(value.len + 1)` 在 uint32_t 回绕，使 `CheckWriteCapacity` 收到 0 放行；随树真库 UBSan minimal 在 `incl` 处 trap（add-overflow，SIGILL run_exit=132，message_sequence_impl.cpp:416）；无插桩构建将循环读取 `data[i]` 越界；影响限调用进程 |
+
+```cpp
+// message_sequence_impl.cpp（本地修复前形态）
+int32_t MessageSequenceImpl::CJ_WriteIntArray(CJIntArray value)
+{
+    if (nativeParcel_ == nullptr) {
+        return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+    }
+    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {  // L416: (uint32)(len+1) 回绕
+        ...
+        for (size_t i = 0; i < value.len; i++) {
+            result = nativeParcel_->WriteInt32(value.data[i]);  // L422: 越界读
+```
+
+### 2. 漏洞详细描述
+
+`CJIntArray.len` 为 `uint32_t`（`ipc_utils_ffi.h:79-122`）。`CJ_WriteIntArray` 在 L416 用 `BYTE_SIZE_32 * (value.len + 1)` 估计待写容量：括号内加法以 32 位无符号计算，`len=0xFFFFFFFF` 时 `len+1` 回绕为 0，`CheckWriteCapacity(0)` 通过，随后 `for (i = 0; i < value.len; i++)` 从 `value.data[i]` 连续读取最多 2^32 个 int32 写入 Parcel——容量上限检查被绕过并发生越界读。`CJ_WriteByteArray`（L372，`BYTE_SIZE_8 * (value.len + 1)`）、`CJ_WriteShortArray`（L394）、`CJ_WriteBooleanArray`（L504）、`CJ_WriteCharArray`（L526）四处同形（`0x3FFFFFFF` 等值同样使 `BYTE_SIZE_32 * (len+1)` 在 32 位内回绕为 0）。
+
+随树 `x86_64_virt` 库以 `libclang_rt.ubsan_minimal` 插桩（NEEDED 可查），`incl %eax` 回绕即跳转到 `__ubsan_handle_add_overflow_minimal_abort`：stderr 打印 `ubsan: add-overflow`，SIGILL 退出（run_exit=132），反汇编确认溢出点正是 L416；无 UBSan 的生产构建则继续执行回绕后的 `CheckWriteCapacity(0)` 与越界读循环（PoC 将 `data` 置于两页 mmap 首可读写页末 4 字节、次页 PROT_NONE，`data[1]` 即落在保护页）。
+
+**前置条件（如实说明）**：正常 CJ 运行时数组长度来自实际 CJ 数组；本条为 FFI 导出边界对 len 取值的整数溢出校验缺失（与 ipc_cj_array_null_validation 同族，但根因是容量预检表达式 uint32 回绕而非 data 判空），需直接调用导出符号并构造 `len=0xFFFFFFFF`。影响限于调用进程，按 Medium 5.5 计。
+
+**上游状态**：v5.1/v6.0/v7.0/master 同文件 L416 均为 `BYTE_SIZE_32 * (value.len + 1)` 且无上限判断，2026-12-16 复核 gitcode master a7ebe7f5 仍无修复；v4.1/v5.0 无 CJ FFI 文件，not_affected。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/ipc_cj_write_array_len_overflow/poc.c） */
+int64_t id = FfiRpcMessageSequenceImplCreate();
+CJIntArray arr = { (int32_t *)(region + pageSize - 4), 0xFFFFFFFFu };
+FfiRpcMessageSequenceImplWriteIntArray(id, arr, &err);  /* ubsan add-overflow SIGILL */
+```
+
+完整驱动见 `cases/ipc_cj_write_array_len_overflow/poc.c`；脚本 `tools/harness/repro/ipc_cj_write_array_len_overflow/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_ipc_ffi.z.so）**：
+
+```
+trigger: [run] trigger WriteIntArray(id=1, data=0x... (last 4 bytes of RW page), len=4294967295)
+         ubsan: add-overflow
+         (SIGILL) trigger_exit=132
+         gdb: rip -> libclang_rt.ubsan_minimal.so offset 0x23f8；栈返址 -> libcj_ipc_ffi.z.so offset 0x21b12
+         llvm-objdump：CJ_WriteIntArray 0x21a50 incl %eax; 0x21a52 je 0x21b0d; 0x21b0d callq __ubsan_handle_add_overflow_minimal_abort@plt
+control: [run] control WriteIntArray(id=1, data=0x..., len=2)
+         [run] returned err=0，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/communication/ipc/libcj_ipc_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/ipc_cj_write_array_len_overflow/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/communication/ipc/interfaces/innerkits/cj` 的 `libcj_ipc_ffi.z.so`（CJ IPC 序列化 FFI）。
+- **影响功能**：`FfiRpcMessageSequenceImplWriteByteArray/WriteShortArray/WriteIntArray/WriteBooleanArray/WriteCharArray` 五个写数组入口的容量预检。
+- **影响版本**：v5.1（bce8901a）、v6.0（0b8767a2）、v7.0（81236e7b）、master（a7ebe7f5）affected；v4.1/v5.0 无 CJ FFI → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。整数回绕确定的容量检查绕过 + 越界读（真库 UBSan trap SIGILL）。
+
+### 5. 修复建议
+
+把 `value.len + 1` 提升到 `size_t` 计算，使容量预检拒绝巨型 len（补丁 `cases/ipc_cj_write_array_len_overflow/patch.diff`，镜像 `patches/ipc_cj_write_array_len_overflow.patch`）：
+
+```cpp
+if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+```
+
+对 Byte/Short/Boolean/CharArray 四处做同样修改；必要时在循环前增加 `value.len` 上限校验。
+
+---
+
+## ability-cj-getwantinfo-null-handle
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/ability/ability_runtime（CJ Ability FFI 库 libcj_ability_ffi.z.so） |
+| 源码文件 | frameworks/cj/ffi/cj_want_ffi.cpp |
+| 关键行号 | `FFICJWantGetWantInfo` L187-212（L195 cast、L196 `actualWant->GetElement()`）；`FFICJWantGetWantInfoV2` L251-277（L260 同形） |
+| CVE 编号 | （新发现；master 9e413b4d 仍无修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 两个 Want Getter 未判 `want==nullptr` 即 `actualWant->GetElement()`；传 `WantHandle=NULL` 于 cj_want_ffi.cpp:196 SIGSEGV（真库 run_exit=139）；同文件 Delete/AddEntity/ParseUri 均判空，Getter 漏检 |
+
+```cpp
+// cj_want_ffi.cpp（本地修复前形态）
+CJWantParams* FFICJWantGetWantInfo(WantHandle want)
+{
+    CJWantParams* buffer = static_cast<CJWantParams*>(malloc(sizeof(CJWantParams)));
+    ...
+    auto actualWant = reinterpret_cast<Want*>(want);   // L195
+    auto element = actualWant->GetElement();           // L196 want==nullptr -> SEGV
+```
+
+### 2. 漏洞详细描述
+
+`FFICJWantGetWantInfo` 分配返回缓冲后直接把 `want` 强转为 `AAFwk::Want*` 并调用 `actualWant->GetElement()`，全程没有 `want == nullptr` 判断；`FFICJWantGetWantInfoV2`（L251-277）在 L260 同形。对比同文件 `FFICJWantDelete`（L178）、`FFICJWantAddEntity`（L234）、`FFICJWantParseUri`（L244）均先判空并返回，说明空句柄是该 FFI 层的预期失败路径，两个 Getter 属漏检。传 `WantHandle=NULL` 即在 L196 解引用空 `Want*`，SIGSEGV 落库内。
+
+**前置条件（如实说明）**：正常 CJ 运行时 WantHandle 来自 `FFICJWantCreateWithWantInfo`，非空；本条为 FFI 导出边界对句柄参数缺少判空的 CWE-476（与 ability_cj_want_null_element、bundle/udmf 空指针族同类），需直接调用导出符号传 NULL。触发无需服务端，纯本地 dlopen 即可。影响限于调用进程，按 Medium 5.5 计。
+
+**上游状态**：v5.0/v5.1/v6.0 仅有 V1（L61/L70 同行无判空），v7.0/master 增加 V2（L251/L260 同缺）；2026-12-16 复核 gitcode master 9e413b4d 仍无修复；v4.1 无 cj_want_ffi.cpp，not_affected。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/ability_cj_getwantinfo_null_handle/poc.c） */
+FFICJWantGetWantInfo(NULL);       /* cj_want_ffi.cpp:196 SEGV */
+FFICJWantGetWantInfoV2(NULL);     /* L260 同形 */
+```
+
+完整驱动见 `cases/ability_cj_getwantinfo_null_handle/poc.c`；脚本 `tools/harness/repro/ability_cj_getwantinfo_null_handle/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_ability_ffi.z.so）**：
+
+```
+trigger: [run] trigger FFICJWantGetWantInfo(nullptr)
+         (SIGSEGV) trigger_exit=139
+         gdb: pc -> libcj_ability_ffi.z.so file offset 0x2829c
+         llvm-addr2line(lib.unstripped)：FFICJWantGetWantInfo.cfi cj_want_ffi.cpp:196
+control: [run] control created WantHandle=0x...
+         [run] GetWantInfo returned 0x... uri=ohos://demo action=act.demo
+         [run] GetWantInfoV2 returned 0x... uri=ohos://demo action=act.demo，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/ability_cj_getwantinfo_null_handle/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/ability/ability_runtime` 的 `libcj_ability_ffi.z.so`（CJ Want FFI）。
+- **影响功能**：`FFICJWantGetWantInfo` / `FFICJWantGetWantInfoV2`。
+- **影响版本**：v5.0（537c7c59）、v5.1（ece6c4ad）、v6.0（67996fa5）仅 V1 受影响；v7.0（af53a61a）、master（9e413b4d）V1+V2 均受影响；v4.1 无文件 → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+两入口首行判空 want（补丁 `cases/ability_cj_getwantinfo_null_handle/patch.diff`，镜像 `patches/ability_cj_getwantinfo_null_handle.patch`）：
+
+```cpp
+if (want == nullptr) {
+    TAG_LOGE(AAFwkTag::DEFAULT, "null want");
+    return nullptr;
+}
+```
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -6453,7 +6695,7 @@ if (errCode == nullptr) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 50 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 53 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

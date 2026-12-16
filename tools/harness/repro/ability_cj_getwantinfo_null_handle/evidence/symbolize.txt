@@ -1,0 +1,20 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so
+Signature call: FFICJWantGetWantInfo(nullptr) -> SIGSEGV.
+
+Crash pc maps to libcj_ability_ffi.z.so file offset 0x2829c
+(r-xp segment 0x7ffff5d14000-0x7ffff5d32000, file offset 0x14000;
+base mapping 0x7ffff5d00000 file offset 0, pc 0x7ffff5d2829c).
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/ability/ability_runtime/libcj_ability_ffi.z.so 0x2829c
+=> FFICJWantGetWantInfo.cfi
+   foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp:196
+   (L195 `auto actualWant = reinterpret_cast<Want*>(want);`
+    L196 `auto element = actualWant->GetElement();` with want == nullptr)
+
+FFICJWantGetWantInfoV2 (L251-277) has the identical missing null check at L260.
+Control: create ElementName via FFICJElementNameCreateWithContent, create a Want
+via FFICJWantCreateWithWantInfo (uri="ohos://demo", action="act.demo"),
+GetWantInfo returned uri=ohos://demo action=act.demo; GetWantInfoV2 same;
+control_exit=0.

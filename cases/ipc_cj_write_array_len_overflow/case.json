@@ -1,0 +1,82 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "ipc-cj-write-array-len-overflow",
+  "component": "foundation/communication/ipc/interfaces/innerkits/cj",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-190",
+    "CWE-125"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ IPC FFI 库 libcj_ipc_ffi.z.so 导出 Write*Array 入口：CJIntArray.len 为 uint32_t，CJ_WriteIntArray 以 `BYTE_SIZE_32 * (value.len + 1)` 做容量预检，其中 `(value.len + 1)` 在 uint32_t 内回绕：len=0xFFFFFFFF 时得 0，CheckWriteCapacity(0) 放行，随后 `for (i < value.len)` 循环解引用 value.data[i] 越界读（0x40000000*4 亦回绕）。随树真库因开启 UBSan minimal，溢出被 add-overflow 检查在小节前 trap：'ubsan: add-overflow'，SIGILL run_exit=132，符号化到 message_sequence_impl.cpp:416；无 UBSan 的生产构建将沿该回绕跳过容量检查并发生堆外读。影响限调用进程，按 Medium 5.5 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：导出符号 FfiRpcMessageSequenceImplWriteIntArray 等 5 个写数组入口 → 核读 message_sequence_impl.cpp 发现容量预检 `BYTE_SIZE_32 * (value.len + 1)` 的加法在 uint32_t 回绕 → 真库 dlopen 驱动：len=0xFFFFFFFF 于真库触发 ubsan add-overflow trap（SIGILL 132），反汇编确认 incl %eax/je ubsan_abort 对应 message_sequence_impl.cpp:416；guard-page 布置可说明无 UBSan 时的 data[1] 越界读",
+  "candidate": {
+    "source": "foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp",
+    "lines": [
+      411,
+      432
+    ],
+    "entry_point": "FfiRpcMessageSequenceImplWriteIntArray → MessageSequenceImpl::CJ_WriteIntArray（L411）；同族 CJ_WriteByteArray L367/372、CJ_WriteShortArray L389/394、CJ_WriteBooleanArray L499/504、CJ_WriteCharArray L521/526",
+    "input_type": "OHOS::CJIntArray { int32_t* data; uint32_t len; }，len=0xFFFFFFFF（或 0x3FFFFFFF 等使 (len+1)*4 回绕为 0 的取值）；data 指向有效数组（本例置于两页 mmap 的首个可读写页末 4 字节，次页 PROT_NONE）",
+    "description": "CJ_WriteIntArray 的容量预检表达式为 `CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))`；括号内 `value.len + 1` 以 uint32_t 计算，len=UINT32_MAX 时回绕为 0，CheckWriteCapacity(0) 返回 true，容量上限检查被绕过；随后循环 `for (size_t i = 0; i < value.len; i++) nativeParcel_->WriteInt32(value.data[i])` 从 data 越界读。随树真库启用 UBSan minimal，`incl %eax` 溢出即走 `__ubsan_handle_add_overflow_minimal_abort`（stderr 'ubsan: add-overflow'，SIGILL）；无该插桩的生产构建会继续执行并读取 data[1..]，本例 guard-page 布置下 data[1] 立即落在 PROT_NONE 页。CJ_WriteByteArray/ShortArray/BooleanArray/CharArray 四处同形（L372/394/504/526）。"
+  },
+  "trigger_conditions": "FfiRpcMessageSequenceImplCreate() 得合法 id=1；构造 CJIntArray{data=可读写页末 4 字节, len=0xFFFFFFFF}，调用 FfiRpcMessageSequenceImplWriteIntArray(id,arr,&err)。对照：CJIntArray{data=2 个 int32, len=2} 返回 err=0（exit 0）。",
+  "evidence_locations": [
+    "foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp:411-432（CJ_WriteIntArray：L416 容量预检 uint32 回绕；L419-426 越界读循环）",
+    "foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp:367-388,389-410,499-520,521-542（Byte/Short/Boolean/CharArray 同形）",
+    "foundation/communication/ipc/interfaces/innerkits/cj/include/ipc_utils_ffi.h:79-122（CJ*Array 的 `uint32_t len` 定义）",
+    "tools/harness/repro/ipc_cj_write_array_len_overflow/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库 SIGILL at message_sequence_impl.cpp:416，ubsan add-overflow）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/ipc_cj_write_array_len_overflow/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端，驱动随树产出 libcj_ipc_ffi.z.so（FfiRpcMessageSequenceImplCreate / WriteIntArray）",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/ipc_cj_write_array_len_overflow/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：len=4294967295 -> 打印调用行后 'ubsan: add-overflow'，SIGILL run_exit=132；gdb rip 落 libclang_rt.ubsan_minimal.so file offset 0x23f8，栈返址映射 libcj_ipc_ffi.z.so file offset 0x21b12；反汇编 CJ_WriteIntArray 0x21a30 起 `movl %edx,%eax; incl %eax; je 0x21b0d; callq __ubsan_handle_add_overflow_minimal_abort@plt`，addr2line 0x21b14 → message_sequence_impl.cpp:416。control：len=2 data 有效 -> returned err=0，control_exit=0。",
+    "evidence": "tools/harness/repro/ipc_cj_write_array_len_overflow/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/communication/ipc/libcj_ipc_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/ipc_cj_write_array_len_overflow/run.sh      # 真库 trigger ubsan add-overflow SIGILL exit 132; control exit 0",
+    "bash tools/harness/repro/ipc_cj_write_array_len_overflow/run_gdb.sh  # gdb：libcj_ipc_ffi 0x21b12 返址 = CJ_WriteIntArray message_sequence_impl.cpp:416"
+  ],
+  "fix_recommendation": "五处容量预检把 uint32 加法提升到 size_t：`CheckWriteCapacity(SIZE * (static_cast<size_t>(value.len) + 1))`（Byte/Short/Int/Boolean/CharArray），或显式拒绝 `value.len == UINT32_MAX` 并在循环前校验；同时保持现有 data 判空（既有修复见 ipc_cj_array_null_validation）。补丁见 cases/ipc_cj_write_array_len_overflow/patch.diff（镜像 patches/ipc_cj_write_array_len_overflow.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "b680c019b85543cea32d6e82b8b1e14404c3f05c",
+      "reference": "2026-12-16 实证：gitee communication_ipc@OpenHarmony-4.1-Release 的 interfaces/innerkits/cj/src/message_sequence_impl.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "7b0ed5630bb026f338a5bd4c7ef6870de617766a",
+      "reference": "2026-12-16 实证：gitee 5.0-Release 同文件 raw 404（CJ FFI 未引入）→ not_affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "bce8901a1b734ee485a17c212d03bed66e080209",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release message_sequence_impl.cpp 42841B：L411 CJ_WriteIntArray、L416 `BYTE_SIZE_32 * (value.len + 1)`；L372/394/504/526 同族同形在位 → affected。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "0b8767a26bbd03924b283e3dba31cda99d90c6b9",
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 43320B：L416 同形，L372/394/504/526 同族，漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "81236e7bb300ee371b51619f08bbf0cb2d9fbb8d",
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（81236e7b）同文件 43767B：L416 同形，L372/394/504/526 同族，漏洞形态在位 → affected。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "a7ebe7f590e5f6a7b0e69459bd55f96b546c0cda",
+      "reference": "2026-12-16 实证：gitcode master（a7ebe7f5）同文件 43754B：L416 同形（`BYTE_SIZE_32 * (value.len + 1)`），仍无整数提升/上限判断 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+    }
+  },
+  "notes": "随树 x86_64_virt 库开启 libclang_rt.ubsan_minimal（NEEDED），故回绕在 incl 处被 trap 为 SIGILL 而非走到越界读；这恰证明溢出点在 L416。guard-page 客户端用于说明无插桩构建的后续访存后果。"
+}

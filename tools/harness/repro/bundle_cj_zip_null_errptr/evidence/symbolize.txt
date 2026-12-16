@@ -1,0 +1,19 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/bundlemanager/bundle_framework/libcj_bundle_manager_ffi.z.so
+Signature call: FfiBundleManagerZipInstCreate() -> inst;
+FfiBundleManagerZipCompress(inst, &param, nullptr) -> SIGSEGV.
+
+Crash pc maps to libcj_bundle_manager_ffi.z.so file offset 0x4e784
+(r-xp segment 0x7ffff5461000-0x7ffff5492000, file offset 0x21000; pc 0x7ffff548e784).
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/bundlemanager/bundle_framework/libcj_bundle_manager_ffi.z.so 0x4e784
+=> FfiBundleManagerZipCompress.cfi
+   foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp:410
+   (L410 `*errCode = 0;` with errCode == nullptr)
+
+Control: errCode=&err, destBufLen=128, src="hello-real-lib" (14 bytes):
+FfiBundleManagerZipCompress returned with err=0 outStatus=0 outDestLen=22,
+control_exit=0.  The same pre-validation store `*errCode = 0;` is present in
+13 zip_ffi.cpp, 8 gzip_ffi.cpp and 1 checksum_ffi.cpp exported wrappers
+(22 entry points total).

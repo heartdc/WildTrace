@@ -1,0 +1,33 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/communication/ipc/libcj_ipc_ffi.z.so
+Signature call: FfiRpcMessageSequenceImplCreate() -> id;
+FfiRpcMessageSequenceImplWriteIntArray(id, CJIntArray{data=last 4 bytes of RW page, len=0xFFFFFFFF}, &err)
+-> `ubsan: add-overflow`, SIGILL (run_exit=132).
+
+gdb trigger:
+  rip 0x... maps to libclang_rt.ubsan_minimal.so file offset 0x23f8
+  (__ubsan_handle_add_overflow_minimal abort trap).
+  frame return address maps to libcj_ipc_ffi.z.so file offset 0x21b12.
+
+llvm-objdump -d --start-address=0x21a30 --stop-address=0x21b20 \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/communication/ipc/libcj_ipc_ffi.z.so
+shows OHOS::MessageSequenceImpl::CJ_WriteIntArray at 0x21a30:
+  21a4c: movl %edx,%ebp        ; value.len
+  21a4e: movl %edx,%eax
+  21a50: incl %eax             ; (uint32_t)(value.len + 1)  <- wraps at 0xFFFFFFFF
+  21a52: je   0x21b0d          ; jump to ubsan add-overflow abort
+  ...
+  21b0d: callq __ubsan_handle_add_overflow_minimal_abort@plt
+  21b12: int3
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/communication/ipc/libcj_ipc_ffi.z.so 0x21b14
+=> OHOS::MessageSequenceImpl::CJ_WriteIntArray(OHOS::CJIntArray)
+   foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp:416
+   (`if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1)))`)
+
+Without the UBSan trap (production build) incl produces 0, the capacity check
+receives 0 and passes, then the loop reads value.data[i] for i up to UINT32_MAX
+(guard-page setup: data[0] valid, data[1] would fault).
+
+Control: len=2, data={0x11223344,0x55667788} -> returned err=0, control_exit=0.
