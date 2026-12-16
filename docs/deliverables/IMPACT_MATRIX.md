@@ -14,6 +14,7 @@
 | comevent_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | curl_native_ca_reuse | CVE-2026-80231 | Medium (4.8) | curl | 7.71.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | curl_psl_supercookie | CVE-2026-82209 | Low (3.7) | curl | 7.46.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
+| dsoftbus_compress_flag_prefix_cmp | — | Low (3.5) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
 | ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | High (8.8) | ffmpeg | 4.4 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | High (8.8) | ffmpeg | 0.5 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | ffmpeg_floodfill_point_stack_oob | CVE-2026-65705 | High (8.8) | ffmpeg | 3.4 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
@@ -43,7 +44,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 
-**总计**：38 案 × 6 分支 = **228 格**（182 + 45 + 1 + 0）；🔴 证实 affected 182 格（检出级 38 / 钉版联接 72 / 符号探测 72）；— 证实不受影响 45 格；✅ 证实已修复 1 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：39 案 × 6 分支 = **234 格**（188 + 45 + 1 + 0）；🔴 证实 affected 188 格（检出级 39 / 钉版联接 72 / 符号探测 77）；— 证实不受影响 45 格；✅ 证实已修复 1 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -66,6 +67,7 @@
 | comevent_cj_setdataparameters_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
 | curl_native_ca_reuse | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | curl_psl_supercookie | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
+| dsoftbus_compress_flag_prefix_cmp | ？ | ？ | ？ | ？ | ？ | ？ |
 | ffmpeg_cfhd_transform2_width_oob | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | ffmpeg_dvbsub_parser_capacity_overflow | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | ffmpeg_floodfill_point_stack_oob | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |

@@ -17,6 +17,7 @@
 | comevent_cj_setdataparameters_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | curl_native_ca_reuse | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | curl_psl_supercookie | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
+| dsoftbus_compress_flag_prefix_cmp | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | ffmpeg_cfhd_transform2_width_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ◐ | ● | ● | — | 18/22 |
 | ffmpeg_dvbsub_parser_capacity_overflow | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_floodfill_point_stack_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
@@ -50,18 +51,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 18 | 0 |
-| 攻击路径 | 16 | 15 | 7 | 0 |
-| PoC用法 | 1 | 31 | 6 | 0 |
-| 补丁 | 36 | 0 | 2 | 0 |
-| 模块定位 | 0 | 38 | 0 | 0 |
-| 修复建议 | 33 | 5 | 0 | 0 |
-| 触发条件 | 35 | 3 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 22 |
-| 漏洞描述 | 38 | 0 | 0 | 0 |
-| PoC代码 | 38 | 0 | 0 | 0 |
-| 版本判定 | 38 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 35 |
+| 源码片段 | 1 | 19 | 19 | 0 |
+| 攻击路径 | 16 | 16 | 7 | 0 |
+| PoC用法 | 1 | 32 | 6 | 0 |
+| 补丁 | 37 | 0 | 2 | 0 |
+| 模块定位 | 0 | 39 | 0 | 0 |
+| 修复建议 | 34 | 5 | 0 | 0 |
+| 触发条件 | 36 | 3 | 0 | 0 |
+| CVE | 16 | 0 | 0 | 23 |
+| 漏洞描述 | 39 | 0 | 0 | 0 |
+| PoC代码 | 39 | 0 | 0 | 0 |
+| 版本判定 | 39 | 0 | 0 | 0 |
+| 真库复现 | 3 | 0 | 0 | 36 |
 
 ## 逐案降级/占位明细
 
@@ -123,6 +124,12 @@
 
 ### curl_psl_supercookie
 - 源码片段: 指针+证据引文,未嵌码
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
+### dsoftbus_compress_flag_prefix_cmp
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
@@ -296,8 +303,8 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [38案] affected
-- [22案] wildtrace-candidate-case-0.2
+- [39案] affected
+- [23案] wildtrace-candidate-case-0.2
 - [21案] not_affected
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
@@ -307,12 +314,12 @@
 - [16案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [15案] case-specific-validation-0.2
 - [15案] source_verified
-- [13案] REPRODUCED
+- [14案] REPRODUCED
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c
+- [10案] reproduced_equivalent
 - [10案] reproduced_rebuilt_library
-- [9案] reproduced_equivalent
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
 - [8案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H

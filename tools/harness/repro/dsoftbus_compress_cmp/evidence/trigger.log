@@ -1,0 +1,9 @@
+[run] local feature=0x20 (BIT_INFO_COMPRESS=5 set)
+input="t" actual_support=1 expected=0  MISMATCH
+input="tr" actual_support=1 expected=0  MISMATCH
+input="tru" actual_support=1 expected=0  MISMATCH
+input="" actual_support=1 expected=0  MISMATCH
+input="true" actual_support=1 expected=1  ok
+input="false" actual_support=0 expected=0  ok
+[run] trigger mismatches=4 (prefixes of "true" flip the flag)
+trigger_exit=1

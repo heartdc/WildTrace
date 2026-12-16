@@ -1,0 +1,5 @@
+[run] local feature=0x20 (BIT_INFO_COMPRESS=5 set)
+input="true" actual_support=1 expected=1  ok
+input="false" actual_support=0 expected=0  ok
+[run] control mismatches=0
+control_exit=0

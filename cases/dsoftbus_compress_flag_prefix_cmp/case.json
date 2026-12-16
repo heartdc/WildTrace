@@ -1,0 +1,82 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "dsoftbus-compress-flag-prefix-cmp",
+  "component": "foundation/communication/dsoftbus",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-697"
+  ],
+  "severity": "Low",
+  "cvss_vector": "CVSS:3.1/AV:A/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N",
+  "cvss_score": 3.5,
+  "severity_rationale": "对端设备信息里的 supportInfoCompress 被按其自身长度与常量 \"true\" 做 strncmp，任何前缀（含空串）都会把本地 isSupportCompress 置 true；后果是本地在认证消息上启用对端未必支持的压缩（协议状态与对端声明不符、认证可能失败）。无内存破坏、无机密性影响，按 Low 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "v9 P11_cmp_bypass（strncmp 长度取自操作数，auth_session_json.c:2387）→ 人工核读 → 等价 harness 复现",
+  "candidate": {
+    "source": "foundation/communication/dsoftbus/core/authentication/src/auth_session_json.c",
+    "lines": [
+      2380,
+      2398
+    ],
+    "entry_point": "对端设备信息 JSON 的 supportInfoCompress → OptString（auth_session_json.c:2561）→ SetCompressFlag（2562）→ L2387 strncmp；连接类型不是 WIFI/USB/SESSION_KEY 时进入",
+    "input_type": "设备认证/设备信息交换阶段对端发送的 JSON 字符串字段 supportInfoCompress",
+    "description": "SetCompressFlag 用 strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) 判断对端能力串是否等于 \"true\"——比较长度取自对端数据而非常量。\"t\"/\"tr\"/\"tru\" 及空串（n=0 时 strncmp 恒相等）都会使 isRemoteSupportCompress=true。同文件 L717 的同类判断用的是 strlen(TRUE_STRING_TAG)（常量长度），对照可证此处是笔误。"
+  },
+  "trigger_conditions": "对端在设备信息交换阶段把 supportInfoCompress 置为 \"true\" 的任一前缀（\"t\" / \"tr\" / \"tru\" / 空串）；本地 L2559 的分支（link type 不为 WIFI/USB/SESSION_KEY）即进入 SetCompressFlag，随后 isSupportCompress 被置 true，SetCompressFlagByAuthInfo（auth_session_message.c:199-213）据此对 deviceInfo 消息做 DataCompress。",
+  "evidence_locations": [
+    "core/authentication/src/auth_session_json.c:2380-2398（SetCompressFlag）",
+    "core/authentication/src/auth_session_json.c:2387（strncmp 第三参为 strlen(compressCapa)）",
+    "core/authentication/src/auth_session_json.c:717（同文件同类比较取 strlen(TRUE_STRING_TAG)，正确写法对照）",
+    "core/authentication/src/auth_session_json.c:2561-2562（OptString → SetCompressFlag）",
+    "core/authentication/src/auth_session_message.c:199-213（SetCompressFlagByAuthInfo 依 isSupportCompress 决定是否 DataCompress）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/dsoftbus_compress_cmp/build.sh：host cc + ASan，harness.c 含 extracted.inc（SetCompressFlag 逐字，auth_session_json.c:2380-2398）+ shim.h（IsFeatureSupport 按 lnn_feature_capability.c:45-48 原样；NodeInfo/LnnGetLocalNodeInfo/AUTH_LOGD 为桩）",
+    "command": "bash tools/harness/repro/dsoftbus_compress_cmp/build.sh [control]",
+    "observed": "trigger：input=\"t\"→actual_support=1 expected=0 MISMATCH；\"tr\"、\"tru\"、\"\" 同样 MISMATCH；\"true\"→1 ok；\"false\"→0 ok；mismatches=4，trigger_exit=1。control：仅 \"true\"(1)/\"false\"(0)，mismatches=0，control_exit=0。",
+    "evidence": "tools/harness/repro/dsoftbus_compress_cmp/evidence/{trigger,control}.log",
+    "scope": "等价（函数级）：SetCompressFlag 逐字取自 gitcode master（与本地检出逐字一致）；IsFeatureSupport 上游原样；本地节点 feature 置 BIT_INFO_COMPRESS。逻辑缺陷无内存破坏，输出表即证据。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/dsoftbus_compress_cmp/build.sh          # trigger -> 4 MISMATCH, exit 1",
+    "bash tools/harness/repro/dsoftbus_compress_cmp/build.sh control  # true/false ok, exit 0"
+  ],
+  "fix_recommendation": "改为等值比较 strcmp(compressCapa, TRUE_STRING_TAG) == 0，或与同文件 L717 一致用常量长度 strncmp(compressCapa, TRUE_STRING_TAG, strlen(TRUE_STRING_TAG)) == 0。见 cases/dsoftbus_compress_flag_prefix_cmp/patch.diff（镜像 patches/dsoftbus_compress_flag_prefix_cmp.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "affected",
+      "source_commit": "3d6a87b48f9997a77e45ed6c2e1bc103402f1c08",
+      "reference": "2026-12-16 实证：gitee communication_dsoftbus@OpenHarmony-4.1-Release 浅克隆全仓，SetCompressFlag 位于 core/authentication/src/auth_session_message.c:627（AUTH_LOGI 版），L634 同为 strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) → 在位。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "c75ea3d72138823788c3e34941897b8992bfa5f1",
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 auth_session_json.c:913 SetCompressFlag、L920 同形（strlen(compressCapa)）→ 在位。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "3ecf7f0403104fff23c5bf77eef716a5c29064e2",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 的 auth_session_json.c:1033 SetCompressFlag、L1040 同形 → 在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "e2b2e65d0d140294b259d066336a5ae50c881ab5",
+      "reference": "2026-12-16 实证：gitee 6.0-Release 的 auth_session_json.c:1253 SetCompressFlag、L1260 同形 → 在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "37351e1b1698971fd15689e90d0555b18e83c691",
+      "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release 的 auth_session_json.c:1910 SetCompressFlag、L1917 同形 → 在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "8417d7b9d904390a637e92877ebf855595dd081a",
+      "reference": "2026-12-16 实证：gitcode master 8417d7b9 的 auth_session_json.c 与本地检出逐字一致（diff 0），L2380-2398 SetCompressFlag、L2387 同形 → 在位（gitee master 停在 2025-09-13 旧快照，同处亦为同形 L1254/L1261）。"
+    }
+  },
+  "notes": "候选文档 docs/analysis/dsoftbus_auth_compress_flag_prefix_cmp_20261210.md；2026-12-16 补等价 harness 并立为第 39 条。六分支均受影响（4.1 文件位置为 auth_session_message.c，5.0 起迁至 auth_session_json.c）。按候选文档口径定 Low：逻辑缺陷，非可利用的内存安全问题。"
+}

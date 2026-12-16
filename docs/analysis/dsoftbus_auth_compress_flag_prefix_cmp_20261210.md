@@ -1,6 +1,6 @@
 # Candidate: OpenHarmony dsoftbus 压缩能力协商按对端字符串长度比较 —— 能力标志可被前缀串置位
 
-Status: `candidate`, source-level confirmed（比较长度取自对端数据、同一文件内有正确写法作对照）；未在真机上跑通，未做运行时复现。
+Status: `candidate` → **第 39 条（2026-12-16 立）**：等价 harness 已归档（`tools/harness/repro/dsoftbus_compress_cmp/build.sh`，trigger=4 MISMATCH exit 1 / control=mismatches 0 exit 0）；分支：4.1（auth_session_message.c:634）、5.0/5.1/6.0/7.0/master 六分支均在位。
 
 ## 一、缺陷
 

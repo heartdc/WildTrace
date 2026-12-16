@@ -1,0 +1,11 @@
+--- a/foundation/communication/dsoftbus/core/authentication/src/auth_session_json.c
++++ b/foundation/communication/dsoftbus/core/authentication/src/auth_session_json.c
+@@ -2384,7 +2384,7 @@
+         return;
+     }
+     bool isRemoteSupportCompress = false;
+-    if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) == 0) {
++    if (strcmp(compressCapa, TRUE_STRING_TAG) == 0) {
+         isRemoteSupportCompress = true;
+     } else {
+         isRemoteSupportCompress = false;
