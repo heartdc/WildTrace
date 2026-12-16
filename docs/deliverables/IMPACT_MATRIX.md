@@ -30,6 +30,7 @@
 | hiappevent_cj_params_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | hiappevent_ffi_watcher_null_filter | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | i18n_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
+| image_framework_p010_budget_wrap | — | Medium (5.3) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 |
 | installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
 | ipc_cj_array_null_validation | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | kv_ffi_array_validation | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
@@ -45,7 +46,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 
-**总计**：40 案 × 6 分支 = **240 格**（191 + 47 + 2 + 0）；🔴 证实 affected 191 格（检出级 39 / 钉版联接 72 / 符号探测 80）；— 证实不受影响 47 格；✅ 证实已修复 2 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：41 案 × 6 分支 = **246 格**（195 + 48 + 3 + 0）；🔴 证实 affected 195 格（检出级 39 / 钉版联接 72 / 符号探测 84）；— 证实不受影响 48 格；✅ 证实已修复 3 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
@@ -84,6 +85,7 @@
 | hiappevent_cj_params_null_head | ？ | ？ | ？ | ？ | ？ | ？ |
 | hiappevent_ffi_watcher_null_filter | ？ | ？ | ？ | ？ | ？ | ？ |
 | i18n_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
+| image_framework_p010_budget_wrap | ？ | ？ | ？ | ？ | ？ | ？ |
 | installd_copydir_dest_symlink | ？ | ？ | ？ | ？ | ？ | ？ |
 | ipc_cj_array_null_validation | ？ | ？ | ？ | ？ | ？ | ？ |
 | kv_ffi_array_validation | ？ | ？ | ？ | ？ | ？ | ？ |

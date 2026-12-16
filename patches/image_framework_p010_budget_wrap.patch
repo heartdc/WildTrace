@@ -1,0 +1,63 @@
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
+@@ -158,6 +158,14 @@
+ 
+ static bool NV12P010ToNV21P010SoftDecode(const uint8_t *srcBuffer, const YUVDataInfo &yDInfo, uint8_t *destBuffer)
+ {
++    // The swap loops below are bounded by uvOffset, while the caller sizes the buffer from
++    // uvOffset + uvStride*uvHeight. Reject inconsistent plane metadata before writing past it.
++    uint64_t uvSamples = static_cast<uint64_t>(yDInfo.uvStride) * yDInfo.uvHeight;
++    bool invalidUvInfo = uvSamples < static_cast<uint64_t>(yDInfo.uvOffset) / TWO_SLICES;
++    if (invalidUvInfo) {
++        IMAGE_LOGE("uv plane size is smaller than the swap loop bound");
++        return false;
++    }
+     const uint16_t *src = reinterpret_cast<const uint16_t *>(srcBuffer);
+     uint16_t *dst = reinterpret_cast<uint16_t *>(destBuffer);
+     const uint16_t *src_uv = src + yDInfo.uvOffset;
+@@ -298,6 +306,25 @@
+     return true;
+ }
+ 
++static bool CheckP010IntermediateBudget(const YUVDataInfo &yDInfo)
++{
++    bool cond = ImageUtils::CheckMulOverflow<uint32_t>(yDInfo.yWidth, yDInfo.yHeight, STRIDES_PER_PLANE);
++    if (cond) {
++        IMAGE_LOGE("P010 intermediate buffer size overflow");
++        return false;
++    }
++    size_t nestedSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * STRIDES_PER_PLANE;
++    uint64_t outerSamples = static_cast<uint64_t>(yDInfo.uvOffset) +
++        static_cast<uint64_t>(yDInfo.uvStride) * yDInfo.uvHeight;
++    bool tooLarge = outerSamples > PIXEL_MAP_MAX_RAM_SIZE / TWO_SLICES || nestedSize > PIXEL_MAP_MAX_RAM_SIZE ||
++        outerSamples > (PIXEL_MAP_MAX_RAM_SIZE - nestedSize) / TWO_SLICES;
++    if (tooLarge) {
++        IMAGE_LOGE("P010 conversion intermediate buffers exceed the heap budget");
++        return false;
++    }
++    return true;
++}
++
+ static bool YuvP010ToRGB10(const uint8_t *srcBuffer, const YUVDataInfo &yDInfo, PixelFormat srcFormat,
+     DestConvertInfo &destInfo, PixelFormat dstFormat)
+ {
+@@ -315,6 +342,9 @@
+         return false;
+     }
+     if (srcParam.format == PixelFormat::YCRCB_P010) {
++        if (!CheckP010IntermediateBudget(yDInfo)) {
++            return false;
++        }
+         size_t midBufferSize = (static_cast<size_t>(yDInfo.uvOffset) +
+             static_cast<size_t>(yDInfo.uvStride) * yDInfo.uvHeight) * TWO_SLICES;
+         if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+@@ -767,6 +797,9 @@
+         return false;
+     }
+     if (srcParam.format == PixelFormat::YCRCB_P010) {
++        if (!CheckP010IntermediateBudget(yDInfo)) {
++            return false;
++        }
+         size_t midBufferSize = (static_cast<size_t>(yDInfo.uvOffset) +
+             static_cast<size_t>(yDInfo.uvStride) * yDInfo.uvHeight) * TWO_SLICES;
+         if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {

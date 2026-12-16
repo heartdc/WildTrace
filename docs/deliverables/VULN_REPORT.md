@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十六条新发现（第 25-40 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十七条新发现（第 25-41 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：40 个案例（公开 CVE 缺口回验 16 条 + 新发现 24 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 11、源级 14
+分析范围：41 个案例（公开 CVE 缺口回验 16 条 + 新发现 25 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 12、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 11**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 12**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -44,7 +44,8 @@
 | foundation/multimedia/av_session | 1 | 1 |
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
-| **合计** | **40** | **26** |
+| foundation/multimedia/image_framework | 1 | 1 |
+| **合计** | **41** | **27** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -108,6 +109,7 @@
 | 38 | tee_os_kernel_procmgr_unlock_after_free | 新发现 | CWE-416 | base/tee/tee_os_kernel | v9 P8_use_after_free → 核读 + 等价 ASan | High (7.1) | ✅ 等价（ASan） |
 | 39 | dsoftbus_compress_flag_prefix_cmp | 新发现 | CWE-697 | foundation/communication/dsoftbus | v9 P11_cmp_bypass → 核读 + 等价 harness | Low (3.5) | ✅ 等价（ASan） |
 | 40 | usb_ddk_permission_dangling_fnptr | 新发现 | CWE-672 | drivers/peripheral/usb | 人工核读（P10 复核时发现）→ 等价 harness | Medium (5.3) | ✅ 等价（SIGSEGV） |
+| 41 | image_framework_p010_budget_wrap | 新发现 | CWE-190 / CWE-787 | foundation/multimedia/image_framework | 快照缺口复核（上游加固 abcf51c4/dbbfec05）→ 等价 ASan | Medium (5.3) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -5431,6 +5433,111 @@ control: [run] returned 1   -> control_exit=0
 ```
 
 恢复不变量「`g_libHandle == nullptr` 时两个函数指针都为 `nullptr`」。补丁基线为 v7.0 文件；见 `cases/usb_ddk_permission_dangling_fnptr/patch.diff`（镜像 `patches/usb_ddk_permission_dangling_fnptr.patch`）。
+
+## image-framework-p010-budget-wrap
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/multimedia/image_framework（图像格式转换库） |
+| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp |
+| 关键行号 | `YuvP010ToYuv` 第 753-803 行（L770-771 预算、L777 分配、L782 调用）；`NV12P010ToNV21P010SoftDecode` 第 159-174 行；`YuvP010ToRGB10` 第 301-340 行（同形） |
+| CVE 编号 | （新发现；快照缺失的上游安全加固） |
+| CWE 分类 | CWE-190（整数溢出）→ CWE-787（越界写） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H` = 5.3） |
+| 评级依据 | 中间缓冲大小按 `(size_t(uvOffset) + size_t(uvStride)*uvHeight)*2` 计算，32 位元数据字段的乘积在 size_t 内回绕为 2 字节，`new[]` 后 swap helper 按 `uvOffset` 写 `uint16_t` 越界；触发需特定 YUVDataInfo 几何（AC:H） |
+
+```cpp
+    if (srcParam.format == PixelFormat::YCRCB_P010) {
+        size_t midBufferSize = (static_cast<size_t>(yDInfo.uvOffset) +      // 770
+            static_cast<size_t>(yDInfo.uvStride) * yDInfo.uvHeight) * TWO_SLICES;  // 771
+        if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) { // 772
+            ...
+        }
+        midBuffer = new(std::nothrow) uint8_t[midBufferSize]();             // 777
+        ...
+        NV12P010ToNV21P010SoftDecode(srcParam.slice[0], yDInfo, midBuffer); // 782
+```
+```cpp
+    uint32_t size_uv = yDInfo.uvOffset / TWO_SLICES;                        // 165
+    for (uint32_t i = 0; i < yDInfo.uvOffset; i++) {                        // 166
+        dst[i] = src[i];                                                    // 167  uint16_t 写
+    }
+```
+
+### 2. 漏洞详细描述
+
+`YuvP010ToYuv` 处理 `YCRCB_P010 → NV12` 时，先把源平面做 NV12/NV21 交换到一块临时堆缓冲：大小按 `L770-771` 用 `uvOffset + uvStride * uvHeight`（再乘 2）计算。`uvStride / uvHeight / uvOffset` 都是 `YUVDataInfo` 的 uint32 字段（来自 `PixelMap::GetImageYUVInfo`，可由解码插件的 `PlImageInfo` 或 `SetImageYUVInfo` 填入）。在 64 位 size_t 下取上游回归用例的几何：`uvStride=0x80000001`、`uvHeight=0xFFFFFFFE`、`uvOffset=3`：
+
+- `3 + (2^31+1)(2^32-2) = 2^63 + 1`；再乘 `TWO_SLICES=2` 得 `2^64 + 2`，按无符号回绕为 **2**；
+- `midBufferSize=2` 通过了 L772 的 `==0` 与 `> 600MB` 检查；
+- L777 分配 2 字节堆块后，L782 调用 `NV12P010ToNV21P010SoftDecode`：L166-168 第一循环按 `uvOffset=3` 以 `uint16_t` 写 `dst[0..2]`（6 字节），在 `i=1`（偏移 2..3）就越过 2 字节堆块；L169-172 第二循环还会用 `dst_vu = dst + uvOffset` 再写更远。
+
+`YuvP010ToRGB10`（L301-340）在 `YCRCB_P010` 分支使用同一预算表达式（L318-319）与同一 helper 调用（L330），缺陷相同。
+
+**前置条件（如实说明）**：需要 `YUVDataInfo` 给出极端平面几何（正常解码的 stride/height 由宽高算出，罕见此组合）；本机未追到跨进程或文件解析端到端入口，也不主张任意攻击者可直接触发。按 CWE-190→CWE-787 的 API/元数据信任边界缺陷计 Medium 5.3：触发后为确定的堆越界写（ASan 实测），可致调用进程崩溃或堆破坏。
+
+**与上游时间线**：本地检出快照为 2026-12-10 01:22；上游 image_framework 在 2026-12-10 18:38（abcf51c4，增加 `CheckP010IntermediateBudget`）与 19:11（dbbfec05，把预算比较改为 uint64 样本数防回绕）合入修复，gitcode master 08b939bc 已含完整守卫。本地检出因此仍是修复前代码。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 harness：image_format_convert_utils.cpp L159-174 / L724-751 / L753-803 逐字 */
+YUVDataInfo info; info.yWidth=2; info.yHeight=2; info.yStride=2; info.uvWidth=1;
+info.uvStride = (UINT32_MAX / 2) + 2;   /* 0x80000001 */
+info.uvHeight = UINT32_MAX - 1;         /* 0xFFFFFFFE */
+info.uvOffset = 3;
+YuvP010ToYuv(src, info, PixelFormat::YCRCB_P010, dest /*NV12*/, PixelFormat::NV12);
+```
+
+完整驱动见 `cases/image_framework_p010_budget_wrap/poc.c`（C++ 源）；脚本 `tools/harness/repro/image_p010/build.sh`。
+
+**运行结果（2026-12-16，等价 ASan harness）**：
+
+```
+trigger: [run] trigger uvStride=0x80000001 uvHeight=0xFFFFFFFE uvOffset=3 -> midBufferSize=2
+         ==644==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x502000000012
+         WRITE of size 2 at 0x502000000012 thread T0
+           #0 NV12P010ToNV21P010SoftDecode extracted.inc:17（= 源 L167）
+           #1 YuvP010ToYuv extracted.inc:84（= 源 L782）
+         0x502000000012 is located 0 bytes after 2-byte region [0x502000000010,0x502000000012)
+         trigger_exit=1
+control: [run] control uvStride=0x00000002 uvHeight=0x00000001 uvOffset=4 -> midBufferSize=12
+         [run] YuvP010ToYuv returned true
+         control_exit=0
+```
+
+**层级为「等价 harness」**：三个函数逐字取自本地修复前文件；shim 仅提供 `YUVDataInfo`/`DestConvertInfo` 等类型与常量，`SoftDecode`（ffmpeg/libyuv 后端）为桩（触发路径在到达它之前即越界，对照路径返回 true）。未在设备/服务上运行。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/multimedia/image_framework` 的格式转换库（`libimage_native` 等）。
+- **影响功能**：`ImageFormatConvertUtils::NV21P010ToNV12 / NV21P010ToNV21 / NV21P010ToRGB*` 等 YCRCB_P010 输出转换；调用入口 `ImageFormatConvert::YUVConvertImageFormatOption`（从 PixelMap 取 `GetImageYUVInfo` 后调度到该函数）。
+- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 均含无预算守卫的回绕表达式（v5.0/5.1 为 `(uvOffset + uvWidth*uvWidth*2)*2`，v6.0 为 `(uvOffset + uvWidth*uvHeight*2)*2`，v7.0 为 `(uvOffset + uvStride*uvHeight)*2`，均为 uint32 乘法）；v4.1 的 converter 目录无 `image_format_convert_utils.cpp`，未引入；gitcode master（08b939bc）已修复。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.3）。确定的堆越界写（2 字节块上写 6+ 字节，且第二循环继续外写）；利用前提为极端 `YUVDataInfo` 几何。
+
+### 5. 修复建议
+
+按上游 abcf51c4 / dbbfec05 的最终形态（master 08b939bc）：
+
+```cpp
+static bool CheckP010IntermediateBudget(const YUVDataInfo &yDInfo)
+{
+    bool cond = ImageUtils::CheckMulOverflow<uint32_t>(yDInfo.yWidth, yDInfo.yHeight, STRIDES_PER_PLANE);
+    if (cond) { return false; }
+    size_t nestedSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * STRIDES_PER_PLANE;
+    uint64_t outerSamples = static_cast<uint64_t>(yDInfo.uvOffset) +
+        static_cast<uint64_t>(yDInfo.uvStride) * yDInfo.uvHeight;
+    bool tooLarge = outerSamples > PIXEL_MAP_MAX_RAM_SIZE / TWO_SLICES || nestedSize > PIXEL_MAP_MAX_RAM_SIZE ||
+        outerSamples > (PIXEL_MAP_MAX_RAM_SIZE - nestedSize) / TWO_SLICES;
+    return !tooLarge;
+}
+```
+
+并在 `YuvP010ToRGB10` / `YuvP010ToYuv` 的 `YCRCB_P010` 分支分配前调用；同时在 `NV12P010ToNV21P010SoftDecode` 入口校验 `uvStride*uvHeight >= uvOffset/2`，拒绝不自洽的平面元数据。补丁见 `cases/image_framework_p010_budget_wrap/patch.diff`（镜像 `patches/image_framework_p010_budget_wrap.patch`）。
+
+---
 
 ---
 

@@ -1,0 +1,56 @@
+[run] trigger uvStride=0x80000001 uvHeight=0xFFFFFFFE uvOffset=3 -> midBufferSize=2
+=================================================================
+==644==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x502000000012 at pc 0x56735a6a253c bp 0x7fff99df1010 sp 0x7fff99df1000
+WRITE of size 2 at 0x502000000012 thread T0
+    #0 0x56735a6a253b in NV12P010ToNV21P010SoftDecode /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/image_p010/extracted.inc:17
+    #1 0x56735a6a37db in YuvP010ToYuv /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/image_p010/extracted.inc:84
+    #2 0x56735a6a4758 in run_case /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/image_p010/harness.cpp:75
+    #3 0x56735a6a491f in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/image_p010/harness.cpp:84
+    #4 0x750ffa02a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #5 0x750ffa02a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #6 0x56735a6a2324 in _start (/home/beichen/wt_rt/image_p010/repro+0x2324) (BuildId: 4357f27edf8964b10d3e389332fc0df5b8687bf4)
+
+0x502000000012 is located 0 bytes after 2-byte region [0x502000000010,0x502000000012)
+allocated by thread T0 here:
+    #0 0x750ffa8fe990 in operator new[](unsigned long, std::nothrow_t const&) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:104
+    #1 0x56735a6a3654 in YuvP010ToYuv /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/image_p010/extracted.inc:79
+    #2 0x56735a6a4758 in run_case /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/image_p010/harness.cpp:75
+    #3 0x56735a6a491f in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/image_p010/harness.cpp:84
+    #4 0x750ffa02a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #5 0x750ffa02a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #6 0x56735a6a2324 in _start (/home/beichen/wt_rt/image_p010/repro+0x2324) (BuildId: 4357f27edf8964b10d3e389332fc0df5b8687bf4)
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/image_p010/extracted.inc:17 in NV12P010ToNV21P010SoftDecode
+Shadow bytes around the buggy address:
+  0x501ffffffd80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x501ffffffe00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x501ffffffe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x501fffffff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x501fffffff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x502000000000: fa fa[02]fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x502000000080: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x502000000100: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x502000000180: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x502000000200: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x502000000280: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==644==ABORTING
+trigger_exit=1

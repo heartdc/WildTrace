@@ -1,0 +1,84 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "image-framework-p010-budget-wrap",
+  "component": "foundation/multimedia/image_framework",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-190",
+    "CWE-787"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H",
+  "cvss_score": 5.3,
+  "severity_rationale": "YuvP010ToYuv / YuvP010ToRGB10 的 YCRCB_P010 分支用 (size_t(uvOffset) + size_t(uvStride)*uvHeight)*2 计算中间缓冲区大小；uvStride/uvHeight/uvOffset 为 32 位元数据字段，乘积与乘 2 在 size_t 内回绕后可得到 2 并通过 ==0/超 600MB 检查，new uint8_t[2]() 后 swap helper 按 uvOffset=3 写 dst[0..2]（uint16_t，6 字节）→ 堆越界写（ASan heap-buffer-overflow WRITE of size 2）。触发需调用方/解码元数据给出极端 YUVDataInfo 组合（具体跨进程或文件入口未闭合），故 AC:H；后果为堆破坏/进程崩溃（A:H、I:L），定 Medium 5.3。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "快照缺口复核：本地检出（2026-12-10 01:22 快照）缺上游 2026-12-10 18:38/19:11 合入的 image_framework 安全加固提交 abcf51c4 / dbbfec05（fix(image) / fix(converter): prevent P010 budget byte-count wraparound）→ 人工复核本地修复前代码 → 逐字提取三个函数做等价 ASan harness 复现",
+  "candidate": {
+    "source": "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp",
+    "lines": [
+      159,
+      803
+    ],
+    "entry_point": "ImageFormatConvertUtils::NV21P010ToNV12 / NV21P010ToNV21（映射表 image_format_convert.cpp:164）→ YuvP010ToYuv（L753）→ L770-771 计算 midBufferSize → L777 new uint8_t[] → L782 NV12P010ToNV21P010SoftDecode（RGB 目标走 YuvP010ToRGB10 L301-330，同形）",
+    "input_type": "YUVDataInfo 平面几何（uvStride / uvHeight / uvOffset），来源为 PixelMap::GetImageYUVInfo（image_format_convert.cpp:805）→ 解码插件 PlImageInfo 的 CopyYuvInfo 或 SetImageYUVInfo",
+    "description": "YuvP010ToYuv 在 srcParam.format == YCRCB_P010 分支用 (static_cast<size_t>(yDInfo.uvOffset) + static_cast<size_t>(yDInfo.uvStride) * yDInfo.uvHeight) * TWO_SLICES 计算中间缓冲区大小（L770-771）。uvStride、uvHeight、uvOffset 均为 uint32 元数据字段：当 uvStride=0x80000001、uvHeight=0xFFFFFFFE、uvOffset=3 时，64 位无符号乘积与乘 2 回绕为 2（3 + (2^31+1)(2^32-2) = 2^63+1，×2 = 2^64+2 ≡ 2），midBufferSize=2 因而不满足 ==0 或 >600MB 的检查；L777 new(std::nothrow) uint8_t[2]() 成功分配 2 字节；L782 调用 NV12P010ToNV21P010SoftDecode，其 L166-168 第一循环 for (i=0; i<uvOffset(3); ++i) dst[i]=src[i] 以 uint16_t 写 dst[0..2]，在 i=1 即写出 2 字节堆块（WRITE of size 2）。L172-173 第二循环还会按 dst_vu=dst+uvOffset 再越界写。YuvP010ToRGB10（L318-330）使用完全相同的预算表达式与调用。上游修复 abcf51c4 增加 CheckP010IntermediateBudget（但初版仍用 size_t 乘法），dbbfec05 改为 uint64 样本数比较并另加 uvSamples 一致性守卫后才闭合。"
+  },
+  "trigger_conditions": "源格式 YCRCB_P010、目标 NV12（NV21 同路径）；YUVDataInfo{yWidth=2, yHeight=2, yStride=2, uvWidth=1, uvStride=UINT32_MAX/2+2 (0x80000001), uvHeight=UINT32_MAX-1 (0xFFFFFFFE), uvOffset=3}；srcBuffer 至少 6 字节有效（PoC 用 64 字节）使源读取不先崩；预算回绕为 2 字节后，NV12P010ToNV21P010SoftDecode 在 dst[1]（偏移 2..3）越界写。对照几何 uvStride=2,uvHeight=1,uvOffset=4 得到 midBufferSize=12，正常返回。",
+  "evidence_locations": [
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:753-803（YuvP010ToYuv：L769 分支、L770-771 预算、L772 检查、L777 分配、L782 调用）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:159-174（NV12P010ToNV21P010SoftDecode：L166-168 按 uvOffset 写 dst、L169-172 第二循环）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:301-340（YuvP010ToRGB10 同形：L318-319 预算、L330 调用）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:724-751（YuvP010ToYuvParam：L728 uvOffset*2、L731 uvStride*2）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp:164（YCRCB_P010→NV12 映射）、:794-843（YUVConvertImageFormatOption：L805 GetImageYUVInfo、L833 调用 converter）",
+    "tools/harness/repro/image_p010/extracted.inc（上述三函数逐字副本）、shim.h、harness.cpp、build.sh；evidence/{trigger,control}.log"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/image_p010/build.sh：host c++ -g -O0 -fsanitize=address -fno-omit-frame-pointer；harness.cpp 含 extracted.inc（image_format_convert_utils.cpp L159-174、L724-751、L753-803 逐字，取自本地 2026-12-10 01:22 检出）+ shim.h（YUVDataInfo / DestConvertInfo / 枚举与常量；SoftDecode 为桩）",
+    "command": "bash tools/harness/repro/image_p010/build.sh [control]",
+    "observed": "trigger：midBufferSize=2 → ASan: heap-buffer-overflow WRITE of size 2 at 0x502000000012（0 bytes after 2-byte region），栈 #0 NV12P010ToNV21P010SoftDecode extracted.inc:17（= 源 L167）、#1 YuvP010ToYuv extracted.inc:84（= 源 L782），trigger_exit=1。control：midBufferSize=12 → YuvP010ToYuv returned true，control_exit=0。",
+    "evidence": "tools/harness/repro/image_p010/evidence/{trigger,control}.log",
+    "scope": "等价 harness：三个函数逐字取自本地修复前文件；shim 仅提供结构体/枚举/常量，SoftDecode（ffmpeg/libyuv 后端）为返回 true 的桩——触发路径在到达它之前即越界，对照路径只验证预算计算与返回。未在设备/服务上运行。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/image_p010/build.sh          # trigger -> ASan heap-buffer-overflow, exit 1",
+    "bash tools/harness/repro/image_p010/build.sh control  # returned true, exit 0"
+  ],
+  "fix_recommendation": "按上游 abcf51c4/dbbfec05（master 08b939bc）修复：在 YCRCB_P010 中间缓冲分配前用 64 位无回绕算术校验样本数不超过预算（CheckP010IntermediateBudget：outerSamples = uint64(uvOffset) + uint64(uvStride)*uvHeight，与 PIXEL_MAP_MAX_RAM_SIZE/2 比较），并在 NV12P010ToNV21P010SoftDecode 入口校验 uvStride*uvHeight >= uvOffset/2 以拒绝不一致的 YUVDataInfo；YuvP010ToRGB10 与 YuvP010ToYuv 两处都要调用。见 cases/image_framework_p010_budget_wrap/patch.diff（镜像 patches/image_framework_p010_budget_wrap.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/innerkitsimpl/converter/src 只有 basic_transformer.cpp/matrix.cpp/pixel_convert.cpp/post_proc.cpp/scan_line_filter.cpp，无 image_format_convert_utils.cpp（raw 404）→ 未引入。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 取 image_format_convert_utils.cpp（58624B）：NV12P010ToNV21P010SoftDecode L186 按 uvOffset 写 dst；YuvP010ToYuv L697，L306-307 midBufferSize = (uvOffset + uvWidth*uvWidth*TWO_SLICES)*TWO_SLICES 为 uint32 乘法，uvWidth=32768 时 32768^2*2=2^31，配 uvOffset=4 回绕为 8 字节而 helper 要写 >8 字节 → 在位（该分支用 uvWidth*uvWidth）。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件（58454B）：helper L187；YuvP010ToYuv L698；L307-308 同 v5.0 的 (uvOffset + uvWidth*uvWidth*TWO_SLICES)*TWO_SLICES uint32 回绕式 → 在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件（62501B）：helper L188；YuvP010ToYuv L703；L307-308 midBufferSize = (uvOffset + uvWidth*uvHeight*TWO_SLICES)*TWO_SLICES 为 uint32 乘法，uvWidth=32768,uvHeight=32768,uvOffset=4 回绕为 8 字节 → 在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（a495bcfa，2026-11-18）同文件（64053B）：helper L159；YuvP010ToYuv L733；L750 midBufferSize = (uvOffset + uvStride*uvHeight)*TWO_SLICES 为 uint32 乘法，与上游回归用例同参数（0x80000001/0xFFFFFFFE/3）回绕为 2 字节 → 在位。"
+    },
+    "master": {
+      "verdict": "fixed",
+      "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
+      "reference": "2026-12-16 实证：gitcode master 08b939bc（2026-12-15）已含 abcf51c4（2026-12-10 18:38）与 dbbfec05（19:11）：L311-325 CheckP010IntermediateBudget 用 uint64 outerSamples 比较预算、L343/L795/L907 调用，L164-170 uvSamples >= uvOffset/2 守卫 → 已修复；本地 2026-12-10 01:22 检出早于两提交，缺陷在位。"
+    }
+  },
+  "notes": "第 41 条。性质为「本地检出缺失的上游安全加固」：缺陷与修复均由上游 2026-12-10 提交确认，案例价值在于本地快照（12-10 01:22）仍含修复前代码且已用等价 ASan harness 证明可导致堆越界写；未主张端到端利用链（触发需特定 YUVDataInfo 几何，跨进程/文件入口未闭合），按 Medium 5.3 计。"
+}

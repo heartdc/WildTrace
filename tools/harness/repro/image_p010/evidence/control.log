@@ -1,0 +1,3 @@
+[run] control uvStride=0x00000002 uvHeight=0x00000001 uvOffset=4 -> midBufferSize=12
+[run] YuvP010ToYuv returned true
+control_exit=0
