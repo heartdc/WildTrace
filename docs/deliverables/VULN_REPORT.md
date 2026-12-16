@@ -5195,7 +5195,7 @@ if (READ_ONCE(child->state) == PROC_STATE_EXIT) {
 
 `handle_wait` 是 procmgr 对 `PROC_REQ_WAIT`（wait/waitpid）的服务端实现（分发在 `procmgr.c:343-344`）。`child` 是 `struct proc_node *`，`wait_lock` 是**内嵌**在该结构体内的 `pthread_mutex_t`。当被等待的子进程已经退出（`PROC_STATE_EXIT`——这正是 wait 的常规返回条件），L233 把整块 `free(child)` 归还分配器，L235 又在同一地址 `pthread_mutex_unlock(&child->wait_lock)`。
 
-`pthread_mutex_unlock` 不是只读：它要写 mutex 的 owner/state 字段并在需要时 futex 唤醒。也就是说这是**对已释放堆内存的写**。同函数 else 分支（L239-241）只在未释放时解锁，对比可见 233/235 顺序写反。
+`pthread_mutex_unlock` 不是只读：它要写 mutex 的 owner/state 字段并在需要时 futex 唤醒。也就是说这是**对已释放堆内存的写**。同函数 else 分支（L238-241）只在未释放时解锁，对比可见 233/235 顺序写反。
 
 **触发条件**：任意 TEE 进程对已退出的子进程调用 wait() → 无需错误注入、无需竞态。
 
@@ -5214,7 +5214,7 @@ handle_wait(NULL, 1, &pr);        /* L233 free(child) → L235 unlock(&child->wa
 
 ```
 trigger: ASan heap-use-after-free on 0x5110000001a8
-         READ of size 4；240 字节堆块内偏移 40 = wait_lock 字段
+         READ of size 4；240 字节堆块内偏移 40 = wait_lock 字段（harness 结构布局）
          #0 wt_pthread_mutex_unlock shim.h:164
          #1 handle_wait extracted.inc:57（= procmgr.c:235）
          freed by handle_wait extracted.inc:55（= procmgr.c:233 free(child)）  -> trigger_exit=1

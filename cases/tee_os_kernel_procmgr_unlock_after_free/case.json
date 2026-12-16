@@ -22,7 +22,7 @@
     ],
     "entry_point": "TEE 内进程 wait()/waitpid() → IPC PROC_REQ_WAIT → procmgr.c:343-344 case PROC_REQ_WAIT → handle_wait（L180）",
     "input_type": "PROC_REQ_WAIT 请求（wait.pid 指向一个已退出、尚未回收的子进程）",
-    "description": "handle_wait 在 child->state == PROC_STATE_EXIT 分支里 L233 free(child) 把内嵌 wait_lock 的整个 proc_node 释放，L235 紧接着 pthread_mutex_unlock(&child->wait_lock)——解锁对象就在刚释放的块内（240 字节块内偏移 40）。L213 的加锁与 L235 的解锁是同一个表达式 &child->wait_lock，中间插入 free；同函数 else 分支（L239-241）只在未释放时解锁，可证顺序写反。"
+    "description": "handle_wait 在 child->state == PROC_STATE_EXIT 分支里 L233 free(child) 把内嵌 wait_lock 的整个 proc_node 释放，L235 紧接着 pthread_mutex_unlock(&child->wait_lock)——解锁对象就在刚释放的块内（harness 布局下 240 字节块内偏移 40）。L213 的加锁与 L235 的解锁是同一个表达式 &child->wait_lock，中间插入 free；同函数 else 分支（L238-241）只在未释放时解锁，可证顺序写反。"
   },
   "trigger_conditions": "任意 TEE 进程对已经退出的子进程调用 wait()/waitpid()：procmgr 的 handle_wait 里 child->state == PROC_STATE_EXIT 为真（这是 wait 的常规返回条件），执行 free(child) 后再 pthread_mutex_unlock(&child->wait_lock)。无需错误注入或竞态。",
   "evidence_locations": [
@@ -38,7 +38,7 @@
     "result": "REPRODUCED",
     "build": "tools/harness/repro/tee_procmgr_wait/build.sh：host cc -O1 + ASan，harness.c 含 extracted.inc（handle_wait 逐字，procmgr.c:180-244）+ shim.h（list_head/list_del/for_each_in_list 取自 chcore/container/list.h；proc_node/proc_state 取自 procmgr/include/proc_node.h；proc_request.wait 取自 procmgr_defs.h；get_proc_node/free_proc_node_resource/debug/ipc_return 为桩）；另有 2026-12-10 受保护堆路线 tools/harness/repro/tee_procmgr/（handle_wait_frag.inc=procmgr.c:213-237 逐字 + guarded_heap_linux.c，free 时 mprotect(PROT_NONE)）",
     "command": "bash tools/harness/repro/tee_procmgr_wait/build.sh [control]",
-    "observed": "trigger（child->state=PROC_STATE_EXIT, pid=42）：ASan heap-use-after-free on 0x5110000001a8（240 字节堆块内偏移 40 = wait_lock 字段），READ of size 4；#0 wt_pthread_mutex_unlock shim.h:164 → #1 handle_wait extracted.inc:57（= procmgr.c:235），freed by handle_wait extracted.inc:55（= procmgr.c:233 free(child)）；trigger_exit=1。control（pid=4242 不在 child 链表）：走 !child 分支，ipc_return(-3)，control_exit=0。 另（受保护堆路线，2026-12-10 两轮、2026-12-16 复跑仍 SIGSEGV）：gdb #0 ___pthread_mutex_unlock (mutex=0x7ffff7fb9048) ← #1 run_fragment handle_wait_frag.inc:23（= procmgr.c:235），互斥量地址落在被撤销的 0x7ffff7fb9000 块内（偏移 0x48）。",
+    "observed": "trigger（child->state=PROC_STATE_EXIT, pid=42）：ASan heap-use-after-free on 0x5110000001a8（240 字节堆块内偏移 40 = wait_lock 字段，harness 结构布局），READ of size 4；#0 wt_pthread_mutex_unlock shim.h:164 → #1 handle_wait extracted.inc:57（= procmgr.c:235），freed by handle_wait extracted.inc:55（= procmgr.c:233 free(child)）；trigger_exit=1。control（pid=4242 不在 child 链表）：走 !child 分支，ipc_return(-3)，control_exit=0。 另（受保护堆路线，2026-12-10 两轮、2026-12-16 复跑仍 SIGSEGV）：gdb #0 ___pthread_mutex_unlock (mutex=0x7ffff7fb9048) ← #1 run_fragment handle_wait_frag.inc:23（= procmgr.c:235），互斥量地址落在被撤销的 0x7ffff7fb9000 块内（偏移 0x48）。",
     "evidence": "tools/harness/repro/tee_procmgr_wait/evidence/{trigger,control}.log；tools/harness/repro/tee_procmgr/evidence_{run,gdb}.txt（受保护堆两轮 SIGSEGV）",
     "scope": "等价 ASan 级：handle_wait 逐字取自 TEE OS master f4ef1db；list/proc_node/proc_request 按源复制；pthread 用 glibc、分配器用 malloc/free 替身。ASan 不检测 libc 内部（实测 free 后直接调真 pthread_mutex_unlock 无报告），故解锁经受探测替身先做一次 instrumented 读同一 mutex 字再调真实 unlock——这正是真实 unlock 会做的访问。未在 TEE/QEMU 上运行。 受保护堆路线（既有）与本轮 ASan 路线相互印证。"
   },
