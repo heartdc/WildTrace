@@ -1,0 +1,4 @@
+[run] control assetAccessGroups=3 groupIds.capacity=512
+[run] ProcessGroupIds returned 0 groupIds.size=3
+[run] control PASS
+control_exit=0

@@ -1,4 +1,80 @@
 {
+  "asset_group_ids_overflow": {
+    "cve": "",
+    "severity": "High",
+    "cvss_score": 7.1,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H",
+    "component": "base/security/asset",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "not_affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "fixed"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "226f002d0e79d65d77412c257aaddf8787fe3ad7",
+        "reference": "2026-12-16 实证：gitee security_asset@OpenHarmony-4.1-Release 浅克隆全仓 grep GetCallingHapGroups/ProcessGroupIds/construct_group_calling_infos/MutAssetBlobArrayChangeable 命中 0 次（旧架构，无资产组预加载特性）→ 未引入。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "acecadc4ec10fe84aedfaf5f9f2e1165388ad552",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次 → 未引入。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "da502d656f902ef8713e4f09049df0cbf83b895d",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次 → 未引入。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "b3f4c98a3e6ebcd4a1b75aa4fe765eebb35d559e",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次；services/os_dependency/src/bms_wrapper.cpp 仅 317 行且无 GetCallingHapGroups/ProcessGroupIds → 未引入。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "d9f1df5cd820bbf1c29b7ff906afa94da562eccb",
+        "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（d9f1df5c，2026-08-08）services/asset/os_dependency/src/bms_wrapper.cpp 13681B：L210-225 ProcessGroupIds 无 capacity/i>=capacity 检查；services/asset/core_service/src/lib.rs 22580B：L358-375 GetCallingHapGroups/construct_group_calling_infos，L364 `for _i in 0..512` 固定 512 项，L375 调 FFI → 同形在位。"
+      },
+      "master": {
+        "verdict": "fixed",
+        "source_commit": "993336e430fef46ec3dd70a4cf5b241b1e57050e",
+        "reference": "2026-12-16 实证：gitcode master 993336e4（2026-12-15）bms_wrapper.cpp 20222B 已含 7ca53ef3（2026-12-12 09:01，fix asset AI alerts）：L230 `uint32_t capacity = groupIds->size;`、L233 `if (i >= capacity) return ASSET_OUT_OF_MEMORY;`；Rust lib.rs L35/L385 改用 MAX_GROUP_ID_COUNT=512，bms_wrapper.h 新增 ASSET_MAX_GROUP_ID_COUNT → 已修复。本地 2026-12-10 01:21 快照早于修复，缺陷在位。"
+      }
+    },
+    "affected_count": 1,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 0,
+      "pin": 0,
+      "probe": 1
+    }
+  },
   "audio_usb_mixer_buildunitctl_null_deref": {
     "cve": "",
     "severity": "Medium",

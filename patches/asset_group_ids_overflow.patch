@@ -1,0 +1,20 @@
+--- a/base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp
++++ b/base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp
+@@ -212,8 +212,17 @@
+ 
+ int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangeable *groupIds)
+ {
++    // The caller pre-allocates the blob array and passes the capacity in groupIds->size;
++    // the group count returned by BMS is cross-process controlled data, so the capacity
++    // must be checked before each blob[i] access to avoid heap out-of-bounds writes.
++    uint32_t capacity = groupIds->size;
+     size_t i = 0;
+     for (const std::string &groupId : assetGroupInfo.assetAccessGroups) {
++        if (i >= capacity) {
++            LOGE("[FATAL]The group id count %{public}zu exceeds the buffer capacity %{public}u",
++                assetGroupInfo.assetAccessGroups.size(), capacity);
++            return ASSET_OUT_OF_MEMORY;
++        }
+         if (memcpy_s(groupIds->blob[i].data, groupIds->blob[i].size,
+             groupId.c_str(), groupId.size()) != EOK) {
+             LOGE("[FATAL]The grooupId buffer is too small. Expect size: %{public}zu, actual size: %{public}u",

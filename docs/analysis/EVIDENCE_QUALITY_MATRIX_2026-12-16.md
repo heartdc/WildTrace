@@ -7,6 +7,7 @@
 
 | 案例 | CVE | 漏洞描述 | 触发条件 | 攻击路径 | 源码片段 | PoC代码 | PoC用法 | 模块定位 | 修复建议 | 补丁 | 版本判定 | 真库复现 | 得分 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| asset_group_ids_overflow | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | audio_usb_mixer_buildunitctl_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | avsession_cj_array_negsize | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | bundle_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ● | — | 11/20 |
@@ -55,20 +56,26 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 23 | 0 |
-| 攻击路径 | 16 | 20 | 7 | 0 |
-| PoC用法 | 1 | 36 | 6 | 0 |
-| 补丁 | 41 | 0 | 2 | 0 |
-| 模块定位 | 0 | 43 | 0 | 0 |
-| 修复建议 | 38 | 5 | 0 | 0 |
-| 触发条件 | 40 | 3 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 27 |
-| 漏洞描述 | 43 | 0 | 0 | 0 |
-| PoC代码 | 43 | 0 | 0 | 0 |
-| 版本判定 | 43 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 40 |
+| 源码片段 | 1 | 19 | 24 | 0 |
+| 攻击路径 | 16 | 21 | 7 | 0 |
+| PoC用法 | 1 | 37 | 6 | 0 |
+| 补丁 | 42 | 0 | 2 | 0 |
+| 模块定位 | 0 | 44 | 0 | 0 |
+| 修复建议 | 39 | 5 | 0 | 0 |
+| 触发条件 | 41 | 3 | 0 | 0 |
+| CVE | 16 | 0 | 0 | 28 |
+| 漏洞描述 | 44 | 0 | 0 | 0 |
+| PoC代码 | 44 | 0 | 0 | 0 |
+| 版本判定 | 44 | 0 | 0 | 0 |
+| 真库复现 | 3 | 0 | 0 | 41 |
 
 ## 逐案降级/占位明细
+
+### asset_group_ids_overflow
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
 
 ### audio_usb_mixer_buildunitctl_null_deref
 - 攻击路径: 回退到 candidate.entry_point
@@ -331,19 +338,19 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [43案] affected
-- [27案] wildtrace-candidate-case-0.2
-- [25案] not_affected
+- [44案] affected
+- [28案] wildtrace-candidate-case-0.2
+- [26案] not_affected
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [18案] REPRODUCED
+- [19案] REPRODUCED
 - [17案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [15案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
 - [15案] source_verified
-- [14案] reproduced_equivalent
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c

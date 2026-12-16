@@ -1,0 +1,88 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "asset_group_ids_overflow",
+  "component": "base/security/asset",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-787",
+    "CWE-125"
+  ],
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H",
+  "cvss_score": 7.1,
+  "severity_rationale": "asset_service（系统 SA，uid asset_service）通过 FFI 接收 Rust 侧预分配的 512 项 MutAssetBlob 数组并调用 ProcessGroupIds，但 C++ 侧完全不校验容量，直接按 BMS 返回的 assetAccessGroups 个数循环索引 blob[i]。assetAccessGroups 来自应用 HAP 的 app profile，BMS 解析仅受通用 MAX_JSON_ARRAY_LENGTH=2048 限制（bundle_constants.h:187），无 512 上限。恶意应用声明 600–2048 个组即可使系统 SA 越界读写堆（gid 数组 8192B 之后），ASan 已实测 heap-buffer-overflow；跨进程可控计数/字符串进入特权服务堆操作，影响完整性与可用性（High 7.1，PR:L 需可安装/启动 HAP）。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "快照缺口复核：本地 2026-12-10 01:21 快照缺上游 2026-12-12 提交 7ca53ef3（fix asset AI alerts）的 ProcessGroupIds 容量检查 → 人工核读 Rust→C++ 调用链与 BMS profile 上限 → 逐字提取 ProcessGroupIds 做等价 ASan harness 复现",
+  "candidate": {
+    "source": "base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp",
+    "lines": [
+      213,
+      228
+    ],
+    "entry_point": "HAP app.assetAccessGroups（application_info.cpp:1518-1519 解析）→ BMS GetAssetGroupsInfo（bundle_data_mgr.cpp:4803-4824 返回全部组）→ asset_service AssetAbility::on_extension(\"RssSaExtension\") → on_preload_extension（services/asset/core_service/src/lib.rs:421-447）→ construct_group_calling_infos（lib.rs:378-407，分配 512 项）→ FFI GetCallingHapGroups → ProcessGroupIds（L213-228）",
+    "input_type": "恶意 HAP 的 app profile 字段 assetAccessGroups（JSON 字符串数组）：数量 >512（BMS 允许最多 2048=MAX_JSON_ARRAY_LENGTH），每个元素长度 <=128；Rust 调用方固定只分配 512 个 MutAssetBlob（128 字节数据区）并把 size=512 传入 FFI",
+    "description": "ProcessGroupIds（L213-228）遍历 assetGroupInfo.assetAccessGroups，以递增 i 索引 groupIds->blob[i]，从未检查 i 是否超过调用方给的容量 groupIds->size。Rust 侧 construct_group_calling_infos（lib.rs:378-390）预分配 512 个 MutAssetBlob（每项 data 指向 128B Vec）并把数组长度 512 作为 groupIds->size；而 assetGroupInfo.assetAccessGroups 来自 BMS 对调用方 uid 对应 HAP 的 GetAssetGroupsInfo，直接返回 profile 中的 assetAccessGroups 向量，解析仅受 MAX_JSON_ARRAY_LENGTH=2048 限制。恶意应用声明 600（或最多 2048）个组时，i=512 起 `groupIds->blob[i].data/size` 越过 8192B 堆块：ASan 实测 heap-buffer-overflow READ；若无 ASan，越界读出的 data/size 会作为 memcpy_s 目标，随后 L223 `groupIds->blob[i].size = groupId.size()` 形成越界写，在特权 asset_service 进程造成堆破坏/崩溃。上游 7ca53ef3 在 L216 增加 `capacity = groupIds->size; if (i >= capacity) return ASSET_OUT_OF_MEMORY;`，并定义 ASSET_MAX_GROUP_ID_COUNT/MAX_GROUP_ID_COUNT=512 保持两端一致。",
+    "notes": "本地文件 mtime 2026-12-10 01:21 早于修复 7ca53ef3（2026-12-12 09:01）；gitcode master 993336e4（2026-12-15）已含容量检查。v7.0-Release（d9f1df5c，2026-08-08）旧代码在位；v4.1/5.0/5.1/6.0 资产仓为旧架构（无 services/asset/core_service 与 GetCallingHapGroups/ProcessGroupIds/MutAssetBlobArrayChangeable），未引入该特性。"
+  },
+  "trigger_conditions": "应用 HAP 的 app profile 声明 assetAccessGroups 数组长度 >512（如 600，最大 2048）；应用被安装后，asset_service 的 on_extension(\"RssSaExtension\") 预加载路径以该应用 uid 触发 on_preload_extension → construct_group_calling_infos（512 项缓冲）→ GetCallingHapGroups → ProcessGroupIds 越界索引 blob[512..]。需要触发 asset 预加载扩展（应用启动/预加载链路），未做设备端到端安装+预加载验证。",
+  "evidence_locations": [
+    "base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp:213-228（ProcessGroupIds：无容量检查，L217-220 memcpy_s、L223 写 blob[i].size）",
+    "base/security/asset/services/asset/core_service/src/lib.rs:378-407（construct_group_calling_infos：L381 `for _i in 0..512` 分配 512 个 MutAssetBlob，L388-390 size=512，L392 调 FFI）",
+    "base/security/asset/services/asset/core_service/src/lib.rs:421-447（on_preload_extension → construct_group_calling_infos）",
+    "base/security/asset/services/asset/core_service/src/lib.rs:335-345（AssetAbility::on_extension：extension==RssSaExtension 调 on_preload_extension）",
+    "base/security/asset/services/asset/os_dependency/inc/bms_wrapper.h:44-47,70（MutAssetBlobArrayChangeable 与 GetCallingHapGroups 声明）",
+    "foundation/bundlemanager/bundle_framework/interfaces/inner_api/appexecfwk_base/src/application_info.cpp:1518-1519（assetAccessGroups JSON 解析）",
+    "foundation/bundlemanager/bundle_framework/interfaces/inner_api/appexecfwk_base/include/json_util.h:65-79（CheckArrayType：MAX_JSON_ARRAY_LENGTH=2048 上限）与 bundle_constants.h:187",
+    "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_data_mgr.cpp:4803-4824（GetAssetGroupsInfo 返回全部 assetAccessGroups）",
+    "tools/harness/repro/asset_group_ids_overflow/{extracted.inc,shim.h,harness.cpp,build.sh}；evidence/{trigger,control}.log"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/asset_group_ids_overflow/build.sh：host c++ -g -O0 -fsanitize=address -fno-omit-frame-pointer；extracted.inc 含 ProcessGroupIds L213-228 逐字（本地 2026-12-10 01:21 快照）；shim.h 复刻 Asset_Blob/MutAssetBlobArrayChangeable/AssetGroupInfo 与 memcpy_s 语义（destMax<count 拒绝），harness 按 Rust 侧构造 512 项数组",
+    "command": "bash tools/harness/repro/asset_group_ids_overflow/build.sh [control]",
+    "observed": "trigger：assetAccessGroups=600、groupIds.capacity=512 → AddressSanitizer: heap-buffer-overflow READ of size 4 at 0 bytes after 8192-byte region，栈顶 ProcessGroupIds extracted.inc:10（= 源 L217 `groupIds->blob[i].size/data`，i=512 越界索引），trigger_exit=1。control：3 组 → ProcessGroupIds 返回 0，groupIds.size=3，各 blob size/内容一致，control PASS，control_exit=0。",
+    "evidence": "tools/harness/repro/asset_group_ids_overflow/evidence/{trigger,control}.log",
+    "scope": "等价 harness：ProcessGroupIds 逐字取自本地修复前文件；AssetGroupInfo/Asset_Blob 等结构按 bms_wrapper.h/bundle_info.h 复刻，512 项堆数组按 Rust 调用方实际容量构造；未运行完整 Rust asset_service 或设备端安装/预加载链路。ASan 首个故障为越界读（blob[512].size），L223 的 size 写与 memcpy_s 写入同样越过 512 容量。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/asset_group_ids_overflow/build.sh          # trigger -> ASan heap-buffer-overflow READ at blob[512], exit 1",
+    "bash tools/harness/repro/asset_group_ids_overflow/build.sh control  # ASSET_SUCCESS, groupIds.size=3, exit 0"
+  ],
+  "fix_recommendation": "与上游 7ca53ef3 一致：ProcessGroupIds 入口取 `uint32_t capacity = groupIds->size;`，每次访问 blob[i] 前检查 `if (i >= capacity) return ASSET_OUT_OF_MEMORY;`；同时在 bms_wrapper.h / Rust 侧统一定义一组共享常量（ASSET_MAX_GROUP_ID_COUNT / MAX_GROUP_ID_COUNT = 512），并校验 GetCallingHapGroups 入参非空。补丁见 cases/asset_group_ids_overflow/patch.diff（镜像 patches/asset_group_ids_overflow.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "226f002d0e79d65d77412c257aaddf8787fe3ad7",
+      "reference": "2026-12-16 实证：gitee security_asset@OpenHarmony-4.1-Release 浅克隆全仓 grep GetCallingHapGroups/ProcessGroupIds/construct_group_calling_infos/MutAssetBlobArrayChangeable 命中 0 次（旧架构，无资产组预加载特性）→ 未引入。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "acecadc4ec10fe84aedfaf5f9f2e1165388ad552",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次 → 未引入。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "da502d656f902ef8713e4f09049df0cbf83b895d",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次 → 未引入。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "b3f4c98a3e6ebcd4a1b75aa4fe765eebb35d559e",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次；services/os_dependency/src/bms_wrapper.cpp 仅 317 行且无 GetCallingHapGroups/ProcessGroupIds → 未引入。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "d9f1df5cd820bbf1c29b7ff906afa94da562eccb",
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（d9f1df5c，2026-08-08）services/asset/os_dependency/src/bms_wrapper.cpp 13681B：L210-225 ProcessGroupIds 无 capacity/i>=capacity 检查；services/asset/core_service/src/lib.rs 22580B：L358-375 GetCallingHapGroups/construct_group_calling_infos，L364 `for _i in 0..512` 固定 512 项，L375 调 FFI → 同形在位。"
+    },
+    "master": {
+      "verdict": "fixed",
+      "source_commit": "993336e430fef46ec3dd70a4cf5b241b1e57050e",
+      "reference": "2026-12-16 实证：gitcode master 993336e4（2026-12-15）bms_wrapper.cpp 20222B 已含 7ca53ef3（2026-12-12 09:01，fix asset AI alerts）：L230 `uint32_t capacity = groupIds->size;`、L233 `if (i >= capacity) return ASSET_OUT_OF_MEMORY;`；Rust lib.rs L35/L385 改用 MAX_GROUP_ID_COUNT=512，bms_wrapper.h 新增 ASSET_MAX_GROUP_ID_COUNT → 已修复。本地 2026-12-10 01:21 快照早于修复，缺陷在位。"
+    }
+  },
+  "notes": "第 44 条。快照缺口复核（本地 2026-12-10 01:21 缺少 2026-12-12 7ca53ef3 修复）：asset_service 的 ProcessGroupIds 对 BMS 返回的 assetAccessGroups 无容量检查，而 Rust 调用方只分配 512 项；HAP profile 的 assetAccessGroups 允许最多 2048 项（MAX_JSON_ARRAY_LENGTH），恶意应用声明 600–2048 个组可在特权 asset_service 进程越界读写 8192B 堆数组。ASan 等价 harness 实测 heap-buffer-overflow READ（blob[512] 越界索引；L223 的 size 写与 memcpy_s 写入同样越界）；按 High 7.1（AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H）计。需要应用安装及 asset 预加载扩展触发，未做设备端到端验证。"
+}

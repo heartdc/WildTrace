@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十九条新发现（第 25-43 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十条新发现（第 25-44 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：43 个案例（公开 CVE 缺口回验 16 条 + 新发现 27 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 14、源级 14
+分析范围：44 个案例（公开 CVE 缺口回验 16 条 + 新发现 28 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 15、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 14**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 15**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -46,7 +46,8 @@
 | foundation/communication/dsoftbus | 1 | 1 |
 | foundation/multimedia/image_framework | 1 | 1 |
 | foundation/ability/ability_runtime | 1 | 1 |
-| **合计** | **43** | **29** |
+| base/security/asset | 1 | 1 |
+| **合计** | **44** | **30** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -113,6 +114,7 @@
 | 41 | image_framework_p010_budget_wrap | 新发现 | CWE-190 / CWE-787 | foundation/multimedia/image_framework | 快照缺口复核（上游加固 abcf51c4/dbbfec05）→ 等价 ASan | Medium (5.3) | ✅ 等价（ASan） |
 | 42 | insight_intent_query_type_null_deref | 新发现 | CWE-476 | foundation/ability/ability_runtime | 快照缺口复核（上游修复 7cdf147c）→ 等价 ASan | Medium (4.4) | ✅ 等价（ASan） |
 | 43 | bundle_router_map_deep_copy_stack_overflow | 新发现 | CWE-674 | foundation/bundlemanager/bundle_framework | 快照缺口复核（上游加固 87847710 / MR !12628）→ 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
+| 44 | asset_group_ids_overflow | 新发现 | CWE-787 / CWE-125 | base/security/asset | 快照缺口复核（上游修复 7ca53ef3）→ 等价 ASan | High (7.1) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -5717,6 +5719,137 @@ const nlohmann::json &routerJson = jsonBuf.at(ROUTER_MAP);
 `BundleUtil::IsJsonDumpWithinLength`（长度上限 4096）拒绝超深/超长子树，`dump()` 后再精确比较长度；
 `FillRouterItemCustomData` 抽为 helper 避免重复 dump。补丁见
 `cases/bundle_router_map_deep_copy_stack_overflow/patch.diff`（镜像 `patches/bundle_router_map_deep_copy_stack_overflow.patch`，含 `bundle_parser.cpp` 的 const 引用最小修复）。
+
+---
+
+## asset-group-ids-overflow
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | base/security/asset（asset_service 资产存储系统服务） |
+| 源码文件 | services/asset/os_dependency/src/bms_wrapper.cpp；调用方 services/asset/core_service/src/lib.rs |
+| 关键行号 | `ProcessGroupIds` L213-228（L216 循环、L217-220 memcpy_s 读 blob[i]、L223 写 blob[i].size）；Rust `construct_group_calling_infos` lib.rs:378-407（L381 `for _i in 0..512`、L388-390 size=512、L392 调 FFI）；BMS 解析 `application_info.cpp:1518-1519`、`json_util.h:65-79`（上限 2048） |
+| CVE 编号 | （新发现；快照缺失的上游修复 7ca53ef3） |
+| CWE 分类 | CWE-787（越界写）/ CWE-125（越界读） |
+| 严重程度 | High（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H` = 7.1） |
+| 评级依据 | Rust 调用方只预分配 512 项 `MutAssetBlob`（8192B），C++ `ProcessGroupIds` 对 BMS 返回的 `assetAccessGroups`（HAP profile 字段，最多 2048 项）不校验容量直接索引 `blob[i]`；应用声明 600–2048 组可在特权 asset_service 进程越界读写堆，ASan 已实测 heap-buffer-overflow |
+
+```cpp
+// bms_wrapper.cpp L213-228
+int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangeable *groupIds)
+{
+    size_t i = 0;
+    for (const std::string &groupId : assetGroupInfo.assetAccessGroups) {   // 最多 2048 项
+        if (memcpy_s(groupIds->blob[i].data, groupIds->blob[i].size,          // i>=512 越界（L217）
+            groupId.c_str(), groupId.size()) != EOK) { ... }
+        groupIds->blob[i].size = groupId.size();                              // L223 越界写
+        i++;
+    }
+    groupIds->size = i;
+    return ASSET_SUCCESS;
+}
+```
+```rust
+// services/asset/core_service/src/lib.rs:378-392
+for _i in 0..512 { ... }                                   // 仅分配 512 项 MutAssetBlob
+let mut the_group_ids = MutAssetBlobArrayChangeable { size: 512, blobs: ... };
+GetCallingHapGroups(uid, &mut the_group_ids, &mut the_developer_id);
+```
+
+### 2. 漏洞详细描述
+
+asset_service 通过 `RssSaExtension` 预加载扩展为应用预建数据库时，调用
+`on_preload_extension`（lib.rs:421-447）→ `construct_group_calling_infos`
+（lib.rs:378-407）。后者固定预分配 512 个 `MutAssetBlob`（每个 data 指向 128B 缓冲区），
+把 `size = 512` 传给 FFI `GetCallingHapGroups`（lib.rs:375）。C++ 侧
+`GetCallingHapGroups` 向 BMS 取 `AssetGroupInfo`（`BundleDataMgr::GetAssetGroupsInfo`，
+bundle_data_mgr.cpp:4803-4824 直接返回 `innerBundleInfo.GetAssetAccessGroups()`），再调用
+`ProcessGroupIds`。
+
+`ProcessGroupIds`（L213-228）按 `assetGroupInfo.assetAccessGroups` 的元素数循环，以 `i`
+直接索引 `groupIds->blob[i]`，全程未比较 `i` 与容量 `groupIds->size`（512）。
+`assetAccessGroups` 来自 HAP app profile 的 JSON 数组（application_info.cpp:1518-1519），
+通用数组解析上限为 `Constants::MAX_JSON_ARRAY_LENGTH = 2048`（json_util.h:65-79、
+bundle_constants.h:187），没有 512 上限。因此恶意应用在 profile 声明 600（最大 2048）个
+`assetAccessGroups`，当 asset_service 为其 uid 执行预加载扩展时，i=512 起越过 512 项
+（8192B）堆数组：L217 实参求值首先发生 `blob[512].size/data` 越界读；随后 `memcpy_s`
+以越界读出的 data/size 作为目标，L223 `groupIds->blob[i].size = groupId.size()` 为越界写，
+在特权 asset_service 进程中造成堆破坏 / 崩溃（系统服务 DoS，进一步可能利用堆写）。
+
+**前置条件（如实说明）**：需安装带有 >512 个 `assetAccessGroups` 的 HAP，并触发
+asset_service 的 `RssSaExtension` 预加载扩展（应用启动/预加载链路）；未做设备端完整
+安装+预加载验证，也未将越界写进一步做成可控利用。按 CWE-787/125、High 7.1 计。
+
+**与上游时间线**：本地文件 mtime 2026-12-10 01:21；上游 `7ca53ef3`（2026-12-12 09:01，
+`fix asset AI alerts`）在 `ProcessGroupIds` 入口增加 `capacity = groupIds->size` 与
+`i >= capacity` 检查，并在 `bms_wrapper.h` 增加 `ASSET_MAX_GROUP_ID_COUNT 512`、Rust 改用
+`MAX_GROUP_ID_COUNT`；gitcode master `993336e4`（2026-12-15）已含修复。
+v7.0-Release（d9f1df5c，2026-08-08）旧代码在位；v4.1/v5.0/v5.1/v6.0 资产仓无该特性。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 harness：bms_wrapper.cpp ProcessGroupIds L213-228 逐字；按 Rust 侧分配 512 项 */
+AssetGroupInfo info;
+for (uint32_t i = 0; i < 600; ++i) info.assetAccessGroups.push_back("asset_group_" + std::to_string(i));
+std::vector<Asset_Blob> blobs(512);              /* 8192B，对应 Rust 512×MutAssetBlob */
+MutAssetBlobArrayChangeable groupIds {512, blobs.data()};
+ProcessGroupIds(info, &groupIds);                /* i=512 越界访问 blob[512].size */
+```
+
+完整驱动见 `cases/asset_group_ids_overflow/poc.c`（C++ 源）；脚本 `tools/harness/repro/asset_group_ids_overflow/build.sh`。
+
+**运行结果（2026-12-16，等价 ASan harness）**：
+
+```
+trigger: [run] trigger assetAccessGroups=600 groupIds.capacity=512
+         AddressSanitizer: ERROR: heap-buffer-overflow on address 0x525000004900
+         READ of size 4 at 0x525000004900 thread T0
+           #0 ProcessGroupIds ... extracted.inc:10 (= 源 L217 blob[512].size)
+         0x525000004900 is located 0 bytes after 8192-byte region [0x525000002900,0x525000004900)
+         SUMMARY: AddressSanitizer: heap-buffer-overflow
+         trigger_exit=1
+control: [run] control assetAccessGroups=3 groupIds.capacity=512
+         [run] ProcessGroupIds returned 0 groupIds.size=3
+         [run] control PASS
+         control_exit=0
+```
+
+**层级为「等价 harness」**：`ProcessGroupIds` 逐字取自本地修复前文件；`Asset_Blob` /
+`MutAssetBlobArrayChangeable` / `AssetGroupInfo` 按原头文件字段复刻，512 项堆数组按
+Rust 调用方实际容量构造，`memcpy_s` 复刻 `destMax < count` 拒绝语义。未运行完整 Rust
+asset_service；ASan 首个故障为越界读（`blob[512].size`），L223 写与 `memcpy_s` 写入同样越界。
+
+### 4. 影响分析
+
+- **影响模块**：`base/security/asset` 的 asset_service 系统 SA（`libasset` / Rust core_service + C++ os_dependency）。
+- **影响功能**：应用预加载/资产访问时的调用方信息构造（`GetCallingHapGroups`），以及基于 assetAccessGroups 的资产访问控制。
+- **影响版本**：v7.0-Release（d9f1df5c）旧代码在位 → affected；v4.1/v5.0/v5.1/v6.0 无 `GetCallingHapGroups`/`ProcessGroupIds` 特性 → not_affected；gitcode master（993336e4）已含 `7ca53ef3` 修复；本地 2026-12-10 01:21 快照在位。见 `IMPACT_MATRIX.md`。
+- **严重程度**：High（7.1）。特权系统 SA 中由跨进程 HAP profile 触发的堆越界读写；控制组数量（最多 2048）与内容，可致堆破坏/服务崩溃。
+
+### 5. 修复建议
+
+按上游 `7ca53ef3`：
+
+```cpp
+int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangeable *groupIds)
+{
+    uint32_t capacity = groupIds->size;
+    size_t i = 0;
+    for (const std::string &groupId : assetGroupInfo.assetAccessGroups) {
+        if (i >= capacity) {
+            LOGE("[FATAL]The group id count %{public}zu exceeds the buffer capacity %{public}u",
+                assetGroupInfo.assetAccessGroups.size(), capacity);
+            return ASSET_OUT_OF_MEMORY;
+        }
+        ...
+```
+
+同时在 `bms_wrapper.h` 与 Rust 侧共享常量 `ASSET_MAX_GROUP_ID_COUNT` / `MAX_GROUP_ID_COUNT = 512`，
+并校验 `GetCallingHapGroups` 入参非空（null groupIds/developerId 返回 ASSET_INVALID_ARGUMENT）。
+补丁见 `cases/asset_group_ids_overflow/patch.diff`（镜像 `patches/asset_group_ids_overflow.patch`）。
 
 ---
 
