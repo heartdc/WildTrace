@@ -34,9 +34,10 @@
 | installd_copydir_dest_symlink | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | ipc_cj_array_null_validation | — | ● | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 17/22 |
 | kv_ffi_array_validation | — | ● | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
-| netmanager_ext_networkslice_missing_authz | — | ● | ● | ◐ | ○ | ○ | ○ | ◐ | ● | ○ | ● | — | 10/20 |
+| netmanager_ext_networkslice_missing_authz | — | ● | ● | ◐ | ○ | ● | ○ | ◐ | ● | ○ | ● | — | 12/20 |
 | openssl_ocb_oneshot_iv_discard | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | osaccount_cj_setdataparameters_null_head | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 14/20 |
+| photos_imageeditor_format_string | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | rdb_cj_blob_null_head | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | samgr_lite_syscap_uaf | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | udmf_ffi_setproperties_null_tag | — | ● | ◐ | ◐ | ● | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
@@ -47,18 +48,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 15 | 0 |
-| 攻击路径 | 16 | 12 | 7 | 0 |
-| PoC用法 | 1 | 28 | 6 | 0 |
-| 补丁 | 33 | 0 | 2 | 0 |
-| PoC代码 | 34 | 0 | 1 | 0 |
-| 模块定位 | 0 | 35 | 0 | 0 |
-| 修复建议 | 30 | 5 | 0 | 0 |
-| 触发条件 | 32 | 3 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 19 |
-| 漏洞描述 | 35 | 0 | 0 | 0 |
-| 版本判定 | 35 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 32 |
+| 源码片段 | 1 | 19 | 16 | 0 |
+| 攻击路径 | 16 | 13 | 7 | 0 |
+| PoC用法 | 1 | 29 | 6 | 0 |
+| 补丁 | 34 | 0 | 2 | 0 |
+| 模块定位 | 0 | 36 | 0 | 0 |
+| 修复建议 | 31 | 5 | 0 | 0 |
+| 触发条件 | 33 | 3 | 0 | 0 |
+| CVE | 16 | 0 | 0 | 20 |
+| 漏洞描述 | 36 | 0 | 0 | 0 |
+| PoC代码 | 36 | 0 | 0 | 0 |
+| 版本判定 | 36 | 0 | 0 | 0 |
+| 真库复现 | 3 | 0 | 0 | 33 |
 
 ## 逐案降级/占位明细
 
@@ -223,7 +224,6 @@
 ### netmanager_ext_networkslice_missing_authz
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
-- PoC代码: 源级对照,无可执行PoC
 - PoC用法: 通用模板+待补充声明
 - 模块定位: 缺省回退component尾段
 - 补丁: 无补丁文件
@@ -236,6 +236,12 @@
 
 ### osaccount_cj_setdataparameters_null_head
 - 攻击路径: 生成器占位
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
+### photos_imageeditor_format_string
+- 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
@@ -276,27 +282,27 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [35案] affected
+- [36案] affected
+- [20案] wildtrace-candidate-case-0.2
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [19案] wildtrace-candidate-case-0.2
-- [18案] not_affected
+- [19案] not_affected
 - [15案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [15案] case-specific-validation-0.2
 - [15案] source_verified
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c
-- [10案] REPRODUCED
+- [11案] REPRODUCED
 - [10案] reproduced_rebuilt_library
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
 - [8案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
+- [7案] reproduced_equivalent
 - [7案] 0a0c4dd33c (2026-09-10)
-- [6案] reproduced_equivalent
 - [6案] FFmpeg 7.1.1, snapshot 2026-06-01
 - [6案] build_all_cases.sh 宿主原生 ASan 重建
 - [6案] 缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。

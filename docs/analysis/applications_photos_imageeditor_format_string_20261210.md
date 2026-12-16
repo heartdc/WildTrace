@@ -1,6 +1,6 @@
 # Candidate: OpenHarmony 图库图片编辑器把运行期路径当格式串使用
 
-Status: `candidate`, source-level confirmed（调用点与数据流确定、上游 master 未修）；**可达性有前提**：需要素材 ID 或素材目录下的子目录名能包含 `%`，这一段在素材导入链路上游，本轮未追到底。未做运行时复现。
+Status: `candidate` → **第 36 条（2026-12-16 立）**：等价 ASan 复现已归档（`tools/harness/repro/photos_fmt/build.sh`，trigger d_%p/%s/%n 路径被格式串重排与指针泄漏 / control rc=0）；分支：v7.0、master 在位（gitcode；gitee master 停在 6.0），v4.1–v6.0 无 imageEditor 目录。
 
 ## 一、缺陷
 

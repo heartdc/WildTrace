@@ -1,0 +1,13 @@
+== trigger 1: directory name 'd_%p' ==
+[run] HmcRemoveDirTree('/tmp/wt_photos_fmt_671/d_%p')
+[LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_0x52d000000443/, errno 2.
+[run] rc=-1, dir_still_exists=1
+== trigger 2: directory name 'd_%s' ==
+[run] HmcRemoveDirTree('/tmp/wt_photos_fmt_671/d_%s')
+[LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_sub/, errno 2.
+[run] rc=-1, dir_still_exists=1
+== trigger 3: directory name 'd_%n' ==
+[run] HmcRemoveDirTree('/tmp/wt_photos_fmt_671/d_%n')
+[LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_/, errno 2.
+[run] rc=-1, dir_still_exists=1
+trigger_exit=0

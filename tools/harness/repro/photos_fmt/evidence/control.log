@@ -1,0 +1,4 @@
+[run] HmcRemoveDirTree('/tmp/wt_photos_fmt_683/plain_dir')
+[run] rc=0, dir_still_exists=0
+[run] control expect rc=0 and dir removed: rc=0
+control_exit=0

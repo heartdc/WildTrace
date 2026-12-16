@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十一条新发现（第 25-35 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十二条新发现（第 25-36 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：35 个案例（公开 CVE 缺口回验 16 条 + 新发现 19 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 6、源级 14
+分析范围：36 个案例（公开 CVE 缺口回验 16 条 + 新发现 20 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 7、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 6**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 7**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -40,7 +40,8 @@
 | base/notification/common_event_service | 1 | 1 |
 | drivers/peripheral/camera | 1 | 1 |
 | foundation/communication/netmanager_ext | 1 | 0 |
-| **合计** | **35** | **21** |
+| applications/standard/photos | 1 | 1 |
+| **合计** | **36** | **22** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -99,6 +100,7 @@
 | 33 | comevent_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/notification/common_event_service | cjffi_sweep lead → 核读 + 重建库 | Medium (5.5) | ✅ 重建库 |
 | 34 | camera_requestbuffer_null_deref | 新发现 | CWE-476 | drivers/peripheral/camera | 候选文档 20261209 → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 35 | netmanager_ext_networkslice_missing_authz | 新发现 | CWE-862 | foundation/communication/netmanager_ext | SA 反查（sa_profile 枚举 + stub 闸门）→ 核读 | Medium (6.6) | 源级 |
+| 36 | photos_imageeditor_format_string | 新发现 | CWE-134 | applications/standard/photos | v9 P9_format_string → 核读 + 等价 ASan | Medium (4.4) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -5000,6 +5002,75 @@ if (!NetworkSlicePermission::IsSystemCaller()) {
 
 ---
 
+## photos-imageeditor-format-string
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | applications/standard/photos（图库图片编辑器 SDK） |
+| 源码文件 | imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp |
+| 关键行号 | `HmcRemoveDirTree` 第 78-114 行；造格式串 85-86 行、`snprintf` 96 行、递归 102 行 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-134（格式串） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:L` = 4.4） |
+| 评级依据 | 目录路径被拼进 `snprintf` 的格式串；`%p` 泄漏指针、`%s` 重排路径、`%n` 可写内存；需路径含 `%`（上游来源未追到底） |
+
+```cpp
+/* HmcDir.cpp:78-96 */
+INT32 HmcRemoveDirTree(const STRING &dir_path)
+{
+    ...
+    char dir_name[PATH_MAX];
+    char absolutePath[PATH_MAX];
+    strncpy(dir_name, dir_path.c_str(), sizeof(dir_name)); dir_name[sizeof(dir_name)-1] = '\0';   // 85
+    strncat(dir_name, "/%s", sizeof(dir_name) - strlen(dir_name) - 1);                            // 86 造出格式串
+
+    ...
+    while ((dirEntry = readdir(dir_info))) {
+        if (strcmp(dirEntry->d_name, ".") != 0 && strcmp(dirEntry->d_name, "..") != 0) {
+            snprintf(absolutePath, sizeof(absolutePath), dir_name, dirEntry->d_name);   // 96 dir_name 当格式串
+            ...
+            HmcRemoveDirTree(absolutePath);   // 102 递归：子目录名回流
+```
+
+### 2. 漏洞详细描述
+
+`dir_name` 的前段是调用方给的 `dir_path` 原文，末尾由 L86 追加 `"/%s"`，L96 整串作为 `snprintf` 的格式串使用，唯一可变参数是 `dirEntry->d_name`。于是 `dir_path` 中出现的 `%p` / `%s` / `%n` 都会被当作转换说明符解释（CWE-134）——攻击者数据进入了格式串而非参数列表。递归（L102）还会把 `snprintf` 产出的路径作为下一轮 `dir_path`：只要目录树里存在名字带 `%` 的子目录，它就会成为下一轮的格式串。
+
+**数据流**：`HmcMaterialContent::DeleteDiskFile`（`sdk/src/Service/Material/Entity/HmcMaterialContent.cpp:441-451`）把 `contentId` 拼进 `realPicDir` / `downContentDir` 后传给 `HmcRemoveDirTree`（L445/L451）。**可达性前提**：`contentId` 或素材目录下的子目录名需含 `%`——该字符集在素材导入/下发链路上游，本轮未追到底，如实标注。
+
+**运行结果（2026-12-16，等价 ASan）**：harness 直接编译 `HmcRemoveDirTree`（L78-114 逐字，gitcode 7.0 == master 同一文件）并传入含格式符的目录名：
+
+```
+trigger d_%p : [LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_0x52d000000443/, errno 2.  rc=-1
+trigger d_%s : [LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_sub/, errno 2.          rc=-1
+trigger d_%n : [LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_/, errno 2.             rc=-1
+control      : rc=0, dir_still_exists=0（plain_dir 被递归删除）
+```
+
+`d_%p` 被展开为 `0x52d000000443`（`d_name` 的 ASan 堆地址）——证明 `%` 确实被当成格式说明符；`d_%n` 的 `%n` 被处理并消耗参数（路径变成 `d_/`）。
+
+### 3. 影响分析
+
+- **影响模块**：`applications/standard/photos` 的图片编辑器 SDK（`HmcDir`）。
+- **影响功能**：素材删除链路 `HmcMaterialContent::DeleteDiskFile` → `HmcRemoveDirTree`。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v7.0、master 在位（gitcode；gitee master 停在 6.0 快照）；v4.1 / v5.0 / v5.1 / v6.0 无 `imageEditor` 目录 → 未引入。
+- **严重程度**：Medium（4.4）。`%s` 类可致越界读/崩溃与路径异常，`%n` 具备内存写条件；可达性受“路径含 `%`”这一前提限制。
+
+### 4. 修复建议
+
+不要构造格式串，直接把两段拼起来（并删除 85-86 的 `dir_name` 缓冲/`strncat`）：
+
+```cpp
+snprintf(absolutePath, sizeof(absolutePath), "%s/%s",
+         dir_path.c_str(), dirEntry->d_name);
+```
+
+补丁见 `cases/photos_imageeditor_format_string/patch.diff`（镜像 `patches/photos_imageeditor_format_string.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -5047,7 +5118,7 @@ if (!NetworkSlicePermission::IsSystemCaller()) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 35 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 36 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：
