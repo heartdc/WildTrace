@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十三条新发现（第 25-37 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十四条新发现（第 25-38 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：37 个案例（公开 CVE 缺口回验 16 条 + 新发现 21 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 8、源级 14
+分析范围：38 个案例（公开 CVE 缺口回验 16 条 + 新发现 22 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 9、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 8**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 9**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -42,7 +42,8 @@
 | foundation/communication/netmanager_ext | 1 | 0 |
 | applications/standard/photos | 1 | 1 |
 | foundation/multimedia/av_session | 1 | 1 |
-| **合计** | **37** | **23** |
+| base/tee/tee_os_kernel | 1 | 1 |
+| **合计** | **38** | **24** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -103,6 +104,7 @@
 | 35 | netmanager_ext_networkslice_missing_authz | 新发现 | CWE-862 | foundation/communication/netmanager_ext | SA 反查（sa_profile 枚举 + stub 闸门）→ 核读 | Medium (6.6) | 源级 |
 | 36 | photos_imageeditor_format_string | 新发现 | CWE-134 | applications/standard/photos | v9 P9_format_string → 核读 + 等价 ASan | Medium (4.4) | ✅ 等价（ASan） |
 | 37 | avsession_cj_array_negsize | 新发现 | CWE-1284 | foundation/multimedia/av_session | cjffi_sweep lead → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
+| 38 | tee_os_kernel_procmgr_unlock_after_free | 新发现 | CWE-416 | base/tee/tee_os_kernel | v9 P8_use_after_free → 核读 + 等价 ASan | High (7.1) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -5158,6 +5160,93 @@ if (head->size < 0) {
 
 ---
 
+## tee-os-kernel-procmgr-unlock-after-free
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | base/tee/tee_os_kernel（TEE OS 内核，ChCore 派生） |
+| 源码文件 | user/system-services/system-servers/procmgr/procmgr.c |
+| 关键行号 | `handle_wait` 第 180-244 行；释放第 233 行、解锁第 235 行 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-416（释放后使用） |
+| 严重程度 | High（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H` = 7.1） |
+| 评级依据 | `free(child)` 后对同块内嵌的 `wait_lock` 执行 `pthread_mutex_unlock`（读写 mutex 字）；wait() 的正常返回路径必达 |
+
+```c
+pthread_mutex_lock(&child->wait_lock);                 // 213
+if (READ_ONCE(child->state) == PROC_STATE_EXIT) {
+    ...
+    pthread_mutex_lock(&recycle_lock);                 // 230
+    list_del(&child->node);
+    free_proc_node_resource(child);
+    free(child);                                       // 233 整块释放
+    pthread_mutex_unlock(&recycle_lock);               // 234
+    pthread_mutex_unlock(&child->wait_lock);           // 235 对已释放块内的 mutex 解锁
+    pthread_mutex_unlock(&client_proc->lock);
+    ipc_return(ipc_msg, ret_pid);
+}
+```
+
+### 2. 漏洞详细描述
+
+`handle_wait` 是 procmgr 对 `PROC_REQ_WAIT`（wait/waitpid）的服务端实现（分发在 `procmgr.c:343-344`）。`child` 是 `struct proc_node *`，`wait_lock` 是**内嵌**在该结构体内的 `pthread_mutex_t`。当被等待的子进程已经退出（`PROC_STATE_EXIT`——这正是 wait 的常规返回条件），L233 把整块 `free(child)` 归还分配器，L235 又在同一地址 `pthread_mutex_unlock(&child->wait_lock)`。
+
+`pthread_mutex_unlock` 不是只读：它要写 mutex 的 owner/state 字段并在需要时 futex 唤醒。也就是说这是**对已释放堆内存的写**。同函数 else 分支（L239-241）只在未释放时解锁，对比可见 233/235 顺序写反。
+
+**触发条件**：任意 TEE 进程对已退出的子进程调用 wait() → 无需错误注入、无需竞态。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 ASan harness：handle_wait 逐字取自 procmgr.c L180-244 */
+child->state = PROC_STATE_EXIT;   /* 子进程已退出 */
+list_add(&child->node, &client->children);
+handle_wait(NULL, 1, &pr);        /* L233 free(child) → L235 unlock(&child->wait_lock) */
+```
+
+完整驱动见 `cases/tee_os_kernel_procmgr_unlock_after_free/poc.c`，脚本见 `tools/harness/repro/tee_procmgr_wait/build.sh`。
+
+**运行结果（2026-12-16，等价 ASan）**：
+
+```
+trigger: ASan heap-use-after-free on 0x5110000001a8
+         READ of size 4；240 字节堆块内偏移 40 = wait_lock 字段
+         #0 wt_pthread_mutex_unlock shim.h:164
+         #1 handle_wait extracted.inc:57（= procmgr.c:235）
+         freed by handle_wait extracted.inc:55（= procmgr.c:233 free(child)）  -> trigger_exit=1
+control: pid=4242 不在子进程链表 → ipc_return(-3)                            -> control_exit=0
+```
+
+另有一条既有复现（2026-12-10 两轮，2026-12-16 复跑仍 SIGSEGV）：`tools/harness/repro/tee_procmgr/` 用受保护堆（`free` 时 `mprotect(PROT_NONE)`、地址永不回收），触发路径同为 handle_wait 的 EXIT 分支。gdb 帧：`#0 ___pthread_mutex_unlock (mutex=0x7ffff7fb9048)` ← `#1 run_fragment handle_wait_frag.inc:23`（= procmgr.c:235），互斥量地址落在被撤销的 `0x7ffff7fb9000` 块内（偏移 0x48）。证据见 `tools/harness/repro/tee_procmgr/evidence_{run,gdb}.txt`。
+
+**层级为「等价 ASan」**：`handle_wait` 逐字取自 TEE OS master `f4ef1db`（与上游一致），`list_head`/`proc_node`/`proc_request` 按源定义复制；pthread 用 glibc、分配器用 malloc/free 替身。**说明**：ASan 不检测 libc 内部（实测 free 后直接调真实 `pthread_mutex_unlock` 不产生报告），因此解锁经探测替身：先对同一 mutex 字做一次 instrumented 读，再调用真实 unlock——这正是真实 unlock 会做的访问。未在 TEE/QEMU 上运行。
+
+### 4. 影响分析
+
+- **影响模块**：`base/tee/tee_os_kernel` 的 `procmgr`（TEE 内进程管理服务）。
+- **影响功能**：`wait()`/`waitpid()`（`PROC_REQ_WAIT`）服务端；子进程退出即命中。
+- **影响版本**：v6.0 / v7.0 / master 在位；v4.1 / v5.0 / v5.1 发布清单（`ohos/ohos.xml`）无 `tee_os_kernel` 条目 → 未引入。
+- **严重程度**：High（7.1）。对已释放堆的写（mutex 字），procmgr 属多线程服务，被回收块若被复用则破坏其它对象堆内容；TEE 侧进程管理失效。未证明代码执行，故 C:N。
+
+### 5. 修复建议
+
+```c
+pthread_mutex_lock(&recycle_lock);
+list_del(&child->node);
+free_proc_node_resource(child);
+pthread_mutex_unlock(&recycle_lock);
+pthread_mutex_unlock(&child->wait_lock);
+free(child);                          /* 移到 unlock 之后 */
+pthread_mutex_unlock(&client_proc->lock);
+ipc_return(ipc_msg, ret_pid);
+```
+
+补丁见 `cases/tee_os_kernel_procmgr_unlock_after_free/patch.diff`（镜像 `patches/tee_os_kernel_procmgr_unlock_after_free.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -5205,7 +5294,7 @@ if (head->size < 0) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 37 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 38 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

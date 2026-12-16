@@ -1,0 +1,3 @@
+[run] handle_wait(pid=4242, child=0x511000000180, child->state=3, child->exitstatus=9)
+[run] ipc_return(ret=-3)
+control_exit=0

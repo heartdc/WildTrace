@@ -1,0 +1,13 @@
+--- a/base/tee/tee_os_kernel/user/system-services/system-servers/procmgr/procmgr.c
++++ b/base/tee/tee_os_kernel/user/system-services/system-servers/procmgr/procmgr.c
+@@ -230,9 +230,9 @@
+             pthread_mutex_lock(&recycle_lock);
+             list_del(&child->node);
+             free_proc_node_resource(child);
+-            free(child);
+             pthread_mutex_unlock(&recycle_lock);
+             pthread_mutex_unlock(&child->wait_lock);
++            free(child);
+             pthread_mutex_unlock(&client_proc->lock);
+             ipc_return(ipc_msg, ret_pid);
+         } else {

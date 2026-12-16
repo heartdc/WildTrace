@@ -1,6 +1,6 @@
 # Candidate: OpenHarmony TEE OS procmgr 释放后解锁互斥量（UAF，正常路径必然命中）
 
-Status: `candidate`, source-level confirmed（`free` 与随后对同块内互斥量的 `unlock` 相邻，无分支可绕开）；未在真机 / QEMU 上跑通。上游 master 是否已修复未核对。
+Status: `candidate` → **第 38 条（2026-12-16 立）**：等价 ASan 复现已归档（`tools/harness/repro/tee_procmgr_wait/build.sh`，trigger=heap-use-after-free / control=ipc_return(-3) exit 0）；上游核对：gitcode tee_tee_os_kernel 6.0/7.0/master 均在位，4.1/5.0/5.1 发布清单无此组件。
 
 ## 一、缺陷
 
