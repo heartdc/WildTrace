@@ -44,6 +44,7 @@
 | samgr_lite_syscap_uaf | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | tee_os_kernel_procmgr_unlock_after_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | udmf_ffi_setproperties_null_tag | — | ● | ◐ | ◐ | ● | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
+| usb_ddk_permission_dangling_fnptr | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | usbfn_cfgmgr_registerprop_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | webview_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 
@@ -51,18 +52,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 19 | 0 |
-| 攻击路径 | 16 | 16 | 7 | 0 |
-| PoC用法 | 1 | 32 | 6 | 0 |
-| 补丁 | 37 | 0 | 2 | 0 |
-| 模块定位 | 0 | 39 | 0 | 0 |
-| 修复建议 | 34 | 5 | 0 | 0 |
-| 触发条件 | 36 | 3 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 23 |
-| 漏洞描述 | 39 | 0 | 0 | 0 |
-| PoC代码 | 39 | 0 | 0 | 0 |
-| 版本判定 | 39 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 36 |
+| 源码片段 | 1 | 19 | 20 | 0 |
+| 攻击路径 | 16 | 17 | 7 | 0 |
+| PoC用法 | 1 | 33 | 6 | 0 |
+| 补丁 | 38 | 0 | 2 | 0 |
+| 模块定位 | 0 | 40 | 0 | 0 |
+| 修复建议 | 35 | 5 | 0 | 0 |
+| 触发条件 | 37 | 3 | 0 | 0 |
+| CVE | 16 | 0 | 0 | 24 |
+| 漏洞描述 | 40 | 0 | 0 | 0 |
+| PoC代码 | 40 | 0 | 0 | 0 |
+| 版本判定 | 40 | 0 | 0 | 0 |
+| 真库复现 | 3 | 0 | 0 | 37 |
 
 ## 逐案降级/占位明细
 
@@ -286,6 +287,12 @@
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
+### usb_ddk_permission_dangling_fnptr
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
 ### usbfn_cfgmgr_registerprop_null_deref
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
@@ -303,22 +310,22 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [39案] affected
-- [23案] wildtrace-candidate-case-0.2
-- [21案] not_affected
+- [40案] affected
+- [24案] wildtrace-candidate-case-0.2
+- [22案] not_affected
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
 - [16案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [15案] REPRODUCED
 - [15案] case-specific-validation-0.2
 - [15案] source_verified
-- [14案] REPRODUCED
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c
-- [10案] reproduced_equivalent
+- [11案] reproduced_equivalent
 - [10案] reproduced_rebuilt_library
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
@@ -342,6 +349,11 @@
 - [3案] 927d49696e459b42acba1e05a761d330ec2ae846
 - [3案] 5e3923a48e6a781738c9f457a3f69652ba63d83b
 - [3案] 89882654172b6bfba2a4a1ebfacdd6c9296f6f21
+- [3案] 0e8eb01cfd46ce0d87c112e96dda2d469c19bbda
+- [3案] 2756429705921a3b989b7092ffcbd4a07991c824
+- [3案] 5f3e103b24b8154957d846d3ada60fb1691d7dd4
+- [3案] dfe02461b19b000c4c1f157d5adcff3cd72293ec
+- [3案] 141a70d855a66586de48a980a27e3800d1e90b77
 - [3案] FFmpeg 7.1.1
 - [3案] NOT_REPRODUCED
 - [3案] 2026-07-13

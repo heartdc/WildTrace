@@ -1,0 +1,81 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "usb-ddk-permission-dangling-fnptr",
+  "component": "drivers/peripheral/usb",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
+  "cwe_candidate": [
+    "CWE-672"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H",
+  "cvss_score": 5.3,
+  "severity_rationale": "InitVerifyAccessToken 在 dlsym(GetApiVersion) 失败分支里 dlclose 了库、清了 g_libHandle，却没有复位已赋值的 g_verifyAccessToken（v5.1/6.0/7.0）；VerifyPermission 的判空放行后调用悬垂指针，跳到已卸载代码段（SIGSEGV / 地址被复用则调用目标不受控）。触发需 wrapper 库与服务版本错配，故 AC:H。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "人工核读 usb_ddk_permission.cpp 的 InitVerifyAccessToken 失败分支不变量（P10 误报复核时另行发现）→ 等价 harness 复现",
+  "candidate": {
+    "source": "drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp",
+    "lines": [
+      56,
+      87
+    ],
+    "entry_point": "USB DDK 服务（usb_service/scsi_service 等）的权限检查 → DdkPermissionManager::VerifyPermission(permissionName) → InitVerifyAccessToken → L87 g_verifyAccessToken(callerToken, permissionName)",
+    "input_type": "permissionName / callerToken；前置条件：wrapper 库导出 VerifyAccessToken 但不导出 GetApiVersion（版本错配）",
+    "description": "InitVerifyAccessToken 先 L56 把 dlsym 结果赋给 g_verifyAccessToken，再 L58 dlsym(\"GetApiVersion\")；失败分支 L61-63 dlclose + g_libHandle=nullptr + return，唯独没有把 g_verifyAccessToken 复位（Reset() 里 L71 有这一句）。返回后 VerifyPermission L82 判空放行，L87 调用 g_verifyAccessToken → 已卸载代码段的悬垂函数指针。v7.0 的早退条件已改成 && g_getApiVersion != nullptr，但每次重试都会重新 dlopen/dlclose 并带着悬垂指针返回，缺陷仍在。"
+  },
+  "trigger_conditions": "libusb_ddk_dynamic_library_wrapper.z.so 导出 VerifyAccessToken 但不导出 GetApiVersion（wrapper 与服务版本错配）：InitVerifyAccessToken 赋值 g_verifyAccessToken 后 dlsym(GetApiVersion) 失败，dlclose 卸载库且只清 g_libHandle；VerifyPermission 判空为非空后调用该指针，落入已卸载的代码段。",
+  "evidence_locations": [
+    "drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp:36-66（InitVerifyAccessToken：L56 赋值、L58-64 失败分支缺复位）",
+    "drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp:78-90（VerifyPermission：L82 判空、L87 调用）",
+    "drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp:68-76（Reset 里 L71 复位 g_verifyAccessToken，失败分支缺的正是这句）",
+    "drivers/peripheral/usb/ddk_service/usb_service/libusb_ddk_dynamic_library_wrapper.map（正常版本同时导出两符号 → 缺陷需版本错配）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/usbddk_dangling/build.sh：host c++，harness.cpp 含 extracted.inc（usb_ddk_permission.cpp L27-102 逐字，取自 gitcode OpenHarmony-7.0-Release 141a70d8）+ shim.h（HDF_* / IPCSkeleton 为桩）+ 假 wrapper 库（lib_trigger 只导出 VerifyAccessToken；lib_control 同时导出 GetApiVersion）",
+    "command": "bash tools/harness/repro/usbddk_dangling/build.sh [control]",
+    "observed": "trigger：dlopen 成功 → dlsym(VerifyAccessToken) 成功 → dlsym(GetApiVersion) 失败 → dlclose → VerifyPermission 中 g_verifyAccessToken 非空 → 调用 → SIGSEGV（trigger_exit=139）；gdb：#0 0x00007ffff7fb70f9 in ??（已卸载库地址），#1 VerifyPermission extracted.inc:62（= 源 L87）。control：wrapper 两符号齐全，InitVerifyAccessToken 成功，VerifyPermission 返回 true（returned 1），control_exit=0。",
+    "evidence": "tools/harness/repro/usbddk_dangling/evidence/{trigger,control,gdb}.log",
+    "scope": "等价 harness：四个函数逐字取自 v7.0 文件；dlopen/dlclose 为真实 glibc 调用，wrapper 为测试替身（按测例只导出/双导出符号）；HDF 日志与 IPCSkeleton 为桩。未在 OpenHarmony 设备/服务上运行。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/usbddk_dangling/build.sh          # trigger -> SIGSEGV, exit 139",
+    "bash tools/harness/repro/usbddk_dangling/build.sh control  # returned 1, exit 0"
+  ],
+  "fix_recommendation": "在 getApiVersionPtr == nullptr 分支补 g_verifyAccessToken = nullptr;（或把 g_verifyAccessToken 的赋值推迟到两个 dlsym 都成功之后），恢复不变量：g_libHandle == nullptr 时两个函数指针都为 nullptr。gitcode master d2c6600 已按此修复。见 cases/usb_ddk_permission_dangling_fnptr/patch.diff（镜像 patches/usb_ddk_permission_dangling_fnptr.patch，基线为 v7.0 文件）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "0e8eb01cfd46ce0d87c112e96dda2d469c19bbda",
+      "reference": "2026-12-16 实证：gitee drivers_peripheral@OpenHarmony-4.1-Release 的 usb/ddk_service/common 为空目录（API 返回 []），usb_ddk_permission.cpp 不存在 → 未引入。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "2756429705921a3b989b7092ffcbd4a07991c824",
+      "reference": "2026-12-16 实证：v5.0-Release 的 usb/ddk_service/common 同样为空（[]），文件不存在 → 未引入。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "5f3e103b24b8154957d846d3ada60fb1691d7dd4",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 浅取 usb_ddk_permission.cpp（3355B）：L38 早退条件写作 g_verifyAccessToken != nullptr && g_verifyAccessToken != nullptr（笔误）、L56 赋值、L58-63 失败分支 dlclose 后无复位 → 在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "dfe02461b19b000c4c1f157d5adcff3cd72293ec",
+      "reference": "2026-12-16 实证：v6.0-Release 同文件（3355B）同形：L38 同笔误、失败分支无 g_verifyAccessToken 复位 → 在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "141a70d855a66586de48a980a27e3800d1e90b77",
+      "reference": "2026-12-16 实证：gitcode@OpenHarmony-7.0-Release（141a70d8）文件 3351B：L38 早退改判两指针、但 L58-64 失败分支仍无复位 → 在位（等价 harness 即取此版函数）。"
+    },
+    "master": {
+      "verdict": "fixed",
+      "source_commit": "d2c660028d454e751c1a0b42bb477f7863bd49ad",
+      "reference": "2026-12-16 实证：gitcode master d2c6600（=本地检出逐字一致）L63 已加 g_verifyAccessToken = nullptr; → 失败分支恢复不变量，已修复。"
+    }
+  },
+  "notes": "候选文档 docs/analysis/drivers_peripheral_usb_ddk_permission_dangling_fnptr_20261209.md（原记 gitee master 未修，系 gitee 快照陈旧所致）；本轮查 gitcode：5.1/6.0/7.0 在位、master 已修、4.1/5.0 未引入。立为第 40 条。前置条件为 wrapper 与服务版本错配，按 Medium (5.3) 计。"
+}

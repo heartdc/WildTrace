@@ -1,6 +1,6 @@
 # Candidate: OpenHarmony USB DDK 权限查询在符号缺失时留下悬垂函数指针，后续调用落入已卸载代码段
 
-Status: `candidate`, 源码级确认（Gitee master 未修）；**前置条件为动态库与服务版本不匹配**，非任意攻击者可直接触发。
+Status: `candidate` → **第 40 条（2026-12-16 立）**：等价 harness 已归档（`tools/harness/repro/usbddk_dangling/build.sh`，trigger=SIGSEGV exit 139 / control=returned 1 exit 0）；上游核对（gitcode）：v5.1/v6.0/v7.0 在位，master d2c6600 已修（补 g_verifyAccessToken = nullptr），v4.1/v5.0 未引入。**前置条件为动态库与服务版本不匹配**，非任意攻击者可直接触发。
 因此本单定位为稳健性 / 安全性缺陷（CWE-672 资源释放后使用），不按"必然崩溃"计。
 
 ## 一、缺陷

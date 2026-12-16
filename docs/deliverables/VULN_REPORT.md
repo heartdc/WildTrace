@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十五条新发现（第 25-39 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十六条新发现（第 25-40 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：39 个案例（公开 CVE 缺口回验 16 条 + 新发现 23 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 10、源级 14
+分析范围：40 个案例（公开 CVE 缺口回验 16 条 + 新发现 24 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 11、源级 14
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 10**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 11**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -34,7 +34,7 @@
 | foundation/distributeddatamgr/relational_store | 1 | 0 |
 | base/account/os_account | 1 | 1 |
 | foundation/systemabilitymgr/samgr_lite | 1 | 1 |
-| drivers/peripheral/usb | 1 | 1 |
+| drivers/peripheral/usb | 2 | 2 |
 | applications/standard/calendardata | 1 | 1 |
 | drivers/hdf_core | 1 | 1 |
 | base/notification/common_event_service | 1 | 1 |
@@ -44,7 +44,7 @@
 | foundation/multimedia/av_session | 1 | 1 |
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
-| **合计** | **39** | **25** |
+| **合计** | **40** | **26** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -107,6 +107,7 @@
 | 37 | avsession_cj_array_negsize | 新发现 | CWE-1284 | foundation/multimedia/av_session | cjffi_sweep lead → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 38 | tee_os_kernel_procmgr_unlock_after_free | 新发现 | CWE-416 | base/tee/tee_os_kernel | v9 P8_use_after_free → 核读 + 等价 ASan | High (7.1) | ✅ 等价（ASan） |
 | 39 | dsoftbus_compress_flag_prefix_cmp | 新发现 | CWE-697 | foundation/communication/dsoftbus | v9 P11_cmp_bypass → 核读 + 等价 harness | Low (3.5) | ✅ 等价（ASan） |
+| 40 | usb_ddk_permission_dangling_fnptr | 新发现 | CWE-672 | drivers/peripheral/usb | 人工核读（P10 复核时发现）→ 等价 harness | Medium (5.3) | ✅ 等价（SIGSEGV） |
 
 ## cjson_merge_alias
 
@@ -5348,6 +5349,91 @@ if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(TRUE_STRING_TAG)) == 0) {
 
 ---
 
+## usb-ddk-permission-dangling-fnptr
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | drivers/peripheral/usb（USB Device DDK 服务） |
+| 源码文件 | usb/ddk_service/common/src/usb_ddk_permission.cpp |
+| 关键行号 | `InitVerifyAccessToken` 第 36-66 行（L56 赋值、L58-64 失败分支）；`VerifyPermission` 第 87 行调用 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-672（资源释放后使用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H` = 5.3） |
+| 评级依据 | `dlsym("GetApiVersion")` 失败分支 dlclose 后未复位已赋值的 `g_verifyAccessToken`；VerifyPermission 判空放行后调用悬垂函数指针；触发需 wrapper 库与服务版本错配（AC:H） |
+
+```c
+    g_verifyAccessToken = reinterpret_cast<VerifyAccessTokenFunc>(funcPtr);   // 56
+    void *getApiVersionPtr = dlsym(g_libHandle, "GetApiVersion");             // 58
+    if (getApiVersionPtr == nullptr) {
+        HDF_LOGE(...);
+        dlclose(g_libHandle);              // 61 库已卸载
+        g_libHandle = nullptr;
+        return;                            // 63 g_verifyAccessToken 未复位
+    }
+    ...
+    if (g_verifyAccessToken == nullptr) { return false; }        // 82 非空放行
+    uint32_t callerToken = IPCSkeleton::GetCallingTokenID();
+    int result = g_verifyAccessToken(callerToken, permissionName);   // 87 调用已卸载代码段
+```
+
+### 2. 漏洞详细描述
+
+`InitVerifyAccessToken` 依次 dlsym 两个符号：先 `VerifyAccessToken`（成功即赋给 `g_verifyAccessToken`，L56），再 `GetApiVersion`（L58）。后者失败时 L61-63 依次 `dlclose(g_libHandle)`、`g_libHandle = nullptr`、`return`——**唯独没有复位 `g_verifyAccessToken`**；而 `Reset()`（L68-76）里明明白白有这一句（L71），可见「句柄为空则指针为空」是作者本意的不变量。
+
+返回 `VerifyPermission` 后，L82 的 `if (g_verifyAccessToken == nullptr) return false;` 因指针非空而放行，L87 调用的是已被 `dlclose` 卸载的库中的地址。
+
+**版本差异**：v5.1 / v6.0 的早退条件写作 `g_verifyAccessToken != nullptr && g_verifyAccessToken != nullptr`（同指针写两遍的笔误），v7.0 改成 `&& g_getApiVersion != nullptr`——但两者失败分支都没有复位，每次调用都会重新 dlopen/dlclose 并带着悬垂指针返回，缺陷仍在；gitcode master 在失败分支补了 `g_verifyAccessToken = nullptr;` 才是真修复。
+
+**前置条件（如实说明）**：正常同版本构建里 wrapper 同时导出两个符号（`libusb_ddk_dynamic_library_wrapper.map`：`VerifyAccessToken` + `GetApiVersion`），不触发；需要 wrapper 库与服务版本错配（wrapper 较老、不导出 `GetApiVersion`）。故本条按稳健性/安全性缺陷（CWE-672）计 Medium 5.3，不主张任意攻击者可直接触发。触发后落入已卸载代码段 → USB DDK 服务进程崩溃；若地址被后续 dlopen 复用，调用目标不再受控（故 I:L）。
+
+### 3. PoC 源代码
+
+```c
+/* 等价 harness：usb_ddk_permission.cpp L27-102 逐字（gitcode 7.0 141a70d8）*/
+/* 假 wrapper 库 lib_trigger 只导出 VerifyAccessToken；lib_control 两符号都有 */
+bool ok = DdkPermissionManager::VerifyPermission("ohos.permission.USB_MANAGE");
+```
+
+完整驱动见 `cases/usb_ddk_permission_dangling_fnptr/poc.c`（C++ 源），脚本 `tools/harness/repro/usbddk_dangling/build.sh`。
+
+**运行结果（2026-12-16，等价 harness，真实 dlopen/dlclose）**：
+
+```
+trigger: [run] DdkPermissionManager::VerifyPermission("ohos.permission.USB_MANAGE")
+         Segmentation fault (core dumped)    -> trigger_exit=139
+         gdb: #0 0x00007ffff7fb70f9 in ?? ()     （已卸载库地址）
+              #1 OHOS::HDI::Usb::Ddk::DdkPermissionManager::VerifyPermission
+                 at extracted.inc:62（= 源 L87）
+control: [run] returned 1   -> control_exit=0
+```
+
+**层级为「等价 harness」**：四个函数逐字取自 v7.0 文件（L27-102，diff 0 行），`dlopen/dlclose` 为真实 glibc 调用，wrapper 为测试替身（按测例只导出/双导出符号），HDF 日志与 `IPCSkeleton` 为桩。未在设备/服务进程上运行。
+
+### 4. 影响分析
+
+- **影响模块**：`drivers/peripheral/usb` 的 USB Device DDK 服务（`usb_ddk_service_common`）。
+- **影响功能**：`DdkPermissionManager::VerifyPermission`（usb_service / scsi_service 等调用点）；`GetHapApiVersion` 因 `g_getApiVersion` 为空会安全失败。
+- **影响版本**：v5.1 / v6.0 / v7.0 在位；gitcode master（d2c6600）已修复；v4.1 / v5.0 的 `usb/ddk_service/common` 为空目录、文件未引入 → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.3）。对已卸载代码段的间接调用（SIGSEGV）或地址复用后的失控调用；需版本错配。
+
+### 5. 修复建议
+
+```c
+    if (getApiVersionPtr == nullptr) {
+        HDF_LOGE("%{public}s dlsym getApiVersionPtr failed: %{public}s", __func__, dlerror());
+        dlclose(g_libHandle);
+        g_libHandle = nullptr;
+        g_verifyAccessToken = nullptr;      /* 补上这一句 */
+        return;
+    }
+```
+
+恢复不变量「`g_libHandle == nullptr` 时两个函数指针都为 `nullptr`」。补丁基线为 v7.0 文件；见 `cases/usb_ddk_permission_dangling_fnptr/patch.diff`（镜像 `patches/usb_ddk_permission_dangling_fnptr.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -5395,7 +5481,7 @@ if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(TRUE_STRING_TAG)) == 0) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 39 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 40 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

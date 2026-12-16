@@ -1,0 +1,15 @@
+
+This GDB supports auto-downloading debuginfo from the following URLs:
+  <https://debuginfod.ubuntu.com>
+Enable debuginfod for this session? (y or [n]) [answered N; input not from terminal]
+Debuginfod has been disabled.
+To make this setting permanent, add 'set debuginfod enabled off' to .gdbinit.
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[run] DdkPermissionManager::VerifyPermission("ohos.permission.USB_MANAGE")
+
+Program received signal SIGSEGV, Segmentation fault.
+0x00007ffff7fb70f9 in ?? ()
+#0  0x00007ffff7fb70f9 in ?? ()
+#1  0x0000555555555407 in OHOS::HDI::Usb::Ddk::DdkPermissionManager::VerifyPermission (permissionName="ohos.permission.USB_MANAGE") at /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/usbddk_dangling/extracted.inc:62
+#2  0x000055555555556f in main () at /usr/include/c++/13/bits/basic_string.tcc:242

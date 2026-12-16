@@ -1,0 +1,10 @@
+--- a/drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp
++++ b/drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp
+@@ -60,6 +60,7 @@
+         HDF_LOGE("%{public}s dlsym getApiVersionPtr failed: %{public}s", __func__, dlerror());
+         dlclose(g_libHandle);
+         g_libHandle = nullptr;
++        g_verifyAccessToken = nullptr;
+         return;
+     }
+     g_getApiVersion = reinterpret_cast<GetApiVersion>(getApiVersionPtr);

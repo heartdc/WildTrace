@@ -1,0 +1,2 @@
+[run] DdkPermissionManager::VerifyPermission("ohos.permission.USB_MANAGE")
+trigger_exit=139
