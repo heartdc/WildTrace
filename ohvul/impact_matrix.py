@@ -366,7 +366,7 @@ def render_matrix_md(matrix: dict) -> str:
         "| 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | " + " | ".join(short_branch(b) for b in branches) + " | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |",
         "|" + "---|" * (6 + len(branches) + 5),
     ]
-    total_affected = total_unknown = total_not_affected = 0
+    total_affected = total_unknown = total_not_affected = total_fixed = 0
     for name, info in matrix.items():
         score = info.get("cvss_score")
         sev_cell = info["severity"] if score is None else f"{info['severity']} ({score:.1f})"
@@ -382,17 +382,17 @@ def render_matrix_md(matrix: dict) -> str:
         row.append(str(info["unknown_count"]))
         total_affected += info["affected_count"]
         total_unknown += info["unknown_count"]
-        total_not_affected += sum(1 for v in info["branches"].values()
-                                  if v in ("not_affected", "fixed"))
+        total_not_affected += sum(1 for v in info["branches"].values() if v == "not_affected")
+        total_fixed += sum(1 for v in info["branches"].values() if v == "fixed")
         lines.append("| " + " | ".join(row) + " |")
     lines.append("")
     grand = {k: sum(info["tier_counts"][k] for info in matrix.values()) for k in TIER_KEYS}
     lines.append(f"**总计**：{len(matrix)} 案 × {len(branches)} 分支 = "
                  f"**{len(matrix) * len(branches)} 格**"
-                 f"（{total_affected} + {total_not_affected} + {total_unknown}）；"
+                 f"（{total_affected} + {total_not_affected} + {total_fixed} + {total_unknown}）；"
                  f"🔴 证实 affected {total_affected} 格"
                  f"（检出级 {grand['reproduced']} / 钉版联接 {grand['pin']} / 符号探测 {grand['probe']}）；"
-                 f"— 证实不受影响 {total_not_affected} 格；？待定 {total_unknown} 格。"
+                 f"— 证实不受影响 {total_not_affected} 格；✅ 证实已修复 {total_fixed} 格；？待定 {total_unknown} 格。"
                  f"本表只声明有证据的格子，？不是安全结论。")
     lines.append("")
     lines.append("> 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  ")

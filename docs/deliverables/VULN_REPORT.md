@@ -3712,7 +3712,7 @@ trigger: case=params_trigger head=0 size=1 -> Segmentation fault (core dumped)
 
 - **影响模块**：`base/hiviewdfx/hiappevent` 的 CJ FFI 导出层（`FfiOHOSHiAppEventWrite`、`FfiOHOSHiAppEventSetEventParam`）。
 - **影响功能**：使用 CJ（仓颉）语言调用 HiAppEvent 打点/自定义事件参数的场景。
-- **影响版本**：单点校验缺失，非版本区间问题；当前 master 检出即含该形态。分支矩阵中记为全分支。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（`frameworks` 仅 js/native，无 cj 目录）；v5.0、v5.1、v6.0、v7.0、master 均在位（`AddParams2EventPack` 循环内 `params.head + i` 无 head 判空）。
 - **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。攻击者需能在同进程内调用 FFI，成功利用导致进程崩溃（可用性影响），不涉及权限提升或数据泄露。
 
 ### 5. 修复建议
@@ -3805,7 +3805,7 @@ trigger: case=i18n_isrtl_trigger arg=NULL -> Segmentation fault (core dumped)
 
 - **影响模块**：`base/global/i18n` 的 CJ FFI 导出层（8 个文件）。
 - **影响功能**：日历、时区、索引器、电话号码格式化、实体识别、单位换算等 17 个 i18n 能力，凡以 CJ 语言调用者皆受影响。
-- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（`interfaces` 仅 js/native）；v5.0 仅有 mock（`interfaces/cj/i18n_ffi.cpp` 1305 字节，唯一导出 `FfiOHOSGetAppPreferredLanguage`，无 14 个受影响入口）；v5.1、v6.0、v7.0、master 在位（`i18n_ffi.cpp` L52-54 `FfiOHOSIsRTL` → `std::string(locale)` 无判空）。
 - **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
 
 ### 5. 修复建议
@@ -3894,7 +3894,7 @@ trigger: case=webview_geolocation_trigger origin=NULL -> Segmentation fault (cor
 
 - **影响模块**：`base/web/webview` 的 CJ FFI 导出层（4 个文件）。
 - **影响功能**：地理位置授权、HTTP 认证凭据读写、JavaScript 执行与代理注册、消息投递、离线包与 Host IP 配置。
-- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（`interfaces/kits` 仅 napi，无 cj 目录）；v5.0 在位（`webview_ffi.cpp` L213/230/233/524 四处 `std::string(...)` 无判空）；v5.1、v6.0、v7.0、master 在位（`geolocation_permission_ffi.cpp` L31-45 三处 `std::string(origin)` 无判空）。
 - **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
 
 ### 5. 修复建议
@@ -3980,7 +3980,7 @@ trigger: case=bundle_profile_trigger module=NULL         -> Segmentation fault (
 
 - **影响模块**：`foundation/bundlemanager/bundle_framework` 的 CJ FFI 导出层。
 - **影响功能**：按 Ability / ExtensionAbility 名称读取 profile 元数据。
-- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（`interfaces/kits` 仅 js/native，无 cj 目录）；v5.0、v5.1、v6.0、v7.0、master 在位（`bundle_manager_ffi.cpp` 的两个 GetProfile 入口直接 `std::string(moduleName)` / `std::string(extensionAbilityName)` 无判空）。
 - **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
 
 ### 5. 修复建议
@@ -4056,7 +4056,7 @@ int32_t ret = eq(1, "id", value);   // head=NULL 时循环内对空指针取下�
 
 - **影响模块**：`foundation/distributeddatamgr/relational_store` 的 CJ FFI 层。
 - **影响功能**：RdbPredicates 中所有接受 `ValueType` 参数的比较方法。
-- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（全仓无 `frameworks/cj` 目录）；v5.0、v5.1 在位（`ValueTypeToValueObjectBlob` 无判空）；**v6.0 已修**（`b20a0192` 加入判空，且回退提交 `0fd5f278` 不在该分支上）；**master 为回退后暴露**（`b20a0192` 于 2025-07-21 加入判空，`0fd5f278` 于 2025-09-05 将其连同 assets / string / floatArray 判空一并移除，此后未恢复，gitee master `05ef109c` 无判空）。v7.0 分支未发布，标 unknown。
+- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（全仓无 `frameworks/cj` 目录）；v5.0、v5.1 在位（`ValueTypeToValueObjectBlob` 无判空）；**v6.0 已修**（`b20a0192` 加入判空，且回退提交 `0fd5f278` 不在该分支上）；**master 为回退后暴露**（`b20a0192` 于 2025-07-21 加入判空，`0fd5f278` 于 2025-09-05 将其连同 assets / string / floatArray 判空一并移除，此后未恢复，gitee master `05ef109c` 无判空）；v7.0 在位（gitcode 镜像 `OpenHarmony-7.0-Release`，`ValueTypeToValueObjectBlob` L74-80 无 head 判空）。
 - **严重程度**：CVSS 3.1 5.5（Medium）。可致调用进程崩溃，不涉及权限提升或数据泄露。
 
 ### 5. 修复建议
@@ -4153,7 +4153,7 @@ if (CopyFile(curPath, destPath)) {              // ① ofstream 打开目的路�
 
 - **影响模块**：`bundle_framework` 的 installd 服务。
 - **影响功能**：应用数据迁移/恢复时的目录拷贝。
-- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0 均在位——四个分支的对应函数已命名为 `CopyFiles`，内部同样是 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }`，目的侧无 `lstat`/`O_NOFOLLOW` 防护；master 在位（`CopyDir` L4488-4493）。v7.0 分支未发布，标 unknown。
+- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0 均在位——四个分支的对应函数已命名为 `CopyFiles`，内部同样是 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }`，目的侧无 `lstat`/`O_NOFOLLOW` 防护；master 在位（`CopyDir` L4488-4493）；v7.0 在位（gitcode 镜像，`CopyDir` L3831-3888 目的侧 L3877-3879 的 `CopyFile` / `ChangeFileAttr` / `chmod` 仍为裸路径）。
 - **严重程度**：一旦成立，可将系统文件属主改为应用 uid 并获得写权限，属本地提权。因需预置条件，定 AC:H，综合 7.0（High）。
 
 ### 5. 修复建议
@@ -4239,7 +4239,7 @@ destroy: elemSize=48  count=1  (count*elem mod 2^64 = 48)
 
 - **影响模块**：`bundle_framework` 的 NDK 接口层。
 - **影响功能**：AbilityResourceInfo 的创建。
-- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0 均**未引入**——`interfaces/kits/native/bundle/src/ability_resource_info.cpp` 不存在于这些分支（4.1/5.0/5.1/6.0 各自的 `ability_resource_info.cpp` 是另一个文件 `launcher_ability_resource_info.cpp`）；仅 master 在位。v7.0 分支未发布，标 unknown。
+- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0 均**未引入**——`interfaces/kits/native/bundle/src/ability_resource_info.cpp` 不存在于这些分支（4.1/5.0/5.1/6.0 各自的 `ability_resource_info.cpp` 是另一个文件 `launcher_ability_resource_info.cpp`）；v7.0、master 在位（v7.0 的 `ability_resource_info.cpp` L144-158 `OH_AbilityResourceInfo_Create` 仅校验 `elementSize == 0`、`malloc(elementSize * sizeof(...))` 无上界）。
 - **严重程度**：Medium。接口在调用方自身进程内执行，可致该进程堆破坏与崩溃；不涉及跨进程或提权。
 
 ### 5. 修复建议
@@ -4350,7 +4350,7 @@ OHOS::AccountSA::SetDataParameters(CArrParameters, OHOS::AAFwk::WantParams&)
 
 - **影响模块**：`base/account/os_account` 的 CJ FFI 层（appaccount）。
 - **影响功能**：`verifyCredential` / `setAuthenticatorProperties` 的 `parameters`（及 `properties`）→ WantParams 转换。
-- **影响版本**：入口层校验缺失，非版本区间问题；master 检出即含该形态。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0 未引入（`frameworks/appaccount` 仅 native，无 cj 目录）；v5.1、v6.0、v7.0、master 在位（`appaccount_parameter_parse.cpp` L162-166 `SetDataParameters` 的 `parameters.head + i` 无 head 判空）。
 - **严重程度**：Medium。接口在调用方自身进程内执行，可致该进程 SIGSEGV；不涉及跨进程或提权。
 
 ### 5. 修复建议
@@ -4425,7 +4425,7 @@ control: 不注入分配失败，注册成功返回       -> control_exit=0
 
 - **影响模块**：`foundation/systemabilitymgr/samgr_lite` 的 `samgr_server`（系统能力管理）。
 - **影响功能**：启动期 `InitializeRegistry` → `ParseSysCap` 的系统能力注册失败分支。
-- **影响版本**：v4.1 / v5.0 / v5.1 / v6.0 / master 分支均在位（见 IMPACT_MATRIX）。
+- **影响版本**：v4.1 / v5.0 / v5.1 / v6.0 / v7.0 / master 分支均在位（见 IMPACT_MATRIX）。
 - **严重程度**：Medium（5.1）。读取已释放内存（非写入），后果是日志内容不可信；该块被重新分配后可能读到非法页导致 samgr 崩溃。不构成提权。
 
 ### 5. 修复建议
@@ -4523,7 +4523,7 @@ control: name=NULL 命中前置守卫 -> returned -1, control_exit=0
 
 - **影响模块**：`drivers/peripheral/usb` 的 USB Device DDK（`usbfn_cfg_mgr`）。
 - **影响功能**：USB 串口（CDC-ACM）属性注册通道 `USB_SERIAL_REGIST_PROP`；该公开 API `UsbFnRegistInterfaceProp` 整体不可用。
-- **影响版本**：v5.1 / v6.0 / master 在位（v4.1、v5.0 为内联写法未受影响）。见 `IMPACT_MATRIX.md`。
+- **影响版本**：v5.1 / v6.0 / v7.0 / master 在位（v4.1、v5.0 为内联写法未受影响）。见 `IMPACT_MATRIX.md`。
 - **严重程度**：Medium（5.5）。驱动域空指针写 → 崩溃；另有每次调用泄漏一个 `UsbFnCfgPropMgr` 对象（列表唯一插入点永远到不了）。
 
 ### 5. 修复建议
@@ -4626,7 +4626,7 @@ control: size=1 -> free(arr.head) 合法，返回                               
 
 - **影响模块**：`applications/standard/calendardata` 的 CJ FFI 桥接层（`calendarmanager/cj`）。
 - **影响功能**：`FfiOHOSCalendarGetEvents` 的错误清理路径；正常路径下 `CArrEvents` 也无人释放（FFI 无对应 free 导出）→ 泄漏。
-- **影响版本**：v6.0、master 在位；v4.1 / v5.0 / v5.1 无 `cj` 目录（CJ 桥接层 6.0 引入）→ 未受影响。
+- **影响版本**：v6.0、v7.0、master 在位；v4.1 / v5.0 / v5.1 无 `cj` 目录（CJ 桥接层 6.0 引入）→ 未受影响。
 - **严重程度**：Medium（5.1）。堆元数据破坏 / 崩溃，限于调用应用进程，不构成提权。
 
 ### 5. 修复建议
@@ -4730,7 +4730,7 @@ control: 直接调 helper：k before=(nil) -> k after=(nil) (still NULL)，exit 
 
 - **影响模块**：`drivers/hdf_core` 的音频 USB 驱动（HDF usb audio）。
 - **影响功能**：带 MIXER UNIT 描述符的 USB 音频设备建卡流程；`AudioUsbBuildMixerUnitCtl` 必然空指针读 → 驱动域崩溃。
-- **影响版本**：v5.0 / v5.1 / v6.0 / master 在位；v4.1 为内联写法未受影响。
+- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 / master 在位；v4.1 为内联写法未受影响。
 - **严重程度**：Medium（5.5）。属拒绝服务 / 稳定性缺陷，不是越权或内存破坏。
 
 ### 5. 修复建议
@@ -4825,7 +4825,7 @@ base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cp
 
 - **影响模块**：`base/notification/common_event_service` 的 CJ FFI 层。
 - **影响功能**：`CJ_PublishEventWithData` 的 `options.parameters` → WantParams 转换。
-- **影响版本**：v5.0 / v5.1 / v6.0 / master 在位；v4.1 的 kits 只有 napi（无 cj 目录）→ 未引入。
+- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 / master 在位；v4.1 的 kits 只有 napi（无 cj 目录）→ 未引入。
 - **严重程度**：Medium（5.5）。调用方进程内 SIGSEGV，不涉及跨进程或提权。
 
 ### 5. 修复建议

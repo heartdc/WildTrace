@@ -139,7 +139,38 @@
     "resolution": "改为按树内 clang + musl sysroot 单独编译 i18n_ffi.cpp 并链接已构建的 intl_util，复现成功。"
   },
   "fix_recommendation": "14 个入口统一加空指针校验：`if (x == nullptr) return <默认值/错误码>;`，或改用接受 nullptr 的安全构造。建议在 FFI 层加统一宏 CHECK_NULL_RETURN(x, ret)，避免逐点遗漏。补丁示例见 patch.diff。",
-  "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "ec4b7be40de05dd527ac8ecb0e9147b94122f2b8",
+      "reference": "2026-12-16 实证：gitee global_i18n@OpenHarmony-4.1-Release 的 interfaces 只有 js/native（无 cj 目录），CJ FFI 层未引入 → 缺陷代码不存在。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "8d598b5b01bf6f7adf3c2a489c8b67d512ef1733",
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 interfaces/cj 仅含 mock（cj_i18n_mock.cpp + i18n_ffi.cpp 1305 字节，唯一导出 FfiOHOSGetAppPreferredLanguage），无 interfaces/cj/src 下 14 个受影响入口（FfiOHOSIsRTL 等），缺陷代码尚未引入。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "4b4d3a5a84020c33e850d302306acc852ff59399",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 浅取 interfaces/cj/src/i18n_ffi.cpp，L52-54 FfiOHOSIsRTL(char* locale) 直接 LocaleConfig::IsRTL(std::string(locale))，无判空，在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "1d296a2c999b3b9651393005af9f5abfba1979b0",
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 L52-54 同形（std::string(locale) 无判空），在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "76e82e29f33b717b0346e2c549b8805c083ea2ad",
+      "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release（76e82e29）浅取同文件，L52-54 FfiOHOSIsRTL → std::string(locale) 无判空，在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "0f769d4d04c1911dc7bceed74034b9fe185dfa48",
+      "reference": "2026-12-16 实证：gitee master（0f769d4d）与本地检出同形（i18n_ffi.cpp L52-54），std::string(locale) 无判空；重建库已复现 SIGSEGV。"
+    }
+  },
   "reproduction_commands": [
     "（源码级）见 poc.c；真实库复现需先在 BUILD.gn 中构建 cj_i18n_ffi 目标"
   ],

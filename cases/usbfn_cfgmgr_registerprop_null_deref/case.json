@@ -71,6 +71,11 @@
       "verdict": "affected",
       "source_commit": "c4579da480cc524ad6229d90c5c5fd65d675ceab",
       "reference": "2026-12-15 实证：gitee drivers_peripheral master c4579da4 与本地检出同形（L1241/L1276/L1281）→ 在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "141a70d855a66586de48a980a27e3800d1e90b77",
+      "reference": "2026-12-16 实证：gitcode 镜像 drivers_peripheral@OpenHarmony-7.0-Release（141a70d8）浅取 usb/ddk/device/src/usbfn_cfg_mgr.c，L1241 UsbFnCfgMgrCheckRegist 形参为一级指针 struct UsbFnCfgPropMgr *fnCfgPropMgr、L1276 按值传入、L1281 fnCfgPropMgr->isDevProp 解引用，在位。"
     }
   },
   "notes": "候选文档 docs/analysis/drivers_peripheral_usbfn_cfgmgr_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 30 条。v4.1/v5.0 为重构前内联写法不受影响，缺陷随 CheckRegist 拆分引入。v7.0 分支 gitee 未发布，标 unknown。"

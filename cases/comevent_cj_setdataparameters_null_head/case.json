@@ -72,6 +72,11 @@
       "verdict": "affected",
       "source_commit": "5ee1b4f273fe5bab5c2c14b85b7efbd76ece9558",
       "reference": "2026-12-16 实证：gitee master 5ee1b4f2 与本地检出同形（L160-164）→ 在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "888fc07571ae7a1b99d6405918b1a935885b6478",
+      "reference": "2026-12-16 实证：gitcode 镜像 notification_common_event_service@OpenHarmony-7.0-Release（888fc075）浅取 interfaces/kits/cj/src/parameter_parse.cpp，L160 SetDataParameters、L163 auto head = parameters.head + i、L164 auto key = std::string(head->key)，parameters.head 未判空，在位。"
     }
   },
   "notes": "CJ FFI 数组字段 head 未判空族的新实例（第 10 个组件：udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb/os_account 之后，common_event_service）。另 head->key 未判空（同族 os_account 在循环内有 key 判空，这里没有）。v7.0 分支 gitee 未发布标 unknown。"

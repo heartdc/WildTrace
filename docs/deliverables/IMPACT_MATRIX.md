@@ -4,12 +4,12 @@
 
 | 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| audio_usb_mixer_buildunitctl_null_deref | — | Medium (5.5) | other | unknown | pending | — | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 4 | 1 | 0 | 3 | 1 |
-| bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
-| bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | ？ | 🔴 | 1 | 1 | 0 | 0 | 1 |
-| calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | ？ | 🔴 | 2 | 1 | 0 | 1 | 1 |
+| audio_usb_mixer_buildunitctl_null_deref | — | Medium (5.5) | other | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
+| bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
+| bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 |
+| calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
 | cjson_merge_alias | CVE-2026-87933 | High (8.1) | cjson | 1.7.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| comevent_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 4 | 1 | 0 | 3 | 1 |
+| comevent_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | curl_native_ca_reuse | CVE-2026-80231 | Medium (4.8) | curl | 7.71.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | curl_psl_supercookie | CVE-2026-82209 | Low (3.7) | curl | 7.46.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | High (8.8) | ffmpeg | 4.4 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
@@ -24,21 +24,21 @@
 | ffmpeg_swaprect_temp_row_oob | CVE-2026-65706 | High (8.8) | ffmpeg | 3.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | ffmpeg_ty_ac3_trim_underflow | CVE-2026-65704 | High (8.8) | ffmpeg | 0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
 | ffmpeg_wmaenc_extradata_padding | CVE-2026-52296 | Medium (6.5) | ffmpeg | 0 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| hiappevent_cj_params_null_head | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
+| hiappevent_cj_params_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | hiappevent_ffi_watcher_null_filter | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| i18n_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
-| installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 5 | 1 | 0 | 4 | 1 |
+| i18n_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
+| installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
 | ipc_cj_array_null_validation | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
 | kv_ffi_array_validation | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | High (7.4) | openssl | 3.0.0 | 4.0.1 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| osaccount_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
-| rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | ✅ | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
-| samgr_lite_syscap_uaf | — | Medium (5.1) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | ？ | 🔴 | 5 | 1 | 0 | 4 | 1 |
+| osaccount_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
+| rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | ✅ | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
+| samgr_lite_syscap_uaf | — | Medium (5.1) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
 | udmf_ffi_setproperties_null_tag | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
-| usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | ？ | 🔴 | 3 | 1 | 0 | 2 | 1 |
-| webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | ？ | ？ | ？ | ？ | ？ | ？ | 0 | 0 | 0 | 0 | 6 |
+| usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
+| webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
 
-**总计**：33 案 × 6 分支 = **198 格**（132 + 28 + 38）；🔴 证实 affected 132 格（检出级 28 / 钉版联接 72 / 符号探测 32）；— 证实不受影响 28 格；？待定 38 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：33 案 × 6 分支 = **198 格**（163 + 34 + 1 + 0）；🔴 证实 affected 163 格（检出级 33 / 钉版联接 72 / 符号探测 58）；— 证实不受影响 34 格；✅ 证实已修复 1 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
 > 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  

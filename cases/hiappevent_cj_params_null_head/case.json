@@ -36,7 +36,38 @@
     "resolved": "已解决：链接 cj_bind_ffi + libhilog.so 形成 NEEDED；本侧加 -fno-rtti 对齐树内 c_utils；去掉 -fvisibility=hidden；编入全部 5 个源文件消除未解析符号（关键——musl 的 dlopen 在哈希表查找失败时会越界读而崩溃，正是此前“加载即崩”的真因）。"
   },
   "fix_recommendation": "在 AddParams2EventPack 入口或其两个调用点加前置校验：params.size > 0 时若 params.head == NULL 返回错误码；循环内 head->value == NULL 时跳过或返回错误。补丁见 patch.diff。",
-  "branch_evidence": "单点校验缺失，不涉及版本区间；树内 master 检出即含该形态。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "3e7a554670bed7346e3fb3a15841ef70c5419b35",
+      "reference": "2026-12-16 实证：gitee hiviewdfx_hiappevent@OpenHarmony-4.1-Release 的 frameworks 只有 js/native（无 cj 目录），CJ FFI 层未引入 → 缺陷代码不存在。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "8770c94ed7c07d4a76371f89f997025819eed02d",
+      "reference": "2026-12-16 实证：gitee 5.0-Release 浅取 frameworks/cj/ffi/src/hiappevent_ffi.cpp，L137 AddParams2EventPack 以 for(i<params.size) 遍历、L140 auto head = params.head + i，head 未判空，在位。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "c6501fe168f2f4f4bb19432a4ee90b9c76a93622",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 同文件 L136-140 同形（params.head + i 无 head 判空），在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "040639535fb5002c8156cc687fc73b089d18b9b1",
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 L139-141 同形，在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "2ecb9f6925739a2d9c2190012a27adc4121b4a4b",
+      "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release（2ecb9f69）浅取同文件，L136 AddParams2EventPack、L139 auto head = params.head + i，无 head 判空，在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "28837cdbd1e2ee98db9b88205228f5f11013d9bc",
+      "reference": "2026-12-16 实证：gitee master（28837cdb）与本地检出同形（L136-140），head 未判空；重建库已复现 SIGSEGV。"
+    }
+  },
   "reproduction_commands": [
     "（源码级）见 poc.c 中的等价调用序列；真实库复现需先为 hiappevent 打开 CJ FFI 的 ninja 目标"
   ],

@@ -71,6 +71,37 @@
     "bash tools/harness/repro/osaccount/run.sh control0  # head=NULL size=0 -> run_exit=0"
   ],
   "fix_recommendation": "在 SetDataParameters 入口对 parameters.head 判空（size<=0 或 head==nullptr 直接返回）。三个调用点（ParseContextForVerifyCredential 一处、ParseContextForSetAuthenticatorProperties 两处）也应同步校验，或统一在 CJ FFI 入口层校验。补丁示例见 patch.diff。",
-  "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "704345dd64328369efccc52efb775c9a02b9ee62",
+      "reference": "2026-12-16 实证：gitee account_os_account@OpenHarmony-4.1-Release 的 frameworks/appaccount 只有 native（无 cj 目录），CJ FFI 层未引入 → 缺陷代码不存在。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "f1918f889e9f4e2de1df46a901545929e307d7b3",
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 frameworks/appaccount 同样只有 native（无 cj 目录），缺陷代码未引入。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "b05c4afb1f057ef5009551ef5d6d437980ed4953",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 浅取 frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp，L162 SetDataParameters 以 parameters.size 为界、L165 auto head = parameters.head + i，head 未判空，在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "3a59480770714f139fc8015f43cc46c0e6fb7971",
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 L162-166 同形（head 未判空），在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "9d1d91220742f8bf70e5dcefce4f113e290d7f11",
+      "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release（9d1d9122）浅取同文件，L162 SetDataParameters、L165 auto head = parameters.head + i，无判空，在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "a745d97e0e306197d80acc773667dc6316031b7d",
+      "reference": "2026-12-16 实证：gitee master（a745d97e）与本地检出同形（L162-166），head 未判空；重建库已复现 SIGSEGV。"
+    }
+  },
   "notes": "同族 CJ 数组字段 head 未判空的第 9 个实例（udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb 之后，os_account 为新组件）。同批 P1_null_len 的另一条 bluetooth SppWrite 判为误报，见 docs/analysis/CANDIDATE_osaccount_setdataparameters_20261215.md。"
 }

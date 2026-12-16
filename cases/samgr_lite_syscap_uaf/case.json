@@ -70,6 +70,11 @@
       "verdict": "affected",
       "source_commit": "560c52f6a1fe227796cf2833ec62e4da72fb1131",
       "reference": "2026-12-15 实证：gitee master 取 samgr_server.c，L638-639 顺序为 free 后读，在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "f870c3df41e5b9a01c3eeb30ab5588724ff5ab4b",
+      "reference": "2026-12-16 实证：gitcode 镜像 systemabilitymgr_samgr_lite@OpenHarmony-7.0-Release（f870c3df）浅取 samgr_server/source/samgr_server.c，L638 SAMGR_Free(impl) 后 L639 HILOG_ERROR(..., impl->name) 读取已释放对象，在位。"
     }
   },
   "notes": "候选文档 docs/analysis/systemabilitymgr_samgr_lite_syscap_uaf_20261210.md；本轮（12-15）补等价 ASan 复现并立为第 29 条。v7.0 分支 gitee 尚未发布，标 unknown。缺陷属错误处理路径的 UAF 读（非写入），严重度按 AC:H 计 5.1。"

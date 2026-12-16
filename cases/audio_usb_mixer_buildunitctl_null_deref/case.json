@@ -70,6 +70,11 @@
       "verdict": "affected",
       "source_commit": "c5b2c04a7303f0e7d203a56dd064be59a25ee4de",
       "reference": "2026-12-15 实证：gitee drivers_hdf_core master c5b2c04a 与本地检出同形（L1647/L1649/L1698-1699）→ 在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "38afe8f4fa3d11c039173006ac2a820c127b03ba",
+      "reference": "2026-12-16 实证：gitcode 镜像 drivers_hdf_core@OpenHarmony-7.0-Release（38afe8f4）浅取 framework/model/audio/usb/src/audio_usb_mixer.c，L1647 UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol *kcontrol) 一级指针、L1649 kcontrol = &g_usbFeatureUnitCtl 只改本地副本，L1698 按值调用、L1699 kcontrol->name 解引用，在位。"
     }
   },
   "notes": "候选文档 docs/analysis/hdf_audio_usb_mixer_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 32 条。v4.1 为内联写法不受影响，缺陷随 helper 拆分（5.0）引入。v7.0 分支 gitee 未发布标 unknown。"

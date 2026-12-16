@@ -139,6 +139,11 @@
       "verdict": "affected",
       "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
       "reference": "2026-12-15 实证：gitee bundlemanager_bundle_framework OpenHarmony-v6.0-Release 浅取 services/bundlemgr/src/installd/installd_operator.cpp，对应函数已命名为 CopyFiles，其内 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }` 与 master 的 CopyDir 同形，目的侧无 lstat/O_NOFOLLOW 防护，在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "5e3923a48e6a781738c9f457a3f69652ba63d83b",
+      "reference": "2026-12-16 实证：gitcode 镜像 bundlemanager_bundle_framework@OpenHarmony-7.0-Release（5e3923a4）浅取 services/bundlemgr/src/installd/installd_operator.cpp，CopyDir（L3831-3888）目的侧 L3877 CopyFile(std::ofstream 截断，跟随符号链接)、L3878 ChangeFileAttr(chown，跟随)、L3879 chmod 三步全为裸路径；同文件 O_NOFOLLOW 先例仍在，在位。"
     }
   },
   "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。本条汇总了 7 个同型位置，不再拆成多个案例——形态相同、修法相同，合并更能支撑「系统性」判断。扫描器在 LinkDedupedSo 处报的 P11_toctou 经核为误报：那里用 lstat() 取状态、rename() 操作链接本身，均不跟随符号链接。"

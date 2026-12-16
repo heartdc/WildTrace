@@ -129,7 +129,38 @@
     "resolved": "已用与 hiappevent 相同的配方跑通：-fno-rtti 对齐 c_utils；不开 -fvisibility=hidden；全部未解析符号必须解析（musl dlopen 查找失败会越界读）；GetDataBase 的 shared_ptr 返回须按 sret 约定写隐藏缓冲，否则调用方析构未初始化 shared_ptr 而崩。"
   },
   "fix_recommendation": "13 个入口统一用宏做前置判空（示例见 patch.diff），或改用接受 nullptr 的安全构造。",
-  "branch_evidence": "入口层校验缺失，非版本区间问题；master 检出即含该形态。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "3ad58094600c4bbd67eab89c304bb9e0e727b12e",
+      "reference": "2026-12-16 实证：gitee web_webview@OpenHarmony-4.1-Release 的 interfaces/kits 只有 napi（无 cj 目录），CJ FFI 层未引入 → 缺陷代码不存在。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "04c5fcdeba739e2556b008766f4b50973f17b208",
+      "reference": "2026-12-16 实证：gitee 5.0-Release 浅取 interfaces/kits/cj/src/webview_ffi.cpp，L213/230/233/524 四处 std::string(cScript)/std::string(cName)/std::string(cMethodList.head[i])/std::string(cBaseName) 均无判空（geolocation_permission_ffi.cpp 等尚未存在），在位。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "41f8bd2bbfc0e90f69619cc68c8ae0f2c08bd029",
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 的 interfaces/kits/cj/src/geolocation_permission_ffi.cpp L31-45 FfiOHOSGeolocationAllowGeolocation 等三处 std::string(origin) 无判空，webview_ffi.cpp 另有 13 处，在位。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "196b3bac5bbed9718be476a10e99b17f25d03f90",
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 L31-45 同形（std::string(origin) 无判空），在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "861c3e2ac9cfdec0509743ce7e64b1827688920f",
+      "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release（861c3e2a）浅取同文件，L31 FfiOHOSGeolocationAllowGeolocation、L33/39/45 std::string(origin) 无判空，在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "6bdb0f82fefc5cf5efbd3f7bed4ae9cc80e04314",
+      "reference": "2026-12-16 实证：gitee master（6bdb0f82）与本地检出同形（L31-45），std::string(origin) 无判空；重建库已复现 SIGSEGV。"
+    }
+  },
   "notes": "与 i18n_cj_ffi_null_cstr、hiappevent_cj_params_null_head 同属 P12 族，宿主组件不同，按独立案例归档。",
   "runtime_evidence": {
     "build": "tools/harness/repro/webview_cj/build.sh —— 树内 clang + musl sysroot 编译 geolocation_permission_ffi.cpp 与 geolocation_permission.cpp，链接 cj_bind_ffi、libhilog.so、libutils.z.so；NWeb 引擎不在本产品构建内，两个引擎符号与 VectorToCArrString 以桩提供（stubs.c）。",

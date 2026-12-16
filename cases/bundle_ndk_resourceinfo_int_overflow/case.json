@@ -81,6 +81,11 @@
       "verdict": "not_affected",
       "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
       "reference": "2026-12-15 实证：OpenHarmony-6.0-Release 浅取，同路径文件不存在，接口未引入。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "5e3923a48e6a781738c9f457a3f69652ba63d83b",
+      "reference": "2026-12-16 实证：gitcode 镜像 bundlemanager_bundle_framework@OpenHarmony-7.0-Release（5e3923a4）浅取 interfaces/kits/native/bundle/src/ability_resource_info.cpp，L144-158 OH_AbilityResourceInfo_Create 仅 L146 校验 elementSize == 0、L152 malloc(elementSize * sizeof(...)) 无上界、L157 ResetResourceInfo 按 elementSize 写，在位。"
     }
   },
   "notes": "P7_alloc_overflow 全树仅 4 处，前 3 处（VectorToCArrString、OnChangeFormVisibility、ConvertArrString）的乘数是 std::vector/std::map 的 size()，受内存上限约束，2^61 量级不可达，判为不可利用；本条是唯一乘数直接来自外部参数的。 关键佐证：同一目录下的 native_interface_bundle.cpp 第 34 行定义了 const size_t MAX_ALLOWED_SIZE = 1024 * 1024，并在 AllocateModuleMetadata（L395）与 metadataArray 分配（L448）两处都做了上界校验——说明该 NDK 层已知需要限制尺寸，唯独 OH_AbilityResourceInfo_Create 没有，属遗漏而非整体设计缺失。"
