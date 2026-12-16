@@ -303,6 +303,82 @@
       "probe": 2
     }
   },
+  "camera_requestbuffer_null_deref": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "drivers/peripheral/camera",
+    "component_type": "other",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "affected",
+        "source_commit": "0e8eb01cfd46ce0d87c112e96dda2d469c19bbda",
+        "reference": "2026-12-16 实证：gitee drivers_peripheral@OpenHarmony-v4.1-Release（0e8eb01c）取同文件（4113 字节，与 master 逐字节一致），L50-51 同形（ret 未判、sb 直接解引用），在位。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "2756429705921a3b989b7092ffcbd4a07991c824",
+        "reference": "2026-12-16 实证：gitee drivers_peripheral@OpenHarmony-v5.0-Release（27564297）取同文件（4113 字节，与 master 逐字节一致），L50-51 同形（ret 未判、sb 直接解引用），在位。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "5f3e103b24b8154957d846d3ada60fb1691d7dd4",
+        "reference": "2026-12-16 实证：gitee drivers_peripheral@OpenHarmony-v5.1-Release（5f3e103b）取同文件（4113 字节，与 master 逐字节一致），L50-51 同形（ret 未判、sb 直接解引用），在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "dfe02461b19b000c4c1f157d5adcff3cd72293ec",
+        "reference": "2026-12-16 实证：gitee drivers_peripheral@OpenHarmony-v6.0-Release（dfe02461）取同文件（4113 字节，与 master 逐字节一致），L50-51 同形（ret 未判、sb 直接解引用），在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "141a70d855a66586de48a980a27e3800d1e90b77",
+        "reference": "2026-12-16 实证：gitcode 镜像 drivers_peripheral@OpenHarmony-7.0-Release（141a70d8）浅取同文件，L50-51 同形（ret 未判、sb 直接解引用），在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "c4579da480cc524ad6229d90c5c5fd65d675ceab",
+        "reference": "2026-12-16 实证：gitee drivers_peripheral master（c4579da4）取 camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp（4113 字节），L50 producer->RequestBuffer(...) 后 L51 直接 sb->GetBufferHandle()，ret 未参与判断，在位。"
+      }
+    },
+    "affected_count": 6,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 5
+    }
+  },
   "cjson_merge_alias": {
     "cve": "CVE-2026-87933",
     "severity": "High",

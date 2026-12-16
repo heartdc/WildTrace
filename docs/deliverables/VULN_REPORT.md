@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入九条新发现（第 25-33 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入十条新发现（第 25-34 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：33 个案例（公开 CVE 缺口回验 16 条 + 新发现 17 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 5、源级 13
+分析范围：34 个案例（公开 CVE 缺口回验 16 条 + 新发现 18 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 6、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 5**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 6**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -38,7 +38,8 @@
 | applications/standard/calendardata | 1 | 1 |
 | drivers/hdf_core | 1 | 1 |
 | base/notification/common_event_service | 1 | 1 |
-| **合计** | **33** | **20** |
+| drivers/peripheral/camera | 1 | 1 |
+| **合计** | **34** | **21** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -95,6 +96,7 @@
 | 31 | calendar_cj_eventfree_invalid_free | 新发现 | CWE-416 / CWE-590 | applications/standard/calendardata | v9 P3_nested_deref → 同循环发现 free(&head[i]) + 等价 ASan | Medium (5.1) | ✅ 等价（ASan） |
 | 32 | audio_usb_mixer_buildunitctl_null_deref | 新发现 | CWE-476 | drivers/hdf_core | v9 P6_null_deref → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 33 | comevent_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/notification/common_event_service | cjffi_sweep lead → 核读 + 重建库 | Medium (5.5) | ✅ 重建库 |
+| 34 | camera_requestbuffer_null_deref | 新发现 | CWE-476 | drivers/peripheral/camera | 候选文档 20261209 → 核读 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 
 ## cjson_merge_alias
 
@@ -4846,6 +4848,75 @@ void SetDataParameters(CArrParameters parameters, WantParams &wantP)
 
 ---
 
+## camera-requestbuffer-null-deref
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | drivers/peripheral/camera（Camera HAL C 接口层 hdi_cif） |
+| 源码文件 | camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp |
+| 关键行号 | `BufferProducerRequestBuffer` 第 30-69 行；取返回码第 50 行、解引用 `sb` 第 51 行 |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 出参在失败路径不填充（`ProducerSurface::RequestBuffer` 返回错误时不动 `buffer`），返回码 `ret` 未参与判断即解引用 `sb`；影响 camera provider 进程 |
+
+```cpp
+OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);   // 50：失败时 sb 仍为 nullptr
+BufferHandle* handle = sb->GetBufferHandle();                                 // 51：不经判断直接解引用
+```
+
+### 2. 漏洞详细描述
+
+`RequestBuffer` 成功后才会写 `buffer` 出参：`ProducerSurface::RequestBufferLocked`（`producer_surface.cpp:180-193`）在 `ret != GSERROR_OK` 时直接 `return ret`，`buffer = retval.buffer` 在错误分支之后；`int32_t& fence` 重载（同文件 590-600 行）同样只置 `fence = -1` 后返回，不动 `buffer`。因此任何非 `SURFACE_ERROR_OK` 的返回都会让第 51 行的 `sb->GetBufferHandle()` 落在空指针上——`sptr::operator->()` 直接返回 `refs_`（`refbase.h:775-778`，无判空），`GetBufferHandle` 是 `SurfaceBuffer` 的纯虚成员（`surface_buffer.h:73`）。
+
+`SURFACE_ERROR_NO_BUFFER`（producer 空闲队列为空）是相机取流管线的常见状态（同仓库 `stream_tunnel.cpp` 用循环重试、`dcamera_stream.cpp:214` 显式判 `surfaceBuffer == nullptr`），不是罕见故障分支。
+
+**可达链**：`BufferProducerCIF.producer.RequestBuffer`（`camera_types_c_if.h:212`）→ `BufferProducerRequestBuffer`；`hdi_cif` 把 `OHOS::Surface` 包成 C 函数指针表交给 C 侧 camera HAL，C 侧 HAL 经 `StreamInfoCIF.producer` 调用；崩溃发生在与 hdi_cif 同进程的 camera provider。
+
+### 3. PoC 源代码
+
+```cpp
+/* 等价 ASan harness：BufferProducerRequestBuffer（L30-69）逐字取自 OH 上游源文件 */
+FakeSurfaceFail: RequestBuffer(...) 返回 SURFACE_ERROR_NO_BUFFER，不改 buffer 出参
+BufferProducerRequestBuffer(&buf);   // L50 -> L51 sb 仍为空 -> 解引用
+```
+
+完整驱动见 `cases/camera_requestbuffer_null_deref/poc.c`，脚本见 `tools/harness/repro/camera_reqbuf/build.sh`。
+
+**运行结果（2026-12-16，等价 ASan）**：
+
+```
+trigger: ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000 (READ)
+         SUMMARY: AddressSanitizer: SEGV ... extracted.inc:23 in BufferProducerRequestBuffer
+         （= 源文件 L51 的 sb->GetBufferHandle() 行）                 -> trigger_exit=1
+control: RequestBuffer 成功并填充 sb -> returned 0, fd=9 width=640  -> control_exit=0
+```
+
+函数体与 `buffer_producer_wrapper.cpp` L30-69 逐行一致（gitee master，六分支同一文件 4113 字节）；harness 自写 `sptr`（`operator->` 行为取自 `refbase.h`）、`Surface` / `SurfaceBuffer` 声明与 `FakeSurface` 为其替身；**层级为「等价 ASan」**，未在真机/相机管线运行。
+
+### 4. 影响分析
+
+- **影响模块**：`drivers/peripheral/camera` 的 hdi_cif C 接口层。
+- **影响功能**：相机流 `RequestBuffer`；free list 为空等返回错误时必然空指针读 → camera provider 崩溃，取流中断。
+- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0、v7.0、master 六分支同形在位（L50-51，`ret` 未判；六分支该文件逐字节一致）。
+- **严重程度**：Medium（5.5）。进程崩溃 / 相机服务重启，不涉及提权或内存破坏。
+
+### 5. 修复建议
+
+```cpp
+OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);
+if (ret != OHOS::SURFACE_ERROR_OK || sb == nullptr) {
+    return -1;
+}
+BufferHandle* handle = sb->GetBufferHandle();
+```
+
+补丁见 `cases/camera_requestbuffer_null_deref/patch.diff`（镜像 `patches/camera_requestbuffer_null_deref.patch`）。
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -4893,7 +4964,7 @@ void SetDataParameters(CArrParameters parameters, WantParams &wantP)
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 33 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 34 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

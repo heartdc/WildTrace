@@ -1,0 +1,3 @@
+[run] BufferProducerRequestBuffer(control/OK) streamId=7
+[run] returned 0, fd=9 width=640
+control_exit=0

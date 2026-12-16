@@ -7,12 +7,13 @@
 
 | 案例 | CVE | 漏洞描述 | 触发条件 | 攻击路径 | 源码片段 | PoC代码 | PoC用法 | 模块定位 | 修复建议 | 补丁 | 版本判定 | 真库复现 | 得分 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| audio_usb_mixer_buildunitctl_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ◐ | — | 14/20 |
-| bundle_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ○ | — | 9/20 |
-| bundle_ndk_resourceinfo_int_overflow | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ◐ | — | 10/20 |
-| calendar_cj_eventfree_invalid_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ◐ | — | 14/20 |
+| audio_usb_mixer_buildunitctl_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| bundle_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ● | — | 11/20 |
+| bundle_ndk_resourceinfo_int_overflow | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
+| calendar_cj_eventfree_invalid_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| camera_requestbuffer_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | cjson_merge_alias | ● | ● | ● | ● | ◐ | ● | ● | ◐ | ◐ | ● | ● | — | 19/22 |
-| comevent_cj_setdataparameters_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ◐ | — | 14/20 |
+| comevent_cj_setdataparameters_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | curl_native_ca_reuse | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | curl_psl_supercookie | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_cfhd_transform2_width_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ◐ | ● | ● | — | 18/22 |
@@ -27,36 +28,36 @@
 | ffmpeg_swaprect_temp_row_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_ty_ac3_trim_underflow | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_wmaenc_extradata_padding | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
-| hiappevent_cj_params_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ○ | — | 13/20 |
+| hiappevent_cj_params_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | hiappevent_ffi_watcher_null_filter | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
-| i18n_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ○ | — | 12/20 |
-| installd_copydir_dest_symlink | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ◐ | — | 10/20 |
+| i18n_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 14/20 |
+| installd_copydir_dest_symlink | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | ipc_cj_array_null_validation | — | ● | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 17/22 |
 | kv_ffi_array_validation | — | ● | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | openssl_ocb_oneshot_iv_discard | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
-| osaccount_cj_setdataparameters_null_head | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ○ | — | 12/20 |
-| rdb_cj_blob_null_head | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ◐ | — | 10/20 |
-| samgr_lite_syscap_uaf | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ◐ | — | 14/20 |
+| osaccount_cj_setdataparameters_null_head | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 14/20 |
+| rdb_cj_blob_null_head | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
+| samgr_lite_syscap_uaf | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | udmf_ffi_setproperties_null_tag | — | ● | ◐ | ◐ | ● | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
-| usbfn_cfgmgr_registerprop_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ◐ | — | 14/20 |
-| webview_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ○ | — | 11/20 |
+| usbfn_cfgmgr_registerprop_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| webview_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 
 ## 字段汇总（按占位数升序 = 最差字段在前）
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 13 | 0 |
-| 攻击路径 | 16 | 10 | 7 | 0 |
-| PoC用法 | 1 | 27 | 5 | 0 |
-| 版本判定 | 20 | 8 | 5 | 0 |
-| 补丁 | 29 | 0 | 4 | 0 |
-| 模块定位 | 0 | 33 | 0 | 0 |
-| 修复建议 | 28 | 5 | 0 | 0 |
-| 触发条件 | 30 | 3 | 0 | 0 |
-| CVE | 16 | 0 | 0 | 17 |
-| 漏洞描述 | 33 | 0 | 0 | 0 |
-| PoC代码 | 33 | 0 | 0 | 0 |
-| 真库复现 | 3 | 0 | 0 | 30 |
+| 源码片段 | 1 | 19 | 14 | 0 |
+| 攻击路径 | 16 | 11 | 7 | 0 |
+| PoC用法 | 1 | 28 | 5 | 0 |
+| 补丁 | 33 | 0 | 1 | 0 |
+| 模块定位 | 0 | 34 | 0 | 0 |
+| 修复建议 | 29 | 5 | 0 | 0 |
+| 触发条件 | 31 | 3 | 0 | 0 |
+| CVE | 16 | 0 | 0 | 18 |
+| 漏洞描述 | 34 | 0 | 0 | 0 |
+| PoC代码 | 34 | 0 | 0 | 0 |
+| 版本判定 | 34 | 0 | 0 | 0 |
+| 真库复现 | 3 | 0 | 0 | 31 |
 
 ## 逐案降级/占位明细
 
@@ -64,7 +65,7 @@
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
-- 版本判定: 5实/1unknown
+- 版本判定: 6实/0unknown
 
 ### bundle_cj_ffi_null_cstr
 - 攻击路径: 生成器占位
@@ -72,21 +73,26 @@
 - PoC用法: 通用模板+待补充声明
 - 模块定位: 缺省回退component尾段
 - 补丁: 无补丁文件
-- 版本判定: 0实/6unknown
+- 版本判定: 6实/0unknown
 
 ### bundle_ndk_resourceinfo_int_overflow
 - 攻击路径: 生成器占位
 - 源码片段: 裸指针(未捆绑源码树)
 - PoC用法: 通用模板+待补充声明
 - 模块定位: 缺省回退component尾段
-- 补丁: 无补丁文件
-- 版本判定: 5实/1unknown
+- 版本判定: 6实/0unknown
 
 ### calendar_cj_eventfree_invalid_free
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
-- 版本判定: 5实/1unknown
+- 版本判定: 6实/0unknown
+
+### camera_requestbuffer_null_deref
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
 
 ### cjson_merge_alias
 - 源码片段: 指针+证据引文,未嵌码
@@ -98,7 +104,7 @@
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
-- 版本判定: 5实/1unknown
+- 版本判定: 6实/0unknown
 
 ### curl_native_ca_reuse
 - 源码片段: 指针+证据引文,未嵌码
@@ -178,7 +184,7 @@
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
-- 版本判定: 0实/6unknown
+- 版本判定: 6实/0unknown
 
 ### hiappevent_ffi_watcher_null_filter
 - 攻击路径: 回退到 candidate.entry_point
@@ -190,15 +196,14 @@
 - 攻击路径: 生成器占位
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
-- 版本判定: 0实/6unknown
+- 版本判定: 6实/0unknown
 
 ### installd_copydir_dest_symlink
 - 攻击路径: 生成器占位
 - 源码片段: 裸指针(未捆绑源码树)
 - PoC用法: 通用模板+待补充声明
 - 模块定位: 缺省回退component尾段
-- 补丁: 无补丁文件
-- 版本判定: 5实/1unknown
+- 版本判定: 6实/0unknown
 
 ### ipc_cj_array_null_validation
 - 触发条件: 回退到 candidate.input_type
@@ -223,21 +228,20 @@
 - 攻击路径: 生成器占位
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
-- 版本判定: 0实/6unknown
+- 版本判定: 6实/0unknown
 
 ### rdb_cj_blob_null_head
 - 攻击路径: 生成器占位
 - 源码片段: 裸指针(未捆绑源码树)
 - PoC用法: 通用模板+待补充声明
 - 模块定位: 缺省回退component尾段
-- 补丁: 无补丁文件
-- 版本判定: 5实/1unknown
+- 版本判定: 6实/0unknown
 
 ### samgr_lite_syscap_uaf
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
-- 版本判定: 5实/1unknown
+- 版本判定: 6实/0unknown
 
 ### udmf_ffi_setproperties_null_tag
 - 触发条件: 回退到 candidate.input_type
@@ -249,53 +253,58 @@
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
-- 版本判定: 5实/1unknown
+- 版本判定: 6实/0unknown
 
 ### webview_cj_ffi_null_cstr
 - 攻击路径: 生成器占位
 - 源码片段: 裸指针(未捆绑源码树)
 - PoC用法: 通用模板+待补充声明
 - 模块定位: 缺省回退component尾段
-- 版本判定: 0实/6unknown
+- 版本判定: 6实/0unknown
 
 ## 跨案例重复字符串（≥3 案复用，模板文案候选）
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [28案] affected
+- [34案] affected
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [17案] wildtrace-candidate-case-0.2
+- [18案] wildtrace-candidate-case-0.2
+- [17案] not_affected
+- [15案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [15案] case-specific-validation-0.2
-- [14案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [14案] source_verified
-- [12案] not_affected
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c
+- [10案] REPRODUCED
 - [10案] reproduced_rebuilt_library
-- [9案] REPRODUCED
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
 - [8案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
 - [7案] 0a0c4dd33c (2026-09-10)
+- [6案] reproduced_equivalent
 - [6案] FFmpeg 7.1.1, snapshot 2026-06-01
 - [6案] build_all_cases.sh 宿主原生 ASan 重建
 - [6案] 缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。
-- [5案] reproduced_equivalent
 - [5案] reproduced_real_library
 - [5案] third_party_ffmpeg
 - [5案] tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）
 - [5案] verified
 - [5案] real_library_reproduction_confirmed
-- [4案] 入口层校验缺失，非版本区间问题；master 检出即含该形态。
 - [4案] 2026-09-21
 - [4案] 2026-09-28
 - [3案] foundation/bundlemanager/bundle_framework
 - [3案] 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程
+- [3案] 446a506197945a3c574ac48557c5f03bbda835f7
+- [3案] d88b1550841c6530ecb39da4a3cf327434e598ad
+- [3案] 49b808e50bd4a964fe5917abc445214711433129
+- [3案] 927d49696e459b42acba1e05a761d330ec2ae846
+- [3案] 5e3923a48e6a781738c9f457a3f69652ba63d83b
+- [3案] 89882654172b6bfba2a4a1ebfacdd6c9296f6f21
 - [3案] FFmpeg 7.1.1
 - [3案] NOT_REPRODUCED
 - [3案] 2026-07-13

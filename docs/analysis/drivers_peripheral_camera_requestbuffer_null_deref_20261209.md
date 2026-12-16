@@ -1,6 +1,6 @@
 # Candidate: OpenHarmony Camera HAL C 接口 `RequestBuffer` 忽略失败返回，必然空指针解引用
 
-Status: `candidate`, 源码级确认（上游实现已核、同仓库兄弟实现对照、Gitee master 未修）；未做真机 / QEMU 运行时复现。
+Status: `candidate` → **第 34 条（2026-12-16 立）**：等价 ASan 复现已归档（`tools/harness/repro/camera_reqbuf/build.sh`，trigger=ASan SEGV 0x0 READ / control=returned 0）；分支：v4.1/v5.0/v5.1/v6.0/v7.0/master 六分支同形在位。
 
 ## 一、缺陷
 

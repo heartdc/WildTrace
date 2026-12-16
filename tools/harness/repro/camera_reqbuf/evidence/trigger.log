@@ -1,0 +1,16 @@
+[run] BufferProducerRequestBuffer(trigger/NO_BUFFER) streamId=7
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==613==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000 (pc 0x62378099ac33 bp 0x7ffca6c899a0 sp 0x7ffca6c895e0 T0)
+==613==The signal is caused by a READ memory access.
+==613==Hint: address points to the zero page.
+    #0 0x62378099ac33 in BufferProducerRequestBuffer(GraphicBufferCIF*) /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/camera_reqbuf/extracted.inc:23
+    #1 0x62378099bd1b in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/camera_reqbuf/harness.cpp:81
+    #2 0x79001022a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #3 0x79001022a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #4 0x62378099a424 in _start (/home/beichen/wt_rt/camera_reqbuf/repro+0x2424) (BuildId: 847c2668525e38aa3fa112f289a8677b535778b8)
+
+AddressSanitizer can not provide additional info.
+SUMMARY: AddressSanitizer: SEGV /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/camera_reqbuf/extracted.inc:23 in BufferProducerRequestBuffer(GraphicBufferCIF*)
+==613==ABORTING
+trigger_exit=1

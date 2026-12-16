@@ -1,0 +1,12 @@
+--- a/drivers/peripheral/camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp
++++ b/drivers/peripheral/camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp
+@@ -48,6 +48,9 @@
+         return -1;
+     }
+     OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);
++    if (ret != OHOS::SURFACE_ERROR_OK || sb == nullptr) {
++        return -1;
++    }
+     BufferHandle* handle = sb->GetBufferHandle();
+     if (handle == nullptr) {
+         return -1;
