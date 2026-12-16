@@ -94,6 +94,13 @@
     "command": "tools/harness/repro/udmf_cj/run.sh（musl libc.so 作加载器）",
     "observed": "case=0（有效参数）done；case=1（head=NULL, size=3，旧候选）done——证明该路径已判空、旧候选被证伪；case=2（head=NULL, size=0）done；case=3（tag=NULL）SIGSEGV，run_exit=139。三例对照全过、仅候选例崩。",
     "evidence": "tools/harness/repro/udmf_cj/evidence/run.log",
-    "scope": "真库：直接驱动随树产出的 libcj_unified_data_channel_ffi.z.so。"
-  }
+    "scope": "真库：直接驱动随树产出的 libcj_unified_data_channel_ffi.z.so。",
+    "result": "REPRODUCED"
+  },
+  "evidence_locations": [
+    "foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp:134（FfiUDMFSetProperties 对 properties.tag 未判空直传 Utils::MallocCString）",
+    "foundation/distributeddatamgr/udmf/utils.cpp:18（MallocCString 形参 const std::string&，char* NULL 隐式构造 std::string(nullptr) 触发 strlen(NULL)）",
+    "tools/harness/repro/udmf_cj/evidence/run.log（真库驱动：case=0/1/2 正常，case=3 tag=NULL SIGSEGV）"
+  ],
+  "trigger_conditions": "调用 FfiUDMFSetProperties 传入 CUnifiedDataProperties.tag=NULL（extras/timestamp 等其他字段正常），Utils::MallocCString 的 const std::string& 形参由空 char* 构造 std::string 并在 strlen(NULL) 崩溃；head=NULL/size=0 及旧候选对照不崩。"
 }

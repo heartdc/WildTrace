@@ -81,7 +81,21 @@
   "runtime_status": "reproduced_equivalent",
   "legacy_status": "candidate_source_equivalent_reproduction",
   "runtime_evidence": {
-    "archived": false,
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/kv_array_convert/build.sh：host c++ -g -O0 -fsanitize=address；extracted.inc 逐字包含 CArrayEntryToEntries（L373-383）、CArrStrToVectorKey（L423-432）、CArrStrToVectorString（L532-541），shim.h 复刻 distributed_kv_store_impl.h 的 CArrEntry/CArrStr/CEntry/ValueType/DistributedKv::Key",
+    "command": "bash tools/harness/repro/kv_array_convert/build.sh [control]",
+    "observed": "trigger：CArrEntry{head=nullptr,size=1} → ASan SEGV on unknown address 0x000000000000，栈顶 CEntryToEntry（shim.h:59）由 CArrayEntryToEntries 调用，trigger_exit=1；trigger_str：CArrStr{head=nullptr,size=1} → ASan SEGV at extracted.inc:23（CArrStrToVectorKey 内 `std::string str = cArrStr.head[i];`），trigger_str_exit=1；control：head 有效（1 个 entry / 2 个字符串）→ entries=1 keys=2 strings=2，control PASS，control_exit=0。",
+    "evidence": "tools/harness/repro/kv_array_convert/evidence/{trigger,trigger_str,control}.log",
+    "scope": "等价 harness：三个转换函数逐字取自本地快照；类型按原头文件最小复刻；未链接真 libcj_distributed_kv_store_ffi.z.so（CreateKVManager 需要 AbilityRuntime Context，隔离环境不可达，历史真库验证记录见 docs/analysis/IPC_KV_REAL_LIBRARY_VALIDATION_20260928.md），因此证据层级保持 reproduced_equivalent。",
     "note": "复现发生在早期会话，直接在 WSL 中手工执行（编译/运行命令见报告第 3 节），当时未把输出落成文件，故本仓库无对照日志。案例层级未降级：确实跑通，只是未留痕。补录方式见 docs/analysis/EVIDENCE_AUDIT_20261211.md 第五节。"
-  }
+  },
+  "evidence_locations": [
+    "foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp:373-383（CArrayEntryToEntries：按 size 循环取 head[i]，未判空）",
+    "foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp:423-432（CArrStrToVectorKey：同类 head[i] 解引用）",
+    "foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp:532-541（CArrStrToVectorString：同类形态）",
+    "foundation/distributeddatamgr/kv_store/frameworks/cj/include/distributed_kv_store_impl.h:73-76,107-110（CArrStr/CArrEntry 定义）",
+    "tools/harness/repro/kv_array_convert/evidence/{trigger,trigger_str,control}.log"
+  ],
+  "trigger_conditions": "调用 CJ KV FFI 入口（PutBatch/DeleteBatch 等）传入 CArrEntry{head=NULL,size=1} 或 CArrStr{head=NULL,size=1}；size=0 或有效 head 为对照正常，size>0 且 head=NULL 在转换循环首次取下标即空指针解引用。"
 }

@@ -92,5 +92,23 @@
     "reason": "NVDEC 硬件解码器未编入本机构建的 libohosffmpeg.z.so（avcodec_find_decoder_by_name(\"h264_nvdec\") 返回 NULL）"
   },
   "case_id": "ffmpeg_nvdec_sep_ref_doublefree",
-  "runtime_status": "source_verified"
+  "runtime_status": "source_verified",
+  "evidence_locations": {
+    "source_file": "libavcodec/nvdec.c",
+    "lines": [
+      599,
+      612,
+      613,
+      614,
+      615,
+      616,
+      624,
+      625,
+      626
+    ],
+    "notes": "ff_nvdec_start_frame_sep_ref 的 decoder pool 耗尽分支 goto fail 与尾部 nvdec_fdd_priv_free(cf) 重复释放"
+  },
+  "trigger_conditions": "NVIDIA GPU + NVDEC 构建（--enable-cuda-nvcc），解码 crafted H.265 多参考帧视频流并在低 surface 配额下耗尽解码器 surface 池，触发 ff_nvdec_start_frame_sep_ref 的 ENOMEM 错误分支并二次释放已移交 FrameDecodeData 的 cf 上下文。",
+  "fix_recommendation": "回移上游修复 4c6217477fc6（2026-07-04）：删除 sep_ref 错误路径对已移交帧的 fdd 上下文的重复释放，使 fail 路径只返回 ENOMEM 不再调用 nvdec_fdd_priv_free(cf)；保留普通 start_frame 路径行为不变。补丁见 cases/ffmpeg_nvdec_sep_ref_doublefree/patch.diff（镜像 patches/ffmpeg_nvdec_sep_ref_doublefree.patch）。",
+  "status": "source_verified"
 }

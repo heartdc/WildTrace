@@ -49,7 +49,8 @@
     "command": "tools/harness/repro/bundle_cj/run.sh control|trigger（musl libc.so 作加载器）",
     "observed": "control：module=\"entry\" → returned code=17700101 size=0，run_exit=0（bundle 服务不可用，属正常错误路径）；trigger：module=NULL → 打印后 SIGSEGV，run_exit=139，无 returned 行。",
     "evidence": "tools/harness/repro/bundle_cj/evidence/{control,trigger}.log",
-    "scope": "真库：直接在随树产出的 libcj_bundle_manager_ffi.z.so 上复现，无重建、无桩。"
+    "scope": "真库：直接在随树产出的 libcj_bundle_manager_ffi.z.so 上复现，无重建、无桩。",
+    "result": "REPRODUCED"
   },
   "fix_recommendation": "两个 GetProfile 入口统一前置判空，返回 ERROR_PARAM_CHECK_ERROR。",
   "branch_evidence": {

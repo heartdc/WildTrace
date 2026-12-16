@@ -90,5 +90,6 @@
     "reason": "configure 未启用该滤镜（config_components.h 中 CONFIG_HQDN3D_FILTER 为 0），组件不在构建内。",
     "conclusion": "缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。"
   },
-  "status": "source_verified"
+  "status": "source_verified",
+  "trigger_conditions": "滤镜图包含 hqdn3d 去噪滤镜，输入为尺寸在 config_input 后增大的变尺寸帧序列（如 64x64 后接 512x512）；assert-level=0（oss-fuzz 条件）下进入越界写，默认构建先在 av_assert1 abort。"
 }

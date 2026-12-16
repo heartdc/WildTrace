@@ -2,8 +2,8 @@
   "schema": "wildtrace-candidate-case-0.2",
   "case_id": "rdb_cj_blob_null_head",
   "component": "foundation/distributeddatamgr/relational_store",
-  "status": "source_verified",
-  "runtime_status": "source_verified",
+  "status": "reproduced_equivalent",
+  "runtime_status": "reproduced_equivalent",
   "cwe_candidate": [
     "CWE-476"
   ],
@@ -59,20 +59,29 @@
         ],
         "note": "同上"
       }
-    ]
+    ],
+    "lines": [
+      74,
+      81
+    ],
+    "notes": "等价 harness 驱动路径：ValueTypeToValueObjectBlob（L74-81）→ 循环 head[j] 未判空；FFI 入口见 affected_entry_points。"
   },
   "trigger_conditions": "调用任一含 ValueType 参数的 RdbPredicates FFI 入口，把 value.type 设为 TYPE_BLOB、value.Uint8Array.head 设为 NULL、size 设为正数。控制流进入 ValueTypeToValueObjectBlob 的 for 循环，第一次迭代即对 NULL 取下标。",
   "evidence_locations": [
     "frameworks/cj/src/relational_store_utils.cpp:74-80",
     "frameworks/cj/src/relational_store_impl_rdbpredicatesproxy_comparison.cpp:22-52",
-    "frameworks/cj/src/relational_store_predicates_ffi.cpp:248-350"
+    "frameworks/cj/src/relational_store_predicates_ffi.cpp:248-350",
+    "tools/harness/repro/rdb_cj_equiv/{extracted.inc,shim.h,harness.cpp,build.sh}；evidence/{trigger,control}.log"
   ],
   "runtime_evidence": {
-    "archived": false,
-    "result": "BLOCKED",
-    "reason": "本产品未构建 libcj_relational_store_ffi.z.so（out/x86_64_virt 下只有 libnative_rdb.z.so 等依赖库）。尝试单独编译 relational_store_utils.cpp 链真 rdb 库时，遇到 libcxx（libcxx-ohos 的 __threading_support / __errc）与 musl sysroot 的配置不匹配：errno / EINTR / EAFNOSUPPORT 等在 libcxx 头展开时未声明。sysroot 内 errno.h 实际存在，属头文件配置问题而非缺陷。",
-    "why_not_pursued": "继续修复需调整 libcxx 与 sysroot 的配套（改用产品构建的 C++ 头配置），属构建工程，超出本次时间范围。",
-    "conclusion": "缺陷形态与可达性均已确认（5 个 FFI 入口直达），但未取得运行级证据，层级为源码级。"
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/rdb_cj_equiv/build.sh：host c++ -g -O0 -fsanitize=address；extracted.inc 逐字包含 ValueTypeToValueObjectBlob（relational_store_utils.cpp L74-81，本地 2026-12-10 快照）；shim.h 按 relational_store_utils.h 复刻 CArrUI8/ValueType 与 NativeRdb::ValueObject(Blob)",
+    "command": "bash tools/harness/repro/rdb_cj_equiv/build.sh [control]",
+    "observed": "trigger：ValueType{Uint8Array.head=NULL,size=4} → ASan SEGV on unknown address 0x0（READ，zero page），栈 #4 ValueTypeToValueObjectBlob extracted.inc:10（= 源 L78 head[j]），trigger_exit=1；control：head 指向 4 字节 payload → blob size=4 且字节一致，control PASS，control_exit=0。",
+    "evidence": "tools/harness/repro/rdb_cj_equiv/evidence/{trigger,control}.log",
+    "scope": "等价 harness：ValueTypeToValueObjectBlob 逐字取自本地修复前文件；CArrUI8/ValueType/ValueObject 按原头文件最小复刻；未链接真 libcj_relational_store_ffi.z.so（该库在本产品构建中缺失，早期真库构建尝试见 historical_blocker），证据层级为 reproduced_equivalent。",
+    "historical_blocker": "本产品未构建 libcj_relational_store_ffi.z.so（out/x86_64_virt 下只有 libnative_rdb.z.so 等依赖库）。尝试单独编译 relational_store_utils.cpp 链真 rdb 库时，遇到 libcxx（libcxx-ohos 的 __threading_support / __errc）与 musl sysroot 的配置不匹配：errno / EINTR / EAFNOSUPPORT 等在 libcxx 头展开时未声明。sysroot 内 errno.h 实际存在，属头文件配置问题而非缺陷。"
   },
   "fix_recommendation": "在 ValueTypeToValueObjectBlob 循环前判空：if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) { 返回空 ValueObject 或错误 }。或统一在 FFI 入口处校验 ValueType 的数组字段，与 udmf / ipc / kv 的修法保持一致。",
   "branch_evidence": {

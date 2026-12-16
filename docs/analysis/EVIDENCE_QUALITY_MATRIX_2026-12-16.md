@@ -15,21 +15,21 @@
 | bundle_router_map_deep_copy_stack_overflow | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | calendar_cj_eventfree_invalid_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | camera_requestbuffer_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
-| cjson_merge_alias | ● | ● | ● | ● | ◐ | ● | ● | ◐ | ◐ | ● | ● | — | 19/22 |
+| cjson_merge_alias | ● | ● | ● | ● | ◐ | ● | ● | ◐ | ● | ● | ● | — | 20/22 |
 | comevent_cj_setdataparameters_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | curl_native_ca_reuse | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | curl_psl_supercookie | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | dsoftbus_compress_flag_prefix_cmp | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | egl_mesa_null_hook | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
-| ffmpeg_cfhd_transform2_width_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ◐ | ● | ● | — | 18/22 |
+| ffmpeg_cfhd_transform2_width_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_dvbsub_parser_capacity_overflow | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_floodfill_point_stack_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_hqdn3d_dynamic_size_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
-| ffmpeg_iamf_count_label_dos | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ◐ | ● | ● | — | 18/22 |
+| ffmpeg_iamf_count_label_dos | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_lcldec_zlib_tail_disclosure | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
-| ffmpeg_nvdec_sep_ref_doublefree | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ◐ | ● | ● | — | 18/22 |
+| ffmpeg_nvdec_sep_ref_doublefree | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_quirc_resize_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
-| ffmpeg_rscc_short_deflate_uninit_leak | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ◐ | ● | ● | — | 18/22 |
+| ffmpeg_rscc_short_deflate_uninit_leak | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_swaprect_temp_row_oob | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_ty_ac3_trim_underflow | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | ffmpeg_wmaenc_extradata_padding | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
@@ -39,8 +39,8 @@
 | image_framework_p010_budget_wrap | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | insight_intent_query_type_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | installd_copydir_dest_symlink | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
-| ipc_cj_array_null_validation | — | ● | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 17/22 |
-| kv_ffi_array_validation | — | ● | ◐ | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| ipc_cj_array_null_validation | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
+| kv_ffi_array_validation | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 16/20 |
 | netmanager_ext_networkslice_missing_authz | — | ● | ● | ◐ | ○ | ● | ○ | ◐ | ● | ○ | ● | — | 12/20 |
 | openssl_ocb_oneshot_iv_discard | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | osaccount_cj_setdataparameters_null_head | — | ● | ● | ○ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 14/20 |
@@ -48,7 +48,7 @@
 | rdb_cj_blob_null_head | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | samgr_lite_syscap_uaf | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | tee_os_kernel_procmgr_unlock_after_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
-| udmf_ffi_setproperties_null_tag | — | ● | ◐ | ◐ | ● | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
+| udmf_ffi_setproperties_null_tag | — | ● | ● | ◐ | ● | ● | ◐ | ◐ | ● | ● | ● | ● | 19/22 |
 | usb_ddk_permission_dangling_fnptr | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | usbfn_cfgmgr_registerprop_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | webview_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
@@ -62,11 +62,11 @@
 | PoC用法 | 1 | 38 | 6 | 0 |
 | 补丁 | 43 | 0 | 2 | 0 |
 | 模块定位 | 0 | 45 | 0 | 0 |
-| 修复建议 | 40 | 5 | 0 | 0 |
-| 触发条件 | 42 | 3 | 0 | 0 |
 | CVE | 16 | 0 | 0 | 29 |
 | 漏洞描述 | 45 | 0 | 0 | 0 |
+| 触发条件 | 45 | 0 | 0 | 0 |
 | PoC代码 | 45 | 0 | 0 | 0 |
+| 修复建议 | 45 | 0 | 0 | 0 |
 | 版本判定 | 45 | 0 | 0 | 0 |
 | 真库复现 | 3 | 0 | 0 | 42 |
 
@@ -126,7 +126,6 @@
 ### cjson_merge_alias
 - 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
-- 修复建议: 仅指向补丁附件
 - 版本判定: 6实/0unknown
 
 ### comevent_cj_setdataparameters_null_head
@@ -160,7 +159,6 @@
 ### ffmpeg_cfhd_transform2_width_oob
 - 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
-- 修复建议: 仅指向补丁附件
 - 版本判定: 6实/0unknown
 
 ### ffmpeg_dvbsub_parser_capacity_overflow
@@ -181,7 +179,6 @@
 ### ffmpeg_iamf_count_label_dos
 - 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
-- 修复建议: 仅指向补丁附件
 - 版本判定: 6实/0unknown
 
 ### ffmpeg_lcldec_zlib_tail_disclosure
@@ -192,7 +189,6 @@
 ### ffmpeg_nvdec_sep_ref_doublefree
 - 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
-- 修复建议: 仅指向补丁附件
 - 版本判定: 6实/0unknown
 
 ### ffmpeg_quirc_resize_oob
@@ -203,7 +199,6 @@
 ### ffmpeg_rscc_short_deflate_uninit_leak
 - 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
-- 修复建议: 仅指向补丁附件
 - 版本判定: 6实/0unknown
 
 ### ffmpeg_swaprect_temp_row_oob
@@ -259,14 +254,12 @@
 - 版本判定: 6实/0unknown
 
 ### ipc_cj_array_null_validation
-- 触发条件: 回退到 candidate.input_type
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
 ### kv_ffi_array_validation
-- 触发条件: 回退到 candidate.input_type
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
@@ -317,7 +310,6 @@
 - 版本判定: 6实/0unknown
 
 ### udmf_ffi_setproperties_null_tag
-- 触发条件: 回退到 candidate.input_type
 - 攻击路径: 回退到 candidate.entry_point
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
@@ -346,18 +338,18 @@
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
 - [45案] affected
+- [32案] REPRODUCED
 - [29案] wildtrace-candidate-case-0.2
 - [27案] not_affected
-- [20案] REPRODUCED
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
+- [17案] reproduced_equivalent
 - [17案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
-- [16案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
-- [15案] source_verified
+- [14案] source_verified
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c

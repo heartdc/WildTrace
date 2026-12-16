@@ -1,0 +1,4 @@
+[run] control ValueType{Uint8Array.head=0x5af8ac2ac020,size=4}
+[run] ValueTypeToValueObjectBlob returned blob size=4
+[run] control PASS
+control_exit=0

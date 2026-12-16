@@ -109,5 +109,12 @@
     "evidence": "tools/harness/repro/thirdparty/evidence/curl_psl_supercookie_build.log（构建尝试记录）",
     "conclusion": "缺陷形态在源码中存在，但未能取得运行级证据，层级保持源码级。"
   },
-  "status": "source_verified"
+  "status": "source_verified",
+  "evidence_locations": [
+    "third_party/curl/lib/cookie.c（Set-Cookie Domain 解析、PSL 校验与 tailmatch 置位路径）",
+    "third_party/curl/lib/psl.c（libpsl 公共后缀查询封装）",
+    "上游修复 commit 95c1e8915dce64606bd753fd47fc0bd236e31cd6（2026-08-28，回归测试 test798/test2318）"
+  ],
+  "trigger_conditions": "libcurl 启用 USE_LIBPSL 与 cookie 引擎；请求的是本身属于公共后缀的主机（如 localhost），响应下发 Set-Cookie: Domain=<该主机名>；缺陷下 cookie 以 .主机名（tailmatch=TRUE）入库，对同后缀任意子域生效。",
+  "fix_recommendation": "回移上游修复 95c1e891（2026-08-28）：请求主机或 Domain 本身命中公共后缀时不得保留通配 tailmatch（清除 tailmatch/拒绝该 Domain），使 cookie 仅精确匹配该主机；同步回移回归测试 test798/test2318。补丁见 cases/curl_psl_supercookie/patch.diff（镜像 patches/curl_psl_supercookie.patch）。"
 }

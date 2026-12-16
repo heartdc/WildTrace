@@ -2,9 +2,9 @@
 
 生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十一条新发现（第 25-45 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：45 个案例（公开 CVE 缺口回验 16 条 + 新发现 29 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 16、源级 14
+分析范围：45 个案例（公开 CVE 缺口回验 16 条 + 新发现 29 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 5、重建库 10、等价 17、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）；**源级 14**＝只到源码级，无可执行触发器，原因逐案注明（6 条 ffmpeg 未能复现、curl 2 条缺依赖、cfhd 缺上游样本、nvdec 需硬件、relational_store 缺 CJ 库、installd 为 root 守护进程、netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 5**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto）；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 17**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、image_framework（YuvP010ToYuv 预算回绕导致堆越界写）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -31,7 +31,7 @@
 | foundation/distributeddatamgr/kv_store | 1 | 1 |
 | base/global/i18n | 1 | 1 |
 | base/web/webview | 1 | 1 |
-| foundation/distributeddatamgr/relational_store | 1 | 0 |
+| foundation/distributeddatamgr/relational_store | 1 | 1 |
 | base/account/os_account | 1 | 1 |
 | foundation/systemabilitymgr/samgr_lite | 1 | 1 |
 | drivers/peripheral/usb | 2 | 2 |
@@ -48,7 +48,7 @@
 | foundation/ability/ability_runtime | 1 | 1 |
 | base/security/asset | 1 | 1 |
 | foundation/graphic/graphic_2d | 1 | 1 |
-| **合计** | **45** | **31** |
+| **合计** | **45** | **32** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -96,7 +96,7 @@
 | 22 | i18n_cj_ffi_null_cstr | 新发现 | CWE-476 | base/global/i18n | 新模式族 P12 扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 | 23 | webview_cj_ffi_null_cstr | 新发现 | CWE-476 | base/web/webview | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 重建库 |
 | 24 | bundle_cj_ffi_null_cstr | 新发现 | CWE-476 | foundation/bundlemanager/bundle_framework | 模式族 P12 全树扫描 → 逐入口核验 | Medium (5.5) | ✅ 真库 |
-| 25 | rdb_cj_blob_null_head | 新发现 | CWE-476 | foundation/distributeddatamgr/relational_store | 稀有模式 P1_null_len → 逐层追可达性 | Medium (5.5) | 源级（CJ 库未构建） |
+| 25 | rdb_cj_blob_null_head | 新发现 | CWE-476 | foundation/distributeddatamgr/relational_store | 稀有模式 P1_null_len → 逐层追可达性 + 等价 ASan | Medium (5.5) | ✅ 等价（ASan） |
 | 26 | installd_copydir_dest_symlink | 新发现 | CWE-59 / CWE-367 | foundation/bundlemanager/bundle_framework | P11 特权路径模式 → 人工核读 | High (7.0) | 源级（root 守护进程，无法隔离驱动） |
 | 27 | bundle_ndk_resourceinfo_int_overflow | 新发现 | CWE-190 / CWE-787 | foundation/bundlemanager/bundle_framework | P7_alloc_overflow（全树 4 处）→ 逐处核读 | Medium (5.5) | ✅ 重建库（ASan） |
 | 28 | osaccount_cj_setdataparameters_null_head | 新发现 | CWE-476 | base/account/os_account | v9 P1_null_len 剩余命中 → 核读 | Medium (5.5) | ✅ 重建库 |
@@ -4026,7 +4026,7 @@ if (moduleName == nullptr || extensionAbilityName == nullptr) {
 |---|---|
 | 组件 | foundation/distributeddatamgr/relational_store |
 | 源码文件 | frameworks/cj/src/relational_store_utils.cpp |
-| 关键行号 | `ValueTypeToValueObjectBlob` 第 74-80 行 |
+| 关键行号 | `ValueTypeToValueObjectBlob` 第 74-81 行 |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
 | 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
@@ -4061,18 +4061,30 @@ FFI_EXPORT int32_t FfiOHOSRelationalStoreEqualTo(int64_t id, const char *field, 
 ### 3. PoC 源代码
 
 ```c
-value.type = TYPE_BLOB;
-value.u.uint8Array.size = 4;
-value.u.uint8Array.head = (trigger) ? NULL : payload;
+value.tag = 6; /* TYPE_BLOB */
+value.Uint8Array.size = 4;
+value.Uint8Array.head = (trigger) ? NULL : payload;
 
 int32_t ret = eq(1, "id", value);   // head=NULL 时循环内对空指针取下标
 ```
 
-完整客户端见 `cases/rdb_cj_blob_null_head/poc.c`。
+完整客户端见 `cases/rdb_cj_blob_null_head/poc.c`（真库驱动尝试）；等价 ASan harness 见 `tools/harness/repro/rdb_cj_equiv/`（`extracted.inc` 逐字包含 `ValueTypeToValueObjectBlob` L74-81，`shim.h` 复刻 `CArrUI8`/`ValueType`/`NativeRdb::ValueObject(Blob)`；脚本 `build.sh`）。
 
-**运行结果（2026-12-14，源码级）**：本产品未构建 `libcj_relational_store_ffi.z.so`（`out/x86_64_virt` 下只有 `libnative_rdb.z.so` 等依赖库）。尝试单独编译 `relational_store_utils.cpp` 并链真 rdb 库时，遇到 libcxx（`__threading_support` / `__errc`）与 musl sysroot 的配置不匹配——`errno`、`EINTR`、`EAFNOSUPPORT` 在 libcxx 头展开时未声明。sysroot 内 `errno.h` 实际存在，属头文件配置问题，与被测缺陷无关。
+**运行结果（2026-12-16，等价 ASan harness）**：
 
-因此本条**没有运行级证据**，层级为源码级。缺陷形态与可达性均已确认。
+```
+trigger: [run] trigger ValueType{Uint8Array.head=(nil),size=4}
+         AddressSanitizer: SEGV on unknown address 0x000000000000 (READ, zero page)
+           #4 ValueTypeToValueObjectBlob extracted.inc:10 (= 源 L78 head[j])
+         SUMMARY: AddressSanitizer: SEGV
+         trigger_exit=1
+control: [run] control ValueType{Uint8Array.head=0x...,size=4}
+         [run] ValueTypeToValueObjectBlob returned blob size=4
+         [run] control PASS
+         control_exit=0
+```
+
+**层级由「源级」升为「等价 harness」**：函数逐字取自本地修复前文件，类型与 `ValueObject` 按原头文件最小复刻，未链接真 `libcj_relational_store_ffi.z.so`（该库在本产品构建中缺失：`out/x86_64_virt` 下只有 `libnative_rdb.z.so` 等依赖库；早期单独编译 `relational_store_utils.cpp` 并链真 rdb 库时遇到 libcxx 与 musl sysroot 头文件配置不匹配）。缺陷形态、可达性与越界读崩溃均已确认。
 
 ### 4. 影响分析
 
@@ -6008,7 +6020,7 @@ if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {
 ### 四、已知局限
 
 - 第 26 条（installd）只做到机制演示，服务级端到端可利用性未证；
-- 第 25 条（relational_store）因 CJ 库未构建停留在源码级；
+- 第 25 条（relational_store）已有等价 ASan harness 证据（ValueTypeToValueObjectBlob 逐字 + 类型 shim），但真库 libcj_relational_store_ffi.z.so 在本产品未构建，未做真库链接；
 - curl 相关案例因缺 libpsl 依赖链未执行；
 - fuzz 覆盖面限于已搭起 harness 的两个函数，非全组件。
 
@@ -6016,7 +6028,7 @@ if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 40 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 45 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

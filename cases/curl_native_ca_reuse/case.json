@@ -80,5 +80,12 @@
   },
   "notes": "2026-10-17：补入可执行验证程序 poc.c（Schannel/GnuTLS 环境判读，Linux+OpenSSL 不生效如实提示）与修复建议补丁 patch.diff（match_ssl_primary_config 补 native_ca_store 比对，上游 master 同口径）。",
   "case_id": "curl_native_ca_reuse",
-  "runtime_status": "source_verified"
+  "runtime_status": "source_verified",
+  "evidence_locations": [
+    "third_party/curl/lib/vtls/vtls.c:176（match_ssl_primary_config 枚举 ssl_primary_config 其余字段但未比较 native_ca_store）",
+    "third_party/curl/lib/setopt.c:2470,2485（CURLSSLOPT_NATIVE_CA 赋值点）",
+    "third_party/curl/lib/urldata.h:340（ssl_primary_config.native_ca_store 字段定义）",
+    "上游修复 lib/vtls/vtls_config.c:144（补充 native_ca_store 比较）"
+  ],
+  "status": "source_verified"
 }

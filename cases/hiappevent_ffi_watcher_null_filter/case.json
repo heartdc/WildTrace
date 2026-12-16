@@ -113,9 +113,11 @@
     "build": "官方全量构建（repo sync 官方 manifest，471+ 项目），gn gen 一次通过，ninja 16k+ 目标；未对 hiappevent FFI 源码打补丁",
     "target": "libcj_hiappevent_ffi.z.so，x86_64 ELF，BuildID 252096ef…，15 个 FfiOHOSHiAppEvent* 导出",
     "sha256": "bf8aa65e30c13782f54fa56b6d5e273a36425555865125a9bea6222943f6636a",
-    "observed": "case=0（head 有效, size=1）返回错误码 11101001，FFI 层参数校验生效；case=1（head=NULL, size=1）SIGSEGV，run.exit=139；崩溃帧位于库内 offset 0x11c9a，gdb 两轮确认",
+    "observed": "case=0（head 有效, size=1）返回错误码 11101001，FFI 层参数校验生效；case=1（head=NULL, size=1）SIGSEGV，run.exit=139；崩溃帧位于库内 file_offset 0xdc9a（早期记录的 0x11c9a 经归档 gdb-full.txt 复核更正，见 docs/deliverables/VULN_REPORT.md 2848 行）。",
     "source_location": "hiappevent_ffi.cpp:372-385，for (i < size) 循环直接 head[i] 解引用，无判空",
-    "environment": "隔离环境（bwrap），无产品服务；自定义 x86_64_virt 构建配置"
+    "environment": "隔离环境（bwrap），无产品服务；自定义 x86_64_virt 构建配置",
+    "result": "REPRODUCED",
+    "evidence": "tools/harness/repro/hiappevent_watcher/evidence/gdb-full.txt"
   },
   "evidence_locations": [
     "frameworks/cj/ffi/src/hiappevent_ffi.cpp:372-385",

@@ -1,0 +1,20 @@
+[run] trigger ValueType{Uint8Array.head=(nil),size=4}
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==706==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000 (pc 0x602efb76ad58 bp 0x7ffe1514e9a0 sp 0x7ffe1514e870 T0)
+==706==The signal is caused by a READ memory access.
+==706==Hint: address points to the zero page.
+    #0 0x602efb76ad58 in void std::__new_allocator<unsigned char>::construct<unsigned char, unsigned char const&>(unsigned char*, unsigned char const&) /usr/include/c++/13/bits/new_allocator.h:191
+    #1 0x602efb76ad58 in void std::allocator_traits<std::allocator<unsigned char> >::construct<unsigned char, unsigned char const&>(std::allocator<unsigned char>&, unsigned char*, unsigned char const&) /usr/include/c++/13/bits/alloc_traits.h:538
+    #2 0x602efb76ad58 in void std::vector<unsigned char, std::allocator<unsigned char> >::_M_realloc_insert<unsigned char const&>(__gnu_cxx::__normal_iterator<unsigned char*, std::vector<unsigned char, std::allocator<unsigned char> > >, unsigned char const&) /usr/include/c++/13/bits/vector.tcc:468
+    #3 0x602efb76a396 in std::vector<unsigned char, std::allocator<unsigned char> >::push_back(unsigned char const&) /usr/include/c++/13/bits/stl_vector.h:1292
+    #4 0x602efb76958a in ValueTypeToValueObjectBlob(ValueType const&) /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/rdb_cj_equiv/extracted.inc:10
+    #5 0x602efb769a1e in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/rdb_cj_equiv/harness.cpp:33
+    #6 0x7e0d9602a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #7 0x7e0d9602a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #8 0x602efb769344 in _start (/home/beichen/wt_rt/rdb_cj_equiv/repro+0x2344) (BuildId: 61455fe95f3be147ed7b7d1218b812ed82fc505e)
+
+AddressSanitizer can not provide additional info.
+SUMMARY: AddressSanitizer: SEGV /usr/include/c++/13/bits/new_allocator.h:191 in void std::__new_allocator<unsigned char>::construct<unsigned char, unsigned char const&>(unsigned char*, unsigned char const&)
+==706==ABORTING
+trigger_exit=1

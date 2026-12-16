@@ -1,0 +1,17 @@
+[run] trigger CArrEntry{head=nullptr,size=1}
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==638==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000 (pc 0x5a03a8d5e7c5 bp 0x7ffd51becfe0 sp 0x7ffd51becf00 T0)
+==638==The signal is caused by a READ memory access.
+==638==Hint: address points to the zero page.
+    #0 0x5a03a8d5e7c5 in CEntryToEntry /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/kv_array_convert/shim.h:59
+    #1 0x5a03a8d5eab3 in CArrayEntryToEntries /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/kv_array_convert/extracted.inc:12
+    #2 0x5a03a8d5fd5b in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/kv_array_convert/harness.cpp:50
+    #3 0x73560f22a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #4 0x73560f22a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #5 0x5a03a8d5e624 in _start (/home/beichen/wt_rt/kv_array_convert/repro+0x2624) (BuildId: 06a0b368655fe3d57a94c708ba446fb673a98ce0)
+
+AddressSanitizer can not provide additional info.
+SUMMARY: AddressSanitizer: SEGV /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/kv_array_convert/shim.h:59 in CEntryToEntry
+==638==ABORTING
+trigger_exit=1
