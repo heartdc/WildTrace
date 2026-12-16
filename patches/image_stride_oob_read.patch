@@ -1,0 +1,35 @@
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp
+@@ -333,14 +333,28 @@
+     destInfo.buffer = reinterpret_cast<uint8_t *>(m->data.data);
+     destInfo.bufferSize = GetBufferSizeByFormat(destInfo.format, {destInfo.width, destInfo.height});
+     uint32_t srcStride = 0;
++    uint32_t minStride = 0;
++    if (!CalcRGBStride(srcDataInfo.pixelFormat, srcDataInfo.imageSize.width, minStride)) {
++        IMAGE_LOGE("RGBConvert CalcRGBStride failed");
++        m->Release();
++        return ERR_IMAGE_INVALID_PARAMETER;
++    }
+     if (srcDataInfo.stride != 0) {
+-        srcStride = srcDataInfo.stride;
+-    } else {
+-        if (!CalcRGBStride(srcDataInfo.pixelFormat, srcDataInfo.imageSize.width, srcStride)) {
+-            IMAGE_LOGE("RGBConvert CalcRGBStride failed");
++        if (srcDataInfo.stride < minStride) {
++            IMAGE_LOGE("RGBConvert stride is smaller than row size");
+             m->Release();
+             return ERR_IMAGE_INVALID_PARAMETER;
+         }
++        uint64_t maxOffset = static_cast<uint64_t>(srcDataInfo.stride) *
++            static_cast<uint64_t>(srcDataInfo.imageSize.height - 1) + minStride;
++        if (maxOffset > srcDataInfo.bufferSize) {
++            IMAGE_LOGE("RGBConvert stride goes past end of source buffer");
++            m->Release();
++            return ERR_IMAGE_INVALID_PARAMETER;
++        }
++        srcStride = srcDataInfo.stride;
++    } else {
++        srcStride = minStride;
+     }
+     RGBDataInfo rgbDataInfo = {srcDataInfo.imageSize.width, srcDataInfo.imageSize.height, srcStride};
+     if (!cvtFunc(srcDataInfo.buffer, rgbDataInfo, destInfo, srcDataInfo.colorSpace)) {

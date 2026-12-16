@@ -46,6 +46,7 @@
 | image_convert_dest_size_mismatch_p010 | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | image_framework_p010_budget_wrap | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | ◐ | 16/22 |
 | image_rgba1010102_budget_wrap | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| image_stride_oob_read | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | insight_intent_query_type_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | installd_copydir_dest_symlink | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
 | ipc_cj_array_null_validation | — | ● | ● | ◐ | ◐ | ● | ◐ | ◐ | ● | ● | ● | ● | 18/22 |
@@ -69,18 +70,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 37 | 0 |
-| 攻击路径 | 16 | 34 | 7 | 0 |
-| PoC用法 | 1 | 50 | 6 | 0 |
-| 补丁 | 55 | 0 | 2 | 0 |
-| 模块定位 | 0 | 57 | 0 | 0 |
-| 真库复现 | 3 | 1 | 0 | 53 |
-| CVE | 16 | 0 | 0 | 41 |
-| 漏洞描述 | 57 | 0 | 0 | 0 |
-| 触发条件 | 57 | 0 | 0 | 0 |
-| PoC代码 | 57 | 0 | 0 | 0 |
-| 修复建议 | 57 | 0 | 0 | 0 |
-| 版本判定 | 57 | 0 | 0 | 0 |
+| 源码片段 | 1 | 19 | 38 | 0 |
+| 攻击路径 | 16 | 35 | 7 | 0 |
+| PoC用法 | 1 | 51 | 6 | 0 |
+| 补丁 | 56 | 0 | 2 | 0 |
+| 模块定位 | 0 | 58 | 0 | 0 |
+| 真库复现 | 3 | 1 | 0 | 54 |
+| CVE | 16 | 0 | 0 | 42 |
+| 漏洞描述 | 58 | 0 | 0 | 0 |
+| 触发条件 | 58 | 0 | 0 | 0 |
+| PoC代码 | 58 | 0 | 0 | 0 |
+| 修复建议 | 58 | 0 | 0 | 0 |
+| 版本判定 | 58 | 0 | 0 | 0 |
 
 ## 逐案降级/占位明细
 
@@ -307,6 +308,12 @@
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
+### image_stride_oob_read
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
 ### insight_intent_query_type_null_deref
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
@@ -422,17 +429,17 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [57案] affected
-- [44案] REPRODUCED
-- [41案] wildtrace-candidate-case-0.2
-- [39案] not_affected
+- [58案] affected
+- [45案] REPRODUCED
+- [42案] wildtrace-candidate-case-0.2
+- [40案] not_affected
 - [27案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [18案] reproduced_real_library
+- [19案] reproduced_real_library
 - [16案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
 - [14案] source_verified
@@ -447,6 +454,13 @@
 - [6案] FFmpeg 7.1.1, snapshot 2026-06-01
 - [6案] build_all_cases.sh 宿主原生 ASan 重建
 - [6案] 缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。
+- [6案] foundation/multimedia/image_framework
+- [6案] dffe729842d89c0e96d1e9ed779104d7f9ed97c6
+- [6案] b7622e00e2058cb30b5be4aacde0680efd5da669
+- [6案] 3d19879d2a6c5fe119a1a74837273e7a0ddcb657
+- [6案] bb307c2d4d7ec9764fcd2d274b48fb916a6a7171
+- [6案] a495bcfa9f04fa7aca9071f67f35c2442adc128b
+- [6案] 08b939bce6fc57bc449a89f3b01ac3c5767e466f
 - [5案] foundation/bundlemanager/bundle_framework
 - [5案] 446a506197945a3c574ac48557c5f03bbda835f7
 - [5案] d88b1550841c6530ecb39da4a3cf327434e598ad
@@ -457,13 +471,6 @@
 - [5案] tools/harness/repro/ffmpeg/probe_cases.c（2026-12-10 实测，对照组 h264/matroska 均 present）
 - [5案] verified
 - [5案] real_library_reproduction_confirmed
-- [5案] foundation/multimedia/image_framework
-- [5案] dffe729842d89c0e96d1e9ed779104d7f9ed97c6
-- [5案] b7622e00e2058cb30b5be4aacde0680efd5da669
-- [5案] 3d19879d2a6c5fe119a1a74837273e7a0ddcb657
-- [5案] bb307c2d4d7ec9764fcd2d274b48fb916a6a7171
-- [5案] a495bcfa9f04fa7aca9071f67f35c2442adc128b
-- [5案] 08b939bce6fc57bc449a89f3b01ac3c5767e466f
 - [4案] foundation/ability/ability_runtime
 - [4案] 84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f
 - [4案] 537c7c5933ec23745ef531020cc89f3e37f58311

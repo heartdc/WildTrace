@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入三十三条新发现（第 25-57 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入三十四条新发现（第 25-58 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：57 个案例（公开 CVE 缺口回验 16 条 + 新发现 41 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 18、重建库 10、等价 16、源级 13
+分析范围：58 个案例（公开 CVE 缺口回验 16 条 + 新发现 42 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 19、重建库 10、等价 16、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 18**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`）、image RGBA1010102 中间缓冲 uint32 回绕真库 SIGSEGV（`libimage_native`）、ImageFormatConvert P010 目标尺寸不一致真库 SIGSEGV（`libimage_native`）、ability CJ ApplicationContext FFI 空 `errCode` 真库 SIGSEGV（`libcj_ability_ffi`）、image CJ ImageSource/ImageCreator/Picture/Metadata FFI 空 `errCode` 真库 SIGSEGV（`libcj_image_ffi`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 19**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`）、image RGBA1010102 中间缓冲 uint32 回绕真库 SIGSEGV（`libimage_native`）、ImageFormatConvert P010 目标尺寸不一致真库 SIGSEGV（`libimage_native`）、ability CJ ApplicationContext FFI 空 `errCode` 真库 SIGSEGV（`libcj_ability_ffi`）、image CJ ImageSource/ImageCreator/Picture/Metadata FFI 空 `errCode` 真库 SIGSEGV（`libcj_image_ffi`）、ImageFormatConvert RGB stride 未校验真库 SIGSEGV（`libimage_native`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -44,11 +44,11 @@
 | foundation/multimedia/av_session | 1 | 1 |
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
-| foundation/multimedia/image_framework | 5 | 5 |
+| foundation/multimedia/image_framework | 6 | 6 |
 | foundation/ability/ability_runtime | 4 | 4 |
 | base/security/asset | 1 | 1 |
 | foundation/graphic/graphic_2d | 2 | 2 |
-| **合计** | **57** | **44** |
+| **合计** | **58** | **45** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -129,6 +129,7 @@
 | 55 | image_convert_dest_size_mismatch_p010 | 新发现 | CWE-787 / CWE-122 | foundation/multimedia/image_framework | 真库库审计（libimage_native ConvertImageFormat 导出）→ 真库 SIGSEGV | Medium (5.3) | ✅ 真库 |
 | 56 | ability_cj_context_null_errptr | 新发现 | CWE-476 | foundation/ability/ability_runtime | 真库库审计（libcj_ability_ffi ApplicationContext 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 | 57 | image_cj_null_errptr | 新发现 | CWE-476 | foundation/multimedia/image_framework | 真库库审计（libcj_image_ffi ImageSource 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 58 | image_stride_oob_read | 新发现 | CWE-125 | foundation/multimedia/image_framework | 真库库审计（libimage_native ConvertImageFormat stride 路径）→ 真库 SIGSEGV | Medium (6.1) | ✅ 真库 |
 
 ## cjson_merge_alias
 
@@ -6992,6 +6993,98 @@ if (errCode == nullptr) {
 
 ---
 
+
+## image-stride-oob-read
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/multimedia/image_framework（libimage_native.z.so；swscale 位于 libohosffmpeg.z.so） |
+| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert.cpp；image_format_convert_utils.cpp |
+| 关键行号 | `RGBConvert` L319-352（v7.0/master L336-338 `if (srcDataInfo.stride != 0) srcStride = srcDataInfo.stride;`）；`CheckConvertDataInfo` L415-439 无 stride 校验；`RGBToYuv` utils L1333-1362、`AlignBufferCore` L1215-1225（偶数宽高直接 return true）、`RGBToYuvParam` L134-145 写 `srcParam.stride[0]` |
+| CVE 编号 | （新发现；master 08b939bc 仍无修复） |
+| CWE 分类 | CWE-125（越界读） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:H` = 6.1） |
+| 评级依据 | 源 stride 未做下界及缓冲边界校验，被直接写入 swscale 的 `AVFrame::linesize[0]`；stride=0x10000000 时在 `libswscale/input.c:278` `rgb32ToY_c` 读源像素 SIGSEGV（真库 run_exit=139）；越界读内容会进入输出 YUV 缓冲，存在潜在信息泄露，定 Medium 6.1 |
+
+```cpp
+// image_format_convert.cpp（v7.0/master 修复前形态）
+uint32_t srcStride = 0;
+if (srcDataInfo.stride != 0) {
+    srcStride = srcDataInfo.stride;          // L336-338 未校验 stride 上/下界
+} else {
+    if (!CalcRGBStride(srcDataInfo.pixelFormat, srcDataInfo.imageSize.width, srcStride)) { ... }
+}
+RGBDataInfo rgbDataInfo = {srcDataInfo.imageSize.width, srcDataInfo.imageSize.height, srcStride};
+if (!cvtFunc(srcDataInfo.buffer, rgbDataInfo, destInfo, srcDataInfo.colorSpace)) { ... }
+```
+
+### 2. 漏洞详细描述
+
+`ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)` 在 `CheckConvertDataInfo`（L415-439）中只校验源 `buffer` 非空、源格式支持、`imageSize` 合法，以及 `GetBufferSizeByFormat(pixelFormat, imageSize) <= bufferSize`，**没有校验 `ConvertDataInfo::stride`**。v7.0/master 的 `RGBConvert` 在 `srcDataInfo.stride != 0` 时直接把它作为源行跨距（L336-338）构造 `RGBDataInfo`；`RGBToYuv` 的 `AlignSrcBuffer` 用 `stride / pixelBytes` 作为源宽度，宽高均为偶数时 `AlignBufferCore`（L1215-1225）直接返回 true（不复制也不检查缓冲区），随后 `RGBToYuvParam` 将 `rgbInfo.stride` 原样写入 `srcParam.stride[0]`，`SoftDecode` 写入 `AVFrame::linesize[0]` 交给 swscale。取 `stride=0x10000000` 时，swscale 读取第 1 行源像素即访问 `src+0x10000000` 未映射地址，在 `libswscale/input.c:278` `rgb16_32ToY_c_template`（`rgb32ToY_c`）SIGSEGV；越界读到的像素会经转换写入 `destInfo.buffer` 返回给调用方，具备潜在信息泄露面。反向/过小 stride 同样未被拒绝（可造成行重叠/后续越界），但本案以超大 stride 的确定性崩溃复现。v5.0/v5.1/v6.0 的 RGB 分支始终用 `CalcRGBStride(width)` 计算行跨距、忽略 `srcDataInfo.stride`，不受影响。
+
+**前置条件（如实说明）**：需要调用 `ConvertImageFormat` 并传入与 `imageSize`/`bufferSize` 不一致的 `stride`；正常 PixelMap/ImageSource 内部路径按宽度计算 stride，不触发。本条为转换库对调用方行跨距缺少边界校验的 CWE-125，需直接调用导出 API 构造输入。影响为越界读/崩溃及潜在输出侧信息泄露，按 Medium 6.1 计。
+
+**上游状态**：v4.1 无 converter 文件；v5.0（b7622e00）、v5.1（3d19879d）、v6.0（bb307c2d）的 RGB 分支不用 `srcDataInfo.stride`，not_affected；v7.0（a495bcfa）与 master（08b939bc）均使用该字段且无边界校验，2026-12-16 复核 master 仍未见修复。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/image_stride_oob_read/poc.c） */
+ConvertDataInfo info = { .buffer=src64x64RGBA, .bufferSize=16384,
+    .imageSize={64,64}, .pixelFormat=3 /*RGBA_8888*/, .colorSpace=2, .stride=0x10000000 };
+DestConvertInfo dest = { .width=64, .height=64, .format=9 /*NV12*/, .allocType=0 };
+ConvertImageFormat(info, dest);   /* swscale linesize=0x10000000 -> 越界读 SIGSEGV */
+```
+
+完整驱动见 `cases/image_stride_oob_read/poc.c`；脚本 `tools/harness/repro/image_stride_oob_read/run.sh`。
+
+**运行结果（2026-12-16，真库 libimage_native.z.so）**：
+
+```
+trigger: [run] trigger ConvertImageFormat src=64x64 RGBA_8888 stride=0x10000000 dest=64x64 NV12
+         (SIGSEGV) trigger_exit=139
+         gdb: pc 0x7ffff4a84d95 -> libohosffmpeg.z.so file offset 0x644d95
+         llvm-addr2line(lib.unstripped)：rgb16_32ToY_c_template
+             third_party/ffmpeg/libswscale/input.c:278
+         反汇编 rgb32ToY_c 0x644d95: movl (%rsi,%rcx),%ecx
+control: [run] control ConvertImageFormat src=64x64 RGBA_8888 stride=0x0 dest=64x64 NV12
+         [run] returned 0 dest.bufferSize=6144，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`（swscale 位于依赖 `libohosffmpeg.z.so`），客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_stride_oob_read/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/multimedia/image_framework` 的 `libimage_native.z.so`（ImageFormatConvert RGB→YUV 转换）。
+- **影响功能**：`ConvertImageFormat(ConvertDataInfo, DestConvertInfo)` 的 RGB 源→YUV 转换路径（RGBA_8888/BGRA_8888/RGB_888/RGB_565/RGBA_F16/RGBA_1010102 → NV12/NV21/P010 等）。
+- **影响版本**：v7.0（a495bcfa）、master（08b939bc）affected；v4.1 无 converter；v5.0/v5.1/v6.0 忽略调用方 stride → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（6.1）。未校验源 stride 导致 swscale 越界读与崩溃，并使越界源内容进入转换输出。
+
+### 5. 修复建议
+
+在 `RGBConvert` 中先计算最小行字节数 `minStride`，对非零 `srcDataInfo.stride` 校验 `stride >= minStride` 且 `(uint64_t)stride * (height - 1) + minStride <= bufferSize`，不满足时释放 `CreateMemory` 分配并返回 `ERR_IMAGE_INVALID_PARAMETER`（补丁 `cases/image_stride_oob_read/patch.diff`，镜像 `patches/image_stride_oob_read.patch`）：
+
+```cpp
+uint32_t minStride = 0;
+if (!CalcRGBStride(srcDataInfo.pixelFormat, srcDataInfo.imageSize.width, minStride)) {
+    m->Release();
+    return ERR_IMAGE_INVALID_PARAMETER;
+}
+if (srcDataInfo.stride != 0) {
+    if (srcDataInfo.stride < minStride) { m->Release(); return ERR_IMAGE_INVALID_PARAMETER; }
+    uint64_t maxOffset = static_cast<uint64_t>(srcDataInfo.stride) *
+        static_cast<uint64_t>(srcDataInfo.imageSize.height - 1) + minStride;
+    if (maxOffset > srcDataInfo.bufferSize) { m->Release(); return ERR_IMAGE_INVALID_PARAMETER; }
+    srcStride = srcDataInfo.stride;
+} else {
+    srcStride = minStride;
+}
+```
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -7039,7 +7132,7 @@ if (errCode == nullptr) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 57 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 58 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

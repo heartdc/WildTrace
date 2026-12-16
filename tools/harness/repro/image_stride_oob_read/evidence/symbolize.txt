@@ -1,0 +1,33 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/multimedia/image_framework/libimage_native.z.so
+         (transitively drives thirdparty/ffmpeg/libohosffmpeg.z.so)
+Call:
+  ImageFormatConvert::ConvertImageFormat(
+      ConvertDataInfo{buffer=64x64 RGBA_8888 (16384B), bufferSize=16384,
+                      imageSize=64x64, pixelFormat=RGBA_8888, colorSpace=SRGB,
+                      stride=0x10000000},
+      DestConvertInfo{width=64, height=64, format=NV12, allocType=0})
+-> SIGSEGV, run_exit=139.
+
+Source path:
+  image_format_convert.cpp: CheckConvertDataInfo (L415-439) validates only
+  GetBufferSizeByFormat(pixelFormat, imageSize) <= bufferSize, never stride.
+  RGBConvert (L333-348) copies srcDataInfo.stride into RGBDataInfo.
+  RGBToYuv -> AlignSrcBuffer: rgbStride = stride / 4 = 0x4000000, width/height
+  even -> AlignBufferCore returns true without copy. RGBToYuvParam sets
+  srcParam.stride[0] = rgbInfo.stride = 0x10000000. SoftDecode sets
+  AVFrame::linesize[0] = 0x10000000 and calls sws_scale.
+
+Crash pc 0x7ffff4a84d95 maps to libohosffmpeg.z.so file offset 0x644d95
+(r-xp segment 0x7ffff4602000-0x7ffff4aee000, file offset 0x1c2000;
+ 0x1c2000 + (0x7ffff4a84d95 - 0x7ffff4602000) = 0x644d95).
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/thirdparty/ffmpeg/libohosffmpeg.z.so 0x644d95
+=> rgb16_32ToY_c_template
+   third_party/ffmpeg/libswscale/input.c:278
+   (rgb32ToY_c: movl (%rsi,%rcx),%ecx — reads source row 1 at
+    src + 0x10000000, unmapped -> SIGSEGV)
+
+Control: identical call with stride=0 (CalcRGBStride = 256):
+ConvertImageFormat returns 0, dest.bufferSize=6144, control_exit=0.
