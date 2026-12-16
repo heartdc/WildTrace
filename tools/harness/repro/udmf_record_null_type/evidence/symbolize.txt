@@ -1,0 +1,16 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so
+Signature call: FfiUDMFUnifiedRecordConstructorwithOnlyType(nullptr) -> id=1;
+then FfiUDMFUnifiedRecordGetType(id) -> SIGSEGV.
+
+Crash pc maps to libcj_unified_data_channel_ffi.z.so file offset 0x1b2af;
+stack return address 0x24b60 = FfiUDMFUnifiedRecordGetType@@1.0.
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so 0x1b2af
+=> OHOS::UDMF::CUnifiedRecord::GetType()
+   foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_impl.cpp:245
+   (this->unifiedRecord_->GetType() with unifiedRecord_ == nullptr)
+
+Control: ConstructorwithOnlyType("general.file") -> id=1, GetType returned
+"general.file" (non-null), control_exit=0.

@@ -1,0 +1,14 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/graphic/graphic_2d/libcj_color_manager_ffi.z.so
+Call: CJ_ColorMgrCreate(valid primaries, gamma=2.2, errCode=nullptr)
+Crash: SIGSEGV at pc 0x7ffff6bc5085; maps to libcj_color_manager_ffi.z.so r-xp file offset 0x5085
+Stack return address 0x7ffff6bc664e -> libcj_color_manager_ffi.z.so file offset 0x664e
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/graphic/graphic_2d/libcj_color_manager_ffi.z.so 0x5085 0x664e
+=> OHOS::ColorManager::CjColorManager::create(OHOS::ColorManager::ColorSpacePrimaries, float, int&)
+   foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager/cj_color_manager.cpp:49
+   CJ_ColorMgrCreate.cfi
+   foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager/color_mgr_ffi.cpp:53
+
+Control: CJ_ColorMgrCreate(valid primaries, gamma=2.2, &err) -> id=1 err=0, control_exit=0.

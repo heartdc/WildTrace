@@ -1,0 +1,81 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "udmf-record-details-null-head",
+  "component": "foundation/distributeddatamgr/udmf",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 库 libcj_unified_data_channel_ffi.z.so 导出 FfiUDMFFileSetDetails / FfiUDMFTextSetDetails：仅比较 record.keys.size 与 record.values.size，未校验 CArrString.head 是否为空，直接在循环内 std::string key{record.keys.head[i]} 解引用。用 FfiUDMFUnifiedRecordConstructorwithOnlyType(\"general.file\") 取得合法 id 后传入 CRecord{keys={head=NULL,size=1}, values={head=NULL,size=1}} 即空指针解引用（真库 SIGSEGV run_exit=139，unified_record_ffi.cpp:122）；影响限调用进程，按 Medium 5.5 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：已构建 libcj_unified_data_channel_ffi.z.so 的导出符号 FfiUDMFFileSetDetails/FfiUDMFTextSetDetails 对 CRecord 仅校验 size 相等 → 真库 dlopen 驱动：构造 general.file 记录 id，传 keys/values head=NULL size=1 触发 SIGSEGV（gdb 符号化到 unified_record_ffi.cpp:122）",
+  "candidate": {
+    "source": "foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp",
+    "lines": [
+      109,
+      202
+    ],
+    "entry_point": "FfiUDMFFileSetDetails（L109）/ FfiUDMFTextSetDetails（L183）；记录 id 经 FfiUDMFUnifiedRecordConstructorwithOnlyType 获取",
+    "input_type": "CRecord { CArrString keys; CArrString values; }（CArrString 为 { char** head; int64_t size; }）；keys/values 的 size 相等且 >0、head=NULL",
+    "description": "FfiUDMFFileSetDetails 仅检查 record.keys.size == record.values.size（L111），随后在 L121-125 循环 `std::string key{record.keys.head[i]}; std::string value{record.values.head[i]};`，未校验 keys.head/values.head 是否为空；传 {NULL,1}/{NULL,1} 时第一个元素即解引用空指针。FfiUDMFTextSetDetails（L183-202）同形。上游 master 仍同形无修复。"
+  },
+  "trigger_conditions": "先用 FfiUDMFUnifiedRecordConstructorwithOnlyType(\"general.file\") 取得合法 CUnifiedRecord id（返回 1）；再调用 FfiUDMFFileSetDetails(id, CRecord{keys={nullptr,1}, values={nullptr,1}})。对照：keys={\"k\"}, values={\"v\"} 返回 0。",
+  "evidence_locations": [
+    "foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp:109-128（FfiUDMFFileSetDetails：L111 size 校验、L121-125 head[i] 循环未判空）",
+    "foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp:183-202（FfiUDMFTextSetDetails 同形）",
+    "foundation/distributeddatamgr/udmf/interfaces/cj/include/unified_record_impl.h:25-28（CRecord 结构）",
+    "tools/harness/repro/udmf_record_details_null_head/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库 SIGSEGV at unified_record_ffi.cpp:122）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/udmf_record_details_null_head/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端（--target=x86_64-linux-ohos --sysroot=$OUT/obj/third_party/musl），直接驱动随树产出 libcj_unified_data_channel_ffi.z.so",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/udmf_record_details_null_head/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：ConstructorwithOnlyType(\"general.file\") -> id=1；FileSetDetails keys.head=0 size=1 values.head=0 size=1 → SIGSEGV（run_exit=139），gdb pc 映射 libcj_unified_data_channel_ffi.z.so file offset 0x1c681；llvm-addr2line 符号化为 FfiUDMFFileSetDetails.cfi unified_record_ffi.cpp:122。control：keys={\"k\"}, values={\"v\"} → FfiUDMFFileSetDetails returned 0，control_exit=0。",
+    "evidence": "tools/harness/repro/udmf_record_details_null_head/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/udmf_record_details_null_head/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0",
+    "bash tools/harness/repro/udmf_record_details_null_head/run_gdb.sh      # gdb：libcj_unified_data_channel_ffi 0x1c681 = unified_record_ffi.cpp:122"
+  ],
+  "fix_recommendation": "在 FfiUDMFFileSetDetails / FfiUDMFTextSetDetails 的 size 一致性校验之后增加 `if ((record.keys.size > 0 && record.keys.head == nullptr) || (record.values.size > 0 && record.values.head == nullptr)) return ERR_INIT_FAILED;`，并在循环内对 record.keys.head[i] / record.values.head[i] 判空。补丁见 cases/udmf_record_details_null_head/patch.diff（镜像 patches/udmf_record_details_null_head.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
+      "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404；CJ record FFI 未引入该分支）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "f8ad95c4e624dcfec2466f650289ee68cfd5f616",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 1863B，仅含 Constructor/withType/GetType/GetValue，无 FfiUDMFFileSetDetails/FfiUDMFTextSetDetails（CRecord 详情 FFI 未引入）→ not_affected。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "dc6d44f91020fbdd89b099b24f35778e083f4994",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 8955B：L109/L183 两函数，L122/L196 `std::string key{record.keys.head[i]}` 循环无 head 判空 → 同形在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "f6587826aa75134197aad2226214c7a80d7a0ae0",
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（f6587826）同文件 8955B：L109-128/L183-202 同形（L122/L196 head[i] 未判空）→ 在位。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
+      "reference": "2026-12-16 实证：gitcode master 770f3433（2026-12-16）同文件 9054B：L109/L183 两函数、L122/L196 仍为 head[i] 循环无判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+    }
+  },
+  "notes": "第 48 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；UDMF record 的 File/Text SetDetails 仅校验 keys.size==values.size，不校验 CArrString.head，合法 general.file 记录下 {NULL,1} 触发 SIGSEGV（unified_record_ffi.cpp:122）。v6.0/v7.0/master 受影响；v4.1/v5.0 无该文件、v5.1 未引入 CRecord 详情 FFI。master 仍无修复。"
+}

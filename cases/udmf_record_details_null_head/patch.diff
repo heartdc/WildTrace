@@ -1,0 +1,48 @@
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
+@@ -112,6 +112,11 @@
+         LOGE("Param error. The number of key and value mismatch.");
+         return ERR_INIT_FAILED;
+     }
++    if ((record.keys.size > 0 && record.keys.head == nullptr) ||
++        (record.values.size > 0 && record.values.head == nullptr)) {
++        LOGE("Param error. The key or value array head is nullptr.");
++        return ERR_INIT_FAILED;
++    }
+     auto instance = FFIData::GetData<CUnifiedRecord>(id);
+     if (instance == nullptr) {
+         LOGE("Get unifiedRecord failed. Instance is null.");
+@@ -119,6 +124,10 @@
+     }
+     std::map<std::string, std::string> details;
+     for (int64_t i = 0; i < record.keys.size; i++) {
++        if (record.keys.head[i] == nullptr || record.values.head[i] == nullptr) {
++            LOGE("Param error. The key or value is nullptr.");
++            return ERR_INIT_FAILED;
++        }
+         std::string key{record.keys.head[i]};
+         std::string value{record.values.head[i]};
+         details[key] = value;
+@@ -186,6 +195,11 @@
+         LOGE("Param error. The number of key and value mismatch.");
+         return ERR_INIT_FAILED;
+     }
++    if ((record.keys.size > 0 && record.keys.head == nullptr) ||
++        (record.values.size > 0 && record.values.head == nullptr)) {
++        LOGE("Param error. The key or value array head is nullptr.");
++        return ERR_INIT_FAILED;
++    }
+     auto instance = FFIData::GetData<CUnifiedRecord>(id);
+     if (instance == nullptr) {
+         LOGE("Get unifiedRecord failed. Instance is null.");
+@@ -193,6 +207,10 @@
+     }
+     std::map<std::string, std::string> details;
+     for (int64_t i = 0; i < record.keys.size; i++) {
++        if (record.keys.head[i] == nullptr || record.values.head[i] == nullptr) {
++            LOGE("Param error. The key or value is nullptr.");
++            return ERR_INIT_FAILED;
++        }
+         std::string key{record.keys.head[i]};
+         std::string value{record.values.head[i]};
+         details[key] = value;

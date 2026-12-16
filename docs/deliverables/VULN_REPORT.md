@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十三条新发现（第 25-47 条））
+生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入二十六条新发现（第 25-50 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：47 个案例（公开 CVE 缺口回验 16 条 + 新发现 31 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 8、重建库 10、等价 16、源级 13
+分析范围：50 个案例（公开 CVE 缺口回验 16 条 + 新发现 34 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 11、重建库 10、等价 16、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 8**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 11**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -27,7 +27,7 @@
 | third_party/cJSON | 1 | 1 |
 | third_party/openssl | 1 | 1 |
 | foundation/communication/ipc/interfaces/innerkits/cj | 1 | 1 |
-| foundation/distributeddatamgr/udmf | 1 | 1 |
+| foundation/distributeddatamgr/udmf | 3 | 3 |
 | foundation/distributeddatamgr/kv_store | 1 | 1 |
 | base/global/i18n | 1 | 1 |
 | base/web/webview | 1 | 1 |
@@ -47,8 +47,8 @@
 | foundation/multimedia/image_framework | 2 | 2 |
 | foundation/ability/ability_runtime | 2 | 2 |
 | base/security/asset | 1 | 1 |
-| foundation/graphic/graphic_2d | 1 | 1 |
-| **合计** | **47** | **34** |
+| foundation/graphic/graphic_2d | 2 | 2 |
+| **合计** | **50** | **37** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
@@ -119,6 +119,9 @@
 | 45 | egl_mesa_null_hook | 新发现 | CWE-476 | foundation/graphic/graphic_2d | 快照缺口复核（上游修复 9c208058）→ 等价 ASan | Medium (4.7) | ✅ 等价（ASan） |
 | 46 | image_cj_props_null_head | 新发现 | CWE-476 | foundation/multimedia/image_framework | 真库库审计（libcj_image_ffi 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 | 47 | ability_cj_want_null_element | 新发现 | CWE-476 | foundation/ability/ability_runtime | 真库库审计（libcj_ability_ffi 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 48 | udmf_record_details_null_head | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 真库库审计（libcj_unified_data_channel_ffi 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 49 | udmf_record_null_type | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 真库库审计（record 构造/GetType）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 50 | color_cj_null_errptr | 新发现 | CWE-476 | foundation/graphic/graphic_2d | 真库库审计（libcj_color_manager_ffi 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 
 ## cjson_merge_alias
 
@@ -6151,6 +6154,256 @@ if (params.elementName == nullptr) {
 
 ---
 
+## udmf-record-details-null-head
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/distributeddatamgr/udmf（CJ FFI 库 libcj_unified_data_channel_ffi.z.so） |
+| 源码文件 | interfaces/cj/src/unified_record_ffi.cpp |
+| 关键行号 | `FfiUDMFFileSetDetails` L109-128（L111 size 相等检查、L121-125 `head[i]` 循环）；`FfiUDMFTextSetDetails` L183-202（L195-199 同形）；结构 `unified_record_impl.h:25-28`（CRecord） |
+| CVE 编号 | （新发现；master 770f3433 仍无修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | File/Text SetDetails 仅校验 keys.size==values.size，未检查 CArrString.head；合法 record id 下传 keys/values 均 {head=NULL,size=1} 即 `std::string{record.keys.head[i]}` 空指针解引用（真库 SIGSEGV，unified_record_ffi.cpp:122，run_exit=139），影响限调用进程 |
+
+```cpp
+int64_t FfiUDMFFileSetDetails(int64_t id, CRecord record)
+{
+    if (record.keys.size != record.values.size) { ... }          // L111 仅比较 size
+    auto instance = FFIData::GetData<CUnifiedRecord>(id);
+    ...
+    for (int64_t i = 0; i < record.keys.size; i++) {
+        std::string key{record.keys.head[i]};                    // L122 head 未判空
+        std::string value{record.values.head[i]};
+        details[key] = value;
+    }
+```
+
+### 2. 漏洞详细描述
+
+`FfiUDMFFileSetDetails` 与 `FfiUDMFTextSetDetails` 接收按值传入的 `CRecord`（两个 `CArrString{char** head; int64_t size;}`）。两函数只比较 `keys.size` 与 `values.size`，在取得合法 `CUnifiedRecord` 后直接以 `size` 为边界访问 `keys.head[i]` 与 `values.head[i]`，对 `head == nullptr` 无任何校验；`head` 为空的非空数组在第一次迭代即解引用空指针。`FfiUDMFFileSetDetails` 的 L122 先执行 `std::string key{record.keys.head[i]}`，真库实测在此触发 SIGSEGV。
+
+**前置条件（如实说明）**：`CRecord` 由 CJ 调用方填充，正常编译器生成的数组 head 非空；本条属于 CJ FFI 数组结构体 `{head,size}` 信任边界缺陷（与本案族 UDMF/IPC/KV 等 head 未判空同类），需直接以畸形 `CRecord` 调用导出。影响限于调用进程，按 CWE-476、Medium 5.5 计。
+
+**上游状态**：v6.0/v7.0/master 同形；2026-12-16 复核 master 770f3433 仍无 head 判空，未见上游修复。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/udmf_record_details_null_head/poc.c） */
+int64_t id = ctor_with_type("general.file");          /* FfiUDMFUnifiedRecordConstructorwithOnlyType -> 1 */
+CRecord record = { { nullptr, 1 }, { nullptr, 1 } };  /* keys/values head=NULL, size=1 */
+FfiUDMFFileSetDetails(id, record);                    /* unified_record_ffi.cpp:122 SEGV */
+```
+
+完整驱动见 `cases/udmf_record_details_null_head/poc.c`；脚本 `tools/harness/repro/udmf_record_details_null_head/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_unified_data_channel_ffi.z.so）**：
+
+```
+trigger: [run] FfiUDMFUnifiedRecordConstructorwithOnlyType("general.file") -> id=1
+         [run] trigger FileSetDetails keys.head=0 keys.size=1 values.head=0 values.size=1
+         (SIGSEGV) trigger_exit=139
+         gdb: pc -> libcj_unified_data_channel_ffi.z.so file offset 0x1c681
+         llvm-addr2line(lib.unstripped)：FfiUDMFFileSetDetails.cfi unified_record_ffi.cpp:122
+control: [run] control FileSetDetails keys.head=0x... keys.size=1 values.head=0x... values.size=1
+         [run] FfiUDMFFileSetDetails returned 0，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/udmf_record_details_null_head/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/distributeddatamgr/udmf` 的 `libcj_unified_data_channel_ffi.z.so`。
+- **影响功能**：`FfiUDMFFileSetDetails` / `FfiUDMFTextSetDetails`（CJ UDMF 文件/文本记录详情设置）。
+- **影响版本**：v6.0 / v7.0 / master（770f3433）含该两函数且无 head 判空 → affected；v4.1 / v5.0 无 unified_record_ffi.cpp、v5.1 尚未引入 CRecord 详情 FFI → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+在 size 一致性校验后增加 head 判空，并在循环内对 key/value 元素判空（补丁 `cases/udmf_record_details_null_head/patch.diff`，镜像 `patches/udmf_record_details_null_head.patch`）：
+
+```cpp
+if ((record.keys.size > 0 && record.keys.head == nullptr) ||
+    (record.values.size > 0 && record.values.head == nullptr)) {
+    return ERR_INIT_FAILED;
+}
+```
+
+---
+
+## udmf-record-null-type
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/distributeddatamgr/udmf（CJ FFI 库 libcj_unified_data_channel_ffi.z.so） |
+| 源码文件 | interfaces/cj/src/unified_record_ffi.cpp；interfaces/cj/src/unified_record_impl.cpp |
+| 关键行号 | `FfiUDMFUnifiedRecordConstructorwithOnlyType` L41-48；`FfiUDMFUnifiedRecordGetType` L59-66；`CUnifiedRecord::CUnifiedRecord(const char*)` impl L161-166（!type 仅 LOGE return）；`CUnifiedRecord::GetType` impl L243-247（L245 解引用 unifiedRecord_） |
+| CVE 编号 | （新发现；master 770f3433 仍无修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | null type 构造仅记录日志后返回，unifiedRecord_ 保持空 shared_ptr，但 FFI 仍返回合法 id；随后 GetType 执行 `unifiedRecord_->GetType()` 空指针解引用（真库 SIGSEGV，unified_record_impl.cpp:245，run_exit=139），影响限调用进程 |
+
+```cpp
+// unified_record_ffi.cpp L41-47
+int64_t FfiUDMFUnifiedRecordConstructorwithOnlyType(const char *type)
+{
+    auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type);
+    ...
+    return nativeCJUnifiedRecord->GetID();
+}
+// unified_record_impl.cpp L161-166, L243-246
+CUnifiedRecord::CUnifiedRecord(const char *type)
+{
+    if (!type) { LOGE("...type is null."); return; }   // unifiedRecord_ 保持空
+    ...
+}
+char *CUnifiedRecord::GetType()
+{
+    std::string ret = UtdUtils::GetUtdIdFromUtdEnum(this->unifiedRecord_->GetType()); // L245
+```
+
+### 2. 漏洞详细描述
+
+`FfiUDMFUnifiedRecordConstructorwithOnlyType(nullptr)` 经 `FFIData::Create<CUnifiedRecord>(nullptr)` 构造对象；`CUnifiedRecord(const char*)` 检测到 `!type` 后只打日志并提前返回，成员 `unifiedRecord_` 仍是默认构造的空 `std::shared_ptr`，但 `FFIData::Create` 仍视为成功并返回该对象 id（实测 id=1）。随后任何读取该记录状态的调用（`FfiUDMFUnifiedRecordGetType` → `CUnifiedRecord::GetType`，或 `GetValue`）直接解引用 `unifiedRecord_`，在 `unified_record_impl.cpp:245` 触发 SIGSEGV。`FfiUDMFUnifiedRecordConstructorwithType(type, value)` 同类缺少 null 检查。
+
+**前置条件（如实说明）**：需直接向 FFI 导出传 `type=NULL`（正常 CJ 运行时传入合法 UTD 类型字符串）；构造成功后返回的是合法 id，后续 GetType 的行为是库自身状态不一致导致。影响限于调用进程，按 CWE-476、Medium 5.5 计。
+
+**上游状态**：v5.1 仅含 withType 两参入口（同缺 null 校验，空 type 在 `IsValidUtdId(type)` 的 std::string 隐式构造处崩溃）；v6.0/v7.0/master 含 withOnlyType 且 GetType 无判空。2026-12-16 复核 master 770f3433 仍无修复。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/udmf_record_null_type/poc.c） */
+int64_t id = ctor_with_type(NULL);   /* FfiUDMFUnifiedRecordConstructorwithOnlyType -> id=1 */
+char *type = FfiUDMFUnifiedRecordGetType(id);  /* unifiedRecord_->GetType() 空指针解引用 */
+```
+
+完整驱动见 `cases/udmf_record_null_type/poc.c`；脚本 `tools/harness/repro/udmf_record_null_type/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_unified_data_channel_ffi.z.so）**：
+
+```
+trigger: [run] trigger ConstructorwithOnlyType(NULL) -> id=1
+         (SIGSEGV) trigger_exit=139
+         gdb: pc -> libcj_unified_data_channel_ffi.z.so file offset 0x1b2af
+         llvm-addr2line(lib.unstripped)：CUnifiedRecord::GetType() unified_record_impl.cpp:245
+         栈返回地址 0x24b60 = FfiUDMFUnifiedRecordGetType
+control: [run] control ConstructorwithOnlyType("general.file") -> id=1
+         [run] FfiUDMFUnifiedRecordGetType returned "general.file"，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so`。证据：`tools/harness/repro/udmf_record_null_type/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/distributeddatamgr/udmf` 的 `libcj_unified_data_channel_ffi.z.so`。
+- **影响功能**：`FfiUDMFUnifiedRecordConstructorwithOnlyType` / `withType` → `FfiUDMFUnifiedRecordGetType` / `GetValue`。
+- **影响版本**：v6.0 / v7.0 / master（770f3433）含 withOnlyType 且 GetType 无判空 → affected；v5.1 两参 withType 同缺 null type 校验 → affected（同因，入口不同）；v4.1 / v5.0 无 unified_record_ffi.cpp → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+FFI 构造入口对 null type 返回 -1，GetType/GetValue 对 `unifiedRecord_` 判空（补丁 `cases/udmf_record_null_type/patch.diff`，镜像 `patches/udmf_record_null_type.patch`）：
+
+```cpp
+if (type == nullptr) { LOGE("CUnifiedRecord failed, type is null."); return -1; }
+...
+if (this->unifiedRecord_ == nullptr) { return nullptr; }   // GetType（GetValue 返回 CJValueType{}）
+```
+
+---
+
+## color-cj-null-errptr
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/graphic/graphic_2d（CJ 颜色管理 FFI 库 libcj_color_manager_ffi.z.so） |
+| 源码文件 | interfaces/kits/cj/color_manager/color_mgr_ffi.cpp；interfaces/kits/cj/color_manager/cj_color_manager.cpp |
+| 关键行号 | `CJ_ColorMgrCreate` L45-58（v7/master L50-53）；`CJ_ColorMgrGetColorSpaceName` L64-74；`CJ_ColorMgrGetWhitePoint` L76-99；`CJ_ColorMgrGetGamma` L101-111（错误分支 `*errCode = ...` L69/L81/L106）；`CjColorManager::create(..., int32_t&)` cj_color_manager.cpp:46-52 |
+| CVE 编号 | （新发现；master edaa315d 仍无修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | FFI 导出入口未校验 errCode 输出指针为空即传入并按引用/解引用使用；传 errCode=NULL 在 CjColorManager::create（cj_color_manager.cpp:49）/CJ_ColorMgrCreate.cfi（color_mgr_ffi.cpp:53）触发空地址读写 SIGSEGV（run_exit=139），影响限调用进程 |
+
+```cpp
+// color_mgr_ffi.cpp（本地修复前形态）
+int64_t CJ_ColorMgrCreate(ColorSpacePrimaries primaries, float gamma, int32_t* errCode)
+{
+    std::shared_ptr<ColorSpace> ptr = CjColorManager::create(primaries, gamma, *errCode); // L50 解引用
+    if (*errCode != OK || ptr == nullptr) {                                             // L52
+        return 0;
+    }
+...
+float CJ_ColorMgrGetGamma(int64_t id, int32_t* errCode)
+{
+    auto native = FFIData::GetData<CjColorManager>(id);
+    if (native == nullptr) {
+        *errCode = static_cast<int32_t>(CJ_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_INVALID_ENUM_USAGE)); // L106
+        return 0;
+    }
+```
+
+### 2. 漏洞详细描述
+
+`CJ_ColorMgrCreate` 把调用方传入的 `errCode` 指针直接交给 `CjColorManager::create(primaries, gamma, *errCode)` 并在返回后继续解引用 `*errCode`，全过程没有 `errCode == nullptr` 判断；传 `errCode=NULL` 时在 `cj_color_manager.cpp:49` 发生空地址访问（v5.0-v6.0 则在其后 `if (*errCode != OK...)` 处崩溃，同一缺失校验）。同文件三个 getter 在 `native == nullptr` 错误分支亦直接写 `*errCode`；2026-12-16 额外实测 `CJ_ColorMgrGetGamma(0, nullptr)` 在 `color_mgr_ffi.cpp:106` SIGSEGV。`ColorSpacePrimaries` 为 8 个 float 的平面色度坐标，`CJ_ColorMgrCreate` 接受合法 primaries 与 gamma 后即进入上述路径。
+
+**前置条件（如实说明）**：正常 CJ 运行时传入栈上 errCode 变量地址；本条为 FFI 导出边界对输出指针缺少判空的 CWE-476（与 udmf/ipc 等 FFI 空指针族同类），需直接调用导出符号并传 `errCode=NULL`。影响限于调用进程，按 Medium 5.5 计。
+
+**上游状态**：v5.0/v5.1/v6.0 同一文件（3325B）已有 `CJ_ColorMgrCreate` 的无判空解引用；v7.0/master（3908B）进一步在 getter 错误分支直接写 `*errCode`。2026-12-16 复核 master edaa315d 仍无判空修复。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/color_cj_null_errptr/poc.c） */
+ColorSpacePrimaries p = { 0.64f, 0.33f, 0.30f, 0.60f, 0.15f, 0.06f, 0.3127f, 0.3290f };
+CJ_ColorMgrCreate(p, 2.2f, NULL);   /* cj_color_manager.cpp:49 / color_mgr_ffi.cpp:53 SEGV */
+```
+
+完整驱动见 `cases/color_cj_null_errptr/poc.c`；脚本 `tools/harness/repro/color_cj_null_errptr/run.sh`。
+
+**运行结果（2026-12-16，真库 libcj_color_manager_ffi.z.so）**：
+
+```
+trigger: [run] trigger CJ_ColorMgrCreate(errCode=0)
+         (SIGSEGV) trigger_exit=139
+         gdb: pc -> libcj_color_manager_ffi.z.so file offset 0x5085
+         llvm-addr2line(lib.unstripped)：CjColorManager::create(...) cj_color_manager.cpp:49
+         调用帧 CJ_ColorMgrCreate.cfi color_mgr_ffi.cpp:53
+control: [run] control CJ_ColorMgrCreate(errCode=0x...)
+         [run] returned id=1 err=0，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/graphic/graphic_2d/libcj_color_manager_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/color_cj_null_errptr/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/graphic/graphic_2d` 的 `libcj_color_manager_ffi.z.so`（CJ 色彩管理 FFI）。
+- **影响功能**：`CJ_ColorMgrCreate` 及 `CJ_ColorMgrGetColorSpaceName` / `GetWhitePoint` / `GetGamma` 的 errCode 读写路径。
+- **影响版本**：v5.0 / v5.1 / v6.0（3325B，Create 路径无判空）、v7.0（4694cb8d）与 master（edaa315d）均受影响 → affected；v4.1 无 color_mgr_ffi.cpp → not_affected。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针读写（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+在各入口首行判空 errCode（GetWhitePoint 返回 nullptr，其余返回 0；补丁 `cases/color_cj_null_errptr/patch.diff`，镜像 `patches/color_cj_null_errptr.patch`）：
+
+```cpp
+if (errCode == nullptr) {
+    CMLOGE("[ColorMgr] CJ_ColorMgrCreate errCode is nullptr");
+    return 0;
+}
+```
+
+同时建议对 `CJ_ColorMgrCreateByColorSpace` 的 `int64_t* id` 做同类判空。
+
+---
+
 ---
 
 ## 审计范围、误报与负结果
@@ -6200,7 +6453,7 @@ if (params.elementName == nullptr) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 47 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 50 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

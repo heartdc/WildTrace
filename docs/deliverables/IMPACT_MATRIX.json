@@ -759,6 +759,82 @@
       "probe": 0
     }
   },
+  "color_cj_null_errptr": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/graphic/graphic_2d",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "8edb59c85a7947b515d80789dd5a37c4a44b4bc8",
+        "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 的 interfaces/kits/cj/color_manager/color_mgr_ffi.cpp 不存在（raw 404；CJ color manager FFI 未引入该分支）→ not_affected。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "4b1f83e1aa18c2d0c51418514cf21d7575e32595",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release color_mgr_ffi.cpp 3325B：L41 CJ_ColorMgrCreate 调 CjColorManager::create(primaries,gamma,errCode) 后 L42 `if (*errCode != OK || ptr == nullptr)` 无判空 → 同形在位。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "0a5b717fd9c9d55fdde1c64c67e05ebdac22808e",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 3325B（md5 与 v5.0 一致）→ 同形在位。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "7d7c436d5c8fe2ff9fb8090508c3ee13a514679b",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 3325B（同形）→ 在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "4694cb8dc43df6631ea3334d4b6657aa299cddfb",
+        "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（4694cb8d）color_mgr_ffi.cpp 3908B：L50-53 CJ_ColorMgrCreate 传 *errCode 解引用无判空；getter L64-111 错误路径写 *errCode 同缺 → 在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "edaa315dc511501ebcbf8b050e2fb0d5b9434c5e",
+        "reference": "2026-12-16 实证：gitcode master edaa315d color_mgr_ffi.cpp 3908B：L50-53 与 getter L64-111 仍无 errCode 判空 → master 仍受影响，未见上游修复。"
+      }
+    },
+    "affected_count": 5,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 4
+    }
+  },
   "comevent_cj_setdataparameters_null_head": {
     "cve": "",
     "severity": "Medium",
@@ -3341,6 +3417,158 @@
       "reproduced": 1,
       "pin": 0,
       "probe": 2
+    }
+  },
+  "udmf_record_details_null_head": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/distributeddatamgr/udmf",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
+        "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404；CJ record FFI 未引入该分支）→ not_affected。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "f8ad95c4e624dcfec2466f650289ee68cfd5f616",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 1863B，仅含 Constructor/withType/GetType/GetValue，无 FfiUDMFFileSetDetails/FfiUDMFTextSetDetails（CRecord 详情 FFI 未引入）→ not_affected。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "dc6d44f91020fbdd89b099b24f35778e083f4994",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 8955B：L109/L183 两函数，L122/L196 `std::string key{record.keys.head[i]}` 循环无 head 判空 → 同形在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "f6587826aa75134197aad2226214c7a80d7a0ae0",
+        "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（f6587826）同文件 8955B：L109-128/L183-202 同形（L122/L196 head[i] 未判空）→ 在位。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
+        "reference": "2026-12-16 实证：gitcode master 770f3433（2026-12-16）同文件 9054B：L109/L183 两函数、L122/L196 仍为 head[i] 循环无判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      }
+    },
+    "affected_count": 3,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 2
+    }
+  },
+  "udmf_record_null_type": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/distributeddatamgr/udmf",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
+        "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404）→ not_affected。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "f8ad95c4e624dcfec2466f650289ee68cfd5f616",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 1863B 仅含 FfiUDMFUnifiedRecordConstructorwithType（两参，无 withOnlyType）；其 CUnifiedRecord(type,value) 未校验 type 为空，直接 UtdUtils::IsValidUtdId(type)（const std::string& 形参，null char* 隐式构造 std::string(nullptr) 崩溃）→ 同因 null type 未校验的漏洞形态在位（入口不同）→ affected。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "dc6d44f91020fbdd89b099b24f35778e083f4994",
+        "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 8955B：L41 withOnlyType、L59 GetType；L161 CUnifiedRecord(!type) 直接 return 留空 unifiedRecord_，L243 GetType 无判空 → 同形在位。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "f6587826aa75134197aad2226214c7a80d7a0ae0",
+        "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（f6587826）同文件 8955B：L41/L59 与 impl L161/L243 同形，漏洞形态在位 → affected。"
+      },
+      "master": {
+        "verdict": "affected",
+        "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
+        "reference": "2026-12-16 实证：gitcode master 770f3433 同文件 9054B：L41/L59 与 impl L161-166/L243-247 仍无 null 校验（!type 只 LOGE 后 return；GetType 直解引用 unifiedRecord_）→ master 仍受影响，未见上游修复。"
+      }
+    },
+    "affected_count": 4,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "pin": 0,
+      "probe": 3
     }
   },
   "usb_ddk_permission_dangling_fnptr": {

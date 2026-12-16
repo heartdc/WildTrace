@@ -1,0 +1,46 @@
+--- a/foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager/color_mgr_ffi.cpp
++++ b/foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager/color_mgr_ffi.cpp
+@@ -48,6 +48,10 @@
+ 
+ int64_t CJ_ColorMgrCreate(ColorSpacePrimaries primaries, float gamma, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        CMLOGE("[ColorMgr] CJ_ColorMgrCreate errCode is nullptr");
++        return 0;
++    }
+     CMLOGI("[ColorMgr] CJ_ColorMgrCreate start");
+     std::shared_ptr<ColorSpace> ptr = CjColorManager::create(primaries, gamma, *errCode);
+     if (*errCode != OK || ptr == nullptr) {
+@@ -63,6 +67,10 @@
+ 
+ uint32_t CJ_ColorMgrGetColorSpaceName(int64_t id, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        CMLOGE("[ColorMgr] CJ_ColorMgrGetColorSpaceName errCode is nullptr");
++        return 0;
++    }
+     CMLOGI("[ColorMgr] CJ_ColorMgrGetColorSpaceName start");
+     auto native = FFIData::GetData<CjColorManager>(id);
+     if (native == nullptr) {
+@@ -75,6 +83,10 @@
+ 
+ float* CJ_ColorMgrGetWhitePoint(int64_t id, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        CMLOGE("[ColorMgr] CJ_ColorMgrGetWhitePoint errCode is nullptr");
++        return nullptr;
++    }
+     CMLOGI("[ColorMgr] CJ_ColorMgrGetWhitePoint start");
+     auto native = FFIData::GetData<CjColorManager>(id);
+     if (native == nullptr) {
+@@ -100,6 +112,10 @@
+ 
+ float CJ_ColorMgrGetGamma(int64_t id, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        CMLOGE("[ColorMgr] CJ_ColorMgrGetGamma errCode is nullptr");
++        return 0;
++    }
+     CMLOGI("[ColorMgr] CJ_ColorMgrGetGamma start");
+     auto native = FFIData::GetData<CjColorManager>(id);
+     if (native == nullptr) {

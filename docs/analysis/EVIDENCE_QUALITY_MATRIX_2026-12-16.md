@@ -17,6 +17,7 @@
 | calendar_cj_eventfree_invalid_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | camera_requestbuffer_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | cjson_merge_alias | ● | ● | ● | ● | ◐ | ● | ● | ◐ | ● | ● | ● | — | 20/22 |
+| color_cj_null_errptr | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | comevent_cj_setdataparameters_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | curl_native_ca_reuse | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
 | curl_psl_supercookie | ● | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 19/22 |
@@ -51,6 +52,8 @@
 | samgr_lite_syscap_uaf | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | tee_os_kernel_procmgr_unlock_after_free | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | udmf_ffi_setproperties_null_tag | — | ● | ● | ◐ | ● | ● | ◐ | ◐ | ● | ● | ● | ● | 19/22 |
+| udmf_record_details_null_head | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| udmf_record_null_type | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | usb_ddk_permission_dangling_fnptr | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | usbfn_cfgmgr_registerprop_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | webview_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
@@ -59,18 +62,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 19 | 27 | 0 |
-| 攻击路径 | 16 | 24 | 7 | 0 |
-| PoC用法 | 1 | 40 | 6 | 0 |
-| 补丁 | 45 | 0 | 2 | 0 |
-| 模块定位 | 0 | 47 | 0 | 0 |
-| 真库复现 | 3 | 1 | 0 | 43 |
-| CVE | 16 | 0 | 0 | 31 |
-| 漏洞描述 | 47 | 0 | 0 | 0 |
-| 触发条件 | 47 | 0 | 0 | 0 |
-| PoC代码 | 47 | 0 | 0 | 0 |
-| 修复建议 | 47 | 0 | 0 | 0 |
-| 版本判定 | 47 | 0 | 0 | 0 |
+| 源码片段 | 1 | 19 | 30 | 0 |
+| 攻击路径 | 16 | 27 | 7 | 0 |
+| PoC用法 | 1 | 43 | 6 | 0 |
+| 补丁 | 48 | 0 | 2 | 0 |
+| 模块定位 | 0 | 50 | 0 | 0 |
+| 真库复现 | 3 | 1 | 0 | 46 |
+| CVE | 16 | 0 | 0 | 34 |
+| 漏洞描述 | 50 | 0 | 0 | 0 |
+| 触发条件 | 50 | 0 | 0 | 0 |
+| PoC代码 | 50 | 0 | 0 | 0 |
+| 修复建议 | 50 | 0 | 0 | 0 |
+| 版本判定 | 50 | 0 | 0 | 0 |
 
 ## 逐案降级/占位明细
 
@@ -133,6 +136,12 @@
 
 ### cjson_merge_alias
 - 源码片段: 指针+证据引文,未嵌码
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
+### color_cj_null_errptr
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
@@ -329,6 +338,18 @@
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
+### udmf_record_details_null_head
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
+### udmf_record_null_type
+- 攻击路径: 回退到 candidate.entry_point
+- 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
 ### usb_ddk_permission_dangling_fnptr
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
@@ -352,26 +373,26 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [47案] affected
-- [34案] REPRODUCED
-- [31案] wildtrace-candidate-case-0.2
-- [29案] not_affected
+- [50案] affected
+- [37案] REPRODUCED
+- [34案] wildtrace-candidate-case-0.2
+- [32案] not_affected
+- [22案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [20案] OpenHarmony-4.1-Release
 - [20案] OpenHarmony-5.0-Release
 - [20案] OpenHarmony-5.1.0-Release
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
-- [19案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
 - [16案] reproduced_equivalent
 - [15案] case-specific-validation-0.2
 - [14案] source_verified
 - [12案] third_party/ffmpeg
 - [12案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [12案] 0a0c4dd33c
+- [11案] reproduced_real_library
 - [10案] reproduced_rebuilt_library
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
-- [8案] reproduced_real_library
 - [8案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
 - [7案] 0a0c4dd33c (2026-09-10)
 - [6案] FFmpeg 7.1.1, snapshot 2026-06-01
@@ -401,6 +422,7 @@
 - [3案] 2026-07-13
 - [3案] FFmpeg 7.1.1, README.OpenSource last change 2026-06-01
 - [3案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N
+- [3案] foundation/distributeddatamgr/udmf
 
 ## case.json 原文占位模式命中
 

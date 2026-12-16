@@ -1,0 +1,81 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "udmf-record-null-type",
+  "component": "foundation/distributeddatamgr/udmf",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-476"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "本地 CJ FFI 库 libcj_unified_data_channel_ffi.z.so 导出 FfiUDMFUnifiedRecordConstructorwithOnlyType：type=NULL 时 CUnifiedRecord(const char*) 仅 LOGE 并提前返回，unifiedRecord_ 保持空 shared_ptr，但 FFIData 仍创建对象并返回合法 id；随后 FfiUDMFUnifiedRecordGetType 调用 CUnifiedRecord::GetType 时对 null unifiedRecord_ 解引用（unified_record_impl.cpp:245）→ SIGSEGV（真库 run_exit=139）；影响限调用进程，按 Medium 5.5 计。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：已构建 libcj_unified_data_channel_ffi.z.so 导出 FfiUDMFUnifiedRecordConstructorwithOnlyType/GetType → 人工核读 CUnifiedRecord 构造失败仍返回 id 且 GetType 不判 unifiedRecord_ → 真库 dlopen 驱动：null 类型构造 id=1 后 GetType 触发 SIGSEGV（gdb 符号化到 unified_record_impl.cpp:245）",
+  "candidate": {
+    "source": "foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp",
+    "lines": [
+      41,
+      66
+    ],
+    "entry_point": "FfiUDMFUnifiedRecordConstructorwithOnlyType（L41）→ FfiUDMFUnifiedRecordGetType（L59）；实现 CUnifiedRecord 构造与 GetType 在 unified_record_impl.cpp:161,243",
+    "input_type": "const char *type = NULL；随后对返回的 id 调用 GetType",
+    "description": "FfiUDMFUnifiedRecordConstructorwithOnlyType 调用 FFIData::Create<CUnifiedRecord>(type)；CUnifiedRecord::CUnifiedRecord(const char* type) 在 !type 时仅打印日志并 return，不建立 unifiedRecord_（保持空 shared_ptr）；FFI 仍返回对象 id。之后 FfiUDMFUnifiedRecordGetType(id) → CUnifiedRecord::GetType() 执行 `this->unifiedRecord_->GetType()`（unified_record_impl.cpp:245）解引用空指针 → SIGSEGV。另一入口 FfiUDMFUnifiedRecordConstructorwithType(type, value) 同缺 null 检查（本 PoC 使用 withOnlyType）。"
+  },
+  "trigger_conditions": "调用 FfiUDMFUnifiedRecordConstructorwithOnlyType(nullptr) 得到 id=1；再调用 FfiUDMFUnifiedRecordGetType(1)。对照：type=\"general.file\" 时 GetType 返回 \"general.file\"。",
+  "evidence_locations": [
+    "foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp:41-48,59-66（withOnlyType 返回 id；GetType 直接调 instance->GetType()）",
+    "foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_impl.cpp:161-166（!type 直接 return，unifiedRecord_ 为空）",
+    "foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_impl.cpp:243-254（GetType/GetValue 对 unifiedRecord_ 未判空）",
+    "tools/harness/repro/udmf_record_null_type/{client.cpp,run.sh,run_gdb.sh}；evidence/{trigger,control,gdb_trigger}.log 与 symbolize.txt（真库 SIGSEGV at unified_record_impl.cpp:245）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/udmf_record_null_type/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端，驱动随树产出 libcj_unified_data_channel_ffi.z.so（调用 FfiUDMFUnifiedRecordConstructorwithOnlyType / FfiUDMFUnifiedRecordGetType）",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/udmf_record_null_type/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：ConstructorwithOnlyType(NULL) -> id=1；FfiUDMFUnifiedRecordGetType(id) → SIGSEGV（run_exit=139）；gdb pc 映射 libcj_unified_data_channel_ffi.z.so file offset 0x1b2af，符号化为 CUnifiedRecord::GetType() unified_record_impl.cpp:245；栈返回地址 0x24b60=FfiUDMFUnifiedRecordGetType。control：type=\"general.file\" → GetType 返回 \"general.file\"，control_exit=0。",
+    "evidence": "tools/harness/repro/udmf_record_null_type/evidence/{trigger,control,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/udmf_record_null_type/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0",
+    "bash tools/harness/repro/udmf_record_null_type/run_gdb.sh      # gdb：libcj_unified_data_channel_ffi 0x1b2af = unified_record_impl.cpp:245"
+  ],
+  "fix_recommendation": "在 FfiUDMFUnifiedRecordConstructorwithOnlyType / FfiUDMFUnifiedRecordConstructorwithType 入口检查 `if (type == nullptr) return -1;`；并在 CUnifiedRecord::GetType/GetValue 中判 `if (this->unifiedRecord_ == nullptr) return nullptr / CJValueType{};`（构造失败时亦不应建立空状态对象）。补丁见 cases/udmf_record_null_type/patch.diff（镜像 patches/udmf_record_null_type.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
+      "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "f8ad95c4e624dcfec2466f650289ee68cfd5f616",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 1863B 仅含 FfiUDMFUnifiedRecordConstructorwithType（两参，无 withOnlyType）；其 CUnifiedRecord(type,value) 未校验 type 为空，直接 UtdUtils::IsValidUtdId(type)（const std::string& 形参，null char* 隐式构造 std::string(nullptr) 崩溃）→ 同因 null type 未校验的漏洞形态在位（入口不同）→ affected。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "dc6d44f91020fbdd89b099b24f35778e083f4994",
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 8955B：L41 withOnlyType、L59 GetType；L161 CUnifiedRecord(!type) 直接 return 留空 unifiedRecord_，L243 GetType 无判空 → 同形在位。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "f6587826aa75134197aad2226214c7a80d7a0ae0",
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（f6587826）同文件 8955B：L41/L59 与 impl L161/L243 同形，漏洞形态在位 → affected。"
+    },
+    "master": {
+      "verdict": "affected",
+      "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
+      "reference": "2026-12-16 实证：gitcode master 770f3433 同文件 9054B：L41/L59 与 impl L161-166/L243-247 仍无 null 校验（!type 只 LOGE 后 return；GetType 直解引用 unifiedRecord_）→ master 仍受影响，未见上游修复。"
+    }
+  },
+  "notes": "第 49 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；null type 构造返回合法 id 但 unifiedRecord_ 为空，GetType 解引用空指针（unified_record_impl.cpp:245）。v5.1（等价入口 withType）/v6.0/v7.0/master 受影响，v4.1/v5.0 无该文件；master 仍无修复。"
+}

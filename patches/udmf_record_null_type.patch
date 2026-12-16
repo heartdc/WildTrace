@@ -1,0 +1,47 @@
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
+@@ -40,6 +40,10 @@
+ 
+ int64_t FfiUDMFUnifiedRecordConstructorwithOnlyType(const char *type)
+ {
++    if (type == nullptr) {
++        LOGE("CUnifiedRecord failed, type is null.");
++        return -1;
++    }
+     auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type);
+     if (nativeCJUnifiedRecord == nullptr) {
+         return -1;
+@@ -49,6 +53,10 @@
+ 
+ int64_t FfiUDMFUnifiedRecordConstructorwithType(const char *type, CJValueType value)
+ {
++    if (type == nullptr) {
++        LOGE("CUnifiedRecord failed, type is null.");
++        return -1;
++    }
+     auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type, value);
+     if (nativeCJUnifiedRecord == nullptr) {
+         return -1;
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_impl.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_impl.cpp
+@@ -242,12 +242,20 @@
+ 
+ char *CUnifiedRecord::GetType()
+ {
++    if (this->unifiedRecord_ == nullptr) {
++        LOGE("GetType failed, unifiedRecord_ is nullptr.");
++        return nullptr;
++    }
+     std::string ret = UtdUtils::GetUtdIdFromUtdEnum(this->unifiedRecord_->GetType());
+     return Utils::MallocCString(ret);
+ }
+ 
+ CJValueType CUnifiedRecord::GetValue()
+ {
++    if (this->unifiedRecord_ == nullptr) {
++        LOGE("GetValue failed, unifiedRecord_ is nullptr.");
++        return CJValueType {};
++    }
+     ValueType value = this->unifiedRecord_->GetValue();
+     CJValueType cjvalue = ValueType2CJValueType(value);
+     return cjvalue;

@@ -1,0 +1,13 @@
+Trigger run: 2026-12-16
+Library: /home/beichen/oh/out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so
+Crash: SIGSEGV at pc 0x7ffff27dc681; map to libcj_unified_data_channel_ffi.z.so r-xp file offset 0x1c681
+Stack return addresses inside library: 0x26798, 0x267f8, 0x24b50 (FfiUDMFFileSetDetails@@1.0)
+
+llvm-addr2line -f -C -e \
+  /home/beichen/oh/out/x86_64_virt/lib.unstripped/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so 0x1c681
+=> FfiUDMFFileSetDetails.cfi
+   foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp:122
+   (std::string key{record.keys.head[i]};)
+
+Control: record with keys={"k"}, values={"v"} (valid File record from
+FfiUDMFUnifiedRecordConstructorwithOnlyType("general.file")) returned 0, exit 0.
