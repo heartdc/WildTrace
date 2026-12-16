@@ -4315,7 +4315,7 @@ if (cOptions.parameters.size != 0) {
 }
 ```
 
-**与同族的关系**：这是「CJ 数组字段 head 未判空」族在 os_account 组件上的新实例（族内既有 udmf / ipc / kv / hiappevent / i18n / webview / bundle / rdb 等 8 条案例）。
+**与同族的关系**：这是「CJ 数组字段 head 未判空」族在 os_account 组件上的新实例（族内既有 udmf / ipc / kv / hiappevent / i18n / webview / bundle / rdb 等 8 条案例；其后又见 common_event_service，见第 33 条）。
 
 ### 3. PoC 源代码
 
