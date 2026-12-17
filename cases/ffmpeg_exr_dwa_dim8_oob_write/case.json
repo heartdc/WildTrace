@@ -1,0 +1,95 @@
+{
+  "schema": "case-specific-validation-0.2",
+  "id": "ffmpeg-exr-dwa-dim8-oob-write",
+  "case_id": "ffmpeg_exr_dwa_dim8_oob_write",
+  "component": "third_party/ffmpeg",
+  "cve_reference": "CVE-2025-59732",
+  "cwe_candidate": "CWE-787",
+  "severity": "High",
+  "cvss_vector": "CVSS:4.0/AV:A/AC:H/AT:N/PR:N/UI:P/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
+  "cvss_score": 8.0,
+  "severity_rationale": "DWAA/DWAB 维度非 8 对齐时 8x8 固定重建循环堆越界写（SUSE 口径 CVSS3.1 8.0 / CVSS4.0 7.5；CNA Google）",
+  "discovery_method": "kb 版本比对候选（GAP_TRIAGE_20261211 ffmpeg 命中 5 条之一）+ 函数级核验（bw/bh 修复特征缺失）+ 运行级 PoC 复现（2026-12-17）",
+  "new_discovery": false,
+  "confirmed_vulnerability": false,
+  "public_upstream": {
+    "fix_commit": "https://github.com/FFmpeg/FFmpeg/commit/f45da79b2c336c5f8f3e563d72b8a22fecdcde0c",
+    "fix_commit_backport": "https://github.com/FFmpeg/FFmpeg/commit/97932677dbc29c1173f3361886022426ac74197e",
+    "fix_date": "2025-08-06",
+    "fix_subject": "avcodec/exr: Dont access outside xsize/ysize (Fixes: BIGSLEEP-436510316)",
+    "cna": "Google LLC",
+    "found_by": "Google Big Sleep"
+  },
+  "oh_source": {
+    "repo": "https://gitcode.com/openharmony/third_party_ffmpeg",
+    "baseline": "FFmpeg 7.1.1",
+    "l4_evidence": "树内 exr.c 主色重建循环（L1108-1153）固定 yy<8/xx<8 无 FFMIN 裁剪；上游修复特征（bw = FFMIN / bh = FFMIN / yy < bh / xx < bw）树内 0 命中（2026-12-17 实测）"
+  },
+  "vulnerability": {
+    "summary": "OpenEXR DWAA/DWAB 解码的主色重建循环按固定 8x8 块写输出，当图像宽/高（或块行数）非 8 的倍数时，末块越过 td->uncompressed_data 精确分配的边界 → 堆越界写（CVE-2025-59732，上游 f45da79b/97932677 修复）。",
+    "verification_level": "重建库级运行实证（ASan heap-buffer-overflow WRITE，exr.c:966 convert ← dwa_uncompress L1141）",
+    "runtime_status": "reproduced_rebuilt_library"
+  },
+  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_evidence": {
+    "archived": true,
+    "attempted": true,
+    "result": "TRIGGERED",
+    "evidence": "tools/harness/repro/ffmpeg/evidence/exr_dwa_dim8_oob_write_{control,trigger}.log",
+    "build": "build_all_cases.sh 重建（exr 解码器；ASan；宿主原生 glibc 口径）",
+    "observed": "trigger（65x9：xsize=65、ysize=9 双非 8 对齐）ASan heap-buffer-overflow WRITE at exr.c:966 in convert（dwa_uncompress 主色循环 bo[xx] 越过 4680+64 分配末尾）；control（64x40：双 8 对齐）解码正常 run_exit=0。",
+    "conclusion": "维度非对齐触发、对齐对照正常——越界写形态成立（层级：重建库）。"
+  },
+  "trigger_conditions": "OpenEXR DWAA/DWAB 扫描线块：xsize 或 ysize 非 8 的倍数（如 65x9）；dwa 解压链（dc/rle 段）合法走通后，主色重建 8x8 固定循环末块写出 uncompressed_data 边界。",
+  "attack_path": "媒体管线经 ffmpeg 解析攻击者可影响的 OpenEXR 文件；声明非 8 对齐 dataWindow 即触发。堆越界写可破坏相邻堆对象（上游定性 heap-buffer-overflow write；SUSE 评 High）。",
+  "fix_recommendation": "回移上游 97932677（patch.diff 已按树内行号重排，git apply --check 通过）：循环内 bw=FFMIN(8,xsize-x)、bh=FFMIN(8,ysize-y)，yy<bh/xx<bw。",
+  "reproduction_commands": "wsl: FFSRC=/home/beichen/wt_rt/ffsrc bash tools/harness/repro/ffmpeg/run_case.sh cases/ffmpeg_exr_dwa_dim8_oob_write/poc.c trigger|control（trigger ASan exr.c:966 convert；control run_exit=0）",
+  "evidence_locations": [
+    "third_party/ffmpeg/libavcodec/exr.c:1108-1110（y+=8/x+=8 固定块循环无 bw/bh）",
+    "third_party/ffmpeg/libavcodec/exr.c:1137-1138（yy<8/xx<8 固定写）",
+    "tools/harness/repro/ffmpeg/evidence/exr_dwa_dim8_oob_write_{control,trigger}.log"
+  ],
+  "controls": [
+    "control：64x40（xsize=64、块高 32 全 8 对齐）同路径解码正常——差异仅来自维度非对齐"
+  ],
+  "notes": "59731/59732/59733 上游三联披露的维度越界写一支；redhat 评 High。证据层级：重建库（2026-12-17）。",
+  "branch_evidence": {
+    "master": {
+      "verdict": "affected",
+      "source_commit": "工作树检出（b30801e3，gitcode master 同源）",
+      "reference": "exr.c sha256 12710c1dd96a…；yy<8/xx<8 固定循环在位、bw/bh FFMIN 特征 0 命中；ASan 重建库复现（exr.c:966 convert）",
+      "tier": "reproduced"
+    },
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-4.1-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78177B sha256:b7d0a5206116；主色循环固定 yy<8/xx<8（L1143-1144），无 bw/bh → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e；固定 8x8 循环在位、无 bw/bh → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.1.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.0/v6.0 同哈希）；同形态 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-6.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e；同形态 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-7.0-Release",
+      "reference": "2026-12-17 实证：raw.gitcode raw libavcodec/exr.c 78361B sha256:12710c1dd96a（与 master 逐字节一致）；固定 8x8 循环（L1137）无 bw/bh → affected",
+      "tier": "branch_src"
+    }
+  },
+  "status": "reproduced_rebuilt_library"
+}

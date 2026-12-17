@@ -103,5 +103,6 @@
     "foundation/distributeddatamgr/kv_store/frameworks/cj/include/distributed_kv_store_impl.h:73-76,107-110（CArrStr/CArrEntry 定义）",
     "tools/harness/repro/kv_array_convert/evidence/{trigger,trigger_str,control}.log"
   ],
-  "trigger_conditions": "调用 CJ KV FFI 入口（PutBatch/DeleteBatch 等）传入 CArrEntry{head=NULL,size=1} 或 CArrStr{head=NULL,size=1}；size=0 或有效 head 为对照正常，size>0 且 head=NULL 在转换循环首次取下标即空指针解引用。"
+  "trigger_conditions": "调用 CJ KV FFI 入口（PutBatch/DeleteBatch 等）传入 CArrEntry{head=NULL,size=1} 或 CArrStr{head=NULL,size=1}；size=0 或有效 head 为对照正常，size>0 且 head=NULL 在转换循环首次取下标即空指针解引用。",
+  "new_discovery": true
 }
