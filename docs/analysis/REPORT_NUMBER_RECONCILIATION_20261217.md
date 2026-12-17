@@ -21,3 +21,17 @@
 3. “44 项新发现”统一改为“44 项新识别的安全缺陷候选”（摘要、ch3、ch4、ch5）；涉及具体案例处改为“新识别候选”。
 4. 第三章开头新增表 3-1 成果总览（计数项/数量/构成与包含关系/说明），并注明验证轨道与 60 案仅部分交叠、不合并相加。
 5. 摘要补齐证据构成：47 可执行（真库 21、重建库 10、等价库 16）、13 源码级、17 工单（15+2）。
+
+## 补充（同日）：cJSON 与 13 条线索的归属边界
+
+1. **cJSON 的 26/26 矩阵属重建库证据，不是真实库**：`cases/cjson_merge_alias/case.json` 的 `runtime_status`
+   为 `reproduced_rebuilt_library`；该矩阵在从 OH 检出源码以 ASan 重建的库上运行（`clang -fsanitize=address`，
+   见 `CJSON_RUNTIME_CASE_20260915.md`、`CJSON_INDEPENDENT_REPRO_20260916.md`），是同一公开案例的库级对照与
+   独立环境复跑，不是官方发布的 `.so`。因此它计入 60 案中 cJSON 案的“重建库”证据（16 个公开 CVE 缺口的
+   可执行证据 5 = 真库 1（openssl）＋重建库 4（cJSON、ffmpeg_iamf、ffmpeg_rscc、ffmpeg_ty）），不计入真实库
+   21 项。报告 ch3“独立环境重跑与对照矩阵”段已补此说明；`RISK_RESPONSE_20261018.md` 旧表中把 cJSON 与 udmf
+   并列为“真库 SIGSEGV”的表述与此不符，以 case.json 与报告表 3-1/表 3-13 为准。
+2. **13 条线索与 7 个验证目标/60 案无逐条映射索引**：扫描产物逐条保留线索标识，但线索编号、表 3-8 的 7 个
+   验证目标与 60 案序号之间未建立一一对应归档。可确认的仅为批次级关系：13 条线索中 6 条完成构建产物验证；
+   7 个验证目标中 4 个（IPC、HiAppEvent、UDMF、KV）进入 60 案，bluetooth、account、AVSession 不进 60 案。
+   报告 ch3 线索段与表 3-1 注已明确披露该限制，不据 6 与 4 的差数推算案例数。

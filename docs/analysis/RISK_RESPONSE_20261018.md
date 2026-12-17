@@ -54,6 +54,8 @@ available bytes (Fixes: unbounded allocation / denial of service)"——上游�
 |---|---|---|
 | **运行级触发**（ASan 报告 / 真库 SIGSEGV） | **7** | hqdn3d(ASan 矩阵)、quirc(ASan 2×3)、rscc(差分实证)、iamf(ASan 分配报告)、openssl(2×2 密码学矩阵)、ipc+hiappevent(真库 SIGSEGV) |
 | **真库 SIGSEGV**（dlopen + exit 139 + 帧归因） | **+2** | udmf、cjson（含 26/26 独立复现矩阵） |
+
+> 2026-12-17 更正：cJSON 的 26/26 矩阵运行在 ASan 重建库（`reproduced_rebuilt_library`），不是官方真实 `.so`，不计入真实库证据；本行原表述以 `cases/cjson_merge_alias/case.json` 与报告表 3-1 为准。
 | 源等价复现 | 1 | kv（AbilityRuntime 上下文限制，如实标注） |
 | 源级三侧对照（含 PoC 代码 + 上游修复 diff + apply --check） | 8 | dvbsub、floodfill、lcldec、cfhd、nvdec、swaprect、ty、wmaenc |
 | 源级（无运行路径） | 2 | curl_native（需 Schannel/GnuTLS）、curl_psl（需 HTTPS 环境） |
