@@ -1,0 +1,22 @@
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
+@@ -371,10 +371,17 @@
+ 
+ static bool SwapNV21P010(DestConvertInfo &destInfo)
+ {
+-    size_t midBufferSize = (destInfo.yStride * destInfo.height +
+-                            destInfo.uvStride * ((destInfo.height + 1) / TWO_SLICES)) * TWO_SLICES;
++    size_t uvPlaneHeight = (static_cast<size_t>(destInfo.height) + 1) / TWO_SLICES;
++    size_t midBufferSize = (static_cast<size_t>(destInfo.yStride) * destInfo.height +
++                            static_cast<size_t>(destInfo.uvStride) * uvPlaneHeight) * TWO_SLICES;
+     if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+         IMAGE_LOGE("Invalid destination buffer size calculation!");
++        return false;
++    }
++    if (destInfo.buffer == nullptr ||
++        (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)) {
++        IMAGE_LOGE("Destination buffer is too small, need:%{public}zu actual:%{public}u",
++            midBufferSize, destInfo.bufferSize);
+         return false;
+     }
+     uint8_t *midBuffer = nullptr;

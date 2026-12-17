@@ -1,0 +1,41 @@
+Trigger run: 2026-12-17
+Library: /home/beichen/oh/out/x86_64_virt/multimedia/image_framework/libimage_native.z.so
+Call:
+  OHOS::Media::ImageFormatConvertUtils::RGBA1010102ToNV21P010(
+      srcBuffer = 8x8 RGBA_1010102 (256B),
+      RGBDataInfo{width=8, height=8, stride=32},
+      DestConvertInfo{width=64, height=64, format=YCRCB_P010(12), allocType=0,
+                      buffer=mmap RW page (4096B, next page PROT_NONE),
+                      bufferSize=192, yStride=64, uvStride=64, yOffset=0, uvOffset=0},
+      ColorSpace::SRGB)
+-> SIGSEGV, run_exit=139.
+
+Source path:
+  RGBToYuvP010 -> RGBA1010102ToP010SoftDecode (8x8 frame, writes 192 bytes to buffer)
+  -> destInfo.format == YCRCB_P010 -> SwapNV21P010(destInfo) (image_format_convert_utils.cpp:369-375):
+     size_t midBufferSize = (destInfo.yStride * destInfo.height +
+                             destInfo.uvStride * ((destInfo.height + 1) / TWO_SLICES)) * TWO_SLICES;
+     // (64*64 + 64*32) * 2 = 12288; no check against destInfo.bufferSize (=192)
+  -> new uint8_t[12288](); memcpy_s(midBuffer, 12288, destInfo.buffer, 12288) reads 12288 bytes
+     from the 4096-byte mapped buffer, byte 4096 is PROT_NONE -> fault in memcpy.
+
+gdb trigger:
+  #0 0x7ffff7f3414c memcpy () (libc.so)
+  #1 0x7ffff4004365 libsec_shared.z.so memcpy_s
+  #3 0x7ffff437d049 libimage_native.z.so file offset 0xbd049
+  llvm-objdump --start-address=0xbd020 --stop-address=0xbd080 lib.unstripped/.../libimage_native.z.so:
+    bd037: movq 16(%r15), %rdx      ; src = destInfo.buffer
+    bd03e: movq %rbx, %rsi          ; destMax = midBufferSize (12288)
+    bd041: movq %rbx, %rcx          ; count   = midBufferSize (12288)
+    bd044: callq memcpy_s@plt
+    bd049: testl %eax, %eax         ; return address of crashing call
+  llvm-addr2line -f -C -e lib.unstripped/.../libimage_native.z.so 0xbd049
+  => OHOS::Media::SwapNV21P010(OHOS::Media::DestConvertInfo&)
+     image_format_convert_utils.cpp:387 (memcpy_s line; disassembly caller at 0xbd044)
+
+Control: DestConvertInfo{width=8,height=8,format=YCRCB_P010,allocType=0,buffer=...,bufferSize=192,
+yStride=8,uvStride=8} -> midBufferSize=192 == bufferSize, returns true, control_exit=0.
+
+Upstream master ec5bd934 (2026-12-17) fixed SwapNV21P010 by casting the product operands to size_t and
+adding: `if (destInfo.buffer == nullptr || (destInfo.allocType != AllocatorType::DMA_ALLOC &&
+destInfo.bufferSize < midBufferSize)) return false;` (master image_format_convert_utils.cpp:404-413).

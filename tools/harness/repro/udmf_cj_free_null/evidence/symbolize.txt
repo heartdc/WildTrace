@@ -1,0 +1,32 @@
+Trigger runs: 2026-12-17
+Library: /home/beichen/oh/out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so
+
+Control: FfiUDMFFreeStringData(NULL) -> free(NULL), returns; FfiUDMFFreeArrI64Data(NULL)
+-> explicit null check, returns; control_exit=0.
+
+Four exported free helpers dereference NULL and SIGSEGV (each mode in its own process):
+1) trigger_props: FfiUDMFFreeDataProperties(NULL), run_exit=139
+   gdb pc 0x7fffee2973eb maps to libcj_unified_data_channel_ffi.z.so file offset 0x173eb
+   (r-xp segment 0x7fffee28c000-0x7fffee2a6000, file offset 0xc000).
+   llvm-addr2line -f -C -e lib.unstripped/.../libcj_unified_data_channel_ffi.z.so 0x173eb
+   => FfiUDMFFreeDataProperties.cfi unified_data_ffi.cpp:141
+      (L141 `CParameters *p = properties->extras.head;` with properties == nullptr)
+
+2) trigger_arrstr: FfiUDMFFreeCArrString(NULL), run_exit=139
+   gdb pc 0x7ffff1e97457 maps to file offset 0x17457
+   => Utils::FreeCArrString(CArrString&) utils.cpp:49 (inlined caller
+      FfiUDMFFreeCArrString unified_data_ffi.cpp:155 `Utils::FreeCArrString(*arrStr);`)
+
+3) trigger_record: FfiUDMFFreeCRecord(NULL), run_exit=139
+   gdb pc 0x7ffff569f717 maps to file offset 0x1f717
+   => Utils::FreeCArrString(CArrString&) utils.cpp:49 (inlined caller
+      FfiUDMFFreeCRecord unified_record_ffi.cpp:302/303 `Utils::FreeCArrString(record->keys);`)
+
+4) trigger_valtype: FfiUDMFFreeCjValueType(NULL), run_exit=139
+   gdb pc 0x7ffff0e5f6d4 maps to file offset 0x1f6d4
+   => FfiUDMFFreeCjValueType.cfi unified_record_ffi.cpp:290
+      (L290 `if (val->string != nullptr) {` with val == nullptr)
+
+Upstream master 770f3433 (2026-12-17) added explicit `if (properties/arrStr/val/record == nullptr) return;`
+guards to all four helpers (unified_data_ffi.cpp:141/159, unified_record_ffi.cpp:290/306), i.e. the same
+fix direction as this case's patch.diff.

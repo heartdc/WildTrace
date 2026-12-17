@@ -1,0 +1,44 @@
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp
+@@ -138,6 +138,9 @@
+ 
+ FFI_EXPORT void FfiUDMFFreeDataProperties(CUnifiedDataProperties *properties)
+ {
++    if (properties == nullptr) {
++        return;
++    }
+     CParameters *p = properties->extras.head;
+     for (int64_t i = 0; i < properties->extras.size; i++) {
+         free(p[i].key);
+@@ -153,6 +156,9 @@
+ 
+ FFI_EXPORT void FfiUDMFFreeCArrString(CArrString *arrStr)
+ {
++    if (arrStr == nullptr) {
++        return;
++    }
+     Utils::FreeCArrString(*arrStr);
+ }
+ }
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
+@@ -287,6 +287,9 @@
+ 
+ FFI_EXPORT void FfiUDMFFreeCjValueType(CJValueType *val)
+ {
++    if (val == nullptr) {
++        return;
++    }
+     if (val->string != nullptr) {
+         free(val->string);
+         val->string = nullptr;
+@@ -300,6 +303,9 @@
+ 
+ FFI_EXPORT void FfiUDMFFreeCRecord(CRecord *record)
+ {
++    if (record == nullptr) {
++        return;
++    }
+     Utils::FreeCArrString(record->keys);
+     Utils::FreeCArrString(record->values);
+     record->keys.head = nullptr;

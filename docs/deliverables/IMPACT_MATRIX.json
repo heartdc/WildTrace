@@ -2887,6 +2887,82 @@
       "probe": 4
     }
   },
+  "image_p010_swap_bufsize_oob": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 6.1,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:H",
+    "component": "foundation/multimedia/image_framework",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "fixed"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
+        "reference": "2026-12-17 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
+        "reference": "2026-12-17 实证：gitee 5.0-Release image_format_convert_utils.cpp 58624B：L363-394 SwapNV21P010，L366-367 以 width/height 计算 midBufferSize，L379 memcpy_s 从 destInfo.buffer 读取 midBufferSize 字节且无 bufferSize 校验，漏洞形态在位 → affected。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
+        "reference": "2026-12-17 实证：gitee 5.1.0-Release 同文件 58454B：L364-395 SwapNV21P010，L380 memcpy_s 同形无 bufferSize 校验，漏洞形态在位 → affected。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
+        "reference": "2026-12-17 实证：gitee 6.0-Release 同文件 62501B：L364-395 SwapNV21P010，L366-368 公式、L380 memcpy_s 同形无校验，漏洞形态在位 → affected。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
+        "reference": "2026-12-17 实证：gitcode 7.0-Release（a495bcfa）同文件 64053B：L367-396 SwapNV21P010，L369-370 以 yStride/uvStride/height 计算 midBufferSize、L382 memcpy_s 同形无 bufferSize 校验，漏洞形态在位 → affected。"
+      },
+      "master": {
+        "verdict": "fixed",
+        "source_commit": "ec5bd9348d7cfaa75db5a69743c8348802b0a960",
+        "reference": "2026-12-17 实证：gitcode master（ec5bd934）同文件 69289B：SwapNV21P010 L404-413 将 midBufferSize 乘法改为 size_t 并新增 `if (destInfo.buffer == nullptr || (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)) { ... return false; }` → 上游已修复（fixed）。"
+      }
+    },
+    "affected_count": 4,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": "probe",
+      "OpenHarmony-v5.1-Release": "probe",
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 0,
+      "pin": 0,
+      "probe": 4
+    }
+  },
   "image_rgba1010102_budget_wrap": {
     "cve": "",
     "severity": "Medium",
@@ -3951,6 +4027,82 @@
       "probe": 2
     }
   },
+  "udmf_cj_free_null": {
+    "cve": "",
+    "severity": "Medium",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/distributeddatamgr/udmf",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "fixed"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
+        "reference": "2026-12-17 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_data_ffi.cpp raw 404（CJ 层未引入）→ not_affected。"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
+        "reference": "2026-12-17 实证：gitee 5.0-Release 同路径 raw 404（无 UDMF CJ FFI）→ not_affected。"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "f8ad95c4e624dcfec2466f650289ee68cfd5f616",
+        "reference": "2026-12-17 实证：gitee 5.1.0-Release unified_data_ffi.cpp 2695B、unified_record_ffi.cpp 1863B，仅含 FfiUDMFUnifiedDataConstructor* 构造入口，无 FfiUDMFFree* 与属性入口 → not_affected。"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "dc6d44f91020fbdd89b099b24f35778e083f4994",
+        "reference": "2026-12-17 实证：gitee 6.0-Release unified_data_ffi.cpp 4439B：L139-152 FfiUDMFFreeDataProperties（L141 直接 properties->extras.head）、L154-157 FfiUDMFFreeCArrString 均无判空；unified_record_ffi.cpp 8955B：L288-299/L301-309 同形，漏洞形态在位 → affected。"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "f6587826aa75134197aad2226214c7a80d7a0ae0",
+        "reference": "2026-12-17 实证：gitcode 7.0-Release（f6587826）unified_data_ffi.cpp 4439B / unified_record_ffi.cpp 8955B：四个释放函数体与 6.0 一致无判空，漏洞形态在位 → affected。"
+      },
+      "master": {
+        "verdict": "fixed",
+        "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
+        "reference": "2026-12-17 实证：gitcode master（770f3433）unified_data_ffi.cpp：FfiUDMFFreeDataProperties L141 `if (properties == nullptr) { return; }`、FfiUDMFFreeCArrString L159 `if (arrStr == nullptr) { return; }`；unified_record_ffi.cpp：FfiUDMFFreeCjValueType L290、FfiUDMFFreeCRecord L306 同加判空 → 上游已修复（fixed）。"
+      }
+    },
+    "affected_count": 2,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "probe",
+      "OpenHarmony-v5.0-Release": null,
+      "OpenHarmony-v5.1-Release": null,
+      "OpenHarmony-v6.0-Release": "probe",
+      "OpenHarmony-v7.0-Release": "probe",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 0,
+      "pin": 0,
+      "probe": 2
+    }
+  },
   "udmf_ffi_setproperties_null_tag": {
     "cve": "",
     "severity": "Medium",
@@ -3969,7 +4121,7 @@
       "OpenHarmony-v5.1-Release": "not_affected",
       "OpenHarmony-v6.0-Release": "affected",
       "OpenHarmony-v7.0-Release": "affected",
-      "master": "affected"
+      "master": "fixed"
     },
     "upstream_predictions": {
       "OpenHarmony-v4.1-Release": "unknown",
@@ -3981,9 +4133,9 @@
     },
     "branch_evidence": {
       "master": {
-        "verdict": "affected",
-        "source_commit": "a4882ad72459e9ae7b8373c681c0f4bafab7781f",
-        "reference": "docs/analysis/UDMF_REAL_LIBRARY_CONFIRM_20261009.md（真库构建 317/317 全绿，case3 tag=NULL SIGSEGV run.exit=139；evidence zip sha256 a70accc94eefb4467d434a220b39cf39c78d35f35614e67d8cbc4a61faea14df）"
+        "verdict": "fixed",
+        "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
+        "reference": "2026-12-17 实证：gitcode master（770f3433）unified_data_ffi.cpp L134 改为 `prop->tag = properties.tag == nullptr ? \"\" : properties.tag;`（不再用 char* 构造 std::string），FfiUDMFSetProperties 传 tag=NULL 不再崩溃；同时四个 free 函数补齐判空 → 已修复（fixed）。"
       },
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
@@ -4011,7 +4163,7 @@
         "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_udmf@OpenHarmony-7.0-Release 浅取，interfaces/cj/src/unified_data_ffi.cpp 含漏洞符号 FfiUDMFSetProperties；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位"
       }
     },
-    "affected_count": 3,
+    "affected_count": 2,
     "unknown_count": 0,
     "branch_tiers": {
       "OpenHarmony-v4.1-Release": "probe",
@@ -4022,7 +4174,7 @@
       "master": "reproduced"
     },
     "tier_counts": {
-      "reproduced": 1,
+      "reproduced": 0,
       "pin": 0,
       "probe": 2
     }

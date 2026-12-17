@@ -1,0 +1,81 @@
+{
+  "schema": "wildtrace-candidate-case-0.2",
+  "case_id": "image-p010-swap-bufsize-oob",
+  "component": "foundation/multimedia/image_framework",
+  "status": "reproduced_real_library",
+  "runtime_status": "reproduced_real_library",
+  "cwe_candidate": [
+    "CWE-125"
+  ],
+  "severity": "Medium",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:H",
+  "cvss_score": 6.1,
+  "severity_rationale": "真库 libimage_native.z.so 导出 ImageFormatConvertUtils::RGBA1010102ToNV21P010（RGBA1010102→YCRCB_P010）：SwapNV21P010 按 DestConvertInfo.width/height 或 yStride/uvStride 计算 midBufferSize 后，未校验 destInfo.bufferSize 即执行 memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize)。调用方给出 8×8 RGBDataInfo 但 destInfo 64×64（bufferSize=192）时 midBufferSize=12288，memcpy_s 从 destInfo.buffer 读越界（真库 SIGSEGV run_exit=139，SwapNV21P010 image_format_convert_utils.cpp:387）；越界读取的数据随后写回输出缓冲，且可确定致崩溃，定 Medium 6.1。",
+  "confirmed_vulnerability": false,
+  "new_discovery": true,
+  "discovery_method": "真库审计：libimage_native.z.so 导出 ImageFormatConvertUtils::RGBA1010102ToNV21P010 → 核读 SwapNV21P010 发现 midBufferSize 仅检查 0/上限、未与 destInfo.bufferSize 比较即作为 memcpy_s src 读取长度 → 真库 dlopen 驱动：RGBDataInfo 8×8、DestConvertInfo 64×64/yStride=64/bufferSize=192、buffer 置于页末（次页 PROT_NONE）触发 memcpy 越界读 SIGSEGV（gdb 符号化 SwapNV21P010 image_format_convert_utils.cpp:387）；上游 master ec5bd934 已增加 destInfo.bufferSize < midBufferSize 检查",
+  "candidate": {
+    "source": "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp",
+    "lines": [
+      372,
+      393
+    ],
+    "entry_point": "ImageFormatConvertUtils::RGBA1010102ToNV21P010（→ RGBToYuvP010 → RGBA1010102ToP010SoftDecode → SwapNV21P010 L372-393，L387 memcpy_s）",
+    "input_type": "RGBDataInfo{width=8,height=8,stride=32} + DestConvertInfo{width=64,height=64,format=YCRCB_P010(12),allocType=0,buffer=可映射缓冲,bufferSize=192,yStride=64,uvStride=64}",
+    "description": "SwapNV21P010(DestConvertInfo&)（L372）以 destInfo.yStride/destInfo.height/uvStride/height 计算 midBufferSize（L374-375：`(destInfo.yStride * destInfo.height + destInfo.uvStride * ((destInfo.height + 1) / TWO_SLICES)) * TWO_SLICES`），只判 ==0 或 > PIXEL_MAP_MAX_RAM_SIZE；L387 `memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize)` 按该值从 destInfo.buffer 读取，未核对 destInfo.bufferSize（也未检查 buffer 非空）。导出入口 RGBA1010102ToNV21P010 先用 RGBDataInfo 8×8 完成 RGBA1010102ToP010SoftDecode（仅写 192 字节），随后因 destInfo.format==YCRCB_P010 进入 SwapNV21P010；当调用方 destInfo.width/height=64×64、yStride=uvStride=64、bufferSize=192 时 midBufferSize=12288，memcpy_s 读取 12288 字节越过目标缓冲/映射边界。v5.0/v5.1/v6.0 的 SwapNV21P010 改用 width/height 计算 midBufferSize=(w*h + 2*ceil(w/2)*ceil(h/2))*2，同样不校验 bufferSize，相同 dest 64×64 参数下同样越界读。master ec5bd934 在 SwapNV21P010 中新增 buffer==nullptr 与 (allocType != DMA_ALLOC && bufferSize < midBufferSize) 检查并将乘法提升到 size_t。"
+  },
+  "trigger_conditions": "调用 ImageFormatConvertUtils::RGBA1010102ToNV21P010(src=8×8 RGBA_1010102 256B, RGBDataInfo{8,8,32}, DestConvertInfo{width=64,height=64,format=YCRCB_P010,allocType=0,buffer=页首可读写页,bufferSize=192,yStride=64,uvStride=64}, SRGB)。对照：destInfo 8×8、yStride=uvStride=8、bufferSize=192 时 midBufferSize=192，返回 true、control_exit=0。",
+  "evidence_locations": [
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:372-393（SwapNV21P010：L374-375 midBufferSize，L387 memcpy_s 无 bufferSize 校验）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:518-540（RGBA1010102ToP010SoftDecode 按 RGBDataInfo 写入后调用 SwapNV21P010）",
+    "foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:1130-1140（RGBA1010102ToNV21P010 导出包装）",
+    "tools/harness/repro/image_p010_swap_bufsize_oob/{client.cpp,run.sh,run_gdb.sh}；evidence/{control,trigger,gdb_trigger}.log 与 symbolize.txt（真库 SIGSEGV at SwapNV21P010 image_format_convert_utils.cpp:387）"
+  ],
+  "runtime_evidence": {
+    "archived": true,
+    "result": "REPRODUCED",
+    "build": "tools/harness/repro/image_p010_swap_bufsize_oob/run.sh：树内 clang + musl sysroot 编译 dlopen 客户端（--target=x86_64-linux-ohos --sysroot=$OUT/obj/third_party/musl），直接驱动随树产出 libimage_native.z.so（dlsym RGBA1010102ToNV21P010）",
+    "command": "MSYS_NO_PATHCONV=1 wsl bash tools/harness/repro/image_p010_swap_bufsize_oob/run.sh（及 run_gdb.sh）",
+    "observed": "trigger：rgb 8×8、dest 64×64、bufferSize=192、yStride=uvStride=64 → SwapNV21P010 midBufferSize=12288，打印调用行后 SIGSEGV（trigger_exit=139）；gdb：memcpy ← libsec_shared memcpy_s ← libimage_native offset 0xbd049（SwapNV21P010，反汇编 bd044 callq memcpy_s@plt，src=16(%r15)=destInfo.buffer），llvm-addr2line → image_format_convert_utils.cpp:387。control：dest 8×8、stride 8/8、bufferSize=192 → midBufferSize=192，返回 true，control_exit=0。",
+    "evidence": "tools/harness/repro/image_p010_swap_bufsize_oob/evidence/{control,trigger,gdb_trigger}.log；symbolize.txt",
+    "scope": "真库：直接驱动 out/x86_64_virt/multimedia/image_framework/libimage_native.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制被测实现。"
+  },
+  "reproduction_commands": [
+    "bash tools/harness/repro/image_p010_swap_bufsize_oob/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0",
+    "bash tools/harness/repro/image_p010_swap_bufsize_oob/run_gdb.sh  # gdb：libimage_native 0xbd049 = SwapNV21P010 image_format_convert_utils.cpp:387"
+  ],
+  "fix_recommendation": "在 SwapNV21P010 计算 midBufferSize 后校验 `destInfo.buffer != nullptr` 及 `destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize` 时返回 false，同时把 midBufferSize 乘法提升为 size_t（与上游 master ec5bd934 修复一致）；补丁见 cases/image_p010_swap_bufsize_oob/patch.diff（镜像 patches/image_p010_swap_bufsize_oob.patch）。",
+  "branch_evidence": {
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
+      "reference": "2026-12-17 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
+      "reference": "2026-12-17 实证：gitee 5.0-Release image_format_convert_utils.cpp 58624B：L363-394 SwapNV21P010，L366-367 以 width/height 计算 midBufferSize，L379 memcpy_s 从 destInfo.buffer 读取 midBufferSize 字节且无 bufferSize 校验，漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
+      "reference": "2026-12-17 实证：gitee 5.1.0-Release 同文件 58454B：L364-395 SwapNV21P010，L380 memcpy_s 同形无 bufferSize 校验，漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
+      "reference": "2026-12-17 实证：gitee 6.0-Release 同文件 62501B：L364-395 SwapNV21P010，L366-368 公式、L380 memcpy_s 同形无校验，漏洞形态在位 → affected。"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
+      "reference": "2026-12-17 实证：gitcode 7.0-Release（a495bcfa）同文件 64053B：L367-396 SwapNV21P010，L369-370 以 yStride/uvStride/height 计算 midBufferSize、L382 memcpy_s 同形无 bufferSize 校验，漏洞形态在位 → affected。"
+    },
+    "master": {
+      "verdict": "fixed",
+      "source_commit": "ec5bd9348d7cfaa75db5a69743c8348802b0a960",
+      "reference": "2026-12-17 实证：gitcode master（ec5bd934）同文件 69289B：SwapNV21P010 L404-413 将 midBufferSize 乘法改为 size_t 并新增 `if (destInfo.buffer == nullptr || (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)) { ... return false; }` → 上游已修复（fixed）。"
+    }
+  },
+  "notes": "与 #54（RGBA1010102 中间缓冲 uint32 回绕）/#55（dest 尺寸不一致）不同：本案发生在 P010 输出的 SwapNV21P010 交换步骤，根因是 midBufferSize 未与 destInfo.bufferSize 校验；5.0-6.0 与 7.0 计算 midBufferSize 的字段不同但均缺该校验，同一组 (rgb 8×8, dest 64×64) 参数可在两条公式下均得到 12288。"
+}

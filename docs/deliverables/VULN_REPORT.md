@@ -1,10 +1,10 @@
 # OpenHarmony 漏洞分析报告
 
-生成日期：2026-12-16（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-16 逐条核验 PoC 并补入三十四条新发现（第 25-58 条））
+生成日期：2026-12-17（首版 2026-10-15；10-22 重生成分支判定；12-11 至 12-17 逐条核验 PoC 并补入三十六条新发现（第 25-60 条））
 工具版本：WildTrace master（分支判定按证据强度分层）
-分析范围：58 个案例（公开 CVE 缺口回验 16 条 + 新发现 42 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 19、重建库 10、等价 16、源级 13
+分析范围：60 个案例（公开 CVE 缺口回验 16 条 + 新发现 44 条），另附 9 条公开 CVE 补充回验（附录一，合计公开 CVE 回验 25 条）；修复补丁见 `patches/`；案例证据层级：真库 21、重建库 10、等价 16、源级 13
 
-> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 19**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`）、image RGBA1010102 中间缓冲 uint32 回绕真库 SIGSEGV（`libimage_native`）、ImageFormatConvert P010 目标尺寸不一致真库 SIGSEGV（`libimage_native`）、ability CJ ApplicationContext FFI 空 `errCode` 真库 SIGSEGV（`libcj_ability_ffi`）、image CJ ImageSource/ImageCreator/Picture/Metadata FFI 空 `errCode` 真库 SIGSEGV（`libcj_image_ffi`）、ImageFormatConvert RGB stride 未校验真库 SIGSEGV（`libimage_native`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
+> **PoC 列同时标证据层级**（2026-12-11 至 12-14 逐条实测复核后的口径）：**✅ 真库 21**＝有可执行 PoC 且在真实 `.so` 上复现（IPC `0x218c4`、UDMF `0x1718a`、HiAppEvent `0xdc9a`、bundle、openssl libcrypto、image_framework P010 预算回绕真库 SIGSEGV（`libimage_native`）、image CJ 属性空 `head` 真库 SIGSEGV（`libcj_image_ffi`）、ability CJ Want 空 `elementName` 真库 SIGSEGV（`libcj_ability_ffi`）、UDMF record SetDetails 空 `head` 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、UDMF record null type 真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、color_manager CJ FFI 空 `errCode` 真库 SIGSEGV（`libcj_color_manager_ffi`）、bundle CJ zip/gzip/checksum 空 `errCode` 真库 SIGSEGV（`libcj_bundle_manager_ffi`）、IPC CJ 写数组 len 回绕真库 UBSan trap SIGILL（`libcj_ipc_ffi`）、ability CJ Want Getter 空句柄真库 SIGSEGV（`libcj_ability_ffi`）、image RGBA1010102 中间缓冲 uint32 回绕真库 SIGSEGV（`libimage_native`）、ImageFormatConvert P010 目标尺寸不一致真库 SIGSEGV（`libimage_native`）、ability CJ ApplicationContext FFI 空 `errCode` 真库 SIGSEGV（`libcj_ability_ffi`）、image CJ ImageSource/ImageCreator/Picture/Metadata FFI 空 `errCode` 真库 SIGSEGV（`libcj_image_ffi`）、ImageFormatConvert RGB stride 未校验真库 SIGSEGV（`libimage_native`）、UDMF CJ 释放函数族空指针真库 SIGSEGV（`libcj_unified_data_channel_ffi`）、ImageFormatConvert P010 swap 目标缓冲尺寸不一致真库 SIGSEGV（`libimage_native`））；**✅ 重建库 10**＝在「OH 源码 + 必要组件 + ASan」重建的库上复现（ffmpeg 的 iamf/rscc/ty、cjson、i18n、webview、hiappevent params、bundle NDK、os_account、common_event_service）；**✅ 等价 16**＝KV（受 AbilityRuntime 上下文隔离，未进真库）、samgr_lite（ParseSysCap 释放后读取）、usbfn_cfgmgr（RegisterProp 按值传 NULL 指针）、calendar（CArrEventfree 按元素地址 free）、audio_usb_mixer（BuildMixerUnitCtl kcontrol 按值传）、camera_requestbuffer（RequestBuffer 失败后解引用空 sb）、photos（HmcRemoveDirTree 路径进 snprintf 格式串）、av_session（CArray 元素 size 为负进 vector）、tee_os_kernel（procmgr handle_wait free 后 unlock 内嵌 mutex）、dsoftbus（SetCompressFlag 按对端串长做 strncmp）、usb_ddk（InitVerifyAccessToken 失败分支未复位悬垂函数指针）、ability_runtime（QueryEntityInfo queryType 绕过 byProperty 判空致 AMS 空指针崩溃）、bundle_framework（ParseRouterArray 值拷贝深层 routerMap 导致栈溢出）、security_asset（ProcessGroupIds 对 2048 项 assetAccessGroups 无容量检查致 512 项堆数组越界）、graphic_2d（OPENGL_WRAPPER_ENABLE_GL4 mesa 分发宏调用空 EGL 表项）、relational_store（ValueTypeToValueObjectBlob 对 Uint8Array.head 未判空）；**源级 13**＝只到源码级，无可执行触发器，原因逐案注明（ffmpeg 9 条：cfhd 缺上游样本、nvdec 需硬件、其余 7 条为裁剪构建/复现受阻；curl 2 条缺 TLS 后端或依赖；installd 为 root 守护进程；netmanager_ext 为系统 SA 需 IPC/SELinux 环境）。
 > **重建库**＝在「OH 源码 + 打开所需组件 + ASan」重建的库上复现。被测代码与 OH 检出逐字节一致，但**不是** OH 发布的那份 `.so`，故单列一档、不并入「真库」。重建脚本与证据：`tools/harness/repro/ffmpeg/build_all_cases.sh`（ffmpeg 12 条所需组件全开）、`tools/harness/repro/thirdparty/run_cjson.sh`、`tools/harness/repro/bundle_ndk/build.sh`；证据目录 `tools/harness/repro/*/evidence/`。
 > HiAppEvent 的库在当前构建配置下没有对应 ninja 目标，该行证据取自 2026-10-03/04 归档的 gdb 记录，未能本轮复跑。
 
@@ -27,7 +27,7 @@
 | third_party/cJSON | 1 | 1 |
 | third_party/openssl | 1 | 1 |
 | foundation/communication/ipc/interfaces/innerkits/cj | 2 | 2 |
-| foundation/distributeddatamgr/udmf | 3 | 3 |
+| foundation/distributeddatamgr/udmf | 4 | 4 |
 | foundation/distributeddatamgr/kv_store | 1 | 1 |
 | base/global/i18n | 1 | 1 |
 | base/web/webview | 1 | 1 |
@@ -44,15 +44,15 @@
 | foundation/multimedia/av_session | 1 | 1 |
 | base/tee/tee_os_kernel | 1 | 1 |
 | foundation/communication/dsoftbus | 1 | 1 |
-| foundation/multimedia/image_framework | 6 | 6 |
+| foundation/multimedia/image_framework | 7 | 7 |
 | foundation/ability/ability_runtime | 4 | 4 |
 | base/security/asset | 1 | 1 |
 | foundation/graphic/graphic_2d | 2 | 2 |
-| **合计** | **58** | **45** |
+| **合计** | **60** | **47** |
 
 > 检出提交与版本快照逐案记录在 `cases/<case>/case.json`；2026-12-11 至 12-15 新增的三条（relational_store、installd、bundle NDK）来自同一份主干检出，提交号见对应 case.json 的 `evidence_locations` 与分支证据字段。
 
-扫描与复核时间窗口：2026-09-22 至 2026-12-16（12-11 至 12-16 为逐条 PoC 核验期）。覆盖三批代码——dsoftbus 主扫描（1,737
+扫描与复核时间窗口：2026-09-22 至 2026-12-17（12-11 至 12-17 为逐条 PoC 核验期）。覆盖三批代码——dsoftbus 主扫描（1,737
 文件 / 681,529 行）、CJ FFI 清扫集（714 文件 / 173,901 行）、CVE 富集 6 组件（2,339,964
 行）；逐批规模与耗时见《工具性能说明》。
 
@@ -130,6 +130,8 @@
 | 56 | ability_cj_context_null_errptr | 新发现 | CWE-476 | foundation/ability/ability_runtime | 真库库审计（libcj_ability_ffi ApplicationContext 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 | 57 | image_cj_null_errptr | 新发现 | CWE-476 | foundation/multimedia/image_framework | 真库库审计（libcj_image_ffi ImageSource 导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
 | 58 | image_stride_oob_read | 新发现 | CWE-125 | foundation/multimedia/image_framework | 真库库审计（libimage_native ConvertImageFormat stride 路径）→ 真库 SIGSEGV | Medium (6.1) | ✅ 真库 |
+| 59 | udmf_cj_free_null | 新发现 | CWE-476 | foundation/distributeddatamgr/udmf | 真库库审计（libcj_unified_data_channel_ffi 释放函数导出）→ 真库 SIGSEGV | Medium (5.5) | ✅ 真库 |
+| 60 | image_p010_swap_bufsize_oob | 新发现 | CWE-125 | foundation/multimedia/image_framework | 真库库审计（libimage_native RGBA1010102ToNV21P010 导出）→ 真库 SIGSEGV | Medium (6.1) | ✅ 真库 |
 
 ## cjson_merge_alias
 
@@ -3623,9 +3625,9 @@ int main(int argc, char **argv)
 - v5.1: — not_affected（符号探测：该分支基线无该文件或漏洞符号）
 - v6.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
 - v7.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- master: 🔴 affected（检出级：验证基线 a4882ad72459；该树上的运行状态见第 3 节）
+- master: ✅ fixed（2026-12-17 复核 gitcode master 770f3433：unified_data_ffi.cpp L134 改为 `prop->tag = properties.tag == nullptr ? "" : properties.tag;` 已判空，四 free 函数亦补判空；见 branch_evidence）
 
-（本案例 6 分支：affected 3 = 检出级 1 + 符号探测 2；not_affected 3；unknown 0）
+（本案例 6 分支：affected 2 = 符号探测 2；not_affected 3；fixed 1；unknown 0）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: ？ 无上游版本信息，无法预测
@@ -7085,6 +7087,192 @@ if (srcDataInfo.stride != 0) {
 
 ---
 
+
+## udmf-cj-free-null
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/distributeddatamgr/udmf（CJ UDMF FFI 库 libcj_unified_data_channel_ffi.z.so） |
+| 源码文件 | interfaces/cj/src/unified_data_ffi.cpp；interfaces/cj/src/unified_record_ffi.cpp；interfaces/cj/src/utils.cpp |
+| 关键行号 | `FfiUDMFFreeDataProperties` unified_data_ffi.cpp:139-152（L141 `CParameters *p = properties->extras.head;`）；`FfiUDMFFreeCArrString` L154-157（L156 `Utils::FreeCArrString(*arrStr)` → utils.cpp:49）；`FfiUDMFFreeCjValueType` unified_record_ffi.cpp:288-299（L290 `if (val->string != nullptr)`）；`FfiUDMFFreeCRecord` L301-309（L303 `Utils::FreeCArrString(record->keys)`） |
+| CVE 编号 | （新发现；master 770f3433 已修复） |
+| CWE 分类 | CWE-476（空指针解引用） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
+| 评级依据 | 4 个 FFI 导出释放函数未判空即解引用参数；传 NULL 分别在 unified_data_ffi.cpp:141、utils.cpp:49、unified_record_ffi.cpp:290 触发 SIGSEGV（真库 run_exit=139）；同库 FfiUDMFFreeStringData（free）与 FfiUDMFFreeArrI64Data（显式判空）均安全接受 NULL，属释放辅助族漏检 |
+
+```cpp
+// unified_data_ffi.cpp（本地修复前形态）
+FFI_EXPORT void FfiUDMFFreeDataProperties(CUnifiedDataProperties *properties)
+{
+    CParameters *p = properties->extras.head;   // L141 properties == NULL 时读地址 0
+    for (int64_t i = 0; i < properties->extras.size; i++) { ... }
+    free(p);
+    free(properties->tag);
+    properties->tag = nullptr;
+}
+FFI_EXPORT void FfiUDMFFreeCArrString(CArrString *arrStr)
+{
+    Utils::FreeCArrString(*arrStr);             // L156 空引用 → utils.cpp:49 读 arrStr.head
+}
+// unified_record_ffi.cpp（本地修复前形态）
+FFI_EXPORT void FfiUDMFFreeCjValueType(CJValueType *val)
+{
+    if (val->string != nullptr) { ... }         // L290 val == NULL 时读地址 0
+}
+FFI_EXPORT void FfiUDMFFreeCRecord(CRecord *record)
+{
+    Utils::FreeCArrString(record->keys);        // L303 record == NULL 时读地址 0
+    Utils::FreeCArrString(record->values);
+}
+```
+
+### 2. 漏洞详细描述
+
+`libcj_unified_data_channel_ffi.z.so` 导出 6 个 free 辅助函数：`FfiUDMFFreeStringData(char*)`（调 `free`，NULL 合法）与 `FfiUDMFFreeArrI64Data(CArrI64*)`（`if (ptr == nullptr || ptr->head == nullptr) return;`）能安全接受 NULL；而 `FfiUDMFFreeDataProperties`、`FfiUDMFFreeCArrString`、`FfiUDMFFreeCjValueType`、`FfiUDMFFreeCRecord` 四个入口首行即解引用传入指针（`properties->extras.head`、`*arrStr`、`val->string`、`record->keys`），传入 NULL 时在导出边界读地址 0 → SIGSEGV。释放辅助函数按 C 约定应容忍 NULL（类似 `free(NULL)`/`delete nullptr`），同一面板两个兄弟已判空而四个漏检，调用方在可选对象或异常路径传入空指针即崩溃。影响限调用进程，按 Medium 5.5 计。
+
+**前置条件（如实说明）**：正常 CJ 运行时这些指针由 Cangjie 侧结构体地址传入；本条为 FFI 导出释放函数对参数指针缺少判空的 CWE-476（与既有 UDMF record/details 空指针族同库但入口不同），需直接调用导出符号传 NULL。影响限于调用进程，按 Medium 5.5 计。
+
+**上游状态**：v6.0（dc6d44f9）与 v7.0（f6587826）四函数体均无判空（漏洞形态在位）；v4.1/v5.0 无 UDMF CJ 文件、v5.1 仅有构造器入口 → not_affected；master（770f3433）已为四个函数首行补 `if (x == nullptr) { return; }` → fixed。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/udmf_cj_free_null/poc.c） */
+FfiUDMFFreeDataProperties(NULL);   /* unified_data_ffi.cpp:141 SEGV */
+FfiUDMFFreeCArrString(NULL);       /* utils.cpp:49 SEGV */
+FfiUDMFFreeCRecord(NULL);          /* unified_record_ffi.cpp:302/303 SEGV */
+FfiUDMFFreeCjValueType(NULL);      /* unified_record_ffi.cpp:290 SEGV */
+/* control: */ FfiUDMFFreeStringData(NULL); FfiUDMFFreeArrI64Data(NULL); /* 正常返回 */
+```
+
+完整驱动见 `cases/udmf_cj_free_null/poc.c`；脚本 `tools/harness/repro/udmf_cj_free_null/run.sh`。
+
+**运行结果（2026-12-17，真库 libcj_unified_data_channel_ffi.z.so）**：
+
+```
+control:   FfiUDMFFreeStringData(NULL) / FfiUDMFFreeArrI64Data(NULL) 返回，control_exit=0
+trigger_props:   SIGSEGV trigger_props_exit=139
+    gdb pc -> libcj_unified_data_channel_ffi.z.so file offset 0x173eb
+    llvm-addr2line：FfiUDMFFreeDataProperties.cfi unified_data_ffi.cpp:141
+trigger_arrstr:  SIGSEGV trigger_arrstr_exit=139
+    offset 0x17457 -> Utils::FreeCArrString utils.cpp:49（内联 FfiUDMFFreeCArrString unified_data_ffi.cpp:155）
+trigger_record:  SIGSEGV trigger_record_exit=139
+    offset 0x1f717 -> Utils::FreeCArrString utils.cpp:49（内联 FfiUDMFFreeCRecord unified_record_ffi.cpp:302/303）
+trigger_valtype: SIGSEGV trigger_valtype_exit=139
+    offset 0x1f6d4 -> FfiUDMFFreeCjValueType.cfi unified_record_ffi.cpp:290
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/udmf_cj_free_null/evidence/{control,trigger_*}.log`、`gdb_*.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/distributeddatamgr/udmf` 的 `libcj_unified_data_channel_ffi.z.so`（CJ UDMF FFI 释放辅助函数）。
+- **影响功能**：`FfiUDMFFreeDataProperties`、`FfiUDMFFreeCArrString`、`FfiUDMFFreeCjValueType`、`FfiUDMFFreeCRecord` 四个导出释放入口。
+- **影响版本**：v6.0（dc6d44f9）、v7.0（f6587826）affected；v4.1/v5.0/v5.1 not_affected；master（770f3433）fixed。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+
+### 5. 修复建议
+
+四个释放函数首行增加 NULL 检查并返回（与上游 master 770f3433 修复及同库 `FfiUDMFFreeArrI64Data` 一致；补丁 `cases/udmf_cj_free_null/patch.diff`，镜像 `patches/udmf_cj_free_null.patch`）：
+
+```cpp
+if (properties == nullptr) { return; }   /* 及 arrStr / val / record 同理 */
+```
+
+---
+
+## image-p010-swap-bufsize-oob
+
+### 1. 源码位置与内容
+
+| 项目 | 值 |
+|---|---|
+| 组件 | foundation/multimedia/image_framework（libimage_native.z.so） |
+| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp |
+| 关键行号 | `SwapNV21P010(DestConvertInfo&)` L372-393（L374-375 `midBufferSize = (destInfo.yStride * destInfo.height + destInfo.uvStride * ((height + 1) / 2)) * 2`；L387 `memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize)` 无 bufferSize 校验）；调用链 `RGBA1010102ToNV21P010`（L1130+）→ `RGBToYuvP010` → `RGBA1010102ToP010SoftDecode`（L514-585）→ `SwapNV21P010` |
+| CVE 编号 | （新发现；master ec5bd934 已修复） |
+| CWE 分类 | CWE-125（越界读） |
+| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:H` = 6.1） |
+| 评级依据 | SwapNV21P010 按调用方 DestConvertInfo 计算 midBufferSize 后未与 bufferSize 校验即作为 memcpy_s 读取长度；dest 64×64、bufferSize=192 时 midBufferSize=12288，memcpy_s 读越界至保护页 SIGSEGV（真库 run_exit=139，image_format_convert_utils.cpp:387）；越界数据随后可能写回输出缓存在 |
+
+```cpp
+// image_format_convert_utils.cpp（本地修复前形态）
+static bool SwapNV21P010(DestConvertInfo &destInfo)
+{
+    size_t midBufferSize = (destInfo.yStride * destInfo.height +
+                            destInfo.uvStride * ((destInfo.height + 1) / TWO_SLICES)) * TWO_SLICES;
+    if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+        IMAGE_LOGE("Invalid destination buffer size calculation!");
+        return false;
+    }
+    uint8_t *midBuffer = new (std::nothrow) uint8_t[midBufferSize]();
+    if (memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize) != 0) { // L387 未核对 bufferSize
+        ...
+```
+
+### 2. 漏洞详细描述
+
+`ImageFormatConvertUtils::RGBA1010102ToNV21P010(srcBuffer, rgbInfo, destInfo, colorSpace)` 先经 `RGBToYuvP010` → `RGBA1010102ToP010SoftDecode` 按 `RGBDataInfo` 的几何转换（8×8 时写 192 字节），随后因 `destInfo.format == PixelFormat::YCRCB_P010` 调用 `SwapNV21P010(destInfo)`。`SwapNV21P010` 用 `destInfo.yStride * destInfo.height + destInfo.uvStride * ceil(height/2)` 计算 `midBufferSize`，只检查 `==0`/`> PIXEL_MAP_MAX_RAM_SIZE`，**没有核对 `destInfo.bufferSize`**，随即 `memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize)` 从 `destInfo.buffer` 读取 `midBufferSize` 字节。调用方给出 `RGBDataInfo{8,8}` 但 `DestConvertInfo{width=64,height=64,yStride=uvStride=64,bufferSize=192}` 时 `midBufferSize=12288`，`memcpy_s` 从 192 字节规格的目标缓冲越界读取，读到未映射页即 SIGSEGV；读到的越界内容在后续 swap 中会被写回输出缓冲，存在信息泄露面。v5.0/v5.1/v6.0 的 `SwapNV21P010` 以 `(width*height + 2*ceil(w/2)*ceil(h/2))*2` 计算 midBufferSize（同样不校验 `destInfo.bufferSize`），同一组 dest 64×64 参数下亦为 12288 → 同样越界读；v7.0 改为按 yStride/uvStride 计算，同样无校验。
+
+**前置条件（如实说明）**：需要直接调用导出 API 并构造 `DestConvertInfo` 的 width/height/stride 与其 `bufferSize` 不一致（正常 PixelMap 转换路径由 `CreateMemory` 生成与宽高一致的 bufferSize 与 stride，不触发）；本条与 #54（uint32 预算回绕）、#55（dest 尺寸不一致写）同属转换库对调用方元数据缺少一致性校验，但触发点为 P010 输出交换阶段的越界读。影响为越界读/崩溃及潜在输出侧信息泄露，按 Medium 6.1 计。
+
+**上游状态**：v4.1 无 converter 文件；v5.0（b7622e00）、v5.1（3d19879d）、v6.0（bb307c2d）、v7.0（a495bcfa）affected；master（ec5bd934）在 SwapNV21P010 增加 `destInfo.buffer == nullptr || (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)` 检查并将乘法提升到 size_t → fixed。
+
+### 3. PoC 源代码
+
+```c
+/* 真库 dlopen 驱动（cases/image_p010_swap_bufsize_oob/poc.c） */
+RGBDataInfo rgb = { 8, 8, 32 };
+DestConvertInfo dest = { .width=64, .height=64, .format=YCRCB_P010, .allocType=0,
+    .buffer=mmap页首, .bufferSize=192, .yStride=64, .uvStride=64 };
+RGBA1010102ToNV21P010(src8x8, rgb, dest, SRGB);  /* SwapNV21P010 midBufferSize=12288; memcpy_s OOB read */
+```
+
+完整驱动见 `cases/image_p010_swap_bufsize_oob/poc.c`；脚本 `tools/harness/repro/image_p010_swap_bufsize_oob/run.sh`。
+
+**运行结果（2026-12-17，真库 libimage_native.z.so）**：
+
+```
+trigger: [run] trigger RGBA1010102ToNV21P010 rgb=8x8 dest=64x64 bufferSize=192 yStride=64 uvStride=64
+                 -> SwapNV21P010 midBufferSize=12288
+         (SIGSEGV) trigger_exit=139
+         gdb: memcpy <- libsec_shared memcpy_s (0x4365) <- libimage_native offset 0xbd049
+         反汇编：bd037 movq 16(%r15),%rdx（src=destInfo.buffer）；bd044 callq memcpy_s@plt
+         llvm-addr2line：OHOS::Media::SwapNV21P010 image_format_convert_utils.cpp:387
+control: [run] control RGBA1010102ToNV21P010 rgb=8x8 dest=8x8 bufferSize=192 yStride=8 uvStride=8
+                 -> SwapNV21P010 midBufferSize=192
+         [run] returned true，control_exit=0
+```
+
+**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_p010_swap_bufsize_oob/evidence/{control,trigger,gdb_trigger}.log` 与 `symbolize.txt`。
+
+### 4. 影响分析
+
+- **影响模块**：`foundation/multimedia/image_framework` 的 `libimage_native.z.so`（ImageFormatConvertUtils P010 输出转换）。
+- **影响功能**：`RGBA1010102ToNV21P010` / `RGBA1010102ToNV12P010` 等经 `RGBA1010102ToP010SoftDecode` → `SwapNV21P010` 的 P010 输出交换路径（`destInfo.format == YCRCB_P010`）。
+- **影响版本**：v5.0（b7622e00）、v5.1（3d19879d）、v6.0（bb307c2d）、v7.0（a495bcfa）affected；v4.1 无 converter → not_affected；master（ec5bd934）fixed。见 `IMPACT_MATRIX.md`。
+- **严重程度**：Medium（6.1）。未校验目标缓冲尺寸导致 memcpy_s 越界读（真库 SIGSEGV），且越界内容可能进入输出。
+
+### 5. 修复建议
+
+在 `SwapNV21P010` 中校验 `destInfo.buffer != nullptr` 及非 DMA 分配时 `destInfo.bufferSize >= midBufferSize`，不满足返回 false；midBufferSize 乘法提升到 `size_t`（与 master ec5bd934 修复一致；补丁 `cases/image_p010_swap_bufsize_oob/patch.diff`，镜像 `patches/image_p010_swap_bufsize_oob.patch`）：
+
+```cpp
+size_t uvPlaneHeight = (static_cast<size_t>(destInfo.height) + 1) / TWO_SLICES;
+size_t midBufferSize = (static_cast<size_t>(destInfo.yStride) * destInfo.height +
+                        static_cast<size_t>(destInfo.uvStride) * uvPlaneHeight) * TWO_SLICES;
+if (destInfo.buffer == nullptr ||
+    (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)) {
+    IMAGE_LOGE("Destination buffer is too small, need:%{public}zu actual:%{public}u",
+        midBufferSize, destInfo.bufferSize);
+    return false;
+}
+```
+
+---
+
 ## 审计范围、误报与负结果
 
 一份漏洞报告只列"找到了什么"是不够的——**审过但判为安全的部分同样需要交代**，否则无法判断覆盖范围，也无法验证结论的可靠性。本节记录本次工作中排除掉的方向及其理由。
@@ -7132,7 +7320,7 @@ if (srcDataInfo.stride != 0) {
 
 ## 附录一：公开 CVE 补充回验（9 条，2026-12-15）
 
-正文 58 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
+正文 60 个案例之外，对 ffmpeg 剩余候选又核了一轮：13 条 `gap_candidate` + libxml2 1 条，共 14 条。
 判定口径同正文既有条目——**漏洞代码在位 + 上游修复签名不在树内** 才算成立（源级）。
 
 **确认成立 9 条**（均为 ffmpeg，证据层级：源级，无可执行 PoC）：

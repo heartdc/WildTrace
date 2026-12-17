@@ -53,9 +53,9 @@
   },
   "branch_evidence": {
     "master": {
-      "verdict": "affected",
-      "source_commit": "a4882ad72459e9ae7b8373c681c0f4bafab7781f",
-      "reference": "docs/analysis/UDMF_REAL_LIBRARY_CONFIRM_20261009.md（真库构建 317/317 全绿，case3 tag=NULL SIGSEGV run.exit=139；evidence zip sha256 a70accc94eefb4467d434a220b39cf39c78d35f35614e67d8cbc4a61faea14df）"
+      "verdict": "fixed",
+      "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
+      "reference": "2026-12-17 实证：gitcode master（770f3433）unified_data_ffi.cpp L134 改为 `prop->tag = properties.tag == nullptr ? \"\" : properties.tag;`（不再用 char* 构造 std::string），FfiUDMFSetProperties 传 tag=NULL 不再崩溃；同时四个 free 函数补齐判空 → 已修复（fixed）。"
     },
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
