@@ -51,31 +51,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 8857B sha256:c0c417d1711b，与 master 不同（旧版源码）；vf_swaprect.c L214 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 8591B sha256:085f7b23d4c9，与 master 不同（旧版源码）；vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 8591B sha256:085f7b23d4c9，与 master 不同（旧版源码）；vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 8591B sha256:085f7b23d4c9，与 master 不同（旧版源码）；vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 9085B sha256:8a5c106246f3，与已核验树 master 逐字节一致；vf_swaprect.c L223 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "case_id": "ffmpeg_swaprect_temp_row_oob",

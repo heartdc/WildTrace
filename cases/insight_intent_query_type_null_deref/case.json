@@ -54,14 +54,28 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 取 services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp 返回 404（该分支无此文件/QueryEntity 特性）→ 未引入。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码复核：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 services/abilitymgr/src/insight_intent_execute_manager.cpp（10029B，sha256:485784b6775f）存在，但 QueryEntity / InsightIntentQueryParam / CheckEntityQueryable / CheckAndUpdateQueryEntityParam 命中 0 次（旧记录 404 系路径差异：该分支无 insight_intent/ 子目录）→ QueryEntity 特性未引入 → not_affected。",
+      "tier": "probe",
+      "tree_check": {
+        "file_exists": true,
+        "size": 10029,
+        "sha256": "485784b6775ff8fe59b160b7857bb8f5b455c1d813a951ee198af2701a7ed2ae",
+        "symbol_hits": 0,
+        "url": "https://gitee.com/openharmony/ability_ability_runtime/raw/OpenHarmony-4.1-Release/services/abilitymgr/src/insight_intent_execute_manager.cpp"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同路径 raw 404（特性未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码复核：gitee ability_ability_runtime@OpenHarmony-5.0-Release 的 services/abilitymgr/src/insight_intent_execute_manager.cpp（11243B，sha256:05b5a50a5969）存在，但 QueryEntity / InsightIntentQueryParam / CheckEntityQueryable / CheckAndUpdateQueryEntityParam 命中 0 次（旧记录 404 系路径差异：该分支无 insight_intent/ 子目录）→ QueryEntity 特性未引入 → not_affected。",
+      "tier": "probe",
+      "tree_check": {
+        "file_exists": true,
+        "size": 11243,
+        "sha256": "05b5a50a59698d2e44328526f38897696758ca90b8f5699c11ce1328c7555092",
+        "symbol_hits": 0,
+        "url": "https://gitee.com/openharmony/ability_ability_runtime/raw/OpenHarmony-5.0-Release/services/abilitymgr/src/insight_intent_execute_manager.cpp"
+      }
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",

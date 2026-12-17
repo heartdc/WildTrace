@@ -52,31 +52,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4697B sha256:d0227a9173c4，与 master 不同（旧版源码）；dvbsub_parser.c L108 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4654B sha256:5b1433f23eef，与已核验树 master 逐字节一致；dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4654B sha256:5b1433f23eef，与已核验树 master 逐字节一致；dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4654B sha256:5b1433f23eef，与已核验树 master 逐字节一致；dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4654B sha256:5b1433f23eef，与已核验树 master 逐字节一致；dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "case_id": "ffmpeg_dvbsub_parser_capacity_overflow",

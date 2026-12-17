@@ -31,14 +31,24 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-        "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_application_context_ffi.cpp raw 404（无该文件）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_application_context_ffi.cpp raw 404（无该文件）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 3435 个 blob，无匹配「frameworks/cj/ffi/cj_application_context_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 3435,
+          "absent": "frameworks/cj/ffi/cj_application_context_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
-        "reference": "2026-12-16 实证：gitee 5.0-Release 同路径 raw 404（ApplicationContext CJ FFI 未引入该分支）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee 5.0-Release 同路径 raw 404（ApplicationContext CJ FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 4971 个 blob，无匹配「frameworks/cj/ffi/cj_application_context_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 4971,
+          "absent": "frameworks/cj/ffi/cj_application_context_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-5.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
@@ -78,6 +88,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -114,8 +125,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-        "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 3435 个 blob，无匹配「frameworks/cj/ffi/cj_want_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 3435,
+          "absent": "frameworks/cj/ffi/cj_want_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
@@ -161,6 +177,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -197,8 +214,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-        "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 3435 个 blob，无匹配「frameworks/cj/ffi/cj_want_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 3435,
+          "absent": "frameworks/cj/ffi/cj_want_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
@@ -244,6 +266,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -327,6 +350,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 1,
       "pin": 0
     }
@@ -410,6 +434,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -493,6 +518,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -576,6 +602,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -612,20 +639,35 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
-        "reference": "2026-12-16 实证：gitee bundlemanager_bundle_framework@OpenHarmony-4.1-Release 的 interfaces/kits 只有 js/native（无 cj 目录；zip_ffi.cpp raw 404）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee bundlemanager_bundle_framework@OpenHarmony-4.1-Release 的 interfaces/kits 只有 js/native（无 cj 目录；zip_ffi.cpp raw 404）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 4501 个 blob，无匹配「interfaces/kits/cj」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 4501,
+          "absent": "interfaces/kits/cj",
+          "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
-        "reference": "2026-12-16 实证：gitee 5.0-Release 的 interfaces/kits/cj/src/zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp 均 raw 404（该分支 CJ 层无这组 zlib FFI 文件）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee 5.0-Release 的 interfaces/kits/cj/src/zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp 均 raw 404（该分支 CJ 层无这组 zlib FFI 文件）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 5479 个 blob，无匹配「zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 5479,
+          "absent": "zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-5.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "not_affected",
         "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
-        "reference": "2026-12-16 实证：gitee 5.1.0-Release zip_ffi.cpp 3578B 使用旧签名 FfiBundleManagerCompressFile(CArrUI8,...)，无 errCode 指针；gzip_ffi.cpp / checksum_ffi.cpp raw 404 → 缺陷形态不在位，not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee 5.1.0-Release zip_ffi.cpp 3578B 使用旧签名 FfiBundleManagerCompressFile(CArrUI8,...)，无 errCode 指针；gzip_ffi.cpp / checksum_ffi.cpp raw 404 → 缺陷形态不在位，not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.1.0-Release?recursive=1 共 6438 个 blob，无匹配「gzip_ffi.cpp、checksum_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 6438,
+          "absent": "gzip_ffi.cpp、checksum_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-5.1.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
@@ -659,6 +701,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 2,
       "pin": 0
     }
@@ -742,6 +785,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 1,
       "pin": 0
     }
@@ -825,6 +869,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -861,8 +906,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "353ae11373a88129441cbd99da722644f719ea71",
-        "reference": "2026-12-15 实证：gitee applications_calendar_data@OpenHarmony-4.1-Release 无 calendarmanager/cj 目录/文件（404），CJ FFI 桥接层未引入 → 不受影响。",
-        "tier": "probe"
+        "reference": "2026-12-15 实证：gitee applications_calendar_data@OpenHarmony-4.1-Release 无 calendarmanager/cj 目录/文件（404），CJ FFI 桥接层未引入 → 不受影响；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 190 个 blob，无匹配「calendarmanager/cj」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 190,
+          "absent": "calendarmanager/cj",
+          "api": "https://gitee.com/api/v5/repos/openharmony/applications_calendar_data/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
@@ -908,6 +958,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 2,
       "pin": 0
     }
@@ -991,6 +1042,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 5,
       "pin": 0
     }
@@ -1034,47 +1086,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_cjson raw cJSON_Utils.c 40729B sha256:c405ae37f92d，与 master 不同（旧版源码）；cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_cjson raw cJSON_Utils.c 41230B sha256:9cdd62376a8e，与 master 不同（旧版源码）；cJSON_Utils.c L1345 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_cjson raw cJSON_Utils.c 41230B sha256:9cdd62376a8e，与 master 不同（旧版源码）；cJSON_Utils.c L1345 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_cjson raw cJSON_Utils.c 40736B sha256:bf3092696763，与 master 不同（旧版源码）；cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_cjson raw cJSON_Utils.c 40736B sha256:bf3092696763，与已核验树 master 逐字节一致；cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "reproduced"
     },
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -1110,8 +1163,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "8edb59c85a7947b515d80789dd5a37c4a44b4bc8",
-        "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 的 interfaces/kits/cj/color_manager/color_mgr_ffi.cpp 不存在（raw 404；CJ color manager FFI 未引入该分支）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 的 interfaces/kits/cj/color_manager/color_mgr_ffi.cpp 不存在（raw 404；CJ color manager FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 3021 个 blob，无匹配「color_mgr_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 3021,
+          "absent": "color_mgr_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/graphic_graphic_2d/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
@@ -1157,6 +1215,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -1193,8 +1252,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "49a66219adac6134b350f8c3fa1bb374b2a7e0bf",
-        "reference": "2026-12-16 实证：gitee notification_common_event_service@OpenHarmony-4.1-Release 的 interfaces/kits 只有 napi（无 cj 目录，404），CJ FFI 层未引入 → 不受影响。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee notification_common_event_service@OpenHarmony-4.1-Release 的 interfaces/kits 只有 napi（无 cj 目录，404），CJ FFI 层未引入 → 不受影响；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 347 个 blob，无匹配「interfaces/kits/cj」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 347,
+          "absent": "interfaces/kits/cj",
+          "api": "https://gitee.com/api/v5/repos/openharmony/notification_common_event_service/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
@@ -1240,6 +1304,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -1283,47 +1348,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/vtls/vtls.c 54957B sha256:c3a80a723ed1，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（Curl_ssl_config_matches 字段枚举缺项在位）；urldata.h L312 含 native_ca_store 字段、setopt.c L2408 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/vtls/vtls.c 59741B sha256:e4bbfa220a85，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L319 含 native_ca_store 字段、setopt.c L2376 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/vtls/vtls.c 60045B sha256:ec9bd429a224，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L337 含 native_ca_store 字段、setopt.c L2367 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/vtls/vtls.c 60240B sha256:9893ef0410ac，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L339 含 native_ca_store 字段、setopt.c L2381 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_curl raw lib/vtls/vtls.c 61595B sha256:c29fb3ad7b0c，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L339 含 native_ca_store 字段、setopt.c L2409 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -1366,47 +1432,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/cookie.c 50695B sha256:b0bfcf3d0103，与 master 不同（旧版源码）；cookie.c L1043 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/cookie.c 50545B sha256:45075d362c13，与 master 不同（旧版源码）；cookie.c L1039 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/cookie.c 50317B sha256:c8cd42b0f97d，与 master 不同（旧版源码）；cookie.c L1042 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/cookie.c 50317B sha256:c8cd42b0f97d，与 master 不同（旧版源码）；cookie.c L1042 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_curl raw lib/cookie.c 50723B sha256:ea7c6a40807e，与 master 不同（旧版源码）；cookie.c L1049 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -1489,6 +1556,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 5,
       "pin": 0
     }
@@ -1572,6 +1640,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 2,
       "pin": 0
     }
@@ -1615,47 +1684,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 61048B sha256:2ca861489d15，与 master 不同（旧版源码）；cfhd.c L968/L1009 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1048 为既有 level-3 校验） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 60962B sha256:750992f846a7，与 master 不同（旧版源码）；cfhd.c L965/L1006 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1045 为既有 level-3 校验） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 61127B sha256:82512ff20bcd，与 master 不同（旧版源码）；cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 61127B sha256:82512ff20bcd，与 master 不同（旧版源码）；cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 60994B sha256:41bce211c614，与已核验树 master 逐字节一致；cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -1698,47 +1768,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4697B sha256:d0227a9173c4，与 master 不同（旧版源码）；dvbsub_parser.c L108 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4654B sha256:5b1433f23eef，与已核验树 master 逐字节一致；dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4654B sha256:5b1433f23eef，与已核验树 master 逐字节一致；dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4654B sha256:5b1433f23eef，与已核验树 master 逐字节一致；dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/dvbsub_parser.c 4654B sha256:5b1433f23eef，与已核验树 master 逐字节一致；dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -1781,47 +1852,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14590B sha256:40590ff141c5，与 master 不同（旧版源码）；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14377B sha256:97b17fb8b2db，与 master 不同（旧版源码）；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14377B sha256:97b17fb8b2db，与 master 不同（旧版源码）；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14377B sha256:97b17fb8b2db，与 master 不同（旧版源码）；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14322B sha256:f31d360b36f1，与已核验树 master 逐字节一致；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -1864,47 +1936,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_hqdn3d.c 13913B sha256:3270b338e250，与 master 不同（旧版源码）；vf_hqdn3d.c L275 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_hqdn3d.c 13616B sha256:32a6c6fdbfe7，与 master 不同（旧版源码）；vf_hqdn3d.c L268 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_hqdn3d.c 13616B sha256:32a6c6fdbfe7，与 master 不同（旧版源码）；vf_hqdn3d.c L268 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_hqdn3d.c 13616B sha256:32a6c6fdbfe7，与 master 不同（旧版源码）；vf_hqdn3d.c L268 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavfilter/vf_hqdn3d.c 13518B sha256:96295456fed5，与已核验树 master 逐字节一致；vf_hqdn3d.c L269 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -1946,48 +2019,69 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "OpenHarmony-4.1-Release",
-        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 7487 个 blob，无匹配「libavformat/iamf_parse.c」的路径（排除单次 raw 404 误判）。",
+        "tier": "branch_src",
+        "tree_check": {
+          "blobs": 7487,
+          "absent": "libavformat/iamf_parse.c",
+          "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "OpenHarmony-5.0-Release",
-        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 7927 个 blob，无匹配「libavformat/iamf_parse.c」的路径（排除单次 raw 404 误判）。",
+        "tier": "branch_src",
+        "tree_check": {
+          "blobs": 7927,
+          "absent": "libavformat/iamf_parse.c",
+          "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "not_affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
-        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.1.0-Release?recursive=1 共 7929 个 blob，无匹配「libavformat/iamf_parse.c」的路径（排除单次 raw 404 误判）。",
+        "tier": "branch_src",
+        "tree_check": {
+          "blobs": 7929,
+          "absent": "libavformat/iamf_parse.c",
+          "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.1.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "not_affected",
         "source_commit": "OpenHarmony-6.0-Release",
-        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-6.0-Release?recursive=1 共 7929 个 blob，无匹配「libavformat/iamf_parse.c」的路径（排除单次 raw 404 误判）。",
+        "tier": "branch_src",
+        "tree_check": {
+          "blobs": 7929,
+          "absent": "libavformat/iamf_parse.c",
+          "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-6.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavformat/iamf_parse.c 39292B sha256:9cc739b5b59e，与已核验树 master 逐字节一致；iamf_parse.c L864 count_label 由 ffio_read_leb 读入后直接 av_calloc，无剩余字节数校验（畸形 OBU 无界分配路径在位） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 2,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "reproduced"
     },
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
-      "probe": 1,
+      "branch_src": 1,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -2030,47 +2124,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24576B sha256:ab29974a5c71，与 master 不同（旧版源码）；lcldec.c 单块 mszh/zlib 路径对解压长度严格校验（expected≠total_out 直接报错），与 master 短返回形态不同；但 FLAG_MULTITHREAD 路径（L266 起）按包头 mthread_outlen 两段解压后不校验 2×outlen==decomp_size，仍以 len=decomp_size 使用 decomp_buf，尾部未清零 → 同根（尾部未初始化）形态在位 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24947B sha256:4f2ba0e4b057，与 master 不同（旧版源码）；lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24947B sha256:4f2ba0e4b057，与 master 不同（旧版源码）；lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24947B sha256:4f2ba0e4b057，与 master 不同（旧版源码）；lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24920B sha256:2a9a8f5c7486，与已核验树 master 逐字节一致；lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=在位） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -2113,47 +2208,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22702B sha256:51ad72e6ac01，与 master 不同（旧版源码）；nvdec.c ff_nvdec_start_frame_sep_ref（L601）fail 路径（L630）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22719B sha256:1479e3573e92，与 master 不同（旧版源码）；nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22719B sha256:1479e3573e92，与 master 不同（旧版源码）；nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22719B sha256:1479e3573e92，与 master 不同（旧版源码）；nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22660B sha256:733f78ae0a05，与已核验树 master 逐字节一致；nvdec.c ff_nvdec_start_frame_sep_ref（L599）fail 路径（L628）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -2195,48 +2291,69 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "OpenHarmony-4.1-Release",
-        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 7487 个 blob，无匹配「libavfilter/vf_quirc.c」的路径（排除单次 raw 404 误判）。",
+        "tier": "branch_src",
+        "tree_check": {
+          "blobs": 7487,
+          "absent": "libavfilter/vf_quirc.c",
+          "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "OpenHarmony-5.0-Release",
-        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 7927 个 blob，无匹配「libavfilter/vf_quirc.c」的路径（排除单次 raw 404 误判）。",
+        "tier": "branch_src",
+        "tree_check": {
+          "blobs": 7927,
+          "absent": "libavfilter/vf_quirc.c",
+          "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "not_affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
-        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.1.0-Release?recursive=1 共 7929 个 blob，无匹配「libavfilter/vf_quirc.c」的路径（排除单次 raw 404 误判）。",
+        "tier": "branch_src",
+        "tree_check": {
+          "blobs": 7929,
+          "absent": "libavfilter/vf_quirc.c",
+          "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.1.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "not_affected",
         "source_commit": "OpenHarmony-6.0-Release",
-        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-6.0-Release?recursive=1 共 7929 个 blob，无匹配「libavfilter/vf_quirc.c」的路径（排除单次 raw 404 误判）。",
+        "tier": "branch_src",
+        "tree_check": {
+          "blobs": 7929,
+          "absent": "libavfilter/vf_quirc.c",
+          "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-6.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavfilter/vf_quirc.c 5500B sha256:380b527a632e，与已核验树 master 逐字节一致；vf_quirc.c L102 filter_frame 直接 av_image_copy_plane 拷贝当前帧，未见尺寸变化时 quirc_resize（配置尺寸 quirc 缓冲复用） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 2,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 1,
+      "branch_src": 1,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -2279,47 +2396,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 13121B sha256:e4696780a2fd，与 master 不同（旧版源码）；rscc.c L307 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 12723B sha256:571452357307，与 master 不同（旧版源码）；rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 12723B sha256:571452357307，与 master 不同（旧版源码）；rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 12723B sha256:571452357307，与 master 不同（旧版源码）；rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 12812B sha256:2b516244c58a，与已核验树 master 逐字节一致；rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "reproduced"
     },
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -2362,47 +2480,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 8857B sha256:c0c417d1711b，与 master 不同（旧版源码）；vf_swaprect.c L214 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 8591B sha256:085f7b23d4c9，与 master 不同（旧版源码）；vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 8591B sha256:085f7b23d4c9，与 master 不同（旧版源码）；vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 8591B sha256:085f7b23d4c9，与 master 不同（旧版源码）；vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavfilter/vf_swaprect.c 9085B sha256:8a5c106246f3，与已核验树 master 逐字节一致；vf_swaprect.c L223 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -2445,47 +2564,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25164B sha256:849f68c343fc，与 master 不同（旧版源码）；ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25176B sha256:02df9f02df8f，与 master 不同（旧版源码）；ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25176B sha256:02df9f02df8f，与 master 不同（旧版源码）；ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25176B sha256:02df9f02df8f，与 master 不同（旧版源码）；ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25222B sha256:d0afbfafaeb9，与已核验树 master 逐字节一致；ty.c L576 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "reproduced"
     },
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -2528,47 +2648,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 14796B sha256:4c3bc290cf1d，与 master 不同（旧版源码）；wmaenc.c L64/L71 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 15120B sha256:090c84a3b769，与 master 不同（旧版源码）；wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 15120B sha256:090c84a3b769，与 master 不同（旧版源码）；wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 15120B sha256:090c84a3b769，与 master 不同（旧版源码）；wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 15347B sha256:7ad798557d3e，与已核验树 master 逐字节一致；wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "source"
     },
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -2651,6 +2772,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -2734,6 +2856,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -2817,6 +2940,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -2853,8 +2977,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp raw 404（CJ 层未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp raw 404（CJ 层未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 481 个 blob，无匹配「image_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 481,
+          "absent": "image_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
@@ -2900,6 +3029,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -2936,8 +3066,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp 不存在（raw 404；CJ 图像 FFI 未引入该分支）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp 不存在（raw 404；CJ 图像 FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 481 个 blob，无匹配「image_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 481,
+          "absent": "image_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
@@ -2983,6 +3118,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -3019,8 +3155,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp raw 404（converter 未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp raw 404（converter 未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 481 个 blob，无匹配「image_format_convert.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 481,
+          "absent": "image_format_convert.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
@@ -3066,6 +3207,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 2,
       "pin": 0
     }
@@ -3102,8 +3244,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/innerkitsimpl/converter/src 只有 basic_transformer.cpp/matrix.cpp/pixel_convert.cpp/post_proc.cpp/scan_line_filter.cpp，无 image_format_convert_utils.cpp（raw 404）→ 未引入。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/innerkitsimpl/converter/src 只有 basic_transformer.cpp/matrix.cpp/pixel_convert.cpp/post_proc.cpp/scan_line_filter.cpp，无 image_format_convert_utils.cpp（raw 404）→ 未引入；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 481 个 blob，无匹配「image_format_convert_utils.cpp、image_format_convert.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 481,
+          "absent": "image_format_convert_utils.cpp、image_format_convert.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
@@ -3149,6 +3296,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -3185,8 +3333,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-        "reference": "2026-12-17 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 481 个 blob，无匹配「image_format_convert_utils.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 481,
+          "absent": "image_format_convert_utils.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
@@ -3232,6 +3385,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -3268,8 +3422,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp / image_format_convert.cpp raw 404（converter 未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp / image_format_convert.cpp raw 404（converter 未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 481 个 blob，无匹配「image_format_convert.cpp、image_format_convert_utils.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 481,
+          "absent": "image_format_convert.cpp、image_format_convert_utils.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
@@ -3315,6 +3474,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -3351,8 +3511,13 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp / image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp / image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 481 个 blob，无匹配「image_format_convert.cpp、image_format_convert_utils.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 481,
+          "absent": "image_format_convert.cpp、image_format_convert_utils.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
@@ -3398,6 +3563,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 1,
       "pin": 0
     }
@@ -3434,14 +3600,28 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-        "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 取 services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp 返回 404（该分支无此文件/QueryEntity 特性）→ 未引入。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码复核：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 services/abilitymgr/src/insight_intent_execute_manager.cpp（10029B，sha256:485784b6775f）存在，但 QueryEntity / InsightIntentQueryParam / CheckEntityQueryable / CheckAndUpdateQueryEntityParam 命中 0 次（旧记录 404 系路径差异：该分支无 insight_intent/ 子目录）→ QueryEntity 特性未引入 → not_affected。",
+        "tier": "probe",
+        "tree_check": {
+          "file_exists": true,
+          "size": 10029,
+          "sha256": "485784b6775ff8fe59b160b7857bb8f5b455c1d813a951ee198af2701a7ed2ae",
+          "symbol_hits": 0,
+          "url": "https://gitee.com/openharmony/ability_ability_runtime/raw/OpenHarmony-4.1-Release/services/abilitymgr/src/insight_intent_execute_manager.cpp"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
-        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同路径 raw 404（特性未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 源码复核：gitee ability_ability_runtime@OpenHarmony-5.0-Release 的 services/abilitymgr/src/insight_intent_execute_manager.cpp（11243B，sha256:05b5a50a5969）存在，但 QueryEntity / InsightIntentQueryParam / CheckEntityQueryable / CheckAndUpdateQueryEntityParam 命中 0 次（旧记录 404 系路径差异：该分支无 insight_intent/ 子目录）→ QueryEntity 特性未引入 → not_affected。",
+        "tier": "probe",
+        "tree_check": {
+          "file_exists": true,
+          "size": 11243,
+          "sha256": "05b5a50a59698d2e44328526f38897696758ca90b8f5699c11ce1328c7555092",
+          "symbol_hits": 0,
+          "url": "https://gitee.com/openharmony/ability_ability_runtime/raw/OpenHarmony-5.0-Release/services/abilitymgr/src/insight_intent_execute_manager.cpp"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "not_affected",
@@ -3481,6 +3661,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 1,
       "pin": 0
     }
@@ -3564,6 +3745,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
+      "branch_src": 0,
       "probe": 5,
       "pin": 0
     }
@@ -3647,6 +3829,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -3683,14 +3866,24 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "b680c019b85543cea32d6e82b8b1e14404c3f05c",
-        "reference": "2026-12-16 实证：gitee communication_ipc@OpenHarmony-4.1-Release 的 interfaces/innerkits/cj/src/message_sequence_impl.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee communication_ipc@OpenHarmony-4.1-Release 的 interfaces/innerkits/cj/src/message_sequence_impl.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 473 个 blob，无匹配「message_sequence_impl.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 473,
+          "absent": "message_sequence_impl.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/communication_ipc/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "7b0ed5630bb026f338a5bd4c7ef6870de617766a",
-        "reference": "2026-12-16 实证：gitee 5.0-Release 同文件 raw 404（CJ FFI 未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee 5.0-Release 同文件 raw 404（CJ FFI 未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 498 个 blob，无匹配「message_sequence_impl.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 498,
+          "absent": "message_sequence_impl.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/communication_ipc/git/trees/OpenHarmony-5.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
@@ -3730,6 +3923,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -3813,6 +4007,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }
@@ -3896,6 +4091,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 1,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -3939,47 +4135,48 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-4.1-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 19963B sha256:0480dff3439f，与 master 不同（旧版源码）；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 19963B sha256:0480dff3439f，与 master 不同（旧版源码）；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-5.1.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 19963B sha256:0480dff3439f，与 master 不同（旧版源码）；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v6.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-6.0-Release",
         "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 19963B sha256:0480dff3439f，与 master 不同（旧版源码）；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       },
       "OpenHarmony-v7.0-Release": {
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 20122B sha256:65f3484aa81b，与已核验树 master 逐字节一致；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-        "tier": "probe"
+        "tier": "branch_src"
       }
     },
     "affected_count": 6,
     "unknown_count": 0,
     "branch_tiers": {
-      "OpenHarmony-v4.1-Release": "probe",
-      "OpenHarmony-v5.0-Release": "probe",
-      "OpenHarmony-v5.1-Release": "probe",
-      "OpenHarmony-v6.0-Release": "probe",
-      "OpenHarmony-v7.0-Release": "probe",
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
       "master": "reproduced"
     },
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
-      "probe": 5,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
@@ -4062,6 +4259,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -4145,6 +4343,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 1,
       "pin": 0
     }
@@ -4228,6 +4427,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -4311,6 +4511,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 5,
       "pin": 0
     }
@@ -4394,6 +4595,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 2,
       "pin": 0
     }
@@ -4430,14 +4632,24 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
-        "reference": "2026-12-17 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_data_ffi.cpp raw 404（CJ 层未引入）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_data_ffi.cpp raw 404（CJ 层未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 155 个 blob，无匹配「unified_data_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 155,
+          "absent": "unified_data_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
-        "reference": "2026-12-17 实证：gitee 5.0-Release 同路径 raw 404（无 UDMF CJ FFI）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-17 实证：gitee 5.0-Release 同路径 raw 404（无 UDMF CJ FFI）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 195 个 blob，无匹配「unified_data_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 195,
+          "absent": "unified_data_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-5.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "not_affected",
@@ -4477,6 +4689,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 2,
       "pin": 0
     }
@@ -4560,6 +4773,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 2,
       "pin": 0
     }
@@ -4596,14 +4810,24 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
-        "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404；CJ record FFI 未引入该分支）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404；CJ record FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 155 个 blob，无匹配「unified_record_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 155,
+          "absent": "unified_record_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
-        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 195 个 blob，无匹配「unified_record_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 195,
+          "absent": "unified_record_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-5.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "not_affected",
@@ -4643,6 +4867,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 2,
       "pin": 0
     }
@@ -4679,14 +4904,24 @@
       "OpenHarmony-v4.1-Release": {
         "verdict": "not_affected",
         "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
-        "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 155 个 blob，无匹配「unified_record_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 155,
+          "absent": "unified_record_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-4.1-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.0-Release": {
         "verdict": "not_affected",
         "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
-        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。",
-        "tier": "probe"
+        "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 195 个 blob，无匹配「unified_record_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+        "tier": "probe",
+        "tree_check": {
+          "blobs": 195,
+          "absent": "unified_record_ffi.cpp",
+          "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-5.0-Release?recursive=1"
+        }
       },
       "OpenHarmony-v5.1-Release": {
         "verdict": "affected",
@@ -4726,6 +4961,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -4809,6 +5045,7 @@
     "tier_counts": {
       "reproduced": 0,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -4892,6 +5129,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 3,
       "pin": 0
     }
@@ -4975,6 +5213,7 @@
     "tier_counts": {
       "reproduced": 1,
       "source": 0,
+      "branch_src": 0,
       "probe": 4,
       "pin": 0
     }

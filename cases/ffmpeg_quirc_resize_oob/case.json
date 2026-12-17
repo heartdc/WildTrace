@@ -70,32 +70,52 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-4.1-Release",
-      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 7487 个 blob，无匹配「libavfilter/vf_quirc.c」的路径（排除单次 raw 404 误判）。",
+      "tier": "branch_src",
+      "tree_check": {
+        "blobs": 7487,
+        "absent": "libavfilter/vf_quirc.c",
+        "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-5.0-Release",
-      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 7927 个 blob，无匹配「libavfilter/vf_quirc.c」的路径（排除单次 raw 404 误判）。",
+      "tier": "branch_src",
+      "tree_check": {
+        "blobs": 7927,
+        "absent": "libavfilter/vf_quirc.c",
+        "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
-      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.1.0-Release?recursive=1 共 7929 个 blob，无匹配「libavfilter/vf_quirc.c」的路径（排除单次 raw 404 误判）。",
+      "tier": "branch_src",
+      "tree_check": {
+        "blobs": 7929,
+        "absent": "libavfilter/vf_quirc.c",
+        "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.1.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-6.0-Release",
-      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-6.0-Release?recursive=1 共 7929 个 blob，无匹配「libavfilter/vf_quirc.c」的路径（排除单次 raw 404 误判）。",
+      "tier": "branch_src",
+      "tree_check": {
+        "blobs": 7929,
+        "absent": "libavfilter/vf_quirc.c",
+        "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-6.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavfilter/vf_quirc.c 5500B sha256:380b527a632e，与已核验树 master 逐字节一致；vf_quirc.c L102 filter_frame 直接 av_image_copy_plane 拷贝当前帧，未见尺寸变化时 quirc_resize（配置尺寸 quirc 缓冲复用） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "case_id": "ffmpeg_quirc_resize_oob",

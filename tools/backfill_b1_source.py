@@ -147,7 +147,7 @@ def main(apply=False):
                                      'verdict': 'not_affected', 'finding': 'raw 404：该分支无此文件，符号未引入'}
                 ref = (f"2026-12-17 源码核验：{e['urls'][primary]} 返回 404（该分支无 {primary}，符号未引入）"
                        f"→ not_affected。")
-                updates.setdefault(cid, {})[b] = ('not_affected', 'probe', ref)
+                updates.setdefault(cid, {})[b] = ('not_affected', 'branch_src', ref)
                 continue
             fi = files[primary]
             same = e['same_as_master'] and all(
@@ -162,7 +162,7 @@ def main(apply=False):
             note = '与已核验树 master 逐字节一致' if same else '与 master 不同（旧版源码）'
             ref = (f"2026-12-17 源码核验：{e['urls'][primary].split('//')[1].split('/raw/')[0]} raw {primary} "
                    f"{fi['size']}B sha256:{fi['sha256'][:12]}，{note}；{fnd} → {verdict}。")
-            updates.setdefault(cid, {})[b] = (verdict, 'probe', ref)
+            updates.setdefault(cid, {})[b] = (verdict, 'branch_src', ref)
         manifest['cases'][cid] = ce
     OUT.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf-8')
     print('wrote', OUT, 'cells:', sum(len(v) for v in updates.values()))

@@ -241,13 +241,17 @@ def read_case(case_dir: Path, kb_records: dict | None = None) -> dict:
                 pinned = (OH_BRANCHES.get(branch) or {}).get(ctype, "")
                 return (f"🔴 affected（版本推定：manifest@{branch} 钉住 {ctype} "
                         f"{pinned}，该版本在缺陷区间内；未做分支源码核验）")
+            if tier == "branch_src":
+                return "🔴 affected（分支源码核验：该分支 raw 源码 sha256 固化且漏洞形态在位）"
             if tier == "probe":
-                return "🔴 affected（分支源码核验：该分支源码漏洞形态在位）"
+                return "🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）"
             return branch_labels["affected"]
         if verdict == "not_affected" and tier == "pin":
             return "— not_affected（版本推定：该分支基线版本早于引入）"
+        if verdict == "not_affected" and tier == "branch_src":
+            return "— not_affected（分支源码核验：分支树无该文件/符号，raw 亦 404）"
         if verdict == "not_affected" and tier == "probe":
-            return "— not_affected（分支源码核验：该分支源码未见缺陷形态）"
+            return "— not_affected（符号探测：该分支源码无该文件或漏洞符号）"
         return branch_labels.get(verdict, "")
     prediction_labels = {
         "affected": "🔴 预测可能受影响（上游范围覆盖该基线）",

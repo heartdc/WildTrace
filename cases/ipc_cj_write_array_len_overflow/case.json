@@ -50,14 +50,24 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "b680c019b85543cea32d6e82b8b1e14404c3f05c",
-      "reference": "2026-12-16 实证：gitee communication_ipc@OpenHarmony-4.1-Release 的 interfaces/innerkits/cj/src/message_sequence_impl.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee communication_ipc@OpenHarmony-4.1-Release 的 interfaces/innerkits/cj/src/message_sequence_impl.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 473 个 blob，无匹配「message_sequence_impl.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 473,
+        "absent": "message_sequence_impl.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/communication_ipc/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "7b0ed5630bb026f338a5bd4c7ef6870de617766a",
-      "reference": "2026-12-16 实证：gitee 5.0-Release 同文件 raw 404（CJ FFI 未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee 5.0-Release 同文件 raw 404（CJ FFI 未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 498 个 blob，无匹配「message_sequence_impl.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 498,
+        "absent": "message_sequence_impl.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/communication_ipc/git/trees/OpenHarmony-5.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",

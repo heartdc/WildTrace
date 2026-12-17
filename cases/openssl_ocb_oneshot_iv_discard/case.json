@@ -56,31 +56,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 19963B sha256:0480dff3439f，与 master 不同（旧版源码）；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 19963B sha256:0480dff3439f，与 master 不同（旧版源码）；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 19963B sha256:0480dff3439f，与 master 不同（旧版源码）；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 19963B sha256:0480dff3439f，与 master 不同（旧版源码）；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_openssl raw providers/implementations/ciphers/cipher_aes_ocb.c 20122B sha256:65f3484aa81b，与已核验树 master 逐字节一致；cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "case_id": "openssl_ocb_oneshot_iv_discard",

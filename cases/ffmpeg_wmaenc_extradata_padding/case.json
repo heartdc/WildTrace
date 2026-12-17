@@ -52,31 +52,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 14796B sha256:4c3bc290cf1d，与 master 不同（旧版源码）；wmaenc.c L64/L71 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 15120B sha256:090c84a3b769，与 master 不同（旧版源码）；wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 15120B sha256:090c84a3b769，与 master 不同（旧版源码）；wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 15120B sha256:090c84a3b769，与 master 不同（旧版源码）；wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/wmaenc.c 15347B sha256:7ad798557d3e，与已核验树 master 逐字节一致；wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "case_id": "ffmpeg_wmaenc_extradata_padding",

@@ -56,31 +56,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_cjson raw cJSON_Utils.c 40729B sha256:c405ae37f92d，与 master 不同（旧版源码）；cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_cjson raw cJSON_Utils.c 41230B sha256:9cdd62376a8e，与 master 不同（旧版源码）；cJSON_Utils.c L1345 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_cjson raw cJSON_Utils.c 41230B sha256:9cdd62376a8e，与 master 不同（旧版源码）；cJSON_Utils.c L1345 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_cjson raw cJSON_Utils.c 40736B sha256:bf3092696763，与 master 不同（旧版源码）；cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_cjson raw cJSON_Utils.c 40736B sha256:bf3092696763，与已核验树 master 逐字节一致；cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "cve_reference": "CVE-2026-87933",

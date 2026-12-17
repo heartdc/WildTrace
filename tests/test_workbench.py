@@ -242,7 +242,7 @@ class WebTests(unittest.TestCase):
 
     def test_case_assets_and_complete_report_flags(self):
         cases = self.client.get("/api/cases").json()
-        self.assertEqual(len(cases), 20)
+        self.assertEqual(len(cases), len(list((Path(__file__).resolve().parents[1] / "cases").glob("*/case.json"))))
         self.assertTrue(all(c["description"] != "见 case.json" for c in cases))
         hi = next(c for c in cases if c["id"] == "hiappevent_ffi_watcher_null_filter")
         self.assertTrue(

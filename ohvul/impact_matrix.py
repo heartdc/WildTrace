@@ -210,8 +210,9 @@ def affected_range_verdict(entries, baseline):
     return 'unknown'
 
 
-TIER_KEYS = ("reproduced", "source", "probe", "pin")
-TIER_LABELS = {"reproduced": "运行实证", "source": "源码实证", "probe": "分支源码核验", "pin": "版本推定"}
+TIER_KEYS = ("reproduced", "source", "branch_src", "probe", "pin")
+TIER_LABELS = {"reproduced": "运行实证", "source": "源码实证",
+               "branch_src": "分支源码核验", "probe": "符号探测", "pin": "版本推定"}
 
 
 def evidence_tier(record: dict, branch: str) -> str | None:
@@ -219,15 +220,17 @@ def evidence_tier(record: dict, branch: str) -> str | None:
 
     reproduced — master tree with runtime reproduction (real/rebuilt/equivalent lib)
     source     — master tree verified by three-sided source comparison (no run)
-    probe      — branch source fetched and the vulnerable construct checked
-                 (byte-identical to the verified tree, or shape present/absent)
+    branch_src — third-party branch raw file: sha256 pinned + vulnerable shape
+                 checked (2026-12-17 B1 backfill; see BRANCH_SOURCE_VERIFY)
+    probe      — branch raw source checked for the vulnerable symbol/shape
+                 (file size + line numbers recorded, no whole-file sha256)
     pin        — manifest pin -> README version -> kb range only; never a final
                  affected verdict since backports do not bump the version
 
-    The first two are empirical (实证级); probe is branch-source verification;
-    pin is version inference.  Tiers are read from the explicit ``tier`` field
-    written into branch_evidence by tools/backfill_*; legacy records without it
-    fall back to the old keyword heuristic.
+    reproduced/source are empirical (实证级, 50 affected cells);
+    branch_src/probe are branch-level (209 affected cells); pin is inference.
+    Tier is read from the explicit ``tier`` field written into branch_evidence;
+    legacy records without it fall back to the old keyword heuristic.
     """
     evidence = record.get("branch_evidence") or {}
     entry = evidence.get(branch) if isinstance(evidence, dict) else None
@@ -241,6 +244,8 @@ def evidence_tier(record: dict, branch: str) -> str | None:
         return "reproduced" if str(record.get("runtime_status") or "").startswith("reproduced") else "source"
     if "钉住" in reference or "钉版" in reference:
         return "pin"
+    if "2026-12-17 源码核验" in reference or "分支树复核" in reference:
+        return "branch_src"
     if any(word in reference for word in ("符号", "在位", "不存在", "未引入", "浅取", "源码核验")):
         return "probe"
     return None
@@ -397,15 +402,15 @@ def render_matrix_md(matrix: dict) -> str:
                  f"**{len(matrix) * len(branches)} 格**"
                  f"（{total_affected} + {total_not_affected} + {total_fixed} + {total_unknown}）；"
                  f"🔴 判定 affected {total_affected} 格"
-                 f"（运行实证 {grand['reproduced']} / 源码实证 {grand['source']} / 分支源码核验 {grand['probe']} / 版本推定 {grand['pin']}）；"
+                 f"（运行实证 {grand['reproduced']} / 源码实证 {grand['source']} / 分支源码核验 {grand['branch_src']} / 符号探测 {grand['probe']} / 版本推定 {grand['pin']}）；"
                  f"— 判定不受影响 {total_not_affected} 格；✅ 判定已修复 {total_fixed} 格；？待定 {total_unknown} 格。"
                  f"本表只声明有证据的格子，？不是安全结论。")
     lines.append("")
     lines.append("> 🔴 affected = 该格有源码级或运行级证据；上游版本推测不计为分支证据。  ")
-    lines.append("> 四列是 🔴 的证据强度，不可互换：**运行实证**＝master 树运行复现（真库/重建库/等价库）；**源码实证**＝master 树三侧源码对照（无运行）；**分支源码核验**＝取分支源码核对漏洞形态在位（含与已核验树逐字节一致）；**版本推定**＝仅 manifest 钉版→README 版本→kb 区间，因回移不改版本号，不作为受影响终判。  ")
-    lines.append("> 2026-12-17 复核：原 72 格钉版 affected 与 8 格钉版 not_affected 已逐格取分支源码核验（raw 文件 sha256 + 形态检查，见 docs/analysis/BRANCH_SOURCE_VERIFY_20261217.json），全部升为分支源码核验，版本推定计 0 格。  ")
-    lines.append("> ✅ fixed = 分支源码核验已含修复  ")
-    lines.append("> — not_affected = 分支源码核验未见缺陷形态（文件/符号未引入，或不含受影响版本）  ")
+    lines.append("> 五列是 🔴 的证据强度，不可互换：**运行实证**＝master 树运行复现（真库/重建库/等价库）；**源码实证**＝master 树三侧源码对照（无运行）；**分支源码核验**＝第三方组件逐分支取 raw 源码，整文件 sha256 固化 + 漏洞形态检查；**符号探测**＝原生组件取分支 raw 源码核对漏洞函数/形态在位（有字节数与行号，未固化整文件 sha256）；**版本推定**＝仅 manifest 钉版→README 版本→kb 区间，因回移不改版本号，不作为受影响终判。前两类为实证级（50 格），后两类为分支级（209 格）。  ")
+    lines.append("> 2026-12-17 复核：原 72 格钉版 affected 与 8 格钉版 not_affected 已逐格取分支源码核验（raw 文件 sha256 + 形态检查，见 docs/analysis/BRANCH_SOURCE_VERIFY_20261217.json），全部升为分支源码核验（原 137 格原生符号探测保持独立口径），版本推定计 0 格。  ")
+    lines.append("> ✅ fixed = 已含修复（master 10 格为运行实证；1 格为原生分支符号探测）  ")
+    lines.append("> — not_affected = 分支源码核验/符号探测未见缺陷形态（分支树清单无该文件或符号未引入；大树清单复核见 docs/analysis/BRANCH_ABSENCE_TREE_CHECK_20261217.json）  ")
     lines.append("> ？ unknown = 现有材料不足以给出该分支的判定——既非安全结论，也非扫描失败")
     lines.append("")
     lines.append("## 上游版本预测（风险线索，非分支实证）")

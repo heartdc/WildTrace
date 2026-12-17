@@ -57,31 +57,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 13121B sha256:e4696780a2fd，与 master 不同（旧版源码）；rscc.c L307 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 12723B sha256:571452357307，与 master 不同（旧版源码）；rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 12723B sha256:571452357307，与 master 不同（旧版源码）；rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 12723B sha256:571452357307，与 master 不同（旧版源码）；rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/rscc.c 12812B sha256:2b516244c58a，与已核验树 master 逐字节一致；rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "runtime_blocker": {

@@ -48,14 +48,24 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_application_context_ffi.cpp raw 404（无该文件）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_application_context_ffi.cpp raw 404（无该文件）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 3435 个 blob，无匹配「frameworks/cj/ffi/cj_application_context_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 3435,
+        "absent": "frameworks/cj/ffi/cj_application_context_ffi.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
-      "reference": "2026-12-16 实证：gitee 5.0-Release 同路径 raw 404（ApplicationContext CJ FFI 未引入该分支）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee 5.0-Release 同路径 raw 404（ApplicationContext CJ FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 4971 个 blob，无匹配「frameworks/cj/ffi/cj_application_context_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 4971,
+        "absent": "frameworks/cj/ffi/cj_application_context_ffi.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-5.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",

@@ -49,14 +49,24 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
-      "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 155 个 blob，无匹配「unified_record_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 155,
+        "absent": "unified_record_ffi.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 195 个 blob，无匹配「unified_record_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 195,
+        "absent": "unified_record_ffi.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-5.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",

@@ -34,10 +34,25 @@
 
 - 80 格全部转为源码核验（tier=probe），其中 72 格 affected 维持原判、8 格 not_affected 维持原判；
   无改判，360 格总计仍为 259 affected / 90 not_affected / 11 fixed。
-- 259 格 affected 的证据强度：运行实证 37（master 真库 16 + 重建库 10 + 等价库 11）、
-  源码实证 13（master 三侧对照）、分支源码核验 209（原 137 符号/形态探测 + 72 补核）；
-  版本推定 0 格。
+- 259 格 affected 按五级口径：运行实证 37（master 真库 16 + 重建库 10 + 等价库 11）、
+  源码实证 13（master 三侧对照）、第三方分支源码核验 72（本次补核）、原生分支符号探测 137
+  （原有行号级分支源码核对，保持独立口径，不并入 sha256 固化级）、版本推定 0 格。
+- 80 格补核除受损/未受损判定维持外，`tier` 记为 `branch_src`（原 `probe` 仅保留给原生分支符号探测）。
 - 逐格证据（URL、字节数、sha256、形态检查项、结论）见 `BRANCH_SOURCE_VERIFY_20261217.json`；
   case.json 的 `branch_evidence[<branch>]` 已写入 `tier` 字段与新的 `reference`。
 - 工具：`tools/backfill_b1_source.py`（生成并写回）、`tools/backfill_branch_tier.py`（补全显式 tier）；
   矩阵 `ohvul/impact_matrix.py` 改为读取显式 tier，四级为 reproduced/source/probe/pin。
+
+## 补记（同日第二轮复核）
+
+1. **raw 404 的边界**：原记录中 35 格用「raw 404（无该文件）」作为未引入依据。已补做分支树清单复核
+   （`tools/verify_absence_via_tree.py`，gitee API `git/trees/<ref>?recursive=1`，结果见
+   `BRANCH_ABSENCE_TREE_CHECK_20261217.json`）：33 格在对应分支树中确认无匹配路径；另 2 格
+   （insight_intent v4.1/v5.0）树清单显示文件实际在位（`services/abilitymgr/src/insight_intent_execute_manager.cpp`，
+   10029B/11243B），原 404 系多写 `insight_intent/` 子路径；按内容复核 QueryEntity/ImplementQueryEntities/
+   CheckEntityQueryable 等符号命中 0 次，仍为未引入（not_affected），reference 已更正。tee_os_kernel 3 格另经
+   manifest ohos/ohos.xml（raw.gitcode，无 tee_os_kernel 条目，仅 tee_tee_client）复核。
+2. **术语分级**：为免将 137 格原生符号探测与 72 格整文件 sha256 固化混为同一级，矩阵 tier 细分为
+   5 类：reproduced / source / branch_src / probe / pin；报告与附录表 3-13、表 A-4 采用同一字段名与计数。
+3. **基线外推差异**：原「68 格误报/错判」改用双向口径——与主干外推基线相比，360 格中 95 格受影响状态不同
+   （68 格由受影响变为不受影响或已修复，27 格由主干已修复变为分支仍受影响），占 26.39%。

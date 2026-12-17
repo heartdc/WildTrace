@@ -58,31 +58,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 61048B sha256:2ca861489d15，与 master 不同（旧版源码）；cfhd.c L968/L1009 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1048 为既有 level-3 校验） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 60962B sha256:750992f846a7，与 master 不同（旧版源码）；cfhd.c L965/L1006 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1045 为既有 level-3 校验） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 61127B sha256:82512ff20bcd，与 master 不同（旧版源码）；cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 61127B sha256:82512ff20bcd，与 master 不同（旧版源码）；cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 60994B sha256:41bce211c614，与已核验树 master 逐字节一致；cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "runtime_blocker": {

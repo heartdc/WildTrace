@@ -49,8 +49,13 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "8edb59c85a7947b515d80789dd5a37c4a44b4bc8",
-      "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 的 interfaces/kits/cj/color_manager/color_mgr_ffi.cpp 不存在（raw 404；CJ color manager FFI 未引入该分支）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 的 interfaces/kits/cj/color_manager/color_mgr_ffi.cpp 不存在（raw 404；CJ color manager FFI 未引入该分支）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 3021 个 blob，无匹配「color_mgr_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 3021,
+        "absent": "color_mgr_ffi.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/graphic_graphic_2d/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",

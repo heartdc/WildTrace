@@ -50,20 +50,35 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
-      "reference": "2026-12-16 实证：gitee bundlemanager_bundle_framework@OpenHarmony-4.1-Release 的 interfaces/kits 只有 js/native（无 cj 目录；zip_ffi.cpp raw 404）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee bundlemanager_bundle_framework@OpenHarmony-4.1-Release 的 interfaces/kits 只有 js/native（无 cj 目录；zip_ffi.cpp raw 404）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 4501 个 blob，无匹配「interfaces/kits/cj」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 4501,
+        "absent": "interfaces/kits/cj",
+        "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
-      "reference": "2026-12-16 实证：gitee 5.0-Release 的 interfaces/kits/cj/src/zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp 均 raw 404（该分支 CJ 层无这组 zlib FFI 文件）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 interfaces/kits/cj/src/zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp 均 raw 404（该分支 CJ 层无这组 zlib FFI 文件）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 5479 个 blob，无匹配「zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 5479,
+        "absent": "zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-5.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release zip_ffi.cpp 3578B 使用旧签名 FfiBundleManagerCompressFile(CArrUI8,...)，无 errCode 指针；gzip_ffi.cpp / checksum_ffi.cpp raw 404 → 缺陷形态不在位，not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release zip_ffi.cpp 3578B 使用旧签名 FfiBundleManagerCompressFile(CArrUI8,...)，无 errCode 指针；gzip_ffi.cpp / checksum_ffi.cpp raw 404 → 缺陷形态不在位，not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.1.0-Release?recursive=1 共 6438 个 blob，无匹配「gzip_ffi.cpp、checksum_ffi.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 6438,
+        "absent": "gzip_ffi.cpp、checksum_ffi.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-5.1.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",

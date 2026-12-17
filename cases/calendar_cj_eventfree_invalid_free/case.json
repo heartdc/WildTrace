@@ -50,8 +50,13 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "353ae11373a88129441cbd99da722644f719ea71",
-      "reference": "2026-12-15 实证：gitee applications_calendar_data@OpenHarmony-4.1-Release 无 calendarmanager/cj 目录/文件（404），CJ FFI 桥接层未引入 → 不受影响。",
-      "tier": "probe"
+      "reference": "2026-12-15 实证：gitee applications_calendar_data@OpenHarmony-4.1-Release 无 calendarmanager/cj 目录/文件（404），CJ FFI 桥接层未引入 → 不受影响；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 190 个 blob，无匹配「calendarmanager/cj」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 190,
+        "absent": "calendarmanager/cj",
+        "api": "https://gitee.com/api/v5/repos/openharmony/applications_calendar_data/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",

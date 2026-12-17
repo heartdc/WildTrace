@@ -3,7 +3,8 @@
 tier values:
   reproduced — master tree with runtime reproduction (real/rebuilt/equivalent library)
   source     — master tree verified by three-sided source comparison (no runtime)
-  probe      — branch source inspected (file/symbol/vulnerable shape present or absent)
+  branch_src — third-party branch raw file: sha256 pinned + vulnerable shape (2026-12-17 B1)
+  probe      — branch source inspected for symbol/shape (line-level record)
   pin        — version-pin only (must not be used as final affected verdict)
 """
 from __future__ import annotations

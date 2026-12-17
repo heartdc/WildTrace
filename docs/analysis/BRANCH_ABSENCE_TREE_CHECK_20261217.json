@@ -1,0 +1,557 @@
+{
+ "generated": "2026-12-17",
+ "method": "gitee API git/trees/<ref>?recursive=1 (recursive blob list)",
+ "cells": [
+  {
+   "case": "ability_cj_context_null_errptr",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "ability_ability_runtime",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 3435,
+   "patterns": {
+    "frameworks/cj/ffi/cj_application_context_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ability_cj_context_null_errptr",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "ability_ability_runtime",
+   "ref": "OpenHarmony-5.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-5.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.0-Release",
+   "blobs": 4971,
+   "patterns": {
+    "frameworks/cj/ffi/cj_application_context_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ability_cj_getwantinfo_null_handle",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "ability_ability_runtime",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 3435,
+   "patterns": {
+    "frameworks/cj/ffi/cj_want_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ability_cj_want_null_element",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "ability_ability_runtime",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 3435,
+   "patterns": {
+    "frameworks/cj/ffi/cj_want_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "bundle_cj_zip_null_errptr",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "bundlemanager_bundle_framework",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 4501,
+   "patterns": {
+    "interfaces/kits/cj": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "bundle_cj_zip_null_errptr",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "bundlemanager_bundle_framework",
+   "ref": "OpenHarmony-5.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-5.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.0-Release",
+   "blobs": 5479,
+   "patterns": {
+    "zip_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    },
+    "gzip_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    },
+    "checksum_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "bundle_cj_zip_null_errptr",
+   "branch": "OpenHarmony-v5.1-Release",
+   "repo": "bundlemanager_bundle_framework",
+   "ref": "OpenHarmony-5.1.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/bundlemanager_bundle_framework/git/trees/OpenHarmony-5.1.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.1.0-Release",
+   "blobs": 6438,
+   "patterns": {
+    "gzip_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    },
+    "checksum_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "calendar_cj_eventfree_invalid_free",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "applications_calendar_data",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/applications_calendar_data/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 190,
+   "patterns": {
+    "calendarmanager/cj": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "color_cj_null_errptr",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "graphic_graphic_2d",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/graphic_graphic_2d/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 3021,
+   "patterns": {
+    "color_mgr_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "comevent_cj_setdataparameters_null_head",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "notification_common_event_service",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/notification_common_event_service/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 347,
+   "patterns": {
+    "interfaces/kits/cj": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ffmpeg_iamf_count_label_dos",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "third_party_ffmpeg",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 7487,
+   "patterns": {
+    "libavformat/iamf_parse.c": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ffmpeg_iamf_count_label_dos",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "third_party_ffmpeg",
+   "ref": "OpenHarmony-5.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.0-Release",
+   "blobs": 7927,
+   "patterns": {
+    "libavformat/iamf_parse.c": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ffmpeg_iamf_count_label_dos",
+   "branch": "OpenHarmony-v5.1-Release",
+   "repo": "third_party_ffmpeg",
+   "ref": "OpenHarmony-5.1.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.1.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.1.0-Release",
+   "blobs": 7929,
+   "patterns": {
+    "libavformat/iamf_parse.c": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ffmpeg_iamf_count_label_dos",
+   "branch": "OpenHarmony-v6.0-Release",
+   "repo": "third_party_ffmpeg",
+   "ref": "OpenHarmony-6.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-6.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-6.0-Release",
+   "blobs": 7929,
+   "patterns": {
+    "libavformat/iamf_parse.c": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ffmpeg_quirc_resize_oob",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "third_party_ffmpeg",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 7487,
+   "patterns": {
+    "libavfilter/vf_quirc.c": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ffmpeg_quirc_resize_oob",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "third_party_ffmpeg",
+   "ref": "OpenHarmony-5.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.0-Release",
+   "blobs": 7927,
+   "patterns": {
+    "libavfilter/vf_quirc.c": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ffmpeg_quirc_resize_oob",
+   "branch": "OpenHarmony-v5.1-Release",
+   "repo": "third_party_ffmpeg",
+   "ref": "OpenHarmony-5.1.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.1.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.1.0-Release",
+   "blobs": 7929,
+   "patterns": {
+    "libavfilter/vf_quirc.c": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ffmpeg_quirc_resize_oob",
+   "branch": "OpenHarmony-v6.0-Release",
+   "repo": "third_party_ffmpeg",
+   "ref": "OpenHarmony-6.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-6.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-6.0-Release",
+   "blobs": 7929,
+   "patterns": {
+    "libavfilter/vf_quirc.c": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "image_cj_null_errptr",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "multimedia_image_framework",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 481,
+   "patterns": {
+    "image_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "image_cj_props_null_head",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "multimedia_image_framework",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 481,
+   "patterns": {
+    "image_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "image_convert_dest_size_mismatch_p010",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "multimedia_image_framework",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 481,
+   "patterns": {
+    "image_format_convert.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "image_framework_p010_budget_wrap",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "multimedia_image_framework",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 481,
+   "patterns": {
+    "image_format_convert_utils.cpp": {
+     "hits": 0,
+     "sample": []
+    },
+    "image_format_convert.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "image_p010_swap_bufsize_oob",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "multimedia_image_framework",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 481,
+   "patterns": {
+    "image_format_convert_utils.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "image_rgba1010102_budget_wrap",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "multimedia_image_framework",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 481,
+   "patterns": {
+    "image_format_convert.cpp": {
+     "hits": 0,
+     "sample": []
+    },
+    "image_format_convert_utils.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "image_stride_oob_read",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "multimedia_image_framework",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 481,
+   "patterns": {
+    "image_format_convert.cpp": {
+     "hits": 0,
+     "sample": []
+    },
+    "image_format_convert_utils.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ipc_cj_write_array_len_overflow",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "communication_ipc",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/communication_ipc/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 473,
+   "patterns": {
+    "message_sequence_impl.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "ipc_cj_write_array_len_overflow",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "communication_ipc",
+   "ref": "OpenHarmony-5.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/communication_ipc/git/trees/OpenHarmony-5.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.0-Release",
+   "blobs": 498,
+   "patterns": {
+    "message_sequence_impl.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "udmf_cj_free_null",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "distributeddatamgr_udmf",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 155,
+   "patterns": {
+    "unified_data_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "udmf_cj_free_null",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "distributeddatamgr_udmf",
+   "ref": "OpenHarmony-5.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-5.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.0-Release",
+   "blobs": 195,
+   "patterns": {
+    "unified_data_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "udmf_record_details_null_head",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "distributeddatamgr_udmf",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 155,
+   "patterns": {
+    "unified_record_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "udmf_record_details_null_head",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "distributeddatamgr_udmf",
+   "ref": "OpenHarmony-5.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-5.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.0-Release",
+   "blobs": 195,
+   "patterns": {
+    "unified_record_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "udmf_record_null_type",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "distributeddatamgr_udmf",
+   "ref": "OpenHarmony-4.1-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-4.1-Release?recursive=1",
+   "tree_sha": "OpenHarmony-4.1-Release",
+   "blobs": 155,
+   "patterns": {
+    "unified_record_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  },
+  {
+   "case": "udmf_record_null_type",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "distributeddatamgr_udmf",
+   "ref": "OpenHarmony-5.0-Release",
+   "api": "https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-5.0-Release?recursive=1",
+   "tree_sha": "OpenHarmony-5.0-Release",
+   "blobs": 195,
+   "patterns": {
+    "unified_record_ffi.cpp": {
+     "hits": 0,
+     "sample": []
+    }
+   }
+  }
+ ],
+ "insight_manual": [
+  {
+   "case": "insight_intent_query_type_null_deref",
+   "branch": "OpenHarmony-v4.1-Release",
+   "repo": "ability_ability_runtime",
+   "ref": "OpenHarmony-4.1-Release",
+   "size": 10029,
+   "sha256": "485784b6775ff8fe59b160b7857bb8f5b455c1d813a951ee198af2701a7ed2ae",
+   "url": "https://gitee.com/openharmony/ability_ability_runtime/raw/OpenHarmony-4.1-Release/services/abilitymgr/src/insight_intent_execute_manager.cpp",
+   "symbols": {
+    "QueryEntity": 0,
+    "InsightIntentQueryParam": 0,
+    "CheckEntityQueryable": 0,
+    "CheckAndUpdateQueryEntityParam": 0
+   }
+  },
+  {
+   "case": "insight_intent_query_type_null_deref",
+   "branch": "OpenHarmony-v5.0-Release",
+   "repo": "ability_ability_runtime",
+   "ref": "OpenHarmony-5.0-Release",
+   "size": 11243,
+   "sha256": "05b5a50a59698d2e44328526f38897696758ca90b8f5699c11ce1328c7555092",
+   "url": "https://gitee.com/openharmony/ability_ability_runtime/raw/OpenHarmony-5.0-Release/services/abilitymgr/src/insight_intent_execute_manager.cpp",
+   "symbols": {
+    "QueryEntity": 0,
+    "InsightIntentQueryParam": 0,
+    "CheckEntityQueryable": 0,
+    "CheckAndUpdateQueryEntityParam": 0
+   }
+  }
+ ]
+}

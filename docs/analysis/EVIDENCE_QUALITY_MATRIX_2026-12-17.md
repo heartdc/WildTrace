@@ -456,6 +456,7 @@
 - [20案] OpenHarmony-6.0-Release
 - [20案] OpenHarmony-7.0-Release
 - [16案] reproduced_equivalent
+- [16案] branch_src
 - [15案] case-specific-validation-0.2
 - [14案] source_verified
 - [12案] third_party/ffmpeg
@@ -468,6 +469,7 @@
 - [7案] 0a0c4dd33c (2026-09-10)
 - [7案] foundation/multimedia/image_framework
 - [7案] dffe729842d89c0e96d1e9ed779104d7f9ed97c6
+- [7案] https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1
 - [7案] b7622e00e2058cb30b5be4aacde0680efd5da669
 - [7案] 3d19879d2a6c5fe119a1a74837273e7a0ddcb657
 - [7案] bb307c2d4d7ec9764fcd2d274b48fb916a6a7171
@@ -498,6 +500,7 @@
 - [4案] foundation/distributeddatamgr/udmf
 - [4案] 770f34338d05550e8ef7d23590c52cdbfcc506cc
 - [3案] 真库：直接驱动 out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysroot 编译客户端，未复制
+- [3案] https://gitee.com/api/v5/repos/openharmony/ability_ability_runtime/git/trees/OpenHarmony-4.1-Release?recursive=1
 - [3案] 9e413b4d2f522d72bd45d1ce15af9972690771b2
 - [3案] 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程
 - [3案] 89882654172b6bfba2a4a1ebfacdd6c9296f6f21
@@ -515,7 +518,9 @@
 - [3案] foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
 - [3案] 真库：直接驱动 out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so（树内构建产物，修复前形态）；仅用树内 clang + musl sysr
 - [3案] f70774a349ff703a17f64265ea76560cb66e5705
+- [3案] https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-4.1-Release?recursive=1
 - [3案] a676c33f529b7fbc6ecfaa8a5774838967ef84f3
+- [3案] https://gitee.com/api/v5/repos/openharmony/distributeddatamgr_udmf/git/trees/OpenHarmony-5.0-Release?recursive=1
 - [3案] f8ad95c4e624dcfec2466f650289ee68cfd5f616
 - [3案] dc6d44f91020fbdd89b099b24f35778e083f4994
 - [3案] f6587826aa75134197aad2226214c7a80d7a0ae0

@@ -79,31 +79,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/cookie.c 50695B sha256:b0bfcf3d0103，与 master 不同（旧版源码）；cookie.c L1043 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/cookie.c 50545B sha256:45075d362c13，与 master 不同（旧版源码）；cookie.c L1039 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/cookie.c 50317B sha256:c8cd42b0f97d，与 master 不同（旧版源码）；cookie.c L1042 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/cookie.c 50317B sha256:c8cd42b0f97d，与 master 不同（旧版源码）；cookie.c L1042 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_curl raw lib/cookie.c 50723B sha256:ea7c6a40807e，与 master 不同（旧版源码）；cookie.c L1049 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "case_id": "curl_psl_supercookie",

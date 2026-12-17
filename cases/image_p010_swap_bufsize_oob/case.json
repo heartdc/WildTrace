@@ -49,8 +49,13 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-      "reference": "2026-12-17 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 481 个 blob，无匹配「image_format_convert_utils.cpp」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 481,
+        "absent": "image_format_convert_utils.cpp",
+        "api": "https://gitee.com/api/v5/repos/openharmony/multimedia_image_framework/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",

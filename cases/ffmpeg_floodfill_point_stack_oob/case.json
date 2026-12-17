@@ -51,31 +51,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14590B sha256:40590ff141c5，与 master 不同（旧版源码）；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14377B sha256:97b17fb8b2db，与 master 不同（旧版源码）；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14377B sha256:97b17fb8b2db，与 master 不同（旧版源码）；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14377B sha256:97b17fb8b2db，与 master 不同（旧版源码）；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavfilter/vf_floodfill.c 14322B sha256:f31d360b36f1，与已核验树 master 逐字节一致；vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "case_id": "ffmpeg_floodfill_point_stack_oob",

@@ -65,31 +65,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22702B sha256:51ad72e6ac01，与 master 不同（旧版源码）；nvdec.c ff_nvdec_start_frame_sep_ref（L601）fail 路径（L630）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22719B sha256:1479e3573e92，与 master 不同（旧版源码）；nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22719B sha256:1479e3573e92，与 master 不同（旧版源码）；nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22719B sha256:1479e3573e92，与 master 不同（旧版源码）；nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/nvdec.c 22660B sha256:733f78ae0a05，与已核验树 master 逐字节一致；nvdec.c ff_nvdec_start_frame_sep_ref（L599）fail 路径（L628）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位 → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "runtime_blocker": {

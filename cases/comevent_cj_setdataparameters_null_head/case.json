@@ -51,8 +51,13 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "49a66219adac6134b350f8c3fa1bb374b2a7e0bf",
-      "reference": "2026-12-16 实证：gitee notification_common_event_service@OpenHarmony-4.1-Release 的 interfaces/kits 只有 napi（无 cj 目录，404），CJ FFI 层未引入 → 不受影响。",
-      "tier": "probe"
+      "reference": "2026-12-16 实证：gitee notification_common_event_service@OpenHarmony-4.1-Release 的 interfaces/kits 只有 napi（无 cj 目录，404），CJ FFI 层未引入 → 不受影响；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 347 个 blob，无匹配「interfaces/kits/cj」的路径（排除单次 raw 404 误判）。",
+      "tier": "probe",
+      "tree_check": {
+        "blobs": 347,
+        "absent": "interfaces/kits/cj",
+        "api": "https://gitee.com/api/v5/repos/openharmony/notification_common_event_service/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",

@@ -56,32 +56,52 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-4.1-Release",
-      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-4.1-Release?recursive=1 共 7487 个 blob，无匹配「libavformat/iamf_parse.c」的路径（排除单次 raw 404 误判）。",
+      "tier": "branch_src",
+      "tree_check": {
+        "blobs": 7487,
+        "absent": "libavformat/iamf_parse.c",
+        "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-4.1-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-5.0-Release",
-      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.0-Release?recursive=1 共 7927 个 blob，无匹配「libavformat/iamf_parse.c」的路径（排除单次 raw 404 误判）。",
+      "tier": "branch_src",
+      "tree_check": {
+        "blobs": 7927,
+        "absent": "libavformat/iamf_parse.c",
+        "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
-      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-5.1.0-Release?recursive=1 共 7929 个 blob，无匹配「libavformat/iamf_parse.c」的路径（排除单次 raw 404 误判）。",
+      "tier": "branch_src",
+      "tree_check": {
+        "blobs": 7929,
+        "absent": "libavformat/iamf_parse.c",
+        "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-5.1.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-6.0-Release",
-      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
-      "tier": "probe"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected；2026-12-17 分支树复核：gitee API git/trees/OpenHarmony-6.0-Release?recursive=1 共 7929 个 blob，无匹配「libavformat/iamf_parse.c」的路径（排除单次 raw 404 误判）。",
+      "tier": "branch_src",
+      "tree_check": {
+        "blobs": 7929,
+        "absent": "libavformat/iamf_parse.c",
+        "api": "https://gitee.com/api/v5/repos/openharmony/third_party_ffmpeg/git/trees/OpenHarmony-6.0-Release?recursive=1"
+      }
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavformat/iamf_parse.c 39292B sha256:9cc739b5b59e，与已核验树 master 逐字节一致；iamf_parse.c L864 count_label 由 ffio_read_leb 读入后直接 av_calloc，无剩余字节数校验（畸形 OBU 无界分配路径在位） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "runtime_blocker": {

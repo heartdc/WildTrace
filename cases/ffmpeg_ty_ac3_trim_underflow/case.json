@@ -57,31 +57,31 @@
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25164B sha256:849f68c343fc，与 master 不同（旧版源码）；ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25176B sha256:02df9f02df8f，与 master 不同（旧版源码）；ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25176B sha256:02df9f02df8f，与 master 不同（旧版源码）；ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
       "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25176B sha256:02df9f02df8f，与 master 不同（旧版源码）；ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
       "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavformat/ty.c 25222B sha256:d0afbfafaeb9，与已核验树 master 逐字节一致；ty.c L576 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制） → affected。",
-      "tier": "probe"
+      "tier": "branch_src"
     }
   },
   "runtime_blocker": {
