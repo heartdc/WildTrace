@@ -237,7 +237,7 @@ class RenderTests(unittest.TestCase):
         md = render_matrix_md(matrix)
         for branch in OH_BRANCHES:
             self.assertIn(short_branch(branch), md)
-        self.assertIn("🔴 证实 affected 2 格", md)
+        self.assertIn("🔴 判定 affected 2 格", md)
         self.assertIn("？待定 4 格", md)
         self.assertIn("不跨组件借用基线", md)
 

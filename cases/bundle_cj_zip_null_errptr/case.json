@@ -50,32 +50,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "446a506197945a3c574ac48557c5f03bbda835f7",
-      "reference": "2026-12-16 实证：gitee bundlemanager_bundle_framework@OpenHarmony-4.1-Release 的 interfaces/kits 只有 js/native（无 cj 目录；zip_ffi.cpp raw 404）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee bundlemanager_bundle_framework@OpenHarmony-4.1-Release 的 interfaces/kits 只有 js/native（无 cj 目录；zip_ffi.cpp raw 404）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "d88b1550841c6530ecb39da4a3cf327434e598ad",
-      "reference": "2026-12-16 实证：gitee 5.0-Release 的 interfaces/kits/cj/src/zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp 均 raw 404（该分支 CJ 层无这组 zlib FFI 文件）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 interfaces/kits/cj/src/zip_ffi.cpp、gzip_ffi.cpp、checksum_ffi.cpp 均 raw 404（该分支 CJ 层无这组 zlib FFI 文件）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "49b808e50bd4a964fe5917abc445214711433129",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release zip_ffi.cpp 3578B 使用旧签名 FfiBundleManagerCompressFile(CArrUI8,...)，无 errCode 指针；gzip_ffi.cpp / checksum_ffi.cpp raw 404 → 缺陷形态不在位，not_affected。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release zip_ffi.cpp 3578B 使用旧签名 FfiBundleManagerCompressFile(CArrUI8,...)，无 errCode 指针；gzip_ffi.cpp / checksum_ffi.cpp raw 404 → 缺陷形态不在位，not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "927d49696e459b42acba1e05a761d330ec2ae846",
-      "reference": "2026-12-16 实证：gitee 6.0-Release zip_ffi.cpp 18832B：L386 FfiBundleManagerZipCompress、L388 `*errCode = 0;`（共 13 处）；gzip_ffi.cpp 7659B 8 处、checksum_ffi.cpp 1901B 1 处，均在参数校验前解引用 errCode，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release zip_ffi.cpp 18832B：L386 FfiBundleManagerZipCompress、L388 `*errCode = 0;`（共 13 处）；gzip_ffi.cpp 7659B 8 处、checksum_ffi.cpp 1901B 1 处，均在参数校验前解引用 errCode，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "5e3923a48e6a781738c9f457a3f69652ba63d83b",
-      "reference": "2026-12-16 实证：gitcode 7.0-Release（5e3923a4）zip_ffi.cpp 18997B：L390 FfiBundleManagerZipCompress、L392 `*errCode = 0;`（13 处），gzip 8 处/checksum 1 处同形在位 → affected。"
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（5e3923a4）zip_ffi.cpp 18997B：L390 FfiBundleManagerZipCompress、L392 `*errCode = 0;`（13 处），gzip 8 处/checksum 1 处同形在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "907747ddceef477d3b5b37c7e18f63bfbae4f673",
-      "reference": "2026-12-16 实证：gitcode master（907747dd）zip_ffi.cpp 19955B：L412 FfiBundleManagerZipCompress、L414 `*errCode = 0;`（13 处），gzip_ffi.cpp 7999B 8 处、checksum_ffi.cpp 1901B 1 处，仍无 errCode 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master（907747dd）zip_ffi.cpp 19955B：L412 FfiBundleManagerZipCompress、L414 `*errCode = 0;`（13 处），gzip_ffi.cpp 7999B 8 处、checksum_ffi.cpp 1901B 1 处，仍无 errCode 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "同族 22 个入口全部为『先写 *errCode=0 再校验』；本 PoC 选择 FfiBundleManagerZipCompress 最小路径（ZipInstCreate 不需服务/文件系统）。"

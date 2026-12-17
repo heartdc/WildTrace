@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-      "reference": "2026-12-17 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。"
+      "reference": "2026-12-17 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
-      "reference": "2026-12-17 实证：gitee 5.0-Release image_format_convert_utils.cpp 58624B：L363-394 SwapNV21P010，L366-367 以 width/height 计算 midBufferSize，L379 memcpy_s 从 destInfo.buffer 读取 midBufferSize 字节且无 bufferSize 校验，漏洞形态在位 → affected。"
+      "reference": "2026-12-17 实证：gitee 5.0-Release image_format_convert_utils.cpp 58624B：L363-394 SwapNV21P010，L366-367 以 width/height 计算 midBufferSize，L379 memcpy_s 从 destInfo.buffer 读取 midBufferSize 字节且无 bufferSize 校验，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
-      "reference": "2026-12-17 实证：gitee 5.1.0-Release 同文件 58454B：L364-395 SwapNV21P010，L380 memcpy_s 同形无 bufferSize 校验，漏洞形态在位 → affected。"
+      "reference": "2026-12-17 实证：gitee 5.1.0-Release 同文件 58454B：L364-395 SwapNV21P010，L380 memcpy_s 同形无 bufferSize 校验，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
-      "reference": "2026-12-17 实证：gitee 6.0-Release 同文件 62501B：L364-395 SwapNV21P010，L366-368 公式、L380 memcpy_s 同形无校验，漏洞形态在位 → affected。"
+      "reference": "2026-12-17 实证：gitee 6.0-Release 同文件 62501B：L364-395 SwapNV21P010，L366-368 公式、L380 memcpy_s 同形无校验，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
-      "reference": "2026-12-17 实证：gitcode 7.0-Release（a495bcfa）同文件 64053B：L367-396 SwapNV21P010，L369-370 以 yStride/uvStride/height 计算 midBufferSize、L382 memcpy_s 同形无 bufferSize 校验，漏洞形态在位 → affected。"
+      "reference": "2026-12-17 实证：gitcode 7.0-Release（a495bcfa）同文件 64053B：L367-396 SwapNV21P010，L369-370 以 yStride/uvStride/height 计算 midBufferSize、L382 memcpy_s 同形无 bufferSize 校验，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "fixed",
       "source_commit": "ec5bd9348d7cfaa75db5a69743c8348802b0a960",
-      "reference": "2026-12-17 实证：gitcode master（ec5bd934）同文件 69289B：SwapNV21P010 L404-413 将 midBufferSize 乘法改为 size_t 并新增 `if (destInfo.buffer == nullptr || (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)) { ... return false; }` → 上游已修复（fixed）。"
+      "reference": "2026-12-17 实证：gitcode master（ec5bd934）同文件 69289B：SwapNV21P010 L404-413 将 midBufferSize 乘法改为 size_t 并新增 `if (destInfo.buffer == nullptr || (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)) { ... return false; }` → 上游已修复（fixed）。",
+      "tier": "reproduced"
     }
   },
   "notes": "与 #54（RGBA1010102 中间缓冲 uint32 回绕）/#55（dest 尺寸不一致）不同：本案发生在 P010 输出的 SwapNV21P010 交换步骤，根因是 midBufferSize 未与 destInfo.bufferSize 校验；5.0-6.0 与 7.0 计算 midBufferSize 的字段不同但均缺该校验，同一组 (rgb 8×8, dest 64×64) 参数可在两条公式下均得到 12288。"

@@ -45,32 +45,38 @@
     "master": {
       "verdict": "affected",
       "source_commit": "0a0c4dd33c",
-      "reference": "case.json oh_source（head_commit 0a0c4dd33c 2026-09-10；与上游 n7.1.1 逐字节一致；修复前形态在位 + 上游修复 diff 对 OH 检出 git apply --check 通过）+ 提交材料包 submission_66038（L4 三侧对照）"
+      "reference": "case.json oh_source（head_commit 0a0c4dd33c 2026-09-10；与上游 n7.1.1 逐字节一致；修复前形态在位 + 上游修复 diff 对 OH 检出 git apply --check 通过）+ 提交材料包 submission_66038（L4 三侧对照）",
+      "tier": "source"
     },
     "OpenHarmony-v4.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-4.1-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-4.1-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '4.4.1', 'curl': '8.4.0', 'openssl': '3.0.9', 'cjson': '1.7.16'}；kb[cvelistV5] 受影响区间 ≥0；分支钉住 {'ffmpeg': '4.4.1', 'curl': '8.4.0', 'openssl': '3.0.9', 'cjson': '1.7.16'} 位于上游修复之前（CVE-2026-66038）"
+      "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24576B sha256:ab29974a5c71，与 master 不同（旧版源码）；lcldec.c 单块 mszh/zlib 路径对解压长度严格校验（expected≠total_out 直接报错），与 master 短返回形态不同；但 FLAG_MULTITHREAD 路径（L266 起）按包头 mthread_outlen 两段解压后不校验 2×outlen==decomp_size，仍以 len=decomp_size 使用 decomp_buf，尾部未清零 → 同根（尾部未初始化）形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-5.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-5.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.6.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；kb[cvelistV5] 受影响区间 ≥0；分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.6.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 位于上游修复之前（CVE-2026-66038）"
+      "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24947B sha256:4f2ba0e4b057，与 master 不同（旧版源码）；lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无） → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-5.1.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-5.1.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；kb[cvelistV5] 受影响区间 ≥0；分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 位于上游修复之前（CVE-2026-66038）"
+      "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24947B sha256:4f2ba0e4b057，与 master 不同（旧版源码）；lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无） → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-6.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-6.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；kb[cvelistV5] 受影响区间 ≥0；分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 位于上游修复之前（CVE-2026-66038）"
+      "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24947B sha256:4f2ba0e4b057，与 master 不同（旧版源码）；lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无） → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'}；kb[cvelistV5] 受影响区间 ≥0；分支钉住 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'} 位于上游修复之前（CVE-2026-66038）"
+      "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/lcldec.c 24920B sha256:2a9a8f5c7486，与已核验树 master 逐字节一致；lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=在位） → affected。",
+      "tier": "probe"
     }
   },
   "case_id": "ffmpeg_lcldec_zlib_tail_disclosure",

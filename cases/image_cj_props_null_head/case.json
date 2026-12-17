@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp 不存在（raw 404；CJ 图像 FFI 未引入该分支）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp 不存在（raw 404；CJ 图像 FFI 未引入该分支）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件 53734B，仅含 GetSupportedFormats/Packer 等早期入口，无 FfiImageImageSourceImplGetImageProperties/ModifyImageProperties（属性数组 FFI 未引入）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件 53734B，仅含 GetSupportedFormats/Packer 等早期入口，无 FfiImageImageSourceImplGetImageProperties/ModifyImageProperties（属性数组 FFI 未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release image_ffi.cpp 69581B：L628 FfiImageImageSourceImplGetImageProperties，L636-639 循环 key.head[i] 无判空（L652 Modify 直接传 key.head）→ 同形在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release image_ffi.cpp 69581B：L628 FfiImageImageSourceImplGetImageProperties，L636-639 循环 key.head[i] 无判空（L652 Modify 直接传 key.head）→ 同形在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release image_ffi.cpp 58422B：L615 GetImageProperties、L623-626 key.head[i] 循环无判空；L639 Modify 直传 head → 同形在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release image_ffi.cpp 58422B：L615 GetImageProperties、L623-626 key.head[i] 循环无判空；L639 Modify 直传 head → 同形在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
-      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（a495bcfa）image_ffi.cpp 62778B：L673/L697/L734 三函数，L683/L709/L744/L748 均对 key.head[i]/value.head[i] 无判空 → 同形在位。"
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（a495bcfa）image_ffi.cpp 62778B：L673/L697/L734 三函数，L683/L709/L744/L748 均对 key.head[i]/value.head[i] 无判空 → 同形在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
-      "reference": "2026-12-16 实证：gitcode master 08b939bc（2026-12-15）image_ffi.cpp 64249B：L695 GetImageProperties、L704-705 循环 key.head[i] 仍无判空；V2/Modify 同形 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master 08b939bc（2026-12-15）image_ffi.cpp 64249B：L695 GetImageProperties、L704-705 循环 key.head[i] 仍无判空；V2/Modify 同形 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "第 46 条。真库级新发现（非快照缺口）：树内 x86_64_virt 产出的 libcj_image_ffi.z.so 直接驱动复现；FfiOHOSCreateImageSourceByPath 取得合法 id 后，CArrString{head=NULL,size=1} 在 image_ffi.cpp:705 空指针解引用（gdb 符号化确认）。v5.1/v6.0/v7.0/master 受影响，v4.1 无文件、v5.0 未引入该批属性 FFI。master 仍无修复。"

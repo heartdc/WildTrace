@@ -51,32 +51,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "8a366940c9ae9835f2313f226df8f2308f54c680",
-      "reference": "2026-12-16 实证：openharmony/manifest@OpenHarmony-4.1-Release（8a366940）的 ohos/ohos.xml 无 tee_os_kernel 条目（仅 tee_tee_client），gitcode raw 该分支 404 → TEE OS 内核组件未进入该发布清单，缺陷代码不存在。"
+      "reference": "2026-12-16 实证：openharmony/manifest@OpenHarmony-4.1-Release（8a366940）的 ohos/ohos.xml 无 tee_os_kernel 条目（仅 tee_tee_client），gitcode raw 该分支 404 → TEE OS 内核组件未进入该发布清单，缺陷代码不存在。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "1563265321a296d5dfa86ec89412155172e0f07d",
-      "reference": "2026-12-16 实证：manifest@OpenHarmony-5.0-Release（15632653）无 tee_os_kernel 条目，raw 404 → 未引入。"
+      "reference": "2026-12-16 实证：manifest@OpenHarmony-5.0-Release（15632653）无 tee_os_kernel 条目，raw 404 → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "7a1c4c56d4837c9b523cb1b27fcfdc6ef99f36f5",
-      "reference": "2026-12-16 实证：manifest@OpenHarmony-5.1.0-Release（7a1c4c56）无 tee_os_kernel 条目，raw 404 → 未引入。"
+      "reference": "2026-12-16 实证：manifest@OpenHarmony-5.1.0-Release（7a1c4c56）无 tee_os_kernel 条目，raw 404 → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "94b5f02f6562590a45f91c3bb7b462fd2c8e81bc",
-      "reference": "2026-12-16 实证：manifest@6.0-Release 已含 tee_tee_os_kernel（ohos.xml:444）；gitcode 取 procmgr.c（14808B），L233 free(child) → L234 unlock(&recycle_lock) → L235 unlock(&child->wait_lock) 顺序在位。"
+      "reference": "2026-12-16 实证：manifest@6.0-Release 已含 tee_tee_os_kernel（ohos.xml:444）；gitcode 取 procmgr.c（14808B），L233 free(child) → L234 unlock(&recycle_lock) → L235 unlock(&child->wait_lock) 顺序在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "b2e820ba1157525783413ccd7fa50a2ef3ca1545",
-      "reference": "2026-12-16 实证：gitcode tee_tee_os_kernel@OpenHarmony-7.0-Release（b2e820ba）procmgr.c（14813B）L233 free(child) → L235 pthread_mutex_unlock(&child->wait_lock) 在位。"
+      "reference": "2026-12-16 实证：gitcode tee_tee_os_kernel@OpenHarmony-7.0-Release（b2e820ba）procmgr.c（14813B）L233 free(child) → L235 pthread_mutex_unlock(&child->wait_lock) 在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "f4ef1dbe90ad73d57a1084719a314e5ba6830bb2",
-      "reference": "2026-12-16 实证：gitcode master f4ef1dbe 与本地检出同提交，L233/L235 在位；等价 ASan 已复现 heap-use-after-free。"
+      "reference": "2026-12-16 实证：gitcode master f4ef1dbe 与本地检出同提交，L233/L235 在位；等价 ASan 已复现 heap-use-after-free。",
+      "tier": "reproduced"
     }
   },
   "notes": "候选文档 docs/analysis/tee_os_kernel_procmgr_unlock_after_free_20261210.md（原记'上游是否已修未核对'）；本轮核对：gitcode tee_tee_os_kernel 的 6.0/6.1/7.0/master 分支均在位，4.1/5.0/5.1 发布清单无此组件。立为第 38 条。等价 ASan 需解锁替身（ASan 不查 libc 内部），已在 runtime_evidence.scope 如实标注。"

@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
-      "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_record_ffi.cpp 不存在（raw 404）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件不存在（raw 404）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "f8ad95c4e624dcfec2466f650289ee68cfd5f616",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 1863B 仅含 FfiUDMFUnifiedRecordConstructorwithType（两参，无 withOnlyType）；其 CUnifiedRecord(type,value) 未校验 type 为空，直接 UtdUtils::IsValidUtdId(type)（const std::string& 形参，null char* 隐式构造 std::string(nullptr) 崩溃）→ 同因 null type 未校验的漏洞形态在位（入口不同）→ affected。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 1863B 仅含 FfiUDMFUnifiedRecordConstructorwithType（两参，无 withOnlyType）；其 CUnifiedRecord(type,value) 未校验 type 为空，直接 UtdUtils::IsValidUtdId(type)（const std::string& 形参，null char* 隐式构造 std::string(nullptr) 崩溃）→ 同因 null type 未校验的漏洞形态在位（入口不同）→ affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "dc6d44f91020fbdd89b099b24f35778e083f4994",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 8955B：L41 withOnlyType、L59 GetType；L161 CUnifiedRecord(!type) 直接 return 留空 unifiedRecord_，L243 GetType 无判空 → 同形在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 8955B：L41 withOnlyType、L59 GetType；L161 CUnifiedRecord(!type) 直接 return 留空 unifiedRecord_，L243 GetType 无判空 → 同形在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "f6587826aa75134197aad2226214c7a80d7a0ae0",
-      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（f6587826）同文件 8955B：L41/L59 与 impl L161/L243 同形，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（f6587826）同文件 8955B：L41/L59 与 impl L161/L243 同形，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
-      "reference": "2026-12-16 实证：gitcode master 770f3433 同文件 9054B：L41/L59 与 impl L161-166/L243-247 仍无 null 校验（!type 只 LOGE 后 return；GetType 直解引用 unifiedRecord_）→ master 仍受影响，未见上游修复。"
+      "reference": "2026-12-16 实证：gitcode master 770f3433 同文件 9054B：L41/L59 与 impl L161-166/L243-247 仍无 null 校验（!type 只 LOGE 后 return；GetType 直解引用 unifiedRecord_）→ master 仍受影响，未见上游修复。",
+      "tier": "reproduced"
     }
   },
   "notes": "第 49 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；null type 构造返回合法 id 但 unifiedRecord_ 为空，GetType 解引用空指针（unified_record_impl.cpp:245）。v5.1（等价入口 withType）/v6.0/v7.0/master 受影响，v4.1/v5.0 无该文件；master 仍无修复。"

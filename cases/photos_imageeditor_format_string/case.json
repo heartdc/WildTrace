@@ -47,32 +47,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "67320d23dac682b0f3578154ae94fd02ab4abbe2",
-      "reference": "2026-12-16 实证：gitee applications_photos@OpenHarmony-4.1-Release 的 imageEditor 目录不存在（API contents 返回空），缺陷代码未引入。"
+      "reference": "2026-12-16 实证：gitee applications_photos@OpenHarmony-4.1-Release 的 imageEditor 目录不存在（API contents 返回空），缺陷代码未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "49a4b82b21a989d0123ab527e71a15a7db4893e9",
-      "reference": "2026-12-16 实证：gitee 5.0-Release 的 imageEditor 目录不存在，缺陷代码未引入。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 imageEditor 目录不存在，缺陷代码未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "c5ec7cefb5043f4000539d9cb7939014a458a4b1",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release 的 imageEditor 目录不存在，缺陷代码未引入。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 的 imageEditor 目录不存在，缺陷代码未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "not_affected",
       "source_commit": "a2c993829c46d965abefc5d2143187fa54fa4604",
-      "reference": "2026-12-16 实证：gitee 6.0-Release 的 imageEditor 目录不存在（imageEditor API contents 返回空；同提交 gitee master 亦为 6.0 快照）→ 缺陷代码未引入。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release 的 imageEditor 目录不存在（imageEditor API contents 返回空；同提交 gitee master 亦为 6.0 快照）→ 缺陷代码未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "91429b00163a99fb095b0b688293aaefe0b634e6",
-      "reference": "2026-12-16 实证：gitcode 镜像 applications_photos@OpenHarmony-7.0-Release（91429b00）取 imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp（6043 字节），L86 strncat \"/%s\" + L96 snprintf(..., dir_name, d_name) 同形，在位。"
+      "reference": "2026-12-16 实证：gitcode 镜像 applications_photos@OpenHarmony-7.0-Release（91429b00）取 imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp（6043 字节），L86 strncat \"/%s\" + L96 snprintf(..., dir_name, d_name) 同形，在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "fdb684d1ea755fa5028ebd6151390407e0b19cb2",
-      "reference": "2026-12-16 实证：gitcode applications_photos master（fdb684d1）同文件（6043 字节，与 7.0 逐字节一致）L86/L96 同形，在位（gitee master 停在 6.0 快照 a2c99382，无 imageEditor，属停更镜像）。"
+      "reference": "2026-12-16 实证：gitcode applications_photos master（fdb684d1）同文件（6043 字节，与 7.0 逐字节一致）L86/L96 同形，在位（gitee master 停在 6.0 快照 a2c99382，无 imageEditor，属停更镜像）。",
+      "tier": "reproduced"
     }
   },
   "notes": "候选文档 docs/analysis/applications_photos_imageeditor_format_string_20261210.md；2026-12-16 补等价 ASan 复现并立为第 36 条。可达性如实标注：需路径中含 %，素材导入链路未追到底；v4.1-6.0 无 imageEditor 目录（未引入），7.0/master 在位（gitcode；gitee master 停在 6.0）。"

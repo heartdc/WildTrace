@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "affected",
       "source_commit": "a63f223ae60307c9b656fbb27155aa546e338292",
-      "reference": "2026-12-15 实证：gitee systemabilitymgr_samgr_lite@OpenHarmony-4.1-Release 取 samgr_server.c，L638 SAMGR_Free 后 L639 HILOG_ERROR 读 impl->name，在位。"
+      "reference": "2026-12-15 实证：gitee systemabilitymgr_samgr_lite@OpenHarmony-4.1-Release 取 samgr_server.c，L638 SAMGR_Free 后 L639 HILOG_ERROR 读 impl->name，在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "8716ddd272f67e56d97d4a78c509702aae42823f",
-      "reference": "2026-12-15 实证：v5.0-Release 同形（L638 free → L639 log），在位。"
+      "reference": "2026-12-15 实证：v5.0-Release 同形（L638 free → L639 log），在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "2c0246aecda5aa6a8e93886cdf6b02f3dabf09c3",
-      "reference": "2026-12-15 实证：v5.1.0-Release 同形，在位。"
+      "reference": "2026-12-15 实证：v5.1.0-Release 同形，在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "560c52f6a1fe227796cf2833ec62e4da72fb1131",
-      "reference": "2026-12-15 实证：v6.0-Release 同形（与 master 同提交 560c52f6），在位。"
+      "reference": "2026-12-15 实证：v6.0-Release 同形（与 master 同提交 560c52f6），在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "560c52f6a1fe227796cf2833ec62e4da72fb1131",
-      "reference": "2026-12-15 实证：gitee master 取 samgr_server.c，L638-639 顺序为 free 后读，在位。"
+      "reference": "2026-12-15 实证：gitee master 取 samgr_server.c，L638-639 顺序为 free 后读，在位。",
+      "tier": "reproduced"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "f870c3df41e5b9a01c3eeb30ab5588724ff5ab4b",
-      "reference": "2026-12-16 实证：gitcode 镜像 systemabilitymgr_samgr_lite@OpenHarmony-7.0-Release（f870c3df）浅取 samgr_server/source/samgr_server.c，L638 SAMGR_Free(impl) 后 L639 HILOG_ERROR(..., impl->name) 读取已释放对象，在位。"
+      "reference": "2026-12-16 实证：gitcode 镜像 systemabilitymgr_samgr_lite@OpenHarmony-7.0-Release（f870c3df）浅取 samgr_server/source/samgr_server.c，L638 SAMGR_Free(impl) 后 L639 HILOG_ERROR(..., impl->name) 读取已释放对象，在位。",
+      "tier": "probe"
     }
   },
   "notes": "候选文档 docs/analysis/systemabilitymgr_samgr_lite_syscap_uaf_20261210.md；本轮（12-15）补等价 ASan 复现并立为第 29 条。v7.0 分支 gitee 尚未发布，标 unknown。缺陷属错误处理路径的 UAF 读（非写入），严重度按 AC:H 计 5.1。"

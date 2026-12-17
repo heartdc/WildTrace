@@ -50,32 +50,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "353ae11373a88129441cbd99da722644f719ea71",
-      "reference": "2026-12-15 实证：gitee applications_calendar_data@OpenHarmony-4.1-Release 无 calendarmanager/cj 目录/文件（404），CJ FFI 桥接层未引入 → 不受影响。"
+      "reference": "2026-12-15 实证：gitee applications_calendar_data@OpenHarmony-4.1-Release 无 calendarmanager/cj 目录/文件（404），CJ FFI 桥接层未引入 → 不受影响。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "b2f83404ddbb0481d8c40a1e484852cf0f51f48c",
-      "reference": "2026-12-15 实证：v5.0-Release 同无 CJ 目录 → 不受影响。"
+      "reference": "2026-12-15 实证：v5.0-Release 同无 CJ 目录 → 不受影响。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "0279997a0099a3ac0f86a2a6d74e5278fa024358",
-      "reference": "2026-12-15 实证：v5.1.0-Release GD 目录清单（gitee API）仅 common/js/napi/native/test，无 cj → 不受影响。"
+      "reference": "2026-12-15 实证：v5.1.0-Release GD 目录清单（gitee API）仅 common/js/napi/native/test，无 cj → 不受影响。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "39e28774d8195f98d4f1311037bbc13ba94ca5bc",
-      "reference": "2026-12-15 实证：v6.0-Release 取 cj_calendar.cpp(20488B)，L297 free(&arr.head[i])、L309 提前设 size、L463 调用 CArrEventfree，与 master 同形 → 在位。"
+      "reference": "2026-12-15 实证：v6.0-Release 取 cj_calendar.cpp(20488B)，L297 free(&arr.head[i])、L309 提前设 size、L463 调用 CArrEventfree，与 master 同形 → 在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "daf262817ba887b981295f68bb023f8b3f1d1b56",
-      "reference": "2026-12-15 实证：gitee master daf26281 同形（L300 / L359 / L484）→ 在位。"
+      "reference": "2026-12-15 实证：gitee master daf26281 同形（L300 / L359 / L484）→ 在位。",
+      "tier": "reproduced"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "0d4c3787d60c39f7e79adfcee4b59650fae89911",
-      "reference": "2026-12-16 实证：gitcode 镜像 applications_calendar_data@OpenHarmony-7.0-Release（0d4c3787）浅取 calendarmanager/cj/src/cj_calendar.cpp，L300 CArrEventfree 内 free(&arr.head[i])、L359 VectorToCArrEvents 先置 arr.size 再逐元素初始化，L484 GetEvents 错误分支调用 CArrEventfree，在位。"
+      "reference": "2026-12-16 实证：gitcode 镜像 applications_calendar_data@OpenHarmony-7.0-Release（0d4c3787）浅取 calendarmanager/cj/src/cj_calendar.cpp，L300 CArrEventfree 内 free(&arr.head[i])、L359 VectorToCArrEvents 先置 arr.size 再逐元素初始化，L484 GetEvents 错误分支调用 CArrEventfree，在位。",
+      "tier": "probe"
     }
   },
   "notes": "候选文档 docs/analysis/applications_calendar_cj_eventfree_invalid_free_20261210.md；2026-12-15 补等价 ASan 复现并立为第 31 条。v4.1/5.0/5.1 无 CJ 目录（该桥接层 6.0 引入）。v7.0 分支未发布标 unknown。"

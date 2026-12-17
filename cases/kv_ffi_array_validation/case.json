@@ -50,32 +50,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-4.1-Release",
-      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-4.1-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 不存在（CJ FFI 代码未引入该分支），缺陷代码不在位"
+      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-4.1-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 不存在（CJ FFI 代码未引入该分支），缺陷代码不在位",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
-      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-5.0-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 含漏洞符号 CArrStrToVectorKey；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位"
+      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-5.0-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 含漏洞符号 CArrStrToVectorKey；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
-      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-5.1.0-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 含漏洞符号 CArrStrToVectorKey；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位"
+      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-5.1.0-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 含漏洞符号 CArrStrToVectorKey；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
-      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-6.0-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 含漏洞符号 CArrStrToVectorKey；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位"
+      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-6.0-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 含漏洞符号 CArrStrToVectorKey；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
-      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-7.0-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 含漏洞符号 CArrStrToVectorKey；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位"
+      "reference": "2026-10-17 实证：gitcode openharmony/distributeddatamgr_kv_store@OpenHarmony-7.0-Release 浅取，frameworks/cj/src/distributed_kv_store_impl.cpp 含漏洞符号 CArrStrToVectorKey；该缺陷无上游修复（修复为本案工单建议补丁 patch.diff，未见于任何分支），漏洞形态在位",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "master",
-      "reference": "官方完整树 master 检出（/home/beichen/oh）含 CArrStrToVectorKey（本案源级对照对象）；无上游修复，漏洞形态在位"
+      "reference": "官方完整树 master 检出（/home/beichen/oh）含 CArrStrToVectorKey（本案源级对照对象）；无上游修复，漏洞形态在位",
+      "tier": "reproduced"
     }
   },
   "runtime_status": "reproduced_equivalent",

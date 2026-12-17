@@ -50,32 +50,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp / image_format_convert.cpp raw 404（converter 未引入）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert_utils.cpp / image_format_convert.cpp raw 404（converter 未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
-      "reference": "2026-12-16 实证：gitee 5.0-Release image_format_convert_utils.cpp 58624B：L548 `static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB)`（另有 STRIDES_PER_PLANE 三处同形，无 CheckMulOverflow），NV12ToRGBA1010102 导出在 L991，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release image_format_convert_utils.cpp 58624B：L548 `static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB)`（另有 STRIDES_PER_PLANE 三处同形，无 CheckMulOverflow），NV12ToRGBA1010102 导出在 L991，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release 同文件 58454B：L549 同形（uint32 乘法），NV12ToRGBA1010102 在 L992 → 在位 affected。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 同文件 58454B：L549 同形（uint32 乘法），NV12ToRGBA1010102 在 L992 → 在位 affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
-      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 62501B：L554 同形（4 处 STRIDES/RGB 乘法均未改），NV12ToRGBA1010102 在 L997 → 在位 affected。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 62501B：L554 同形（4 处 STRIDES/RGB 乘法均未改），NV12ToRGBA1010102 在 L997 → 在位 affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
-      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）同文件 64053B：L584 同形，无 CheckMulOverflow，NV12ToRGBA1010102 在 L1025 → 在位 affected。"
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）同文件 64053B：L584 同形，无 CheckMulOverflow，NV12ToRGBA1010102 在 L1025 → 在位 affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "fixed",
       "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
-      "reference": "2026-12-16 实证：gitcode master（08b939bc）同文件 69289B：YUVToRGBA1010102SoftDecode L624 先 `CheckMulOverflow<uint32_t>(yDInfo.yWidth, yDInfo.yHeight, BYTES_PER_PIXEL_RGB)`，L626 改为 `static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * BYTES_PER_PIXEL_RGB`；全文件 CheckMulOverflow 共 8 处，L235/479/517 同步加固 → 上游已修复（fixed）。"
+      "reference": "2026-12-16 实证：gitcode master（08b939bc）同文件 69289B：YUVToRGBA1010102SoftDecode L624 先 `CheckMulOverflow<uint32_t>(yDInfo.yWidth, yDInfo.yHeight, BYTES_PER_PIXEL_RGB)`，L626 改为 `static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * BYTES_PER_PIXEL_RGB`；全文件 CheckMulOverflow 共 8 处，L235/479/517 同步加固 → 上游已修复（fixed）。",
+      "tier": "reproduced"
     }
   },
   "notes": "触发利用了导出符号直接可传 YUVDataInfo 的边界；6GiB 源缓冲用 MAP_NORESERVE 懒映射，保证先到目的堆越界写而非源读越界。"

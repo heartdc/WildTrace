@@ -64,9 +64,11 @@
   标「源级」者为源码级缺口确认，未产出运行级 PoC，原因逐案注明。
 - 修复补丁统一存放于 `patches/<case>.patch`，第 5 节内联同一份内容。
 - 分支影响见各案第 4 节：只声明有证据的结论，缺证据一律写 unknown，不作安全结论。
-  分支结论按证据强度标注——**检出级**（该案的验证基线检出，是否跑过见第 3 节）、**钉版联接**（manifest 钉住
-  → README 版本 → kb 区间）、**符号探测**（漏洞符号在该分支基线在位），三者不可互换；
-  全量分层计数见《版本分支影响矩阵》的复现/钉版/符号三列。
+  分支结论按证据强度标注——**运行实证**（master 树真库/重建库/等价库复现）、**源码实证**（master 树三侧源码对照）、
+  **分支源码核验**（逐分支取 raw 源码核对漏洞形态在位，含与已核验树逐字节一致）、**版本推定**（仅 manifest 钉版
+  → README 版本 → kb 区间；因回移不改版本号，不作受影响终判）。四者不可互换；
+  2026-12-17 已对原 72 格钉版 affected 与 8 格钉版 not_affected 逐格补做分支源码核验，版本推定现为 0 格，
+  全量分层计数见《版本分支影响矩阵》的运行实证/源码实证/分支源码核验/版本推定四列。
 
 ## 案例总览
 
@@ -250,14 +252,30 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 cjson 1.7.16，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 cjson 1.7.17，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 cjson 1.7.17，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 cjson 1.7.17，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 cjson 1.7.19，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0c2c9df；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（运行实证：验证基线 0c2c9df 上运行复现；证据见第 3 节）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 运行实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -331,14 +349,30 @@ libcurl reuses an HTTPS connection without checking that both requests used the 
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 curl 8.4.0，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 curl 8.6.0，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 curl 8.8.0，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 curl 8.8.0，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 curl 8.8.0，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 f044ac3ac942；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -554,14 +588,30 @@ libcurl sources (OH tree) built with USE_LIBPSL; libpsl dev package; POSIX socke
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 curl 8.4.0，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 curl 8.6.0，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 curl 8.8.0，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 curl 8.8.0，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 curl 8.8.0，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 f044ac3ac942；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -648,14 +698,22 @@ CFHD transform-2 output width (lowpass_width*2) is stream-controlled and unbound
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -871,14 +929,22 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -1071,14 +1137,22 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -1313,14 +1387,22 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -1411,14 +1493,22 @@ IAMF mix_presentation OBU: count_label taken from stream leb128 and used directl
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: — not_affected（钉版联接：该分支基线版本早于引入）
-- v5.0: — not_affected（钉版联接：该分支基线版本早于引入）
-- v5.1: — not_affected（钉版联接：该分支基线版本早于引入）
-- v6.0: — not_affected（钉版联接：该分支基线版本早于引入）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.0: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v6.0: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（运行实证：验证基线 0a0c4dd33c 上运行复现；证据见第 3 节）
 
-（本案例 6 分支：affected 2 = 检出级 1 + 钉版联接 1；not_affected 4；unknown 0）
+（本案例 6 分支：affected 2 = 运行实证 1 + 分支源码核验 1；not_affected 4；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -1599,14 +1689,22 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -1697,14 +1795,22 @@ nvdec hardware decode: when decoder surfaces are exhausted inside ff_nvdec_start
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -1922,14 +2028,22 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: — not_affected（钉版联接：该分支基线版本早于引入）
-- v5.0: — not_affected（钉版联接：该分支基线版本早于引入）
-- v5.1: — not_affected（钉版联接：该分支基线版本早于引入）
-- v6.0: — not_affected（钉版联接：该分支基线版本早于引入）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.0: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v6.0: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 2 = 检出级 1 + 钉版联接 1；not_affected 4；unknown 0）
+（本案例 6 分支：affected 2 = 源码实证 1 + 分支源码核验 1；not_affected 4；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: — 预测不受影响（上游范围不含该基线）
+- [预测] v5.0: — 预测不受影响（上游范围不含该基线）
+- [预测] v5.1: — 预测不受影响（上游范围不含该基线）
+- [预测] v6.0: — 预测不受影响（上游范围不含该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: — 预测不受影响（上游范围不含该基线）
@@ -2039,14 +2153,22 @@ RSCC screen-capture decoder: when the deflate output is shorter than the frame n
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（运行实证：验证基线 0a0c4dd33c 上运行复现；证据见第 3 节）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 运行实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -2264,14 +2386,22 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -2484,14 +2614,22 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（运行实证：验证基线 0a0c4dd33c 上运行复现；证据见第 3 节）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 运行实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -2665,14 +2803,22 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 ffmpeg 4.4.1，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 ffmpeg 5.1.4，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 ffmpeg 7.1.1，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 0a0c4dd33c；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 源码实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -2871,14 +3017,30 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: — not_affected（符号探测：该分支基线无该文件或漏洞符号）
-- v5.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v5.1: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v6.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v7.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- master: 🔴 affected（检出级：验证基线 de94cb4d53f9；该树上的运行状态见第 3 节）
+- v4.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（运行实证：验证基线 de94cb4d53f9 上运行复现；证据见第 3 节）
 
-（本案例 6 分支：affected 5 = 检出级 1 + 符号探测 4；not_affected 1；unknown 0）
+（本案例 6 分支：affected 5 = 运行实证 1 + 分支源码核验 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: ？ 无上游版本信息，无法预测
@@ -3026,14 +3188,30 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: — not_affected（符号探测：该分支基线无该文件或漏洞符号）
-- v5.0: — not_affected（符号探测：该分支基线无该文件或漏洞符号）
-- v5.1: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v6.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v7.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- master: 🔴 affected（检出级：验证基线 edc6f3ab；该树上的运行状态见第 3 节）
+- v4.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.0: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（运行实证：验证基线 edc6f3ab 上运行复现；证据见第 3 节）
 
-（本案例 6 分支：affected 4 = 检出级 1 + 符号探测 3；not_affected 2；unknown 0）
+（本案例 6 分支：affected 4 = 运行实证 1 + 分支源码核验 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: ？ 无上游版本信息，无法预测
@@ -3214,14 +3392,30 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: — not_affected（符号探测：该分支基线无该文件或漏洞符号）
-- v5.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v5.1: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v6.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v7.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- master: 🔴 affected（检出级：验证基线 master；该树上的运行状态见第 3 节）
+- v4.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（运行实证：验证基线 master 上运行复现；证据见第 3 节）
 
-（本案例 6 分支：affected 5 = 检出级 1 + 符号探测 4；not_affected 1；unknown 0）
+（本案例 6 分支：affected 5 = 运行实证 1 + 分支源码核验 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: ？ 无上游版本信息，无法预测
@@ -3405,14 +3599,22 @@ int main(void)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v4.1-Release 钉住 openssl 3.0.9，该版本在缺陷区间内）
-- v5.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.0-Release 钉住 openssl 3.0.9，该版本在缺陷区间内）
-- v5.1: 🔴 affected（钉版联接：manifest@OpenHarmony-v5.1-Release 钉住 openssl 3.0.9，该版本在缺陷区间内）
-- v6.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v6.0-Release 钉住 openssl 3.0.9，该版本在缺陷区间内）
-- v7.0: 🔴 affected（钉版联接：manifest@OpenHarmony-v7.0-Release 钉住 openssl 3.0.9，该版本在缺陷区间内）
-- master: 🔴 affected（检出级：验证基线 master；该树上的运行状态见第 3 节）
+- v4.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v5.1: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: 🔴 affected（运行实证：验证基线 master 上运行复现；证据见第 3 节）
 
-（本案例 6 分支：affected 6 = 检出级 1 + 钉版联接 5；not_affected 0；unknown 0）
+（本案例 6 分支：affected 6 = 运行实证 1 + 分支源码核验 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
+- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
@@ -3620,14 +3822,30 @@ int main(int argc, char **argv)
 **影响的 OpenHarmony 版本分支**：
 
 **分支判定（严格口径，仅计 branch_evidence）**
-- v4.1: — not_affected（符号探测：该分支基线无该文件或漏洞符号）
-- v5.0: — not_affected（符号探测：该分支基线无该文件或漏洞符号）
-- v5.1: — not_affected（符号探测：该分支基线无该文件或漏洞符号）
-- v6.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- v7.0: 🔴 affected（符号探测：漏洞函数在该分支基线中在位）
-- master: ✅ fixed（2026-12-17 复核 gitcode master 770f3433：unified_data_ffi.cpp L134 改为 `prop->tag = properties.tag == nullptr ? "" : properties.tag;` 已判空，四 free 函数亦补判空；见 branch_evidence）
+- v4.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.0: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v5.1: — not_affected（分支源码核验：该分支源码未见缺陷形态）
+- v6.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- v7.0: 🔴 affected（分支源码核验：该分支源码漏洞形态在位）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
 
-（本案例 6 分支：affected 2 = 符号探测 2；not_affected 3；fixed 1；unknown 0）
+（本案例 6 分支：affected 2 = 分支源码核验 2；not_affected 3；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 **上游版本预测（风险线索，不代替分支证据）**
 - [预测] v4.1: ？ 无上游版本信息，无法预测

@@ -48,32 +48,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_application_context_ffi.cpp raw 404（无该文件）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_application_context_ffi.cpp raw 404（无该文件）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
-      "reference": "2026-12-16 实证：gitee 5.0-Release 同路径 raw 404（ApplicationContext CJ FFI 未引入该分支）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release 同路径 raw 404（ApplicationContext CJ FFI 未引入该分支）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "ece6c4ad287d52697e626cffc88abf2337530bd4",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release cj_application_context_ffi.cpp 12925B：13 个带 errCode 函数、15 处 *errCode 写；L145-154 FfiCJApplicationContextSetColorMode，L150 写 *errCode 前无判空，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release cj_application_context_ffi.cpp 12925B：13 个带 errCode 函数、15 处 *errCode 写；L145-154 FfiCJApplicationContextSetColorMode，L150 写 *errCode 前无判空，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "67996fa597896ad6e65dfe20074ecc3588bbd4e5",
-      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 13287B：13 个函数、15 处写；L145-154 SetColorMode、L150 写 *errCode 无判空，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 13287B：13 个函数、15 处写；L145-154 SetColorMode、L150 写 *errCode 无判空，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "af53a61a2e440c21a9f045e824c6406e91833778",
-      "reference": "2026-12-16 实证：gitcode 7.0-Release（af53a61a）同文件 13958B：14 个函数、16 处写；L162-171 SetColorMode、L167 写 *errCode 无判空，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（af53a61a）同文件 13958B：14 个函数、16 处写；L162-171 SetColorMode、L167 写 *errCode 无判空，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "4ae23f04b8f46f16426a3a1b268c3c0e01894ed7",
-      "reference": "2026-12-16 实证：gitcode master（4ae23f04）cj_application_context_ffi.cpp 13958B：L162-171 SetColorMode 仍在、L167 写 *errCode 无判空（14 个函数/16 处写点），漏洞形态在位 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master（4ae23f04）cj_application_context_ffi.cpp 13958B：L162-171 SetColorMode 仍在、L167 写 *errCode 无判空（14 个函数/16 处写点），漏洞形态在位 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "同文件所有入口共享 GetData 取句柄 + 错误分支写 *errCode 的模式；本 PoC 选 SetColorMode 最小路径，无需注册任何 context，纯本地 dlopen 即可触发。"

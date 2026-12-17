@@ -56,32 +56,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "226f002d0e79d65d77412c257aaddf8787fe3ad7",
-      "reference": "2026-12-16 实证：gitee security_asset@OpenHarmony-4.1-Release 浅克隆全仓 grep GetCallingHapGroups/ProcessGroupIds/construct_group_calling_infos/MutAssetBlobArrayChangeable 命中 0 次（旧架构，无资产组预加载特性）→ 未引入。"
+      "reference": "2026-12-16 实证：gitee security_asset@OpenHarmony-4.1-Release 浅克隆全仓 grep GetCallingHapGroups/ProcessGroupIds/construct_group_calling_infos/MutAssetBlobArrayChangeable 命中 0 次（旧架构，无资产组预加载特性）→ 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "acecadc4ec10fe84aedfaf5f9f2e1165388ad552",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次 → 未引入。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次 → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "da502d656f902ef8713e4f09049df0cbf83b895d",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次 → 未引入。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次 → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "not_affected",
       "source_commit": "b3f4c98a3e6ebcd4a1b75aa4fe765eebb35d559e",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次；services/os_dependency/src/bms_wrapper.cpp 仅 317 行且无 GetCallingHapGroups/ProcessGroupIds → 未引入。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 浅克隆全仓 grep 上述 4 个符号命中 0 次；services/os_dependency/src/bms_wrapper.cpp 仅 317 行且无 GetCallingHapGroups/ProcessGroupIds → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "d9f1df5cd820bbf1c29b7ff906afa94da562eccb",
-      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（d9f1df5c，2026-08-08）services/asset/os_dependency/src/bms_wrapper.cpp 13681B：L210-225 ProcessGroupIds 无 capacity/i>=capacity 检查；services/asset/core_service/src/lib.rs 22580B：L358-375 GetCallingHapGroups/construct_group_calling_infos，L364 `for _i in 0..512` 固定 512 项，L375 调 FFI → 同形在位。"
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（d9f1df5c，2026-08-08）services/asset/os_dependency/src/bms_wrapper.cpp 13681B：L210-225 ProcessGroupIds 无 capacity/i>=capacity 检查；services/asset/core_service/src/lib.rs 22580B：L358-375 GetCallingHapGroups/construct_group_calling_infos，L364 `for _i in 0..512` 固定 512 项，L375 调 FFI → 同形在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "fixed",
       "source_commit": "993336e430fef46ec3dd70a4cf5b241b1e57050e",
-      "reference": "2026-12-16 实证：gitcode master 993336e4（2026-12-15）bms_wrapper.cpp 20222B 已含 7ca53ef3（2026-12-12 09:01，fix asset AI alerts）：L230 `uint32_t capacity = groupIds->size;`、L233 `if (i >= capacity) return ASSET_OUT_OF_MEMORY;`；Rust lib.rs L35/L385 改用 MAX_GROUP_ID_COUNT=512，bms_wrapper.h 新增 ASSET_MAX_GROUP_ID_COUNT → 已修复。本地 2026-12-10 01:21 快照早于修复，缺陷在位。"
+      "reference": "2026-12-16 实证：gitcode master 993336e4（2026-12-15）bms_wrapper.cpp 20222B 已含 7ca53ef3（2026-12-12 09:01，fix asset AI alerts）：L230 `uint32_t capacity = groupIds->size;`、L233 `if (i >= capacity) return ASSET_OUT_OF_MEMORY;`；Rust lib.rs L35/L385 改用 MAX_GROUP_ID_COUNT=512，bms_wrapper.h 新增 ASSET_MAX_GROUP_ID_COUNT → 已修复。本地 2026-12-10 01:21 快照早于修复，缺陷在位。",
+      "tier": "reproduced"
     }
   },
   "notes": "第 44 条。快照缺口复核（本地 2026-12-10 01:21 缺少 2026-12-12 7ca53ef3 修复）：asset_service 的 ProcessGroupIds 对 BMS 返回的 assetAccessGroups 无容量检查，而 Rust 调用方只分配 512 项；HAP profile 的 assetAccessGroups 允许最多 2048 项（MAX_JSON_ARRAY_LENGTH），恶意应用声明 600–2048 个组可在特权 asset_service 进程越界读写 8192B 堆数组。ASan 等价 harness 实测 heap-buffer-overflow READ（blob[512] 越界索引；L223 的 size 写与 memcpy_s 写入同样越界）；按 High 7.1（AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H）计。需要应用安装及 asset 预加载扩展触发，未做设备端到端验证。"

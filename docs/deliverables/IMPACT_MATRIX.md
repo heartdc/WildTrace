@@ -2,76 +2,76 @@
 
 生成日期：2026-12-17（工具 `ohvul.impact_matrix` 从 cases/ 自动生成）
 
-| 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ability_cj_context_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| ability_cj_getwantinfo_null_handle | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| ability_cj_want_null_element | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| asset_group_ids_overflow | — | High (7.1) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 |
-| audio_usb_mixer_buildunitctl_null_deref | — | Medium (5.5) | other | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| avsession_cj_array_negsize | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| bundle_cj_zip_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
-| bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 |
-| bundle_router_map_deep_copy_stack_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 |
-| calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
-| camera_requestbuffer_null_deref | — | Medium (5.5) | other | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
-| cjson_merge_alias | CVE-2026-87933 | High (8.1) | cjson | 1.7.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| color_cj_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| comevent_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| curl_native_ca_reuse | CVE-2026-80231 | Medium (4.8) | curl | 7.71.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| curl_psl_supercookie | CVE-2026-82209 | Low (3.7) | curl | 7.46.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| dsoftbus_compress_flag_prefix_cmp | — | Low (3.5) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
-| egl_mesa_null_hook | — | Medium (4.7) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | ✅ | 2 | 0 | 0 | 2 | 0 |
-| ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | High (8.8) | ffmpeg | 4.4 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | High (8.8) | ffmpeg | 0.5 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_floodfill_point_stack_oob | CVE-2026-65705 | High (8.8) | ffmpeg | 3.4 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_hqdn3d_dynamic_size_oob | CVE-2026-66036 | High (8.8) | ffmpeg | 0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_iamf_count_label_dos | CVE-2026-66037 | Medium (6.5) | ffmpeg | 0 | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 1 | 0 | 0 |
-| ffmpeg_lcldec_zlib_tail_disclosure | CVE-2026-66038 | Medium (6.5) | ffmpeg | 0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_nvdec_sep_ref_doublefree | CVE-2026-64832 | High (8.8) | ffmpeg | 4.4 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_quirc_resize_oob | CVE-2026-66041 | High (8.8) | ffmpeg | 7.0 | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 1 | 0 | 0 |
-| ffmpeg_rscc_short_deflate_uninit_leak | CVE-2026-70629 | Medium (6.5) | ffmpeg | 3.0 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_swaprect_temp_row_oob | CVE-2026-65706 | High (8.8) | ffmpeg | 3.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_ty_ac3_trim_underflow | CVE-2026-65704 | High (8.8) | ffmpeg | 0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| ffmpeg_wmaenc_extradata_padding | CVE-2026-52296 | Medium (6.5) | ffmpeg | 0 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| hiappevent_cj_params_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| hiappevent_ffi_watcher_null_filter | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| i18n_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| image_cj_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| image_cj_props_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| image_convert_dest_size_mismatch_p010 | — | Medium (5.3) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
-| image_framework_p010_budget_wrap | — | Medium (5.3) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 |
-| image_p010_swap_bufsize_oob | — | Medium (6.1) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 |
-| image_rgba1010102_budget_wrap | — | Medium (5.3) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 |
-| image_stride_oob_read | — | Medium (6.1) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 |
-| insight_intent_query_type_null_deref | — | Medium (4.4) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 |
-| installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
-| ipc_cj_array_null_validation | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| ipc_cj_write_array_len_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| kv_ffi_array_validation | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
-| netmanager_ext_networkslice_missing_authz | — | Medium (6.6) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | High (7.4) | openssl | 3.0.0 | 4.0.1 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 5 | 0 | 0 |
-| osaccount_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| photos_imageeditor_format_string | — | Medium (4.4) | other | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 |
-| rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | ✅ | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| samgr_lite_syscap_uaf | — | Medium (5.1) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 |
-| tee_os_kernel_procmgr_unlock_after_free | — | High (7.1) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
-| udmf_cj_free_null | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | ✅ | 2 | 0 | 0 | 2 | 0 |
-| udmf_ffi_setproperties_null_tag | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | ✅ | 2 | 0 | 0 | 2 | 0 |
-| udmf_record_details_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 |
-| udmf_record_null_type | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| usb_ddk_permission_dangling_fnptr | — | Medium (5.3) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | ✅ | 3 | 0 | 0 | 3 | 0 |
-| usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 |
-| webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 |
+| 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 受影响分支数 | 运行实证 | 源码实证 | 分支源码核验 | 版本推定 | 待定格数 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ability_cj_context_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| ability_cj_getwantinfo_null_handle | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| ability_cj_want_null_element | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| asset_group_ids_overflow | — | High (7.1) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 | 0 |
+| audio_usb_mixer_buildunitctl_null_deref | — | Medium (5.5) | other | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| avsession_cj_array_negsize | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| bundle_cj_zip_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 | 0 |
+| bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 | 0 |
+| bundle_router_map_deep_copy_stack_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 | 0 |
+| calendar_cj_eventfree_invalid_free | — | Medium (5.1) | other | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 | 0 |
+| camera_requestbuffer_null_deref | — | Medium (5.5) | other | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 |
+| cjson_merge_alias | CVE-2026-87933 | High (8.1) | cjson | 1.7.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 |
+| color_cj_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| comevent_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| curl_native_ca_reuse | CVE-2026-80231 | Medium (4.8) | curl | 7.71.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| curl_psl_supercookie | CVE-2026-82209 | Low (3.7) | curl | 7.46.0 | 8.22.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| dsoftbus_compress_flag_prefix_cmp | — | Low (3.5) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 |
+| egl_mesa_null_hook | — | Medium (4.7) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | ✅ | 2 | 0 | 0 | 2 | 0 | 0 |
+| ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | High (8.8) | ffmpeg | 4.4 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | High (8.8) | ffmpeg | 0.5 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| ffmpeg_floodfill_point_stack_oob | CVE-2026-65705 | High (8.8) | ffmpeg | 3.4 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| ffmpeg_hqdn3d_dynamic_size_oob | CVE-2026-66036 | High (8.8) | ffmpeg | 0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| ffmpeg_iamf_count_label_dos | CVE-2026-66037 | Medium (6.5) | ffmpeg | 0 | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 | 0 |
+| ffmpeg_lcldec_zlib_tail_disclosure | CVE-2026-66038 | Medium (6.5) | ffmpeg | 0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| ffmpeg_nvdec_sep_ref_doublefree | CVE-2026-64832 | High (8.8) | ffmpeg | 4.4 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| ffmpeg_quirc_resize_oob | CVE-2026-66041 | High (8.8) | ffmpeg | 7.0 | pending | — | — | — | — | 🔴 | 🔴 | 2 | 0 | 1 | 1 | 0 | 0 |
+| ffmpeg_rscc_short_deflate_uninit_leak | CVE-2026-70629 | Medium (6.5) | ffmpeg | 3.0 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 |
+| ffmpeg_swaprect_temp_row_oob | CVE-2026-65706 | High (8.8) | ffmpeg | 3.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| ffmpeg_ty_ac3_trim_underflow | CVE-2026-65704 | High (8.8) | ffmpeg | 0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 |
+| ffmpeg_wmaenc_extradata_padding | CVE-2026-52296 | Medium (6.5) | ffmpeg | 0 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| hiappevent_cj_params_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| hiappevent_ffi_watcher_null_filter | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| i18n_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| image_cj_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| image_cj_props_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| image_convert_dest_size_mismatch_p010 | — | Medium (5.3) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 | 0 |
+| image_framework_p010_budget_wrap | — | Medium (5.3) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 | 0 |
+| image_p010_swap_bufsize_oob | — | Medium (6.1) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 | 0 |
+| image_rgba1010102_budget_wrap | — | Medium (5.3) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | ✅ | 4 | 0 | 0 | 4 | 0 | 0 |
+| image_stride_oob_read | — | Medium (6.1) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 | 0 |
+| insight_intent_query_type_null_deref | — | Medium (4.4) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 1 | 0 | 0 |
+| installd_copydir_dest_symlink | — | High (7.0) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 |
+| ipc_cj_array_null_validation | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| ipc_cj_write_array_len_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| kv_ffi_array_validation | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
+| netmanager_ext_networkslice_missing_authz | — | Medium (6.6) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 0 | 1 | 3 | 0 | 0 |
+| openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | High (7.4) | openssl | 3.0.0 | 4.0.1 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 |
+| osaccount_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| photos_imageeditor_format_string | — | Medium (4.4) | other | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 | 0 |
+| rdb_cj_blob_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | ✅ | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| samgr_lite_syscap_uaf | — | Medium (5.1) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 |
+| tee_os_kernel_procmgr_unlock_after_free | — | High (7.1) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 | 0 |
+| udmf_cj_free_null | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | ✅ | 2 | 0 | 0 | 2 | 0 | 0 |
+| udmf_ffi_setproperties_null_tag | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | ✅ | 2 | 0 | 0 | 2 | 0 | 0 |
+| udmf_record_details_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 2 | 0 | 0 |
+| udmf_record_null_type | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| usb_ddk_permission_dangling_fnptr | — | Medium (5.3) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | ✅ | 3 | 0 | 0 | 3 | 0 | 0 |
+| usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 3 | 0 | 0 |
+| webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 4 | 0 | 0 |
 
-**总计**：60 案 × 6 分支 = **360 格**（259 + 90 + 11 + 0）；🔴 证实 affected 259 格（检出级 50 / 钉版联接 72 / 符号探测 137）；— 证实不受影响 90 格；✅ 证实已修复 11 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：60 案 × 6 分支 = **360 格**（259 + 90 + 11 + 0）；🔴 判定 affected 259 格（运行实证 37 / 源码实证 13 / 分支源码核验 209 / 版本推定 0）；— 判定不受影响 90 格；✅ 判定已修复 11 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
-> 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  
-> 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  
-> （证据分层，2026-10-18 交叉复核 F08：🔴 中 2026-10-17 新增格分两类——**钉版联接**（manifest 钉版→README 版本→kb 区间）与**符号探测**（漏洞函数在位性），弱于检出/复现级实证；分支引用名→SHA 固化列为后续项，见 docs/analysis/EXTERNAL_REVIEW_RESPONSE_20261018.md）  
-> ✅ fixed = 分支基线已含上游修复  
-> — not_affected = 分支基线早于缺陷引入版本  
+> 🔴 affected = 该格有源码级或运行级证据；上游版本推测不计为分支证据。  
+> 四列是 🔴 的证据强度，不可互换：**运行实证**＝master 树运行复现（真库/重建库/等价库）；**源码实证**＝master 树三侧源码对照（无运行）；**分支源码核验**＝取分支源码核对漏洞形态在位（含与已核验树逐字节一致）；**版本推定**＝仅 manifest 钉版→README 版本→kb 区间，因回移不改版本号，不作为受影响终判。  
+> 2026-12-17 复核：原 72 格钉版 affected 与 8 格钉版 not_affected 已逐格取分支源码核验（raw 文件 sha256 + 形态检查，见 docs/analysis/BRANCH_SOURCE_VERIFY_20261217.json），全部升为分支源码核验，版本推定计 0 格。  
+> ✅ fixed = 分支源码核验已含修复  
+> — not_affected = 分支源码核验未见缺陷形态（文件/符号未引入，或不含受影响版本）  
 > ？ unknown = 现有材料不足以给出该分支的判定——既非安全结论，也非扫描失败
 
 ## 上游版本预测（风险线索，非分支实证）

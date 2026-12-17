@@ -54,32 +54,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "8edb59c85a7947b515d80789dd5a37c4a44b4bc8",
-      "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 取 frameworks/opengl_wrapper/src/EGL/egl.cpp 为 4619B，grep OPENGL_WRAPPER_ENABLE_GL4/useMesa/gWrapperHook.egl.api 命中 0 次（仅有 CheckEglWrapperApi 保护的 wrapper 分支）→ 未引入该 mesa 分支。"
+      "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 取 frameworks/opengl_wrapper/src/EGL/egl.cpp 为 4619B，grep OPENGL_WRAPPER_ENABLE_GL4/useMesa/gWrapperHook.egl.api 命中 0 次（仅有 CheckEglWrapperApi 保护的 wrapper 分支）→ 未引入该 mesa 分支。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "4b1f83e1aa18c2d0c51418514cf21d7575e32595",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件 4719B，无 OPENGL_WRAPPER_ENABLE_GL4/useMesa 分支 → 未引入。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release 同文件 4719B，无 OPENGL_WRAPPER_ENABLE_GL4/useMesa 分支 → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "0a5b717fd9c9d55fdde1c64c67e05ebdac22808e",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 5013B，无 OPENGL_WRAPPER_ENABLE_GL4/useMesa 分支 → 未引入。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 5013B，无 OPENGL_WRAPPER_ENABLE_GL4/useMesa 分支 → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "7d7c436d5c8fe2ff9fb8090508c3ee13a514679b",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 6902B：L20 `#ifdef OPENGL_WRAPPER_ENABLE_GL4`，L25-26 与 L39-40 的 mesa 分支直接调用 `OHOS::gWrapperHook.egl.api(__VA_ARGS__)` 无判空 → 同形在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 6902B：L20 `#ifdef OPENGL_WRAPPER_ENABLE_GL4`，L25-26 与 L39-40 的 mesa 分支直接调用 `OHOS::gWrapperHook.egl.api(__VA_ARGS__)` 无判空 → 同形在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "4694cb8dc43df6631ea3334d4b6657aa299cddfb",
-      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（4694cb8d）同文件 6996B：L20 GL4 分支、L25-26/L39-40 直接调用 mesa 槽位无判空 → 同形在位。"
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（4694cb8d）同文件 6996B：L20 GL4 分支、L25-26/L39-40 直接调用 mesa 槽位无判空 → 同形在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "fixed",
       "source_commit": "fca40fb547f010a81083f65a274aafc27402e114",
-      "reference": "2026-12-16 实证：git ls-remote gitcode master=fca40fb5；raw master egl.cpp 7588B 已含 9c208058（2026-12-15 16:21）：L26-30 与 L44-48 在 mesa 分支前置 `if (OHOS::gWrapperHook.egl.api)`，空则日志并返回 0 → 已修复。本地 2026-12-10 01:23 快照早于修复，缺陷在位。"
+      "reference": "2026-12-16 实证：git ls-remote gitcode master=fca40fb5；raw master egl.cpp 7588B 已含 9c208058（2026-12-15 16:21）：L26-30 与 L44-48 在 mesa 分支前置 `if (OHOS::gWrapperHook.egl.api)`，空则日志并返回 0 → 已修复。本地 2026-12-10 01:23 快照早于修复，缺陷在位。",
+      "tier": "reproduced"
     }
   },
   "notes": "第 45 条。快照缺口复核（本地 2026-12-10 01:23 缺少 2026-12-15 9c208058 修复）：OPENGL_WRAPPER_ENABLE_GL4 的 mesa 分支不判空直接调用 gWrapperHook.egl.api；LoadEgl 对驱动未导出的入口存 nullptr，调用对应 EGL API 跳转空函数指针崩溃（ASan 实测 pc=0x0 SEGV）。v6.0/v7.0 affected，v4.1/v5.0/v5.1 无 mesa 分支，master 已修。前置条件为 GL4/GL-to-VK mesa 配置且驱动缺该入口（AC:H），按 Medium 4.7 计；未在真实设备/服务上端到端触发。"

@@ -50,32 +50,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp raw 404（converter 未引入）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp raw 404（converter 未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
-      "reference": "2026-12-16 实证：gitee 5.0-Release image_format_convert.cpp 39507B：ConvertImageFormat(ConvertDataInfo,DestConvertInfo) 走 RGB cvtFuncMap，GetConvertFuncByFormat 无 YCBCR_P010→NV12 映射（无 YUVConvert 路径）；P010 源在此入口直接返回 invalid parameter → not_affected。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release image_format_convert.cpp 39507B：ConvertImageFormat(ConvertDataInfo,DestConvertInfo) 走 RGB cvtFuncMap，GetConvertFuncByFormat 无 YCBCR_P010→NV12 映射（无 YUVConvert 路径）；P010 源在此入口直接返回 invalid parameter → not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release image_format_convert.cpp 42146B：同 5.0，ConvertImageFormat(ConvertDataInfo,...) 仅 RGB cvtFuncMap，无 YCBCR_P010→NV12 项（无 YUVConvert）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release image_format_convert.cpp 42146B：同 5.0，ConvertImageFormat(ConvertDataInfo,...) 仅 RGB cvtFuncMap，无 YCBCR_P010→NV12 项（无 YUVConvert）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
-      "reference": "2026-12-16 实证：gitee 6.0-Release image_format_convert.cpp 44620B：L346 引入 IsYUVConvert→YUVConvert（L271），yuvCvtFuncMap 含 YCBCR_P010→NV12（L152）；utils YuvP010ToYuv 以 yDInfo.yWidth/yHeight 构造 destParam，入口无尺寸校验 → 漏洞形态在位 affected。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release image_format_convert.cpp 44620B：L346 引入 IsYUVConvert→YUVConvert（L271），yuvCvtFuncMap 含 YCBCR_P010→NV12（L152）；utils YuvP010ToYuv 以 yDInfo.yWidth/yHeight 构造 destParam，入口无尺寸校验 → 漏洞形态在位 affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
-      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）image_format_convert.cpp 48263B：L364 YUVConvert 路径在位，L155 含 P010→NV12 映射，YuvP010ToYuv destParam 仍取 yWidth/yHeight → 在位 affected。"
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）image_format_convert.cpp 48263B：L364 YUVConvert 路径在位，L155 含 P010→NV12 映射，YuvP010ToYuv destParam 仍取 yWidth/yHeight → 在位 affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
-      "reference": "2026-12-16 实证：gitcode master（08b939bc）image_format_convert.cpp L354-367 / YUVConvert L279-317：仍仅按 destInfo.width/height 分配、未校验与 yuvDataInfo 尺寸关系；utils YuvP010ToYuv（L778 起，L788 `DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`）仍以源尺寸构造目的参数 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master（08b939bc）image_format_convert.cpp L354-367 / YUVConvert L279-317：仍仅按 destInfo.width/height 分配、未校验与 yuvDataInfo 尺寸关系；utils YuvP010ToYuv（L778 起，L788 `DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`）仍以源尺寸构造目的参数 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "与 image_rgba1010102_budget_wrap 不同：本案不依赖整数回绕，而是目标分配尺寸（destInfo）与转换写入尺寸（yuvDataInfo）不一致且入口未校验。"

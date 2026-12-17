@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "0e8eb01cfd46ce0d87c112e96dda2d469c19bbda",
-      "reference": "2026-12-16 实证：gitee drivers_peripheral@OpenHarmony-4.1-Release 的 usb/ddk_service/common 为空目录（API 返回 []），usb_ddk_permission.cpp 不存在 → 未引入。"
+      "reference": "2026-12-16 实证：gitee drivers_peripheral@OpenHarmony-4.1-Release 的 usb/ddk_service/common 为空目录（API 返回 []），usb_ddk_permission.cpp 不存在 → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "2756429705921a3b989b7092ffcbd4a07991c824",
-      "reference": "2026-12-16 实证：v5.0-Release 的 usb/ddk_service/common 同样为空（[]），文件不存在 → 未引入。"
+      "reference": "2026-12-16 实证：v5.0-Release 的 usb/ddk_service/common 同样为空（[]），文件不存在 → 未引入。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "5f3e103b24b8154957d846d3ada60fb1691d7dd4",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release 浅取 usb_ddk_permission.cpp（3355B）：L38 早退条件写作 g_verifyAccessToken != nullptr && g_verifyAccessToken != nullptr（笔误）、L56 赋值、L58-63 失败分支 dlclose 后无复位 → 在位。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 浅取 usb_ddk_permission.cpp（3355B）：L38 早退条件写作 g_verifyAccessToken != nullptr && g_verifyAccessToken != nullptr（笔误）、L56 赋值、L58-63 失败分支 dlclose 后无复位 → 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "dfe02461b19b000c4c1f157d5adcff3cd72293ec",
-      "reference": "2026-12-16 实证：v6.0-Release 同文件（3355B）同形：L38 同笔误、失败分支无 g_verifyAccessToken 复位 → 在位。"
+      "reference": "2026-12-16 实证：v6.0-Release 同文件（3355B）同形：L38 同笔误、失败分支无 g_verifyAccessToken 复位 → 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "141a70d855a66586de48a980a27e3800d1e90b77",
-      "reference": "2026-12-16 实证：gitcode@OpenHarmony-7.0-Release（141a70d8）文件 3351B：L38 早退改判两指针、但 L58-64 失败分支仍无复位 → 在位（等价 harness 即取此版函数）。"
+      "reference": "2026-12-16 实证：gitcode@OpenHarmony-7.0-Release（141a70d8）文件 3351B：L38 早退改判两指针、但 L58-64 失败分支仍无复位 → 在位（等价 harness 即取此版函数）。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "fixed",
       "source_commit": "d2c660028d454e751c1a0b42bb477f7863bd49ad",
-      "reference": "2026-12-16 实证：gitcode master d2c6600（=本地检出逐字一致）L63 已加 g_verifyAccessToken = nullptr; → 失败分支恢复不变量，已修复。"
+      "reference": "2026-12-16 实证：gitcode master d2c6600（=本地检出逐字一致）L63 已加 g_verifyAccessToken = nullptr; → 失败分支恢复不变量，已修复。",
+      "tier": "reproduced"
     }
   },
   "notes": "候选文档 docs/analysis/drivers_peripheral_usb_ddk_permission_dangling_fnptr_20261209.md（原记 gitee master 未修，系 gitee 快照陈旧所致）；本轮查 gitcode：5.1/6.0/7.0 在位、master 已修、4.1/5.0 未引入。立为第 40 条。前置条件为 wrapper 与服务版本错配，按 Medium (5.3) 计。"

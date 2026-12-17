@@ -50,32 +50,38 @@
     "master": {
       "verdict": "affected",
       "source_commit": "0a0c4dd33c",
-      "reference": "case.json oh_source（head_commit 0a0c4dd33c 2026-09-10；与上游 n7.1.1 逐字节一致；修复前形态在位 + 上游修复 diff 对 OH 检出 git apply --check 通过）+ 提交材料包 submission_66037（L4 三侧对照）"
+      "reference": "case.json oh_source（head_commit 0a0c4dd33c 2026-09-10；与上游 n7.1.1 逐字节一致；修复前形态在位 + 上游修复 diff 对 OH 检出 git apply --check 通过）+ 提交材料包 submission_66037（L4 三侧对照）",
+      "tier": "reproduced"
     },
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-4.1-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-4.1-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-4.1-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '4.4.1', 'curl': '8.4.0', 'openssl': '3.0.9', 'cjson': '1.7.16'}；上游 IAMF 支持于 n6.1 引入；分支钉住 {'ffmpeg': '4.4.1', 'curl': '8.4.0', 'openssl': '3.0.9', 'cjson': '1.7.16'} 不含 iamf_parse.c（缺陷代码不存在）（CVE-2026-66037）"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-5.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-5.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-5.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.6.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；上游 IAMF 支持于 n6.1 引入；分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.6.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 不含 iamf_parse.c（缺陷代码不存在）（CVE-2026-66037）"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-5.1.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-5.1.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；上游 IAMF 支持于 n6.1 引入；分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 不含 iamf_parse.c（缺陷代码不存在）（CVE-2026-66037）"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-6.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-6.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-6.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；上游 IAMF 支持于 n6.1 引入；分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 不含 iamf_parse.c（缺陷代码不存在）（CVE-2026-66037）"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavformat/iamf_parse.c 返回 404（该分支无 libavformat/iamf_parse.c，符号未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'}；钉住版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'} 含 iamf_parse.c，位于上游修复（2026-06-28 8670835）之前（CVE-2026-66037）"
+      "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavformat/iamf_parse.c 39292B sha256:9cc739b5b59e，与已核验树 master 逐字节一致；iamf_parse.c L864 count_label 由 ffio_read_leb 读入后直接 av_calloc，无剩余字节数校验（畸形 OBU 无界分配路径在位） → affected。",
+      "tier": "probe"
     }
   },
   "runtime_blocker": {

@@ -172,12 +172,16 @@ class OutletLayerTests(unittest.TestCase):
             if detail["impact"]["branches"] != info["branches"]:
                 mismatched.append(name)
         self.assertEqual(mismatched, [])
-        # Positive control on real data: udmf carries full branch evidence
-        # (real-library reproduction commit + confirm doc), so its master
-        # cell upgrades — the ？→🔴 path works end to end on shipped cases.
+        # Positive control on real data: image_cj_null_errptr carries full branch
+        # evidence (real-library reproduction commit), so its master cell is
+        # affected and tiered reproduced — the evidence path works end to end.
         self.assertEqual(
-            matrix["udmf_ffi_setproperties_null_tag"]["branches"][MASTER],
+            matrix["image_cj_null_errptr"]["branches"][MASTER],
             "affected",
+        )
+        self.assertEqual(
+            matrix["image_cj_null_errptr"]["branch_tiers"][MASTER],
+            "reproduced",
         )
 
 
@@ -190,7 +194,7 @@ class PresentationLayerTests(unittest.TestCase):
                                      kb_path=synth.kb_path)
             md = render_matrix_md(matrix)
             self.assertIn("上游版本预测（风险线索，非分支实证）", md)
-            self.assertIn("🔴 证实 affected 0 格", md)   # proof count excludes prediction
+            self.assertIn("🔴 判定 affected 0 格", md)   # proof count excludes prediction
             self.assertIn("？待定 6 格", md)
             self.assertIn("分支级结论以上方主表（严格口径）为准", md)
 

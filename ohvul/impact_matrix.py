@@ -210,32 +210,38 @@ def affected_range_verdict(entries, baseline):
     return 'unknown'
 
 
-TIER_KEYS = ("reproduced", "pin", "probe")
-TIER_LABELS = {"reproduced": "检出级", "pin": "钉版联接", "probe": "符号探测"}
+TIER_KEYS = ("reproduced", "source", "probe", "pin")
+TIER_LABELS = {"reproduced": "运行实证", "source": "源码实证", "probe": "分支源码核验", "pin": "版本推定"}
 
 
 def evidence_tier(record: dict, branch: str) -> str | None:
     """How strong the evidence behind a non-unknown cell is.
 
-    reproduced — validated on the checked-out tree (commit + run)  → only master
-    pin        — manifest pin → README version → kb range
-    probe      — the vulnerable symbol exists on that branch baseline
+    reproduced — master tree with runtime reproduction (real/rebuilt/equivalent lib)
+    source     — master tree verified by three-sided source comparison (no run)
+    probe      — branch source fetched and the vulnerable construct checked
+                 (byte-identical to the verified tree, or shape present/absent)
+    pin        — manifest pin -> README version -> kb range only; never a final
+                 affected verdict since backports do not bump the version
 
-    The three are not interchangeable, so the matrix counts them separately:
-    "105 affected" alone reads as 105 reproductions, which it is not.
+    The first two are empirical (实证级); probe is branch-source verification;
+    pin is version inference.  Tiers are read from the explicit ``tier`` field
+    written into branch_evidence by tools/backfill_*; legacy records without it
+    fall back to the old keyword heuristic.
     """
     evidence = record.get("branch_evidence") or {}
     entry = evidence.get(branch) if isinstance(evidence, dict) else None
     if not isinstance(entry, dict) or not entry.get("verdict"):
         return None
+    tier = entry.get("tier")
+    if tier in TIER_KEYS:
+        return tier
     reference = str(entry.get("reference") or "")
     if branch == "master":
-        return "reproduced"
+        return "reproduced" if str(record.get("runtime_status") or "").startswith("reproduced") else "source"
     if "钉住" in reference or "钉版" in reference:
         return "pin"
-    # Branch-level symbol presence: the branch was fetched and the vulnerable
-    # file/symbol checked, which is weaker than running it there.
-    if any(word in reference for word in ("符号", "在位", "不存在", "未引入", "浅取")):
+    if any(word in reference for word in ("符号", "在位", "不存在", "未引入", "浅取", "源码核验")):
         return "probe"
     return None
 
@@ -363,8 +369,8 @@ def render_matrix_md(matrix: dict) -> str:
         "",
         f"生成日期：{date.today().isoformat()}（工具 `ohvul.impact_matrix` 从 cases/ 自动生成）",
         "",
-        "| 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | " + " | ".join(short_branch(b) for b in branches) + " | 证实分支数 | 检出 | 钉版 | 符号 | 待定格数 |",
-        "|" + "---|" * (6 + len(branches) + 5),
+        "| 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | " + " | ".join(short_branch(b) for b in branches) + " | 受影响分支数 | " + " | ".join(TIER_LABELS[k] for k in TIER_KEYS) + " | 待定格数 |",
+        "|" + "---|" * (6 + len(branches) + len(TIER_KEYS) + 2),
     ]
     total_affected = total_unknown = total_not_affected = total_fixed = 0
     for name, info in matrix.items():
@@ -390,16 +396,16 @@ def render_matrix_md(matrix: dict) -> str:
     lines.append(f"**总计**：{len(matrix)} 案 × {len(branches)} 分支 = "
                  f"**{len(matrix) * len(branches)} 格**"
                  f"（{total_affected} + {total_not_affected} + {total_fixed} + {total_unknown}）；"
-                 f"🔴 证实 affected {total_affected} 格"
-                 f"（检出级 {grand['reproduced']} / 钉版联接 {grand['pin']} / 符号探测 {grand['probe']}）；"
-                 f"— 证实不受影响 {total_not_affected} 格；✅ 证实已修复 {total_fixed} 格；？待定 {total_unknown} 格。"
+                 f"🔴 判定 affected {total_affected} 格"
+                 f"（运行实证 {grand['reproduced']} / 源码实证 {grand['source']} / 分支源码核验 {grand['probe']} / 版本推定 {grand['pin']}）；"
+                 f"— 判定不受影响 {total_not_affected} 格；✅ 判定已修复 {total_fixed} 格；？待定 {total_unknown} 格。"
                  f"本表只声明有证据的格子，？不是安全结论。")
     lines.append("")
-    lines.append("> 🔴 affected = 本案例记录了具体分支提交及验证证据；上游版本推测不计为分支实证。  ")
-    lines.append("> 上面三列是 🔴 的证据强度：**检出级**＝该案的验证基线检出（是否跑过见报告第 3 节）；**钉版联接**＝manifest 钉住→README 版本→kb 区间；**符号探测**＝漏洞函数在该分支基线在位。三者不可互换，故分列计数。  ")
-    lines.append("> （证据分层，2026-10-18 交叉复核 F08：🔴 中 2026-10-17 新增格分两类——**钉版联接**（manifest 钉版→README 版本→kb 区间）与**符号探测**（漏洞函数在位性），弱于检出/复现级实证；分支引用名→SHA 固化列为后续项，见 docs/analysis/EXTERNAL_REVIEW_RESPONSE_20261018.md）  ")
-    lines.append("> ✅ fixed = 分支基线已含上游修复  ")
-    lines.append("> — not_affected = 分支基线早于缺陷引入版本  ")
+    lines.append("> 🔴 affected = 该格有源码级或运行级证据；上游版本推测不计为分支证据。  ")
+    lines.append("> 四列是 🔴 的证据强度，不可互换：**运行实证**＝master 树运行复现（真库/重建库/等价库）；**源码实证**＝master 树三侧源码对照（无运行）；**分支源码核验**＝取分支源码核对漏洞形态在位（含与已核验树逐字节一致）；**版本推定**＝仅 manifest 钉版→README 版本→kb 区间，因回移不改版本号，不作为受影响终判。  ")
+    lines.append("> 2026-12-17 复核：原 72 格钉版 affected 与 8 格钉版 not_affected 已逐格取分支源码核验（raw 文件 sha256 + 形态检查，见 docs/analysis/BRANCH_SOURCE_VERIFY_20261217.json），全部升为分支源码核验，版本推定计 0 格。  ")
+    lines.append("> ✅ fixed = 分支源码核验已含修复  ")
+    lines.append("> — not_affected = 分支源码核验未见缺陷形态（文件/符号未引入，或不含受影响版本）  ")
     lines.append("> ？ unknown = 现有材料不足以给出该分支的判定——既非安全结论，也非扫描失败")
     lines.append("")
     lines.append("## 上游版本预测（风险线索，非分支实证）")

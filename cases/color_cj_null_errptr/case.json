@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "8edb59c85a7947b515d80789dd5a37c4a44b4bc8",
-      "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 的 interfaces/kits/cj/color_manager/color_mgr_ffi.cpp 不存在（raw 404；CJ color manager FFI 未引入该分支）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee graphic_graphic_2d@OpenHarmony-4.1-Release 的 interfaces/kits/cj/color_manager/color_mgr_ffi.cpp 不存在（raw 404；CJ color manager FFI 未引入该分支）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "4b1f83e1aa18c2d0c51418514cf21d7575e32595",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release color_mgr_ffi.cpp 3325B：L41 CJ_ColorMgrCreate 调 CjColorManager::create(primaries,gamma,errCode) 后 L42 `if (*errCode != OK || ptr == nullptr)` 无判空 → 同形在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release color_mgr_ffi.cpp 3325B：L41 CJ_ColorMgrCreate 调 CjColorManager::create(primaries,gamma,errCode) 后 L42 `if (*errCode != OK || ptr == nullptr)` 无判空 → 同形在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "0a5b717fd9c9d55fdde1c64c67e05ebdac22808e",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 3325B（md5 与 v5.0 一致）→ 同形在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release 同文件 3325B（md5 与 v5.0 一致）→ 同形在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "7d7c436d5c8fe2ff9fb8090508c3ee13a514679b",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 3325B（同形）→ 在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release 同文件 3325B（同形）→ 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "4694cb8dc43df6631ea3334d4b6657aa299cddfb",
-      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（4694cb8d）color_mgr_ffi.cpp 3908B：L50-53 CJ_ColorMgrCreate 传 *errCode 解引用无判空；getter L64-111 错误路径写 *errCode 同缺 → 在位。"
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（4694cb8d）color_mgr_ffi.cpp 3908B：L50-53 CJ_ColorMgrCreate 传 *errCode 解引用无判空；getter L64-111 错误路径写 *errCode 同缺 → 在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "edaa315dc511501ebcbf8b050e2fb0d5b9434c5e",
-      "reference": "2026-12-16 实证：gitcode master edaa315d color_mgr_ffi.cpp 3908B：L50-53 与 getter L64-111 仍无 errCode 判空 → master 仍受影响，未见上游修复。"
+      "reference": "2026-12-16 实证：gitcode master edaa315d color_mgr_ffi.cpp 3908B：L50-53 与 getter L64-111 仍无 errCode 判空 → master 仍受影响，未见上游修复。",
+      "tier": "reproduced"
     }
   },
   "notes": "第 50 条。真库级新发现（非快照缺口）：树内 libcj_color_manager_ffi.z.so 直接驱动复现；CJ_ColorMgrCreate(errCode=NULL) 在 cj_color_manager.cpp:49/color_mgr_ffi.cpp:53 空指针读写 SIGSEGV（GetGamma 无效 id + NULL 亦于 color_mgr_ffi.cpp:106 崩溃）。v5.0/v5.1/v6.0/v7.0/master 受影响，v4.1 无文件；master 仍无修复。"

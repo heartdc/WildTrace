@@ -48,32 +48,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
-      "reference": "2026-12-16 实证：gitee 5.0-Release cj_want_ffi.cpp 4095B：L61 FFICJWantGetWantInfo、L70 `actualWant->GetElement()` 无 want 判空（仅有 V1），漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release cj_want_ffi.cpp 4095B：L61 FFICJWantGetWantInfo、L70 `actualWant->GetElement()` 无 want 判空（仅有 V1），漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "ece6c4ad287d52697e626cffc88abf2337530bd4",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release 同文件 4107B：L61/L70 同形（仅有 V1），漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 同文件 4107B：L61/L70 同形（仅有 V1），漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "67996fa597896ad6e65dfe20074ecc3588bbd4e5",
-      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 4107B：L61/L70 同形（仅有 V1），漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 4107B：L61/L70 同形（仅有 V1），漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "af53a61a2e440c21a9f045e824c6406e91833778",
-      "reference": "2026-12-16 实证：gitcode 7.0-Release（af53a61a）cj_want_ffi.cpp 10193B：L187/L196 GetWantInfo 与 L251/L260 GetWantInfoV2 均无判空，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（af53a61a）cj_want_ffi.cpp 10193B：L187/L196 GetWantInfo 与 L251/L260 GetWantInfoV2 均无判空，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "9e413b4d2f522d72bd45d1ce15af9972690771b2",
-      "reference": "2026-12-16 实证：gitcode master 9e413b4d cj_want_ffi.cpp 10193B：L187/L196 与 L251/L260 仍无 want 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master 9e413b4d cj_want_ffi.cpp 10193B：L187/L196 与 L251/L260 仍无 want 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "同文件删除/增实体/解析 URI 入口已判空，两个 Getter 遗漏；触发无需服务端，纯本地 dlopen 即可。"

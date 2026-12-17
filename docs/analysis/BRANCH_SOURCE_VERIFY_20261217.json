@@ -1,0 +1,1154 @@
+{
+ "generated": "2026-12-17",
+ "purpose": "B1: 73 (case,branch) pin-tier cells re-verified against branch source",
+ "method": "raw file fetch (gitee raw / raw.gitcode.com) + sha256 compare to verified tree + vulnerable-construct grep",
+ "cases": {
+  "cjson_merge_alias": {
+   "component": "third_party/cJSON",
+   "cve": "CVE-2026-87933",
+   "primary_file": "cJSON_Utils.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "cJSON_Utils.c",
+     "size": 40729,
+     "sha256": "c405ae37f92d738796badefd9692d081a3564d3d7cc5a856278bf471067267c6",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_cjson/raw/OpenHarmony-4.1-Release/cJSON_Utils.c",
+     "verdict": "affected",
+     "finding": "cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版）",
+     "checks": {
+      "merge_patch": true,
+      "delete_then_dup": true,
+      "fix_predup": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "cJSON_Utils.c",
+     "size": 41230,
+     "sha256": "9cdd62376a8e46de94fc63bc899d928c56ed6e08a5109be5d64ebe9a6a4add4d",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_cjson/raw/OpenHarmony-5.0-Release/cJSON_Utils.c",
+     "verdict": "affected",
+     "finding": "cJSON_Utils.c L1345 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版）",
+     "checks": {
+      "merge_patch": true,
+      "delete_then_dup": true,
+      "fix_predup": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "cJSON_Utils.c",
+     "size": 41230,
+     "sha256": "9cdd62376a8e46de94fc63bc899d928c56ed6e08a5109be5d64ebe9a6a4add4d",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_cjson/raw/OpenHarmony-5.1.0-Release/cJSON_Utils.c",
+     "verdict": "affected",
+     "finding": "cJSON_Utils.c L1345 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版）",
+     "checks": {
+      "merge_patch": true,
+      "delete_then_dup": true,
+      "fix_predup": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "cJSON_Utils.c",
+     "size": 40736,
+     "sha256": "bf3092696763a9a446c39365d7c35f23e5acfdca1bd1da33ef66c1161f9243e9",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_cjson/raw/OpenHarmony-6.0-Release/cJSON_Utils.c",
+     "verdict": "affected",
+     "finding": "cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版）",
+     "checks": {
+      "merge_patch": true,
+      "delete_then_dup": true,
+      "fix_predup": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "cJSON_Utils.c",
+     "size": 40736,
+     "sha256": "bf3092696763a9a446c39365d7c35f23e5acfdca1bd1da33ef66c1161f9243e9",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_cjson/raw/OpenHarmony-7.0-Release/cJSON_Utils.c",
+     "verdict": "affected",
+     "finding": "cJSON_Utils.c L1328 merge_patch 仍先 cJSON_Delete(target) 再 cJSON_Duplicate(patch,1)，无预复制 patch 修复形态（cJSON.c 同版）",
+     "checks": {
+      "merge_patch": true,
+      "delete_then_dup": true,
+      "fix_predup": false
+     }
+    }
+   }
+  },
+  "curl_native_ca_reuse": {
+   "component": "third_party/curl",
+   "cve": "CVE-2026-80231",
+   "primary_file": "lib/vtls/vtls.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "lib/vtls/vtls.c",
+     "size": 54957,
+     "sha256": "c3a80a723ed1c9bf67ece3479f9dcfa73fa5133a9df9f3c6bb2e94cbfa960629",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_curl/raw/OpenHarmony-4.1-Release/lib/vtls/vtls.c",
+     "verdict": "affected",
+     "finding": "vtls.c 中 native_ca_store 0 处引用（Curl_ssl_config_matches 字段枚举缺项在位）；urldata.h L312 含 native_ca_store 字段、setopt.c L2408 有 CURLSSLOPT_NATIVE_CA 赋值",
+     "checks": {
+      "fn_match": true,
+      "vtls_mentions_native_ca": false,
+      "urldata_has_field": true,
+      "setopt_assigns": true
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "lib/vtls/vtls.c",
+     "size": 59741,
+     "sha256": "e4bbfa220a852ab49d247653017e6e86f20d7f0cfa11ba2288fc672124245823",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_curl/raw/OpenHarmony-5.0-Release/lib/vtls/vtls.c",
+     "verdict": "affected",
+     "finding": "vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L319 含 native_ca_store 字段、setopt.c L2376 有 CURLSSLOPT_NATIVE_CA 赋值",
+     "checks": {
+      "fn_match": true,
+      "vtls_mentions_native_ca": false,
+      "urldata_has_field": true,
+      "setopt_assigns": true
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "lib/vtls/vtls.c",
+     "size": 60045,
+     "sha256": "ec9bd429a2241b96ef9228bdab2b336cb6a1d5cd13a160ece3e8cf608a5c827e",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_curl/raw/OpenHarmony-5.1.0-Release/lib/vtls/vtls.c",
+     "verdict": "affected",
+     "finding": "vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L337 含 native_ca_store 字段、setopt.c L2367 有 CURLSSLOPT_NATIVE_CA 赋值",
+     "checks": {
+      "fn_match": true,
+      "vtls_mentions_native_ca": false,
+      "urldata_has_field": true,
+      "setopt_assigns": true
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "lib/vtls/vtls.c",
+     "size": 60240,
+     "sha256": "9893ef0410ac03275776f6196ee6460ddd12bdb6f4e88c3c10b109e9bfda99f5",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_curl/raw/OpenHarmony-6.0-Release/lib/vtls/vtls.c",
+     "verdict": "affected",
+     "finding": "vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L339 含 native_ca_store 字段、setopt.c L2381 有 CURLSSLOPT_NATIVE_CA 赋值",
+     "checks": {
+      "fn_match": true,
+      "vtls_mentions_native_ca": false,
+      "urldata_has_field": true,
+      "setopt_assigns": true
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "lib/vtls/vtls.c",
+     "size": 61595,
+     "sha256": "c29fb3ad7b0c76f1cf3d0665e5ced30b993cd401f9cdadc6f0f11fa7e949d271",
+     "same_as_master": false,
+     "url": "https://raw.gitcode.com/openharmony/third_party_curl/raw/OpenHarmony-7.0-Release/lib/vtls/vtls.c",
+     "verdict": "affected",
+     "finding": "vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L339 含 native_ca_store 字段、setopt.c L2409 有 CURLSSLOPT_NATIVE_CA 赋值",
+     "checks": {
+      "fn_match": true,
+      "vtls_mentions_native_ca": false,
+      "urldata_has_field": true,
+      "setopt_assigns": true
+     }
+    }
+   }
+  },
+  "curl_psl_supercookie": {
+   "component": "third_party/curl",
+   "cve": "CVE-2026-82209",
+   "primary_file": "lib/cookie.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "lib/cookie.c",
+     "size": 50695,
+     "sha256": "b0bfcf3d0103efd8bd46df9deaf4616f360067fab649e139eb8da745011150a0",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_curl/raw/OpenHarmony-4.1-Release/lib/cookie.c",
+     "verdict": "affected",
+     "finding": "cookie.c L1043 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留）",
+     "checks": {
+      "psl_acceptable": true,
+      "fix_tailmatch_clear": false,
+      "tailmatch_true": true
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "lib/cookie.c",
+     "size": 50545,
+     "sha256": "45075d362c13787b71a8ec56b6bca7ba0aecedd78b854cfc2f5884d41c175d2e",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_curl/raw/OpenHarmony-5.0-Release/lib/cookie.c",
+     "verdict": "affected",
+     "finding": "cookie.c L1039 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留）",
+     "checks": {
+      "psl_acceptable": true,
+      "fix_tailmatch_clear": false,
+      "tailmatch_true": true
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "lib/cookie.c",
+     "size": 50317,
+     "sha256": "c8cd42b0f97dd43d11fce63fdc633e95fc841b2be18d1d5e94ef02e7e26398c1",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_curl/raw/OpenHarmony-5.1.0-Release/lib/cookie.c",
+     "verdict": "affected",
+     "finding": "cookie.c L1042 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留）",
+     "checks": {
+      "psl_acceptable": true,
+      "fix_tailmatch_clear": false,
+      "tailmatch_true": true
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "lib/cookie.c",
+     "size": 50317,
+     "sha256": "c8cd42b0f97dd43d11fce63fdc633e95fc841b2be18d1d5e94ef02e7e26398c1",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_curl/raw/OpenHarmony-6.0-Release/lib/cookie.c",
+     "verdict": "affected",
+     "finding": "cookie.c L1042 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留）",
+     "checks": {
+      "psl_acceptable": true,
+      "fix_tailmatch_clear": false,
+      "tailmatch_true": true
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "lib/cookie.c",
+     "size": 50723,
+     "sha256": "ea7c6a40807e0415fe215779861ec567491bd01158265dd857d665ec9b5b9662",
+     "same_as_master": false,
+     "url": "https://raw.gitcode.com/openharmony/third_party_curl/raw/OpenHarmony-7.0-Release/lib/cookie.c",
+     "verdict": "affected",
+     "finding": "cookie.c L1049 psl_is_cookie_domain_acceptable 调用在位，其后无 public-suffix 命中清 tailmatch 逻辑（psl_is_public_suffix 0 处，tailmatch=TRUE 保留）",
+     "checks": {
+      "psl_acceptable": true,
+      "fix_tailmatch_clear": false,
+      "tailmatch_true": true
+     }
+    }
+   }
+  },
+  "ffmpeg_cfhd_transform2_width_oob": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-70632",
+   "primary_file": "libavcodec/cfhd.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavcodec/cfhd.c",
+     "size": 61048,
+     "sha256": "2ca861489d15f8a57f0e8c055626caeaedf0d0bae31e110f26c4ba57410e3d23",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavcodec/cfhd.c",
+     "verdict": "affected",
+     "finding": "cfhd.c L968/L1009 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1048 为既有 level-3 校验）",
+     "checks": {
+      "guard_sites": 6,
+      "width_checks": 1,
+      "vuln_sites": 6
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavcodec/cfhd.c",
+     "size": 60962,
+     "sha256": "750992f846a7e918aecd36b178abbadfb812942cac58f051d06c4fe775e762fa",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavcodec/cfhd.c",
+     "verdict": "affected",
+     "finding": "cfhd.c L965/L1006 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1045 为既有 level-3 校验）",
+     "checks": {
+      "guard_sites": 6,
+      "width_checks": 1,
+      "vuln_sites": 6
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavcodec/cfhd.c",
+     "size": 61127,
+     "sha256": "82512ff20bcd7d944b62aa1311ff9d408eb4c9312b4c432906c6e3d54d06f4d8",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavcodec/cfhd.c",
+     "verdict": "affected",
+     "finding": "cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验）",
+     "checks": {
+      "guard_sites": 6,
+      "width_checks": 1,
+      "vuln_sites": 6
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavcodec/cfhd.c",
+     "size": 61127,
+     "sha256": "82512ff20bcd7d944b62aa1311ff9d408eb4c9312b4c432906c6e3d54d06f4d8",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavcodec/cfhd.c",
+     "verdict": "affected",
+     "finding": "cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验）",
+     "checks": {
+      "guard_sites": 6,
+      "width_checks": 1,
+      "vuln_sites": 6
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavcodec/cfhd.c",
+     "size": 60994,
+     "sha256": "41bce211c6140ab5a073efeab83f7acfcf57bf0c7bb1098168c59efa965f06ef",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavcodec/cfhd.c",
+     "verdict": "affected",
+     "finding": "cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验）",
+     "checks": {
+      "guard_sites": 6,
+      "width_checks": 1,
+      "vuln_sites": 6
+     }
+    }
+   }
+  },
+  "ffmpeg_dvbsub_parser_capacity_overflow": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-70628",
+   "primary_file": "libavcodec/dvbsub_parser.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavcodec/dvbsub_parser.c",
+     "size": 4697,
+     "sha256": "d0227a9173c4fba092cd855038e754e02096bc6ec0ec5ab07064d5b31cc3d0fb",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavcodec/dvbsub_parser.c",
+     "verdict": "affected",
+     "finding": "dvbsub_parser.c L108 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写）",
+     "checks": {
+      "guard": true,
+      "fix": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavcodec/dvbsub_parser.c",
+     "size": 4654,
+     "sha256": "5b1433f23eef83c1a102471dcd495475807486fe9846d895a18924905d556784",
+     "same_as_master": true,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavcodec/dvbsub_parser.c",
+     "verdict": "affected",
+     "finding": "dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写）",
+     "checks": {
+      "guard": true,
+      "fix": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavcodec/dvbsub_parser.c",
+     "size": 4654,
+     "sha256": "5b1433f23eef83c1a102471dcd495475807486fe9846d895a18924905d556784",
+     "same_as_master": true,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavcodec/dvbsub_parser.c",
+     "verdict": "affected",
+     "finding": "dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写）",
+     "checks": {
+      "guard": true,
+      "fix": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavcodec/dvbsub_parser.c",
+     "size": 4654,
+     "sha256": "5b1433f23eef83c1a102471dcd495475807486fe9846d895a18924905d556784",
+     "same_as_master": true,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavcodec/dvbsub_parser.c",
+     "verdict": "affected",
+     "finding": "dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写）",
+     "checks": {
+      "guard": true,
+      "fix": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavcodec/dvbsub_parser.c",
+     "size": 4654,
+     "sha256": "5b1433f23eef83c1a102471dcd495475807486fe9846d895a18924905d556784",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavcodec/dvbsub_parser.c",
+     "verdict": "affected",
+     "finding": "dvbsub_parser.c L106 守卫仍为 buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE（三数相加未改写）",
+     "checks": {
+      "guard": true,
+      "fix": false
+     }
+    }
+   }
+  },
+  "ffmpeg_floodfill_point_stack_oob": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-65705",
+   "primary_file": "libavfilter/vf_floodfill.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavfilter/vf_floodfill.c",
+     "size": 14590,
+     "sha256": "40590ff141c512cb5c53ac75f4c6d72332df61d5ba1549acf5eb497545bd0f09",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_floodfill.c",
+     "verdict": "affected",
+     "finding": "vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配",
+     "checks": {
+      "config_alloc": true,
+      "dynamic_fix": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavfilter/vf_floodfill.c",
+     "size": 14377,
+     "sha256": "97b17fb8b2dbeec1d20426e46b54ce470fe93a9ad4b772c0bcd1bd865eed7cdb",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_floodfill.c",
+     "verdict": "affected",
+     "finding": "vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配",
+     "checks": {
+      "config_alloc": true,
+      "dynamic_fix": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavfilter/vf_floodfill.c",
+     "size": 14377,
+     "sha256": "97b17fb8b2dbeec1d20426e46b54ce470fe93a9ad4b772c0bcd1bd865eed7cdb",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_floodfill.c",
+     "verdict": "affected",
+     "finding": "vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配",
+     "checks": {
+      "config_alloc": true,
+      "dynamic_fix": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavfilter/vf_floodfill.c",
+     "size": 14377,
+     "sha256": "97b17fb8b2dbeec1d20426e46b54ce470fe93a9ad4b772c0bcd1bd865eed7cdb",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_floodfill.c",
+     "verdict": "affected",
+     "finding": "vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配",
+     "checks": {
+      "config_alloc": true,
+      "dynamic_fix": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavfilter/vf_floodfill.c",
+     "size": 14322,
+     "sha256": "f31d360b36f1bac7c775f4f0feab180fcaf066d7b97b7d18748133f34bd12682",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavfilter/vf_floodfill.c",
+     "verdict": "affected",
+     "finding": "vf_floodfill.c L274 s->points = av_calloc(inlink->w * inlink->h, 4*sizeof(Points)) 仍在 config_input，filter_frame 无 points_size/av_fast_malloc 动态重分配",
+     "checks": {
+      "config_alloc": true,
+      "dynamic_fix": false
+     }
+    }
+   }
+  },
+  "ffmpeg_hqdn3d_dynamic_size_oob": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-66036",
+   "primary_file": "libavfilter/vf_hqdn3d.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavfilter/vf_hqdn3d.c",
+     "size": 13913,
+     "sha256": "3270b338e250e57c4960c133cca4ad970e620e0e9f5fe51ff4e4627d6127a9ac",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_hqdn3d.c",
+     "verdict": "affected",
+     "finding": "vf_hqdn3d.c L275 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置",
+     "checks": {
+      "config_alloc": true,
+      "dims_guard": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavfilter/vf_hqdn3d.c",
+     "size": 13616,
+     "sha256": "32a6c6fdbfe74fe9337c6b9765b9f6abf2383d0dbaad6ffdddadb023e4ec6a1c",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_hqdn3d.c",
+     "verdict": "affected",
+     "finding": "vf_hqdn3d.c L268 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置",
+     "checks": {
+      "config_alloc": true,
+      "dims_guard": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavfilter/vf_hqdn3d.c",
+     "size": 13616,
+     "sha256": "32a6c6fdbfe74fe9337c6b9765b9f6abf2383d0dbaad6ffdddadb023e4ec6a1c",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_hqdn3d.c",
+     "verdict": "affected",
+     "finding": "vf_hqdn3d.c L268 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置",
+     "checks": {
+      "config_alloc": true,
+      "dims_guard": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavfilter/vf_hqdn3d.c",
+     "size": 13616,
+     "sha256": "32a6c6fdbfe74fe9337c6b9765b9f6abf2383d0dbaad6ffdddadb023e4ec6a1c",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_hqdn3d.c",
+     "verdict": "affected",
+     "finding": "vf_hqdn3d.c L268 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置",
+     "checks": {
+      "config_alloc": true,
+      "dims_guard": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavfilter/vf_hqdn3d.c",
+     "size": 13518,
+     "sha256": "96295456fed5859b293f69e716e7910f9c993076c3cc7565677271bfa0c5ca18",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavfilter/vf_hqdn3d.c",
+     "verdict": "affected",
+     "finding": "vf_hqdn3d.c L269 config_input 按 inlink->w 一次性分配 s->line[i]，filter_frame 以 in->width/in->height 使用且无尺寸变化校验/重配置",
+     "checks": {
+      "config_alloc": true,
+      "dims_guard": false
+     }
+    }
+   }
+  },
+  "ffmpeg_lcldec_zlib_tail_disclosure": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-66038",
+   "primary_file": "libavcodec/lcldec.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavcodec/lcldec.c",
+     "size": 24576,
+     "sha256": "ab29974a5c710d25a47a174cc12332c6113f20108ef6e34f146a1966a1f529d2",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavcodec/lcldec.c",
+     "verdict": "affected",
+     "finding": "lcldec.c 单块 mszh/zlib 路径对解压长度严格校验（expected≠total_out 直接报错），与 master 短返回形态不同；但 FLAG_MULTITHREAD 路径（L266 起）按包头 mthread_outlen 两段解压后不校验 2×outlen==decomp_size，仍以 len=decomp_size 使用 decomp_buf，尾部未清零 → 同根（尾部未初始化）形态在位",
+     "checks": {
+      "mszh_short_allow": false,
+      "zlib_short_return": false,
+      "memset_tail": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavcodec/lcldec.c",
+     "size": 24947,
+     "sha256": "4f2ba0e4b0572a52b02bee370ea7df8c3971dc995f6d6e2ff4997139b9573025",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavcodec/lcldec.c",
+     "verdict": "affected",
+     "finding": "lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无）",
+     "checks": {
+      "mszh_short_allow": false,
+      "zlib_short_return": true,
+      "memset_tail": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavcodec/lcldec.c",
+     "size": 24947,
+     "sha256": "4f2ba0e4b0572a52b02bee370ea7df8c3971dc995f6d6e2ff4997139b9573025",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavcodec/lcldec.c",
+     "verdict": "affected",
+     "finding": "lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无）",
+     "checks": {
+      "mszh_short_allow": false,
+      "zlib_short_return": true,
+      "memset_tail": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavcodec/lcldec.c",
+     "size": 24947,
+     "sha256": "4f2ba0e4b0572a52b02bee370ea7df8c3971dc995f6d6e2ff4997139b9573025",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavcodec/lcldec.c",
+     "verdict": "affected",
+     "finding": "lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=无）",
+     "checks": {
+      "mszh_short_allow": false,
+      "zlib_short_return": true,
+      "memset_tail": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavcodec/lcldec.c",
+     "size": 24920,
+     "sha256": "2a9a8f5c74869f895cce2b18145769046bc03764212934bd999b34602c4722ea",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavcodec/lcldec.c",
+     "verdict": "affected",
+     "finding": "lcldec.c L155 zlib_decomp 在 expected>total_out 时短返回 total_out（尾部未清零），decode_frame 未补零即按 decomp_size 使用；mszh_decomp 无尾部补零（+2 容忍=在位）",
+     "checks": {
+      "mszh_short_allow": true,
+      "zlib_short_return": true,
+      "memset_tail": false
+     }
+    }
+   }
+  },
+  "ffmpeg_nvdec_sep_ref_doublefree": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-64832",
+   "primary_file": "libavcodec/nvdec.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavcodec/nvdec.c",
+     "size": 22702,
+     "sha256": "51ad72e6ac0143c13728863f5f1b07f87dec1b62b3cf4c0e5577814bb99d13cf",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavcodec/nvdec.c",
+     "verdict": "affected",
+     "finding": "nvdec.c ff_nvdec_start_frame_sep_ref（L601）fail 路径（L630）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位",
+     "checks": {
+      "has_fn": true,
+      "goto_fail": true,
+      "double_free": true
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavcodec/nvdec.c",
+     "size": 22719,
+     "sha256": "1479e3573e92ab5e9f3868efa98f690364bc949c169431e18c995aaec00c3356",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavcodec/nvdec.c",
+     "verdict": "affected",
+     "finding": "nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位",
+     "checks": {
+      "has_fn": true,
+      "goto_fail": true,
+      "double_free": true
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavcodec/nvdec.c",
+     "size": 22719,
+     "sha256": "1479e3573e92ab5e9f3868efa98f690364bc949c169431e18c995aaec00c3356",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavcodec/nvdec.c",
+     "verdict": "affected",
+     "finding": "nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位",
+     "checks": {
+      "has_fn": true,
+      "goto_fail": true,
+      "double_free": true
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavcodec/nvdec.c",
+     "size": 22719,
+     "sha256": "1479e3573e92ab5e9f3868efa98f690364bc949c169431e18c995aaec00c3356",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavcodec/nvdec.c",
+     "verdict": "affected",
+     "finding": "nvdec.c ff_nvdec_start_frame_sep_ref（L602）fail 路径（L631）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位",
+     "checks": {
+      "has_fn": true,
+      "goto_fail": true,
+      "double_free": true
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavcodec/nvdec.c",
+     "size": 22660,
+     "sha256": "733f78ae0a05846d3791b7a759570b745aa016f086916347f813f6eb432f90a6",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavcodec/nvdec.c",
+     "verdict": "affected",
+     "finding": "nvdec.c ff_nvdec_start_frame_sep_ref（L599）fail 路径（L628）仍调用 nvdec_fdd_priv_free(cf) 二次释放 → 形态在位",
+     "checks": {
+      "has_fn": true,
+      "goto_fail": true,
+      "double_free": true
+     }
+    }
+   }
+  },
+  "ffmpeg_rscc_short_deflate_uninit_leak": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-70629",
+   "primary_file": "libavcodec/rscc.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavcodec/rscc.c",
+     "size": 13121,
+     "sha256": "e4696780a2fd21b93d16b0e902f6f49233b4845638b24adaf90f1648a01d112c",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavcodec/rscc.c",
+     "verdict": "affected",
+     "finding": "rscc.c L307 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处）",
+     "checks": {
+      "uncompress": true,
+      "len_check": false,
+      "memset": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavcodec/rscc.c",
+     "size": 12723,
+     "sha256": "571452357307c0c73e559971c301b470e66afec2cf8ba6eb619f9acb3d312434",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavcodec/rscc.c",
+     "verdict": "affected",
+     "finding": "rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处）",
+     "checks": {
+      "uncompress": true,
+      "len_check": false,
+      "memset": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavcodec/rscc.c",
+     "size": 12723,
+     "sha256": "571452357307c0c73e559971c301b470e66afec2cf8ba6eb619f9acb3d312434",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavcodec/rscc.c",
+     "verdict": "affected",
+     "finding": "rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处）",
+     "checks": {
+      "uncompress": true,
+      "len_check": false,
+      "memset": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavcodec/rscc.c",
+     "size": 12723,
+     "sha256": "571452357307c0c73e559971c301b470e66afec2cf8ba6eb619f9acb3d312434",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavcodec/rscc.c",
+     "verdict": "affected",
+     "finding": "rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处）",
+     "checks": {
+      "uncompress": true,
+      "len_check": false,
+      "memset": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavcodec/rscc.c",
+     "size": 12812,
+     "sha256": "2b516244c58af2bcc594437285b620f6b9350e38dddae15a2d55aab449b978a4",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavcodec/rscc.c",
+     "verdict": "affected",
+     "finding": "rscc.c L308 uncompress(ctx->inflated_buf,&len,...) 后无 len<pixel_size 补零（文件 memset 0 处）",
+     "checks": {
+      "uncompress": true,
+      "len_check": false,
+      "memset": false
+     }
+    }
+   }
+  },
+  "ffmpeg_swaprect_temp_row_oob": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-65706",
+   "primary_file": "libavfilter/vf_swaprect.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavfilter/vf_swaprect.c",
+     "size": 8857,
+     "sha256": "c0c417d1711b0081efcfe8f0b29aa8bf06d316e96bc506acf979ccc33fb90f05",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_swaprect.c",
+     "verdict": "affected",
+     "finding": "vf_swaprect.c L214 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配",
+     "checks": {
+      "single_plane_alloc": true
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavfilter/vf_swaprect.c",
+     "size": 8591,
+     "sha256": "085f7b23d4c93c1fad95670275a668dd7ce053ee9ac86b4efdd65f4c5c237d6c",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_swaprect.c",
+     "verdict": "affected",
+     "finding": "vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配",
+     "checks": {
+      "single_plane_alloc": true
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavfilter/vf_swaprect.c",
+     "size": 8591,
+     "sha256": "085f7b23d4c93c1fad95670275a668dd7ce053ee9ac86b4efdd65f4c5c237d6c",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_swaprect.c",
+     "verdict": "affected",
+     "finding": "vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配",
+     "checks": {
+      "single_plane_alloc": true
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavfilter/vf_swaprect.c",
+     "size": 8591,
+     "sha256": "085f7b23d4c93c1fad95670275a668dd7ce053ee9ac86b4efdd65f4c5c237d6c",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_swaprect.c",
+     "verdict": "affected",
+     "finding": "vf_swaprect.c L205 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配",
+     "checks": {
+      "single_plane_alloc": true
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavfilter/vf_swaprect.c",
+     "size": 9085,
+     "sha256": "8a5c106246f39d32897d25f866d05905c2370c059247737f61ea631b1d575f27",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavfilter/vf_swaprect.c",
+     "verdict": "affected",
+     "finding": "vf_swaprect.c L223 s->temp = av_malloc_array(inlink->w, s->pixsteps[0]) 仍按首平面单因子分配",
+     "checks": {
+      "single_plane_alloc": true
+     }
+    }
+   }
+  },
+  "ffmpeg_ty_ac3_trim_underflow": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-65704",
+   "primary_file": "libavformat/ty.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavformat/ty.c",
+     "size": 25164,
+     "sha256": "849f68c343fcd5d3dad4ea6b7e0569ad993439ecc111d9d1771603afe36df2f8",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavformat/ty.c",
+     "verdict": "affected",
+     "finding": "ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制）",
+     "checks": {
+      "underflow": true,
+      "fix_min": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavformat/ty.c",
+     "size": 25176,
+     "sha256": "02df9f02df8f8ffb1b7e76e9b575677397f4925f70fdf660b9be571151ba07c9",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavformat/ty.c",
+     "verdict": "affected",
+     "finding": "ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制）",
+     "checks": {
+      "underflow": true,
+      "fix_min": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavformat/ty.c",
+     "size": 25176,
+     "sha256": "02df9f02df8f8ffb1b7e76e9b575677397f4925f70fdf660b9be571151ba07c9",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavformat/ty.c",
+     "verdict": "affected",
+     "finding": "ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制）",
+     "checks": {
+      "underflow": true,
+      "fix_min": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavformat/ty.c",
+     "size": 25176,
+     "sha256": "02df9f02df8f8ffb1b7e76e9b575677397f4925f70fdf660b9be571151ba07c9",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavformat/ty.c",
+     "verdict": "affected",
+     "finding": "ty.c L574 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制）",
+     "checks": {
+      "underflow": true,
+      "fix_min": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavformat/ty.c",
+     "size": 25222,
+     "sha256": "d0afbfafaeb9d44d5bb73c5706df75e8acdfc82c409cfc834e498b073d36a8b9",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavformat/ty.c",
+     "verdict": "affected",
+     "finding": "ty.c L576 Series2 AC3 分支仍 pkt->size -= 2（无 FFMIN(pkt->size, 2) 钳制）",
+     "checks": {
+      "underflow": true,
+      "fix_min": false
+     }
+    }
+   }
+  },
+  "ffmpeg_wmaenc_extradata_padding": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-52296",
+   "primary_file": "libavcodec/wmaenc.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavcodec/wmaenc.c",
+     "size": 14796,
+     "sha256": "4c3bc290cf1d1cbb3a29f1379ce3795f3065b4607edda69f40821e974f1a26ff",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavcodec/wmaenc.c",
+     "verdict": "affected",
+     "finding": "wmaenc.c L64/L71 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充",
+     "checks": {
+      "malloc4": true,
+      "mallocz10": true,
+      "padding": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavcodec/wmaenc.c",
+     "size": 15120,
+     "sha256": "090c84a3b769df0926c2b40dc9bb84c5a85581ba53c8c4f334898754a40f5014",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavcodec/wmaenc.c",
+     "verdict": "affected",
+     "finding": "wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充",
+     "checks": {
+      "malloc4": true,
+      "mallocz10": true,
+      "padding": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavcodec/wmaenc.c",
+     "size": 15120,
+     "sha256": "090c84a3b769df0926c2b40dc9bb84c5a85581ba53c8c4f334898754a40f5014",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavcodec/wmaenc.c",
+     "verdict": "affected",
+     "finding": "wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充",
+     "checks": {
+      "malloc4": true,
+      "mallocz10": true,
+      "padding": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavcodec/wmaenc.c",
+     "size": 15120,
+     "sha256": "090c84a3b769df0926c2b40dc9bb84c5a85581ba53c8c4f334898754a40f5014",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavcodec/wmaenc.c",
+     "verdict": "affected",
+     "finding": "wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充",
+     "checks": {
+      "malloc4": true,
+      "mallocz10": true,
+      "padding": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavcodec/wmaenc.c",
+     "size": 15347,
+     "sha256": "7ad798557d3e8a49efcfa45b36cdfb62c2659211314ab5caf5bc5ec14c81a0d5",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavcodec/wmaenc.c",
+     "verdict": "affected",
+     "finding": "wmaenc.c L68/L75 extradata 仍 av_malloc(4)/av_mallocz(10)，无 AV_INPUT_BUFFER_PADDING_SIZE 填充",
+     "checks": {
+      "malloc4": true,
+      "mallocz10": true,
+      "padding": false
+     }
+    }
+   }
+  },
+  "openssl_ocb_oneshot_iv_discard": {
+   "component": "third_party/openssl",
+   "cve": "CVE-2026-45445",
+   "primary_file": "providers/implementations/ciphers/cipher_aes_ocb.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "providers/implementations/ciphers/cipher_aes_ocb.c",
+     "size": 19963,
+     "sha256": "0480dff3439fab0ab0c25071d90469c347c913beea53cfd7f3d9982499fc6da6",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_openssl/raw/OpenHarmony-4.1-Release/providers/implementations/ciphers/cipher_aes_ocb.c",
+     "verdict": "affected",
+     "finding": "cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入）",
+     "checks": {
+      "has_fn": true,
+      "flushes_iv": false,
+      "key_set_check": false
+     }
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "providers/implementations/ciphers/cipher_aes_ocb.c",
+     "size": 19963,
+     "sha256": "0480dff3439fab0ab0c25071d90469c347c913beea53cfd7f3d9982499fc6da6",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_openssl/raw/OpenHarmony-5.0-Release/providers/implementations/ciphers/cipher_aes_ocb.c",
+     "verdict": "affected",
+     "finding": "cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入）",
+     "checks": {
+      "has_fn": true,
+      "flushes_iv": false,
+      "key_set_check": false
+     }
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "providers/implementations/ciphers/cipher_aes_ocb.c",
+     "size": 19963,
+     "sha256": "0480dff3439fab0ab0c25071d90469c347c913beea53cfd7f3d9982499fc6da6",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_openssl/raw/OpenHarmony-5.1.0-Release/providers/implementations/ciphers/cipher_aes_ocb.c",
+     "verdict": "affected",
+     "finding": "cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入）",
+     "checks": {
+      "has_fn": true,
+      "flushes_iv": false,
+      "key_set_check": false
+     }
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "providers/implementations/ciphers/cipher_aes_ocb.c",
+     "size": 19963,
+     "sha256": "0480dff3439fab0ab0c25071d90469c347c913beea53cfd7f3d9982499fc6da6",
+     "same_as_master": false,
+     "url": "https://gitee.com/openharmony/third_party_openssl/raw/OpenHarmony-6.0-Release/providers/implementations/ciphers/cipher_aes_ocb.c",
+     "verdict": "affected",
+     "finding": "cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入）",
+     "checks": {
+      "has_fn": true,
+      "flushes_iv": false,
+      "key_set_check": false
+     }
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "providers/implementations/ciphers/cipher_aes_ocb.c",
+     "size": 20122,
+     "sha256": "65f3484aa81be59239ad5af22e3e7e29b214db20d7c4b422c74736bf54b6f512",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_openssl/raw/OpenHarmony-7.0-Release/providers/implementations/ciphers/cipher_aes_ocb.c",
+     "verdict": "affected",
+     "finding": "cipher_aes_ocb.c L497 aes_ocb_cipher 函数体内无 key_set 检查、无 update_iv(ctx) 调用（缓冲 IV 未刷入）",
+     "checks": {
+      "has_fn": true,
+      "flushes_iv": false,
+      "key_set_check": false
+     }
+    }
+   }
+  },
+  "ffmpeg_iamf_count_label_dos": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-66037",
+   "primary_file": "libavformat/iamf_parse.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavformat/iamf_parse.c",
+     "exists": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavformat/iamf_parse.c",
+     "verdict": "not_affected",
+     "finding": "raw 404：该分支无此文件，符号未引入"
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavformat/iamf_parse.c",
+     "exists": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavformat/iamf_parse.c",
+     "verdict": "not_affected",
+     "finding": "raw 404：该分支无此文件，符号未引入"
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavformat/iamf_parse.c",
+     "exists": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavformat/iamf_parse.c",
+     "verdict": "not_affected",
+     "finding": "raw 404：该分支无此文件，符号未引入"
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavformat/iamf_parse.c",
+     "exists": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavformat/iamf_parse.c",
+     "verdict": "not_affected",
+     "finding": "raw 404：该分支无此文件，符号未引入"
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavformat/iamf_parse.c",
+     "size": 39292,
+     "sha256": "9cc739b5b59e0f1f5add82fe8745fb23963154fdd47c3a694b489cf7560acba0",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavformat/iamf_parse.c",
+     "verdict": "affected",
+     "finding": "iamf_parse.c L864 count_label 由 ffio_read_leb 读入后直接 av_calloc，无剩余字节数校验（畸形 OBU 无界分配路径在位）",
+     "checks": {
+      "file_present": true
+     }
+    }
+   }
+  },
+  "ffmpeg_quirc_resize_oob": {
+   "component": "third_party/ffmpeg",
+   "cve": "CVE-2026-66041",
+   "primary_file": "libavfilter/vf_quirc.c",
+   "branches": {
+    "OpenHarmony-v4.1-Release": {
+     "file": "libavfilter/vf_quirc.c",
+     "exists": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_quirc.c",
+     "verdict": "not_affected",
+     "finding": "raw 404：该分支无此文件，符号未引入"
+    },
+    "OpenHarmony-v5.0-Release": {
+     "file": "libavfilter/vf_quirc.c",
+     "exists": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_quirc.c",
+     "verdict": "not_affected",
+     "finding": "raw 404：该分支无此文件，符号未引入"
+    },
+    "OpenHarmony-v5.1-Release": {
+     "file": "libavfilter/vf_quirc.c",
+     "exists": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_quirc.c",
+     "verdict": "not_affected",
+     "finding": "raw 404：该分支无此文件，符号未引入"
+    },
+    "OpenHarmony-v6.0-Release": {
+     "file": "libavfilter/vf_quirc.c",
+     "exists": false,
+     "url": "https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_quirc.c",
+     "verdict": "not_affected",
+     "finding": "raw 404：该分支无此文件，符号未引入"
+    },
+    "OpenHarmony-v7.0-Release": {
+     "file": "libavfilter/vf_quirc.c",
+     "size": 5500,
+     "sha256": "380b527a632ee9591ac61fed0fdd080f8ac3c6e2e923a90830c8b285e563a4d9",
+     "same_as_master": true,
+     "url": "https://raw.gitcode.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-7.0-Release/libavfilter/vf_quirc.c",
+     "verdict": "affected",
+     "finding": "vf_quirc.c L102 filter_frame 直接 av_image_copy_plane 拷贝当前帧，未见尺寸变化时 quirc_resize（配置尺寸 quirc 缓冲复用）",
+     "checks": {
+      "file_present": true
+     }
+    }
+   }
+  }
+ }
+}

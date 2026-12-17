@@ -445,6 +445,7 @@
 
 - [60案] affected
 - [47案] REPRODUCED
+- [47案] reproduced
 - [44案] wildtrace-candidate-case-0.2
 - [42案] not_affected
 - [28案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H

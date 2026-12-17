@@ -233,19 +233,21 @@ def read_case(case_dir: Path, kb_records: dict | None = None) -> dict:
         if verdict == "affected":
             if tier == "reproduced":
                 commit = str(evidence.get("source_commit") or "")[:12]
-                return (f"🔴 affected（检出级：验证基线 {commit}；"
-                        f"该树上的运行状态见第 3 节）")
+                return (f"🔴 affected（运行实证：验证基线 {commit} 上运行复现；"
+                        f"证据见第 3 节）")
+            if tier == "source":
+                return "🔴 affected（源码实证：master 树三侧源码对照，未运行）"
             if tier == "pin":
                 pinned = (OH_BRANCHES.get(branch) or {}).get(ctype, "")
-                return (f"🔴 affected（钉版联接：manifest@{branch} 钉住 {ctype} "
-                        f"{pinned}，该版本在缺陷区间内）")
+                return (f"🔴 affected（版本推定：manifest@{branch} 钉住 {ctype} "
+                        f"{pinned}，该版本在缺陷区间内；未做分支源码核验）")
             if tier == "probe":
-                return "🔴 affected（符号探测：漏洞函数在该分支基线中在位）"
+                return "🔴 affected（分支源码核验：该分支源码漏洞形态在位）"
             return branch_labels["affected"]
         if verdict == "not_affected" and tier == "pin":
-            return "— not_affected（钉版联接：该分支基线版本早于引入）"
+            return "— not_affected（版本推定：该分支基线版本早于引入）"
         if verdict == "not_affected" and tier == "probe":
-            return "— not_affected（符号探测：该分支基线无该文件或漏洞符号）"
+            return "— not_affected（分支源码核验：该分支源码未见缺陷形态）"
         return branch_labels.get(verdict, "")
     prediction_labels = {
         "affected": "🔴 预测可能受影响（上游范围覆盖该基线）",

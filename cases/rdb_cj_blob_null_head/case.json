@@ -88,32 +88,38 @@
     "master": {
       "verdict": "affected",
       "source_commit": "05ef109cf75073337291ecfe2c666b33e7633dda",
-      "reference": "2026-12-15 实证：gitee distributeddatamgr_relational_store master（05ef109c）浅取 frameworks/cj/src/relational_store_utils.cpp，ValueTypeToValueObjectBlob 无 head 判空。历史：b20a0192（2025-07-21 fix malloc leak）曾加入该判空，0fd5f278（2025-09-05 fix ffi query，删 539 行）将其连同 assets/string/floatArray 的判空一并移除，之后 utils 再无改动——属回退。"
+      "reference": "2026-12-15 实证：gitee distributeddatamgr_relational_store master（05ef109c）浅取 frameworks/cj/src/relational_store_utils.cpp，ValueTypeToValueObjectBlob 无 head 判空。历史：b20a0192（2025-07-21 fix malloc leak）曾加入该判空，0fd5f278（2025-09-05 fix ffi query，删 539 行）将其连同 assets/string/floatArray 的判空一并移除，之后 utils 再无改动——属回退。",
+      "tier": "reproduced"
     },
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "29642b22fa800715bdf3b7790bff1f212f316c5b",
-      "reference": "2026-12-15 实证：gitee 同仓 OpenHarmony-4.1-Release 浅取，全仓 424 文件无 frameworks/cj 目录（CJ FFI 未引入该分支），缺陷代码不存在。"
+      "reference": "2026-12-15 实证：gitee 同仓 OpenHarmony-4.1-Release 浅取，全仓 424 文件无 frameworks/cj 目录（CJ FFI 未引入该分支），缺陷代码不存在。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "e6bf1445c9d320f4c3c2fc6caf0eb4b78b9f2281",
-      "reference": "2026-12-15 实证：OpenHarmony-5.0-Release 浅取，文件存在（210 行），ValueTypeToValueObjectBlob 循环无 head 判空，在位。"
+      "reference": "2026-12-15 实证：OpenHarmony-5.0-Release 浅取，文件存在（210 行），ValueTypeToValueObjectBlob 循环无 head 判空，在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "b58c172dcfb8668ec55dc63e548fb60c5b1d92e2",
-      "reference": "2026-12-15 实证：OpenHarmony-5.1.0-Release 浅取，文件存在（396 行），ValueTypeToValueObjectBlob 循环无 head 判空，在位。"
+      "reference": "2026-12-15 实证：OpenHarmony-5.1.0-Release 浅取，文件存在（396 行），ValueTypeToValueObjectBlob 循环无 head 判空，在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "fixed",
       "source_commit": "efb2e46d4202587b9ca5de12cca832d0127f968b",
-      "reference": "2026-12-15 实证：OpenHarmony-6.0-Release 浅取，ValueTypeToValueObjectBlob 含 `if (value.Uint8Array.head == nullptr)` 判空（来自 b20a0192），0fd5f278 不在该分支上——该分支已修。"
+      "reference": "2026-12-15 实证：OpenHarmony-6.0-Release 浅取，ValueTypeToValueObjectBlob 含 `if (value.Uint8Array.head == nullptr)` 判空（来自 b20a0192），0fd5f278 不在该分支上——该分支已修。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "de7af7469471a36c68452295ad290a28597a93e0",
-      "reference": "2026-12-16 实证：gitcode 镜像 distributeddatamgr_relational_store@OpenHarmony-7.0-Release（de7af746）浅取 frameworks/cj/src/relational_store_utils.cpp，L74-80 ValueTypeToValueObjectBlob 以 value.Uint8Array.size 为界、L78 value.Uint8Array.head[j] 无 head 判空，在位。"
+      "reference": "2026-12-16 实证：gitcode 镜像 distributeddatamgr_relational_store@OpenHarmony-7.0-Release（de7af746）浅取 frameworks/cj/src/relational_store_utils.cpp，L74-80 ValueTypeToValueObjectBlob 以 value.Uint8Array.size 为界、L78 value.Uint8Array.head[j] 无 head 判空，在位。",
+      "tier": "probe"
     }
   },
   "notes": "与 udmf_ffi_setproperties_null_tag、ipc_cj_array_null_validation、kv_ffi_array_validation、hiappevent_cj_params_null_head 同属「CJ 数组字段未判空」一族，本条是该族在 relational_store 上的实例。该族已在 ipc / udmf / kv / hiappevent 四处取得运行级证据，本条因 CJ 库未构建而停在源码级。"

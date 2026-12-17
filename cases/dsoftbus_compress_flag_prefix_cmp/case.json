@@ -50,32 +50,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "affected",
       "source_commit": "3d6a87b48f9997a77e45ed6c2e1bc103402f1c08",
-      "reference": "2026-12-16 实证：gitee communication_dsoftbus@OpenHarmony-4.1-Release 浅克隆全仓，SetCompressFlag 位于 core/authentication/src/auth_session_message.c:627（AUTH_LOGI 版），L634 同为 strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) → 在位。"
+      "reference": "2026-12-16 实证：gitee communication_dsoftbus@OpenHarmony-4.1-Release 浅克隆全仓，SetCompressFlag 位于 core/authentication/src/auth_session_message.c:627（AUTH_LOGI 版），L634 同为 strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) → 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "c75ea3d72138823788c3e34941897b8992bfa5f1",
-      "reference": "2026-12-16 实证：gitee 5.0-Release 的 auth_session_json.c:913 SetCompressFlag、L920 同形（strlen(compressCapa)）→ 在位。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release 的 auth_session_json.c:913 SetCompressFlag、L920 同形（strlen(compressCapa)）→ 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "3ecf7f0403104fff23c5bf77eef716a5c29064e2",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release 的 auth_session_json.c:1033 SetCompressFlag、L1040 同形 → 在位。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release 的 auth_session_json.c:1033 SetCompressFlag、L1040 同形 → 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "e2b2e65d0d140294b259d066336a5ae50c881ab5",
-      "reference": "2026-12-16 实证：gitee 6.0-Release 的 auth_session_json.c:1253 SetCompressFlag、L1260 同形 → 在位。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release 的 auth_session_json.c:1253 SetCompressFlag、L1260 同形 → 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "37351e1b1698971fd15689e90d0555b18e83c691",
-      "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release 的 auth_session_json.c:1910 SetCompressFlag、L1917 同形 → 在位。"
+      "reference": "2026-12-16 实证：gitcode 镜像@OpenHarmony-7.0-Release 的 auth_session_json.c:1910 SetCompressFlag、L1917 同形 → 在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "8417d7b9d904390a637e92877ebf855595dd081a",
-      "reference": "2026-12-16 实证：gitcode master 8417d7b9 的 auth_session_json.c 与本地检出逐字一致（diff 0），L2380-2398 SetCompressFlag、L2387 同形 → 在位（gitee master 停在 2025-09-13 旧快照，同处亦为同形 L1254/L1261）。"
+      "reference": "2026-12-16 实证：gitcode master 8417d7b9 的 auth_session_json.c 与本地检出逐字一致（diff 0），L2380-2398 SetCompressFlag、L2387 同形 → 在位（gitee master 停在 2025-09-13 旧快照，同处亦为同形 L1254/L1261）。",
+      "tier": "reproduced"
     }
   },
   "notes": "候选文档 docs/analysis/dsoftbus_auth_compress_flag_prefix_cmp_20261210.md；2026-12-16 补等价 harness 并立为第 39 条。六分支均受影响（4.1 文件位置为 auth_session_message.c，5.0 起迁至 auth_session_json.c）。按候选文档口径定 Low：逻辑缺陷，非可利用的内存安全问题。"

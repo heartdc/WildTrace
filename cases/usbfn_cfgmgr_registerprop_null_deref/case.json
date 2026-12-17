@@ -50,32 +50,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "0e8eb01cfd46ce0d87c112e96dda2d469c19bbda",
-      "reference": "2026-12-15 实证：v4.1-Release 取 usbfn_cfg_mgr.c，RegisterProp 为内联写法（无 UsbFnCfgMgrCheckRegist），fnCfgPropMgr 在同一函数内赋值，不存在按值传递丢失 → 未受影响。"
+      "reference": "2026-12-15 实证：v4.1-Release 取 usbfn_cfg_mgr.c，RegisterProp 为内联写法（无 UsbFnCfgMgrCheckRegist），fnCfgPropMgr 在同一函数内赋值，不存在按值传递丢失 → 未受影响。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "2756429705921a3b989b7092ffcbd4a07991c824",
-      "reference": "2026-12-15 实证：v5.0-Release 同为内联写法（无 CheckRegist helper）→ 未受影响。"
+      "reference": "2026-12-15 实证：v5.0-Release 同为内联写法（无 CheckRegist helper）→ 未受影响。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "5f3e103b24b8154957d846d3ada60fb1691d7dd4",
-      "reference": "2026-12-15 实证：v5.1.0-Release 已拆出 UsbFnCfgMgrCheckRegist（L1241），L1276 按值传入、L1281 解引用，与 master 文本一致（diff -q 相同）→ 在位。"
+      "reference": "2026-12-15 实证：v5.1.0-Release 已拆出 UsbFnCfgMgrCheckRegist（L1241），L1276 按值传入、L1281 解引用，与 master 文本一致（diff -q 相同）→ 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "dfe02461b19b000c4c1f157d5adcff3cd72293ec",
-      "reference": "2026-12-15 实证：v6.0-Release 同形（CheckRegist L1241、传值 L1276、解引用 L1281）→ 在位。"
+      "reference": "2026-12-15 实证：v6.0-Release 同形（CheckRegist L1241、传值 L1276、解引用 L1281）→ 在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "c4579da480cc524ad6229d90c5c5fd65d675ceab",
-      "reference": "2026-12-15 实证：gitee drivers_peripheral master c4579da4 与本地检出同形（L1241/L1276/L1281）→ 在位。"
+      "reference": "2026-12-15 实证：gitee drivers_peripheral master c4579da4 与本地检出同形（L1241/L1276/L1281）→ 在位。",
+      "tier": "reproduced"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "141a70d855a66586de48a980a27e3800d1e90b77",
-      "reference": "2026-12-16 实证：gitcode 镜像 drivers_peripheral@OpenHarmony-7.0-Release（141a70d8）浅取 usb/ddk/device/src/usbfn_cfg_mgr.c，L1241 UsbFnCfgMgrCheckRegist 形参为一级指针 struct UsbFnCfgPropMgr *fnCfgPropMgr、L1276 按值传入、L1281 fnCfgPropMgr->isDevProp 解引用，在位。"
+      "reference": "2026-12-16 实证：gitcode 镜像 drivers_peripheral@OpenHarmony-7.0-Release（141a70d8）浅取 usb/ddk/device/src/usbfn_cfg_mgr.c，L1241 UsbFnCfgMgrCheckRegist 形参为一级指针 struct UsbFnCfgPropMgr *fnCfgPropMgr、L1276 按值传入、L1281 fnCfgPropMgr->isDevProp 解引用，在位。",
+      "tier": "probe"
     }
   },
   "notes": "候选文档 docs/analysis/drivers_peripheral_usbfn_cfgmgr_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 30 条。v4.1/v5.0 为重构前内联写法不受影响，缺陷随 CheckRegist 拆分引入。v7.0 分支 gitee 未发布，标 unknown。"

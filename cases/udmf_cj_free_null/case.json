@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "f70774a349ff703a17f64265ea76560cb66e5705",
-      "reference": "2026-12-17 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_data_ffi.cpp raw 404（CJ 层未引入）→ not_affected。"
+      "reference": "2026-12-17 实证：gitee distributeddatamgr_udmf@OpenHarmony-4.1-Release 的 interfaces/cj/src/unified_data_ffi.cpp raw 404（CJ 层未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "a676c33f529b7fbc6ecfaa8a5774838967ef84f3",
-      "reference": "2026-12-17 实证：gitee 5.0-Release 同路径 raw 404（无 UDMF CJ FFI）→ not_affected。"
+      "reference": "2026-12-17 实证：gitee 5.0-Release 同路径 raw 404（无 UDMF CJ FFI）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "f8ad95c4e624dcfec2466f650289ee68cfd5f616",
-      "reference": "2026-12-17 实证：gitee 5.1.0-Release unified_data_ffi.cpp 2695B、unified_record_ffi.cpp 1863B，仅含 FfiUDMFUnifiedDataConstructor* 构造入口，无 FfiUDMFFree* 与属性入口 → not_affected。"
+      "reference": "2026-12-17 实证：gitee 5.1.0-Release unified_data_ffi.cpp 2695B、unified_record_ffi.cpp 1863B，仅含 FfiUDMFUnifiedDataConstructor* 构造入口，无 FfiUDMFFree* 与属性入口 → not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "dc6d44f91020fbdd89b099b24f35778e083f4994",
-      "reference": "2026-12-17 实证：gitee 6.0-Release unified_data_ffi.cpp 4439B：L139-152 FfiUDMFFreeDataProperties（L141 直接 properties->extras.head）、L154-157 FfiUDMFFreeCArrString 均无判空；unified_record_ffi.cpp 8955B：L288-299/L301-309 同形，漏洞形态在位 → affected。"
+      "reference": "2026-12-17 实证：gitee 6.0-Release unified_data_ffi.cpp 4439B：L139-152 FfiUDMFFreeDataProperties（L141 直接 properties->extras.head）、L154-157 FfiUDMFFreeCArrString 均无判空；unified_record_ffi.cpp 8955B：L288-299/L301-309 同形，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "f6587826aa75134197aad2226214c7a80d7a0ae0",
-      "reference": "2026-12-17 实证：gitcode 7.0-Release（f6587826）unified_data_ffi.cpp 4439B / unified_record_ffi.cpp 8955B：四个释放函数体与 6.0 一致无判空，漏洞形态在位 → affected。"
+      "reference": "2026-12-17 实证：gitcode 7.0-Release（f6587826）unified_data_ffi.cpp 4439B / unified_record_ffi.cpp 8955B：四个释放函数体与 6.0 一致无判空，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "fixed",
       "source_commit": "770f34338d05550e8ef7d23590c52cdbfcc506cc",
-      "reference": "2026-12-17 实证：gitcode master（770f3433）unified_data_ffi.cpp：FfiUDMFFreeDataProperties L141 `if (properties == nullptr) { return; }`、FfiUDMFFreeCArrString L159 `if (arrStr == nullptr) { return; }`；unified_record_ffi.cpp：FfiUDMFFreeCjValueType L290、FfiUDMFFreeCRecord L306 同加判空 → 上游已修复（fixed）。"
+      "reference": "2026-12-17 实证：gitcode master（770f3433）unified_data_ffi.cpp：FfiUDMFFreeDataProperties L141 `if (properties == nullptr) { return; }`、FfiUDMFFreeCArrString L159 `if (arrStr == nullptr) { return; }`；unified_record_ffi.cpp：FfiUDMFFreeCjValueType L290、FfiUDMFFreeCRecord L306 同加判空 → 上游已修复（fixed）。",
+      "tier": "reproduced"
     }
   },
   "notes": "同库 FfiUDMFFreeStringData/free 与 FfiUDMFFreeArrI64Data 均安全接受 NULL，四个漏检函数属释放辅助族一致性缺陷；上游 master 770f3433 已按同一方向补判空。"

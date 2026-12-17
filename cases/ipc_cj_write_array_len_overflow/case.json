@@ -50,32 +50,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "b680c019b85543cea32d6e82b8b1e14404c3f05c",
-      "reference": "2026-12-16 实证：gitee communication_ipc@OpenHarmony-4.1-Release 的 interfaces/innerkits/cj/src/message_sequence_impl.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee communication_ipc@OpenHarmony-4.1-Release 的 interfaces/innerkits/cj/src/message_sequence_impl.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "7b0ed5630bb026f338a5bd4c7ef6870de617766a",
-      "reference": "2026-12-16 实证：gitee 5.0-Release 同文件 raw 404（CJ FFI 未引入）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release 同文件 raw 404（CJ FFI 未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "bce8901a1b734ee485a17c212d03bed66e080209",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release message_sequence_impl.cpp 42841B：L411 CJ_WriteIntArray、L416 `BYTE_SIZE_32 * (value.len + 1)`；L372/394/504/526 同族同形在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release message_sequence_impl.cpp 42841B：L411 CJ_WriteIntArray、L416 `BYTE_SIZE_32 * (value.len + 1)`；L372/394/504/526 同族同形在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "0b8767a26bbd03924b283e3dba31cda99d90c6b9",
-      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 43320B：L416 同形，L372/394/504/526 同族，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release 同文件 43320B：L416 同形，L372/394/504/526 同族，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "81236e7bb300ee371b51619f08bbf0cb2d9fbb8d",
-      "reference": "2026-12-16 实证：gitcode 7.0-Release（81236e7b）同文件 43767B：L416 同形，L372/394/504/526 同族，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（81236e7b）同文件 43767B：L416 同形，L372/394/504/526 同族，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "a7ebe7f590e5f6a7b0e69459bd55f96b546c0cda",
-      "reference": "2026-12-16 实证：gitcode master（a7ebe7f5）同文件 43754B：L416 同形（`BYTE_SIZE_32 * (value.len + 1)`），仍无整数提升/上限判断 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master（a7ebe7f5）同文件 43754B：L416 同形（`BYTE_SIZE_32 * (value.len + 1)`），仍无整数提升/上限判断 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "随树 x86_64_virt 库开启 libclang_rt.ubsan_minimal（NEEDED），故回绕在 incl 处被 trap 为 SIGILL 而非走到越界读；这恰证明溢出点在 L416。guard-page 客户端用于说明无插桩构建的后续访存后果。"

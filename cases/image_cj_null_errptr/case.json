@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp raw 404（CJ 层未引入）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 frameworks/kits/cj/src/image_ffi.cpp raw 404（CJ 层未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
-      "reference": "2026-12-16 实证：gitee 5.0-Release image_ffi.cpp 53734B：L55-64 FfiOHOSCreateImageSourceByPath 将 errCode 传入并在 L60 `if (*errCode != SUCCESS_CODE)` 解引用、无判空（全文件 55 处 *errCode），漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release image_ffi.cpp 53734B：L55-64 FfiOHOSCreateImageSourceByPath 将 errCode 传入并在 L60 `if (*errCode != SUCCESS_CODE)` 解引用、无判空（全文件 55 处 *errCode），漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release image_ffi.cpp 69581B：L58-66 同形，L63 解引用无判空（59 处 *errCode），漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release image_ffi.cpp 69581B：L58-66 同形，L63 解引用无判空（59 处 *errCode），漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
-      "reference": "2026-12-16 实证：gitee 6.0-Release image_ffi.cpp 58422B：L45-53 同形，L50 解引用无判空（47 处 *errCode），漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release image_ffi.cpp 58422B：L45-53 同形，L50 解引用无判空（47 处 *errCode），漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
-      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）image_ffi.cpp 62778B：L46-54 FfiOHOSCreateImageSourceByPath 以 `*errCode` 传引用（L50），无判空（53 处 *errCode），漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）image_ffi.cpp 62778B：L46-54 FfiOHOSCreateImageSourceByPath 以 `*errCode` 传引用（L50），无判空（53 处 *errCode），漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
-      "reference": "2026-12-16 实证：gitcode master（08b939bc）image_ffi.cpp 64249B：与本地源码一致，L50 `ImageSourceImpl::CreateImageSource(path, *errCode)`、L51 `if (*errCode != SUCCESS_CODE)` 仍无判空（20 个带 errCode/errorCode 入口），漏洞形态在位 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master（08b939bc）image_ffi.cpp 64249B：与本地源码一致，L50 `ImageSourceImpl::CreateImageSource(path, *errCode)`、L51 `if (*errCode != SUCCESS_CODE)` 仍无判空（20 个带 errCode/errorCode 入口），漏洞形态在位 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "崩溃 pc 落在 libimage_native.z.so 的 DoImageSourceCreate，是由于 C++ 引用参数由空指针形成后在其内部首次写入；触发仅需 dlopen libcj_image_ffi.z.so 并调用一个导出入口，无需有效图片文件或服务。"

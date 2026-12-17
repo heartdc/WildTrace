@@ -50,32 +50,38 @@
     "master": {
       "verdict": "affected",
       "source_commit": "f044ac3ac942adc9c56efd9a47854a7049a9a78f",
-      "reference": "submission_82209（复核脚本_80231.sh + curl_gap_verification.json；OH 检出连接匹配逻辑零比较 native_ca_store，上游 vtls_config.c:144 已修）"
+      "reference": "submission_82209（复核脚本_80231.sh + curl_gap_verification.json；OH 检出连接匹配逻辑零比较 native_ca_store，上游 vtls_config.c:144 已修）",
+      "tier": "source"
     },
     "OpenHarmony-v4.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-4.1-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-4.1-Release 分支 ohos/ohos.xml 钉住 third_party curl（ref=OpenHarmony-4.1-Release），gitcode README.OpenSource 声明版本 8.4.0；kb[cvelistV5] 受影响区间 ≥7.71.0；分支钉住 8.4.0 位于上游修复之前（CVE-2026-80231）"
+      "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/vtls/vtls.c 54957B sha256:c3a80a723ed1，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（Curl_ssl_config_matches 字段枚举缺项在位）；urldata.h L312 含 native_ca_store 字段、setopt.c L2408 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-5.0-Release 分支 ohos/ohos.xml 钉住 third_party curl（ref=OpenHarmony-5.0-Release），gitcode README.OpenSource 声明版本 8.6.0；kb[cvelistV5] 受影响区间 ≥7.71.0；分支钉住 8.6.0 位于上游修复之前（CVE-2026-80231）"
+      "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/vtls/vtls.c 59741B sha256:e4bbfa220a85，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L319 含 native_ca_store 字段、setopt.c L2376 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-5.1.0-Release 分支 ohos/ohos.xml 钉住 third_party curl（ref=OpenHarmony-5.1.0-Release），gitcode README.OpenSource 声明版本 8.8.0；kb[cvelistV5] 受影响区间 ≥7.71.0；分支钉住 8.8.0 位于上游修复之前（CVE-2026-80231）"
+      "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/vtls/vtls.c 60045B sha256:ec9bd429a224，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L337 含 native_ca_store 字段、setopt.c L2367 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-6.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-6.0-Release 分支 ohos/ohos.xml 钉住 third_party curl（ref=OpenHarmony-6.0-Release），gitcode README.OpenSource 声明版本 8.8.0；kb[cvelistV5] 受影响区间 ≥7.71.0；分支钉住 8.8.0 位于上游修复之前（CVE-2026-80231）"
+      "reference": "2026-12-17 源码核验：gitee.com/openharmony/third_party_curl raw lib/vtls/vtls.c 60240B sha256:9893ef0410ac，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L339 含 native_ca_store 字段、setopt.c L2381 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party curl（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 8.8.0；kb[cvelistV5] 受影响区间 ≥7.71.0；分支钉住 8.8.0 位于上游修复之前（CVE-2026-80231）"
+      "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_curl raw lib/vtls/vtls.c 61595B sha256:c29fb3ad7b0c，与 master 不同（旧版源码）；vtls.c 中 native_ca_store 0 处引用（match_ssl_primary_config 字段枚举缺项在位）；urldata.h L339 含 native_ca_store 字段、setopt.c L2409 有 CURLSSLOPT_NATIVE_CA 赋值 → affected。",
+      "tier": "probe"
     }
   },
   "notes": "2026-10-17：补入可执行验证程序 poc.c（Schannel/GnuTLS 环境判读，Linux+OpenSSL 不生效如实提示）与修复建议补丁 patch.diff（match_ssl_primary_config 补 native_ca_store 比对，上游 master 同口径）。",

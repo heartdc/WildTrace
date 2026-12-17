@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "84b5ccf4558fc8c9dec3799bceb6fcb76b032b9f",
-      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee ability_ability_runtime@OpenHarmony-4.1-Release 的 frameworks/cj/ffi/cj_want_ffi.cpp 不存在（raw 404；CJ FFI 未引入该分支）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "affected",
       "source_commit": "537c7c5933ec23745ef531020cc89f3e37f58311",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release cj_want_ffi.cpp 4095B：L31 FFICJWantCreateWithWantInfo，L39 cast elementName、L40 SetElement(*element) 无判空 → 同形在位（仅有 V1）。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.0-Release cj_want_ffi.cpp 4095B：L31 FFICJWantCreateWithWantInfo，L39 cast elementName、L40 SetElement(*element) 无判空 → 同形在位（仅有 V1）。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "affected",
       "source_commit": "ece6c4ad287d52697e626cffc88abf2337530bd4",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release cj_want_ffi.cpp 4107B：L31/L39-40 同形（仅有 V1）→ 在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-5.1.0-Release cj_want_ffi.cpp 4107B：L31/L39-40 同形（仅有 V1）→ 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "affected",
       "source_commit": "67996fa597896ad6e65dfe20074ecc3588bbd4e5",
-      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release cj_want_ffi.cpp 4107B：L31/L39-40 同形 → 在位。"
+      "reference": "2026-12-16 实证：gitee OpenHarmony-6.0-Release cj_want_ffi.cpp 4107B：L31/L39-40 同形 → 在位。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "af53a61a2e440c21a9f045e824c6406e91833778",
-      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（af53a61a）cj_want_ffi.cpp 10193B：L132/L140-141 V1、L151/L159-160 V2 均无判空 → 在位。"
+      "reference": "2026-12-16 实证：gitcode OpenHarmony-7.0-Release（af53a61a）cj_want_ffi.cpp 10193B：L132/L140-141 V1、L151/L159-160 V2 均无判空 → 在位。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "9e413b4d2f522d72bd45d1ce15af9972690771b2",
-      "reference": "2026-12-16 实证：gitcode master 9e413b4d cj_want_ffi.cpp 10193B：L132/L140-141 与 L151/L159-160 仍无 elementName 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master 9e413b4d cj_want_ffi.cpp 10193B：L132/L140-141 与 L151/L159-160 仍无 elementName 判空 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "第 47 条。真库级新发现（非快照缺口）：树内 x86_64_virt 产出的 libcj_ability_ffi.z.so 直接驱动复现；CJWantParams.elementName=NULL 时 FFICJWantCreateWithWantInfo 在 SetElement(*element) 处空指针解引用，gdb 返回地址符号化到 cj_want_ffi.cpp:142（V2 同形）。v5.0/v5.1/v6.0/v7.0/master 受影响，v4.1 无文件。master 仍无修复。"

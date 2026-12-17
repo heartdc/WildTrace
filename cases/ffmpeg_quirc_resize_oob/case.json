@@ -64,32 +64,38 @@
     "master": {
       "verdict": "affected",
       "source_commit": "0a0c4dd33c",
-      "reference": "case.json oh_source（head_commit 0a0c4dd33c 2026-09-10；与上游 n7.1.1 逐字节一致；修复前形态在位 + 上游修复 diff 对 OH 检出 git apply --check 通过）+ 提交材料包 submission_66041（L4 三侧对照）；运行级 ASan 矩阵见 reproduction_commands"
+      "reference": "case.json oh_source（head_commit 0a0c4dd33c 2026-09-10；与上游 n7.1.1 逐字节一致；修复前形态在位 + 上游修复 diff 对 OH 检出 git apply --check 通过）+ 提交材料包 submission_66041（L4 三侧对照）；运行级 ASan 矩阵见 reproduction_commands",
+      "tier": "source"
     },
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-4.1-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-4.1-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-4.1-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '4.4.1', 'curl': '8.4.0', 'openssl': '3.0.9', 'cjson': '1.7.16'}；kb[cvelistV5] 受影响区间下界 7.0，分支钉住 {'ffmpeg': '4.4.1', 'curl': '8.4.0', 'openssl': '3.0.9', 'cjson': '1.7.16'} 低于区间下界（CVE-2026-66041）"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-4.1-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-5.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-5.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-5.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.6.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；kb[cvelistV5] 受影响区间下界 7.0，分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.6.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 低于区间下界（CVE-2026-66041）"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-5.1.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-5.1.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-5.1.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；kb[cvelistV5] 受影响区间下界 7.0，分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 低于区间下界（CVE-2026-66041）"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-5.1.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "not_affected",
       "source_commit": "OpenHarmony-6.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-6.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-6.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'}；kb[cvelistV5] 受影响区间下界 7.0，分支钉住 {'ffmpeg': '5.1.4', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.17'} 低于区间下界（CVE-2026-66041）"
+      "reference": "2026-12-17 源码核验：https://gitee.com/openharmony/third_party_ffmpeg/raw/OpenHarmony-6.0-Release/libavfilter/vf_quirc.c 返回 404（该分支无 libavfilter/vf_quirc.c，符号未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "OpenHarmony-7.0-Release",
-      "reference": "2026-10-17 实证：openharmony/manifest@OpenHarmony-7.0-Release 分支 ohos/ohos.xml 钉住 third_party ffmpeg（ref=OpenHarmony-7.0-Release），gitcode README.OpenSource 声明版本 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'}；kb[cvelistV5] 受影响区间 ≥7.0；分支钉住 {'ffmpeg': '7.1.1', 'curl': '8.8.0', 'openssl': '3.0.9', 'cjson': '1.7.19'} 位于上游修复之前（CVE-2026-66041）"
+      "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavfilter/vf_quirc.c 5500B sha256:380b527a632e，与已核验树 master 逐字节一致；vf_quirc.c L102 filter_frame 直接 av_image_copy_plane 拷贝当前帧，未见尺寸变化时 quirc_resize（配置尺寸 quirc 缓冲复用） → affected。",
+      "tier": "probe"
     }
   },
   "case_id": "ffmpeg_quirc_resize_oob",

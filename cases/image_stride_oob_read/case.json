@@ -49,32 +49,38 @@
     "OpenHarmony-v4.1-Release": {
       "verdict": "not_affected",
       "source_commit": "dffe729842d89c0e96d1e9ed779104d7f9ed97c6",
-      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp / image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。"
+      "reference": "2026-12-16 实证：gitee multimedia_image_framework@OpenHarmony-4.1-Release 的 image_format_convert.cpp / image_format_convert_utils.cpp raw 404（converter 未引入）→ not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.0-Release": {
       "verdict": "not_affected",
       "source_commit": "b7622e00e2058cb30b5be4aacde0680efd5da669",
-      "reference": "2026-12-16 实证：gitee 5.0-Release image_format_convert.cpp 39507B：ConvertImageFormat 的 RGB 分支 L278 始终 `CalcRGBStride(srcDataInfo.pixelFormat, width, srcStride)`，不使用 srcDataInfo.stride（ConvertDataInfo 中该字段被忽略）→ 缺陷形态不在位，not_affected。"
+      "reference": "2026-12-16 实证：gitee 5.0-Release image_format_convert.cpp 39507B：ConvertImageFormat 的 RGB 分支 L278 始终 `CalcRGBStride(srcDataInfo.pixelFormat, width, srcStride)`，不使用 srcDataInfo.stride（ConvertDataInfo 中该字段被忽略）→ 缺陷形态不在位，not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v5.1-Release": {
       "verdict": "not_affected",
       "source_commit": "3d19879d2a6c5fe119a1a74837273e7a0ddcb657",
-      "reference": "2026-12-16 实证：gitee 5.1.0-Release image_format_convert.cpp 42146B：RGB 分支 L293 仍只由 CalcRGBStride 计算行跨距、忽略 srcDataInfo.stride → not_affected。"
+      "reference": "2026-12-16 实证：gitee 5.1.0-Release image_format_convert.cpp 42146B：RGB 分支 L293 仍只由 CalcRGBStride 计算行跨距、忽略 srcDataInfo.stride → not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v6.0-Release": {
       "verdict": "not_affected",
       "source_commit": "bb307c2d4d7ec9764fcd2d274b48fb916a6a7171",
-      "reference": "2026-12-16 实证：gitee 6.0-Release image_format_convert.cpp 44620B：RGB 分支 L327 仍由 CalcRGBStride 计算，未使用调用方 stride → not_affected。"
+      "reference": "2026-12-16 实证：gitee 6.0-Release image_format_convert.cpp 44620B：RGB 分支 L327 仍由 CalcRGBStride 计算，未使用调用方 stride → not_affected。",
+      "tier": "probe"
     },
     "OpenHarmony-v7.0-Release": {
       "verdict": "affected",
       "source_commit": "a495bcfa9f04fa7aca9071f67f35c2442adc128b",
-      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）image_format_convert.cpp 48263B：L336-338 `if (srcDataInfo.stride != 0) srcStride = srcDataInfo.stride;`，CheckConvertDataInfo L415-439 无 stride 范围校验；utils RGBToYuv L1278+/AlignBufferCore L1171 偶数宽高直接放行并写入 swscale linesize，漏洞形态在位 → affected。"
+      "reference": "2026-12-16 实证：gitcode 7.0-Release（a495bcfa）image_format_convert.cpp 48263B：L336-338 `if (srcDataInfo.stride != 0) srcStride = srcDataInfo.stride;`，CheckConvertDataInfo L415-439 无 stride 范围校验；utils RGBToYuv L1278+/AlignBufferCore L1171 偶数宽高直接放行并写入 swscale linesize，漏洞形态在位 → affected。",
+      "tier": "probe"
     },
     "master": {
       "verdict": "affected",
       "source_commit": "08b939bce6fc57bc449a89f3b01ac3c5767e466f",
-      "reference": "2026-12-16 实证：gitcode master（08b939bc）image_format_convert.cpp 47733B：L336-338 使用 srcDataInfo.stride、L415-439 CheckConvertDataInfo 无 stride 校验；utils L1333+/L1215+ RGBToYuv/AlignBufferCore 同形，漏洞形态在位 → master 仍受影响，未见上游修复（修复为本案建议补丁）。"
+      "reference": "2026-12-16 实证：gitcode master（08b939bc）image_format_convert.cpp 47733B：L336-338 使用 srcDataInfo.stride、L415-439 CheckConvertDataInfo 无 stride 校验；utils L1333+/L1215+ RGBToYuv/AlignBufferCore 同形，漏洞形态在位 → master 仍受影响，未见上游修复（修复为本案建议补丁）。",
+      "tier": "reproduced"
     }
   },
   "notes": "与 image_convert_dest_size_mismatch_p010 不同：本案不涉及目标尺寸不一致或整数回绕，而是源 RGB 行跨距 stride 未做下界/缓冲边界校验，被 swscale 直接当 linesize 使用导致越界读。宽高取偶数以绕过 AlignSrcBuffer 的补齐复制。"
