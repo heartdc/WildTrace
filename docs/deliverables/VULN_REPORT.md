@@ -1278,8 +1278,6 @@ index 4527e4dd75624..a93f39bfe034a 100644
 > 源码片段（`third_party/ffmpeg/libavcodec/exr.c:1108-1110（y+=8/x+=8 固定块循环无 bw/bh）` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-    }
-
     bytestream2_init(&agb, td->ac_data, ac_count * 2);
 
     for (int y = 0; y < td->ysize; y += 8) {
@@ -1696,6 +1694,10 @@ diff --git a/libavcodec/exr.c b/libavcodec/exr.c
 > 源码片段（`third_party/ffmpeg/libavcodec/exr.c:1727-1738（同深度检查仅对 channel_index>=0）` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
 
 ```c
+                if (xsub != 1 || ysub != 1) {
+                    avpriv_report_missing_feature(s->avctx,
+                                                  "Subsampling %dx%d",
+                                                  xsub, ysub);
                     ret = AVERROR_PATCHWELCOME;
                     goto fail;
                 }
@@ -2101,10 +2103,6 @@ diff --git a/libavcodec/exr.c b/libavcodec/exr.c
 > 源码片段（`third_party/ffmpeg/libavcodec/exr.c:1008（rle_raw_size = AV_RL64(src+56)，输入可控）` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-            }
-        }
-    }
-
     if (s->nb_channels < 4)
         return 0;
 

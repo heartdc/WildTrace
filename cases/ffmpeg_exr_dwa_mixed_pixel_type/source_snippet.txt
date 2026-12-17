@@ -1,3 +1,7 @@
+                if (xsub != 1 || ysub != 1) {
+                    avpriv_report_missing_feature(s->avctx,
+                                                  "Subsampling %dx%d",
+                                                  xsub, ysub);
                     ret = AVERROR_PATCHWELCOME;
                     goto fail;
                 }
