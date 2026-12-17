@@ -1,0 +1,23 @@
+
+int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangeable *groupIds)
+{
+    size_t i = 0;
+    for (const std::string &groupId : assetGroupInfo.assetAccessGroups) {
+        if (memcpy_s(groupIds->blob[i].data, groupIds->blob[i].size,
+            groupId.c_str(), groupId.size()) != EOK) {
+            LOGE("[FATAL]The grooupId buffer is too small. Expect size: %{public}zu, actual size: %{public}u",
+                groupId.size(), groupIds->blob[i].size);
+            return ASSET_OUT_OF_MEMORY;
+        }
+        groupIds->blob[i].size = groupId.size();
+        i++;
+    }
+    groupIds->size = i;
+    return ASSET_SUCCESS;
+}
+
+int32_t ProcessDeveloperId(AssetGroupInfo &assetGroupInfo, Asset_Blob *developerId)
+{
+    if (developerId->data == nullptr || developerId->size == 0) {
+        return ASSET_BMS_ERROR;
+    }

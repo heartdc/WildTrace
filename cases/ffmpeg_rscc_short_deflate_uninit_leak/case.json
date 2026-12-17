@@ -106,5 +106,6 @@
     "evidence_logs": "tools/harness/repro/ffmpeg/evidence/rscc_{control,trigger}_fill{170,187}.log"
   },
   "fix_recommendation": "回移上游修复 cd1f545c / a5fe21a1（2026-07-29 / 08-02）：rscc.c 在 zlib/deflate 解压输出短于 pixel_size 时将 inflated_buf 剩余尾部 memset 为 0，避免未初始化堆内容写入输出帧。补丁见 cases/ffmpeg_rscc_short_deflate_uninit_leak/patch.diff（镜像 patches/ffmpeg_rscc_short_deflate_uninit_leak.patch）。",
-  "status": "reproduced_rebuilt_library"
+  "status": "reproduced_rebuilt_library",
+  "function_module": "third_party/ffmpeg · libavcodec"
 }

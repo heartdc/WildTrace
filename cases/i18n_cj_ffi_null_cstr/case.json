@@ -191,5 +191,7 @@
     "archived": true
   },
   "site_count_note": "经判空正则修正（补齐 nullptr 与 == 0 形式）后复核：18 处 / 14 个入口。此前记的 21 处 / 17 个入口含 3 个因正则漏判而误报的入口。",
-  "legacy_status": "source_verified"
+  "legacy_status": "source_verified",
+  "function_module": "base/global/i18n · interfaces/cj/src",
+  "attack_path": "应用侧 CJ 代码调用 libi18n 的 CJ FFI 导出入口（如 FfiOHOSIsRTL(char* locale)，i18n_ffi.cpp:52，共 14 个入口），把 char* 形参传 NULL；入口执行 std::string(locale) 构造，strlen(NULL) 触发空指针解引用。同进程 FFI 调用。"
 }

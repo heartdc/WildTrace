@@ -179,5 +179,7 @@
     "archived": true
   },
   "site_count_note": "经判空正则修正（补齐 nullptr 与 == 0 形式）后复核：18 处 / 13 个入口。此前记的 23 处 / 17 个入口含 4 个因正则漏判而误报的入口（ClearHostIP / SetHostIP / WarmupServiceWorker / SetDataDirectorySuffix）。",
-  "legacy_status": "real_library_reproduction_confirmed"
+  "legacy_status": "real_library_reproduction_confirmed",
+  "function_module": "base/web/webview · interfaces/kits/cj/src",
+  "attack_path": "应用侧 CJ 代码调用 libwebview 的 CJ FFI 导出入口（如 FfiOHOSGeolocationAllowGeolocation(char* origin,...)，geolocation_permission_ffi.cpp:31，共 13 个入口），把 char* 形参传 NULL；入口直接 std::string(origin) 构造，strlen(NULL) 触发空指针解引用。同进程 FFI 调用。"
 }

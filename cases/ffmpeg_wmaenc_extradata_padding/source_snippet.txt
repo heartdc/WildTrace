@@ -1,0 +1,9 @@
+
+    /* extract flag info */
+    flags1 = 0;
+    flags2 = 1;
+    if (avctx->codec->id == AV_CODEC_ID_WMAV1) {
+        extradata             = av_malloc(4);
+        if (!extradata)
+            return AVERROR(ENOMEM);
+        avctx->extradata_size = 4;

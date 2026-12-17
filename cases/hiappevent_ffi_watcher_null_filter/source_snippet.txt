@@ -1,0 +1,22 @@
+        return ret;
+    }
+    std::vector<AppEventFilter> filters;
+    std::unordered_set<std::string> names;
+    for (int i = 0; i < watcher.appEventFilters.size; i++) {
+        for (int j = 0; j < watcher.appEventFilters.head[i].names.size; j++) {
+            names.insert(std::string(watcher.appEventFilters.head[i].names.head[j]));
+        }
+        std::string domain = std::string(watcher.appEventFilters.head[i].domain);
+        if (!AppEventVerifyFacade::VerifyIsValidDomain(domain)) {
+            ret.code = ERR_INVALID_FILTER_DOMAIN;
+            return ret;
+        }
+        uint32_t types = 0;
+        for (int k = 0; k < watcher.appEventFilters.head[i].eventTypes.size; k++) {
+            types |= (BIT_MASK << watcher.appEventFilters.head[i].eventTypes.head[k]);
+        }
+        types = types > 0 ? types : BIT_ALL_TYPES;
+        filters.emplace_back(AppEventFilter(domain, names, types));
+    }
+
+    auto [status, holderId] = HiAppEventImpl::addWatcher(name, filters, cond,

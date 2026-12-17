@@ -1,0 +1,28 @@
+    }
+    return instance->GetFileDetails();
+}
+
+int64_t FfiUDMFFileSetDetails(int64_t id, CRecord record)
+{
+    if (record.keys.size != record.values.size) {
+        LOGE("Param error. The number of key and value mismatch.");
+        return ERR_INIT_FAILED;
+    }
+    auto instance = FFIData::GetData<CUnifiedRecord>(id);
+    if (instance == nullptr) {
+        LOGE("Get unifiedRecord failed. Instance is null.");
+        return ERR_INIT_FAILED;
+    }
+    std::map<std::string, std::string> details;
+    for (int64_t i = 0; i < record.keys.size; i++) {
+        std::string key{record.keys.head[i]};
+        std::string value{record.values.head[i]};
+        details[key] = value;
+    }
+    instance->SetFileDetails(details);
+    return NO_ERROR;
+}
+
+char *FfiUDMFImageGetImageUri(int64_t id)
+{
+    auto instance = FFIData::GetData<CUnifiedRecord>(id);

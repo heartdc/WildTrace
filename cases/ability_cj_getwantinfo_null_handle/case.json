@@ -87,5 +87,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "同文件删除/增实体/解析 URI 入口已判空，两个 Getter 遗漏；触发无需服务端，纯本地 dlopen 即可。"
+  "notes": "同文件删除/增实体/解析 URI 入口已判空，两个 Getter 遗漏；触发无需服务端，纯本地 dlopen 即可。",
+  "function_module": "foundation/ability/ability_runtime · frameworks/cj/ffi",
+  "attack_path": "FFICJWantGetWantInfo（L187）/ FFICJWantGetWantInfoV2（L251）（CJ_EXPORT，libcj_ability_ffi.z.so 导出）"
 }

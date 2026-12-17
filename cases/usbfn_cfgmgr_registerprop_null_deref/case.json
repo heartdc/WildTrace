@@ -84,5 +84,7 @@
       "tier": "probe"
     }
   },
-  "notes": "候选文档 docs/analysis/drivers_peripheral_usbfn_cfgmgr_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 30 条。v4.1/v5.0 为重构前内联写法不受影响，缺陷随 CheckRegist 拆分引入。v7.0 分支 gitee 未发布，标 unknown。"
+  "notes": "候选文档 docs/analysis/drivers_peripheral_usbfn_cfgmgr_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 30 条。v4.1/v5.0 为重构前内联写法不受影响，缺陷随 CheckRegist 拆分引入。v7.0 分支 gitee 未发布，标 unknown。",
+  "function_module": "drivers/peripheral/usb · ddk/device/src",
+  "attack_path": "UsbFnRegistInterfaceProp（usbfn_sdk_if.c:230）← cdcacm.c:918 USB_SERIAL_REGIST_PROP ioctl → UsbSerialRegistProp（cdcacm.c:888）"
 }

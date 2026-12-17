@@ -1,0 +1,30 @@
+    }
+    return true;
+}
+
+static bool SwapNV21P010(DestConvertInfo &destInfo)
+{
+    size_t midBufferSize = (destInfo.yStride * destInfo.height +
+                            destInfo.uvStride * ((destInfo.height + 1) / TWO_SLICES)) * TWO_SLICES;
+    if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+        IMAGE_LOGE("Invalid destination buffer size calculation!");
+        return false;
+    }
+    uint8_t *midBuffer = nullptr;
+    midBuffer = new(std::nothrow) uint8_t[midBufferSize]();
+    if (midBuffer == nullptr) {
+        IMAGE_LOGE("apply space for dest buffer failed!");
+        return false;
+    }
+
+    if (memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize) != 0) {
+        IMAGE_LOGE("Failed to copy memory for YCRCB!");
+        delete[] midBuffer;
+        return false;
+    }
+    SrcConvertParam midParam = {destInfo.width, destInfo.height};
+    DestConvertParam destParam = {destInfo.width, destInfo.height};
+
+    midParam.slice[0] = midBuffer + destInfo.yOffset;
+    midParam.slice[1] = midBuffer + destInfo.uvOffset * TWO_SLICES;
+    midParam.stride[0] = static_cast<int>(destInfo.yStride) * TWO_SLICES;

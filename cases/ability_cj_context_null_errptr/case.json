@@ -92,5 +92,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "同文件所有入口共享 GetData 取句柄 + 错误分支写 *errCode 的模式；本 PoC 选 SetColorMode 最小路径，无需注册任何 context，纯本地 dlopen 即可触发。"
+  "notes": "同文件所有入口共享 GetData 取句柄 + 错误分支写 *errCode 的模式；本 PoC 选 SetColorMode 最小路径，无需注册任何 context，纯本地 dlopen 即可触发。",
+  "function_module": "foundation/ability/ability_runtime · frameworks/cj/ffi",
+  "attack_path": "FfiCJApplicationContextSetColorMode（L162-171，L167 写 *errCode）；同文件另有 13 个带 int32_t *errCode 的导出入口（共 14 个，16 处写点）"
 }

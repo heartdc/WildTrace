@@ -1,0 +1,33 @@
+    }
+    return path;
+}
+
+FFI_EXPORT int64_t FfiOHOSCreateImageSourceByPath(char* uri, uint32_t* errCode)
+{
+    IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByPath start");
+    std::string path = FileUrlToRawPath(uri);
+    std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(path, *errCode);
+    if (*errCode != SUCCESS_CODE) {
+        IMAGE_LOGE("[ImageSource] FfiOHOSCreateImageSourceByPath failed");
+        return INIT_FAILED;
+    }
+    auto nativeImage = FFIData::Create<ImageSourceImpl>(move(ptr_));
+    if (!nativeImage) {
+        IMAGE_LOGE("[ImageSource] FfiOHOSCreateImageSourceByPath failed");
+        *errCode = ERR_IMAGE_INIT_ABNORMAL;
+        return INIT_FAILED;
+    }
+    nativeImage->SetPathName(path);
+    IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByPath success");
+    return nativeImage->GetID();
+}
+
+static SourceOptions ParseCSourceOptions(CSourceOptions opts)
+{
+    SourceOptions options;
+    options.baseDensity = opts.baseDensity;
+    options.pixelFormat = PixelFormat(opts.pixelFormat);
+    options.size.height = opts.height;
+    options.size.width = opts.width;
+    IMAGE_LOGD("[ImageSource] SourceOptions height is %{public}d, width is %{public}d", options.size.height,
+        options.size.width);

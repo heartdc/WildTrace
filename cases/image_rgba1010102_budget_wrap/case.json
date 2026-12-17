@@ -89,5 +89,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "触发利用了导出符号直接可传 YUVDataInfo 的边界；6GiB 源缓冲用 MAP_NORESERVE 懒映射，保证先到目的堆越界写而非源读越界。"
+  "notes": "触发利用了导出符号直接可传 YUVDataInfo 的边界；6GiB 源缓冲用 MAP_NORESERVE 懒映射，保证先到目的堆越界写而非源读越界。",
+  "function_module": "foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src",
+  "attack_path": "ImageFormatConvertUtils::NV12ToRGBA1010102 / NV21ToRGBA1010102 → YUVToRGB10 → YUVToRGBA1010102SoftDecode（L586-607）"
 }

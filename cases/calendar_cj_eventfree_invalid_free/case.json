@@ -89,5 +89,7 @@
       "tier": "probe"
     }
   },
-  "notes": "候选文档 docs/analysis/applications_calendar_cj_eventfree_invalid_free_20261210.md；2026-12-15 补等价 ASan 复现并立为第 31 条。v4.1/5.0/5.1 无 CJ 目录（该桥接层 6.0 引入）。v7.0 分支未发布标 unknown。"
+  "notes": "候选文档 docs/analysis/applications_calendar_cj_eventfree_invalid_free_20261210.md；2026-12-15 补等价 ASan 复现并立为第 31 条。v4.1/5.0/5.1 无 CJ 目录（该桥接层 6.0 引入）。v7.0 分支未发布标 unknown。",
+  "function_module": "applications/standard/calendardata · calendarmanager/cj/src",
+  "attack_path": "FfiOHOSCalendarGetEvents（calendar_manager_ffi.cpp:110）→ CJCalendar::GetEvents（cj_calendar.cpp:464）→ CArrEventfree（L484）"
 }

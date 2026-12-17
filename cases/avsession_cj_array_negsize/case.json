@@ -85,5 +85,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "来源：cjffi_sweep 20260928 的 av_session 9 条 CParameters 线索 → 核读发现 size 负值路径；2026-12-16 补等价 ASan 复现并立为第 37 条。v4.1/v5.0 无 frameworks/cj（未引入）；v5.1 为内联写法（L269）同形；v6.0/v7.0/master 为 InnerSetWantParamsArrayInt（L169）同形。"
+  "notes": "来源：cjffi_sweep 20260928 的 av_session 9 条 CParameters 线索 → 核读发现 size 负值路径；2026-12-16 补等价 ASan 复现并立为第 37 条。v4.1/v5.0 无 frameworks/cj（未引入）；v5.1 为内联写法（L269）同形；v6.0/v7.0/master 为 InnerSetWantParamsArrayInt（L169）同形。",
+  "function_module": "foundation/multimedia/av_session · frameworks/cj/src",
+  "attack_path": "FfiMultimediaAVSessionDispatchSessionEvent（cj_avsession_ffi.cpp:114）→ CJAVSessionImpl::DispatchSessionEvent（cj_avsession_impl.cpp:233-236）→ convertCJStructToNative(CArray)（cj_avsession_utils.cpp:1062-1068，仅判 cj.size>0）→ SetDataParameters（:234）→ I32_PTR_TYPE 分支 → InnerSetWantParamsArrayInt（:166）；另一入口 FfiMultimediaAVSessionSetExtras（ffi:60）→ SetExtras（impl:122）→ 同一转换路径"
 }

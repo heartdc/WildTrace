@@ -81,5 +81,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "候选文档 docs/analysis/applications_photos_imageeditor_format_string_20261210.md；2026-12-16 补等价 ASan 复现并立为第 36 条。可达性如实标注：需路径中含 %，素材导入链路未追到底；v4.1-6.0 无 imageEditor 目录（未引入），7.0/master 在位（gitcode；gitee master 停在 6.0）。"
+  "notes": "候选文档 docs/analysis/applications_photos_imageeditor_format_string_20261210.md；2026-12-16 补等价 ASan 复现并立为第 36 条。可达性如实标注：需路径中含 %，素材导入链路未追到底；v4.1-6.0 无 imageEditor 目录（未引入），7.0/master 在位（gitcode；gitee master 停在 6.0）。",
+  "function_module": "applications/standard/photos · imageEditor/common/src/main/cpp/sdk/src/Base/file",
+  "attack_path": "HmcMaterialContent::DeleteDiskFile（sdk/src/Service/Material/Entity/HmcMaterialContent.cpp:441）把 contentId 拼进路径 → HmcRemoveDirTree（L445/L451）；或 L102 递归把子目录名带入下一轮 dir_path"
 }

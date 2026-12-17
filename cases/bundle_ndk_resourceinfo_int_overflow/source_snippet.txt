@@ -1,0 +1,22 @@
+    }
+    return true;
+}
+
+void ResetResourceInfo(OH_NativeBundle_AbilityResourceInfo* resourceInfo, size_t count)
+{
+    if (resourceInfo == nullptr || count == 0) {
+        return;
+    }
+    for (size_t i = 0; i < count; ++i) {
+        resourceInfo[i].appIndex = 0;
+        resourceInfo[i].isDefaultApp = false;
+        resourceInfo[i].bundleName = nullptr;
+        resourceInfo[i].moduleName = nullptr;
+        resourceInfo[i].abilityName = nullptr;
+        resourceInfo[i].label = nullptr;
+        resourceInfo[i].drawableIcon = nullptr;
+    }
+}
+
+bool ReleaseResourceInfo(OH_NativeBundle_AbilityResourceInfo* resourceInfo, size_t count)
+{

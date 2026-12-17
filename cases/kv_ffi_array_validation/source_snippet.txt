@@ -1,0 +1,19 @@
+    Entry entry = {DistributedKv::Key(key), ValueTypeToKVValue(cEntry.value)};
+    return entry;
+}
+
+static std::vector<Entry> CArrayEntryToEntries(const CArrEntry &cArrEntry)
+{
+    std::vector<Entry> entrys;
+    int64_t arrSize = cArrEntry.size;
+
+    for (int64_t i = 0; i < arrSize; i++) {
+        Entry entry = CEntryToEntry(cArrEntry.head[i]);
+        entrys.push_back(entry);
+    }
+    return entrys;
+}
+
+static CArrEntry EntriesToCArrEntry(const std::vector<Entry> &entries)
+{
+    CEntry *cEntries = static_cast<CEntry*>(malloc(entries.size() * sizeof(CEntry)));

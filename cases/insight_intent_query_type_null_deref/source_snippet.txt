@@ -1,0 +1,104 @@
+        } else {
+            TAG_LOGD(AAFwkTag::INTENT,
+                "ExecuteIntentDone already handled, skip error notify, intentId: %{public}" PRIu64, intentId);
+        }
+        if (record->callerToken != nullptr && record->deathRecipient != nullptr) {
+            record->callerToken->RemoveDeathRecipient(record->deathRecipient);
+        }
+        records_.erase(intentId);
+    }
+    TAG_LOGD(AAFwkTag::INTENT, "removed %{public}zu records, remaining: %{public}zu",
+        toRemove.size(), records_.size());
+}
+
+int32_t InsightIntentExecuteManager::CheckAndUpdateQueryEntityParam(uint64_t key,
+    const sptr<IRemoteObject> &callerToken, std::shared_ptr<AppExecFwk::InsightIntentQueryParam> &param,
+    const std::string &callerBundleName)
+{
+    TAG_LOGD(AAFwkTag::INTENT, "called");
+    int32_t result = CheckCallerPermission();
+    if (result != ERR_OK) {
+        return result;
+    }
+
+    if (callerToken == nullptr || param == nullptr) {
+        TAG_LOGE(AAFwkTag::INTENT, "null callerToken or param");
+        return ERR_INVALID_VALUE;
+    }
+
+    const std::string &queryType = param->queryEntityParam_.queryType_;
+    if (queryType.compare("all") != 0 && queryType.compare("byProperty") != 0) {
+        TAG_LOGE(AAFwkTag::INTENT, "invalid queryType: %{public}s", queryType.c_str());
+        return ERR_INVALID_VALUE;
+    }
+
+    if (param->userId_ == DEFAULT_INVAL_VALUE) {
+        param->userId_ = IPCSkeleton::GetCallingUid() / AppExecFwk::Constants::BASE_USER_RANGE;
+    }
+
+    uint64_t intentId = 0;
+    ExecuteParam execParam;
+    execParam.callerBundleName = callerBundleName;
+    InsightIntentExecuteRecordParam addParam;
+    addParam.key = key;
+    addParam.callerToken = callerToken;
+    addParam.bundleName = param->bundleName_;
+    addParam.execParam = execParam;
+    result = AddRecord(addParam, intentId);
+    if (result != ERR_OK) {
+        TAG_LOGE(AAFwkTag::INTENT, "add record failed, result:%{public}d", result);
+        return result;
+    }
+    param->intentId_ = intentId;
+    return ERR_OK;
+}
+
+std::shared_ptr<AbilityRuntime::InsightIntentEntityInfo> InsightIntentExecuteManager::CheckEntityQueryable(
+    const ExtractInsightIntentInfo& intentInfo, const std::string& className,
+    const AppExecFwk::InsightIntentQueryEntityParam& queryEntityParam)
+{
+    TAG_LOGD(AAFwkTag::INTENT, "called");
+    if (className.empty()) {
+        TAG_LOGW(AAFwkTag::INTENT, "className is empty");
+        return nullptr;
+    }
+
+    if (queryEntityParam.queryType_.compare("byProperty") == 0 && queryEntityParam.parameters_ == nullptr) {
+        TAG_LOGW(AAFwkTag::INTENT, "parameters is nullptr");
+        return nullptr;
+    }
+
+    if (intentInfo.entities.size() <= 0) {
+        return nullptr;
+    }
+
+    for (size_t i = 0; i < intentInfo.entities.size(); i++) {
+        const auto& entity = intentInfo.entities[i];
+        TAG_LOGD(AAFwkTag::INTENT, "queryClassName:%{public}s, entityid:%{public}s, className:%{public}s,"
+            "parentClassName:%{public}s, isQueryable:%{public}d, supportedProperty count:%{public}zu",
+            className.c_str(), entity.entityId.c_str(), entity.className.c_str(), entity.parentClassName.c_str(),
+            entity.isQueryable(), entity.supportedQueryProperties.size());
+
+        if (!entity.isQueryable() || entity.className.compare(className) != 0) {
+            continue;
+        }
+
+        if (queryEntityParam.queryType_.compare("all") == 0) {
+            return std::make_shared<AbilityRuntime::InsightIntentEntityInfo>(entity);
+        }
+
+        bool found = true;
+        auto queryKeys = queryEntityParam.parameters_->KeySet();
+        for (const std::string& key : queryKeys) {
+            TAG_LOGD(AAFwkTag::INTENT, "start check query key %{public}s", key.c_str());
+            auto it = std::find(entity.supportedQueryProperties.begin(), entity.supportedQueryProperties.end(), key);
+            if (it == entity.supportedQueryProperties.end()) {
+                TAG_LOGW(AAFwkTag::INTENT, "query key %{public}s not found in supportedQueryProperties", key.c_str());
+                found = false;
+                break;
+            }
+        }
+        if (found) {
+            return std::make_shared<AbilityRuntime::InsightIntentEntityInfo>(entity);
+        }
+    }

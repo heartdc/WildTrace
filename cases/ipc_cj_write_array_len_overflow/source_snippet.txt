@@ -1,0 +1,30 @@
+    }
+    return errorDesc::CHECK_PARAM_ERROR;
+}
+
+int32_t MessageSequenceImpl::CJ_WriteIntArray(CJIntArray value)
+{
+    if (nativeParcel_ == nullptr) {
+        return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+    }
+    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
+        size_t pos = nativeParcel_->GetWritePosition();
+        nativeParcel_->WriteUint32(value.len);
+        bool result = false;
+        for (size_t i = 0; i < value.len; i++) {
+            result = nativeParcel_->WriteInt32(value.data[i]);
+            if (!result) {
+                nativeParcel_->RewindWrite(pos);
+                ZLOGE(LOG_LABEL, "write int32 failed");
+                return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+            }
+        }
+        return 0;
+    }
+    return errorDesc::CHECK_PARAM_ERROR;
+}
+
+int32_t MessageSequenceImpl::CJ_WriteLongArray(CJLongArray value)
+{
+    if (nativeParcel_ == nullptr) {
+        return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;

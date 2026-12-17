@@ -1,0 +1,34 @@
+    delete actualWant;
+    actualWant = nullptr;
+}
+
+CJWantParams* FFICJWantGetWantInfo(WantHandle want)
+{
+    CJWantParams* buffer = static_cast<CJWantParams*>(malloc(sizeof(CJWantParams)));
+    if (buffer == nullptr) {
+        TAG_LOGE(AAFwkTag::DEFAULT, "null buffer");
+        return nullptr;
+    }
+
+    auto actualWant = reinterpret_cast<Want*>(want);
+    auto element = actualWant->GetElement();
+    ElementNameHandle elementName = new ElementName(
+        element.GetDeviceID(), element.GetBundleName(), element.GetAbilityName(), element.GetModuleName());
+    if (elementName == nullptr) {
+        free(buffer);
+        TAG_LOGE(AAFwkTag::DEFAULT, "element name null");
+        return nullptr;
+    }
+    buffer->elementName = elementName;
+    buffer->flags = actualWant->GetFlags();
+    buffer->uri = CreateCStringFromString(actualWant->GetUriString());
+    buffer->action = CreateCStringFromString(actualWant->GetAction());
+    buffer->wantType = CreateCStringFromString(actualWant->GetType());
+    buffer->entities = const_cast<std::vector<std::string>*>(&(actualWant->GetEntities())); // reference vector<String>
+    buffer->parameters = CreateCStringFromString(OHOS::AAFwk::WantParamWrapper(actualWant->GetParams()).ToString());
+    return buffer;
+}
+
+void FFICJWantParamsDelete(CJWantParams* params)
+{
+    if (params == nullptr) {

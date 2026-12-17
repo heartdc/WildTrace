@@ -88,5 +88,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 43 条。性质为快照缺口复核（本地 2026-12-10 01:21 快照缺少 2026-12-14 MR !12628 / 87847710 修复）。BundleParser::ParseRouterArray L671 值拷贝深层嵌套 routerMap 子树，在 128KB 线程栈上 2000 层即栈溢出（ASan stack-overflow；等价 harness 中真实 nlohmann::json 3.12.0 解析同 payload 成功、值拷贝崩溃）。同提交另修 customData 先 dump 后检查的转义膨胀/递归问题。v5.0/5.1/6.0/7.0 affected、v4.1 未引入、master 已修。未主张普通三方应用可直接触发：需安装器/共享 HSP 链路把恶意 profile 送入 ParseRouterArray（PR:L，Medium 5.5）。"
+  "notes": "第 43 条。性质为快照缺口复核（本地 2026-12-10 01:21 快照缺少 2026-12-14 MR !12628 / 87847710 修复）。BundleParser::ParseRouterArray L671 值拷贝深层嵌套 routerMap 子树，在 128KB 线程栈上 2000 层即栈溢出（ASan stack-overflow；等价 harness 中真实 nlohmann::json 3.12.0 解析同 payload 成功、值拷贝崩溃）。同提交另修 customData 先 dump 后检查的转义膨胀/递归问题。v5.0/5.1/6.0/7.0 affected、v4.1 未引入、master 已修。未主张普通三方应用可直接触发：需安装器/共享 HSP 链路把恶意 profile 送入 ParseRouterArray（PR:L，Medium 5.5）。",
+  "function_module": "foundation/bundlemanager/bundle_framework · services/bundlemgr/src",
+  "attack_path": "HAP 内 routerMap profile 文本（module.json 的 routerMap / router_map.json）→ BundleDataMgr::InsertRouterInfo / GetJsonProfileByExtractor 写入；读取查询时 RouterDataStorageRdb::GetRouterInfo（router_data_storage_rdb.cpp:137,188）或 BundleDataMgr::GetRouterInfoForSharedBundle（bundle_data_mgr.cpp:5030）调用 BundleParser::ParseRouterArray；bundle_parser.cpp:671 值拷贝 routerMap 子树"
 }

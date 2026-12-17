@@ -1,0 +1,31 @@
+}
+
+FFI_EXPORT uint32_t FfiImageImageSourceImplGetImageProperties(int64_t id, CArrString key, char** value)
+{
+    IMAGE_LOGD("[ImageSource] FfiImageImageSourceImplGetImageProperties start");
+    auto instance = FFIData::GetData<ImageSourceImpl>(id);
+    if (!instance) {
+        IMAGE_LOGE("[ImageSource] instance not exist %{public}" PRId64, id);
+        return ERR_IMAGE_INIT_ABNORMAL;
+    }
+    std::vector<std::string> keyStrArray;
+    for (int64_t i = 0; i < key.size; i++) {
+        keyStrArray.push_back(key.head[i]);
+    }
+    std::vector<std::string> valueStrArray;
+    uint32_t errCode = instance->GetImageProperties(keyStrArray, valueStrArray);
+    if (errCode != SUCCESS) {
+        return errCode;
+    }
+    if (!MallocCStringArray(value, valueStrArray)) {
+        return ERR_IMAGE_MALLOC_ABNORMAL;
+    }
+    IMAGE_LOGD("[ImageSource] FfiImageImageSourceImplGetImageProperties success");
+    return errCode;
+}
+
+FFI_EXPORT ErrorInfo FfiImageImageSourceImplGetImagePropertiesV2(int64_t id, CArrString key, char** value)
+{
+    IMAGE_LOGD("[ImageSource] FfiImageImageSourceImplGetImagePropertiesV2 start");
+    ErrorInfo errorInfo = { .code = SUCCESS, .message = nullptr };
+    auto instance = FFIData::GetData<ImageSourceImpl>(id);

@@ -1,0 +1,39 @@
+static VerifyAccessTokenFunc g_verifyAccessToken = nullptr;
+static GetApiVersion g_getApiVersion = nullptr;
+static std::mutex g_mutex;
+
+static void InitVerifyAccessToken()
+{
+    if (g_verifyAccessToken != nullptr && g_getApiVersion != nullptr) {
+        return;
+    }
+
+    g_libHandle = dlopen("libusb_ddk_dynamic_library_wrapper.z.so", RTLD_LAZY);
+    if (g_libHandle == nullptr) {
+        HDF_LOGE("%{public}s dlopen failed: %{public}s", __func__, dlerror());
+        return;
+    }
+
+    void *funcPtr = dlsym(g_libHandle, "VerifyAccessToken");
+    if (funcPtr == nullptr) {
+        HDF_LOGE("%{public}s dlsym failed: %{public}s", __func__, dlerror());
+        dlclose(g_libHandle);
+        g_libHandle = nullptr;
+        return;
+    }
+
+    g_verifyAccessToken = reinterpret_cast<VerifyAccessTokenFunc>(funcPtr);
+
+    void *getApiVersionPtr = dlsym(g_libHandle, "GetApiVersion");
+    if (getApiVersionPtr == nullptr) {
+        HDF_LOGE("%{public}s dlsym getApiVersionPtr failed: %{public}s", __func__, dlerror());
+        dlclose(g_libHandle);
+        g_libHandle = nullptr;
+        g_verifyAccessToken = nullptr;
+        return;
+    }
+    g_getApiVersion = reinterpret_cast<GetApiVersion>(getApiVersionPtr);
+}
+
+void DdkPermissionManager::Reset()
+{

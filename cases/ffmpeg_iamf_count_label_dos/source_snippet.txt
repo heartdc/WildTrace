@@ -1,0 +1,10 @@
+        goto fail;
+    }
+    mix_presentation->cmix = mix;
+
+    mix_presentation->count_label = ffio_read_leb(pbc);
+    mix_presentation->language_label = av_calloc(mix_presentation->count_label,
+                                                 sizeof(*mix_presentation->language_label));
+    if (!mix_presentation->language_label) {
+        mix_presentation->count_label = 0;
+        ret = AVERROR(ENOMEM);

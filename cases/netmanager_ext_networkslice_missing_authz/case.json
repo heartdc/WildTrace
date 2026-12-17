@@ -78,5 +78,7 @@
       "tier": "source"
     }
   },
-  "notes": "候选文档 docs/analysis/netmanager_ext_networkslice_missing_authz_20261210.md；2026-12-16 补分支实证并立为第 35 条（源级）。发现方式为按 SA 反查（非代码形态扫描）。可达性如实标注：SELinux 域策略未核实、URSP 需合法 3GPP 编码。v7.0 取 gitcode 镜像。"
+  "notes": "候选文档 docs/analysis/netmanager_ext_networkslice_missing_authz_20261210.md；2026-12-16 补分支实证并立为第 35 条（源级）。发现方式为按 SA 反查（非代码形态扫描）。可达性如实标注：SELinux 域策略未核实、URSP 需合法 3GPP 编码。v7.0 取 gitcode 镜像。",
+  "function_module": "foundation/communication/netmanager_ext · services/networkslicemanager/src",
+  "attack_path": "IPC 事务（7 个）→ NetworkSliceStub::OnRemoteRequest（仅比对接口描述符）→ memberFuncMap_ 分发 On* 处理函数"
 }

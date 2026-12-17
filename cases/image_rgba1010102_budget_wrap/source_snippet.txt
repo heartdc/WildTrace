@@ -1,0 +1,30 @@
+    }
+    return true;
+}
+
+static bool YUVToRGBA1010102SoftDecode(const YUVDataInfo &yDInfo, SrcConvertParam &srcParam,
+                                       DestConvertParam &destParam)
+{
+    size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB);
+    if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+        IMAGE_LOGE("Invalid destination buffer size is 0!");
+        return false;
+    }
+    uint8_t *midBuffer = nullptr;
+    midBuffer = new(std::nothrow) uint8_t[midBufferSize]();
+    if (midBuffer == nullptr) {
+        IMAGE_LOGE("Apply space for dest buffer failed!");
+        return false;
+    }
+    DestConvertParam midParam = {yDInfo.yWidth, yDInfo.yHeight};
+    midParam.format = PixelFormat::RGB_888;
+    midParam.buffer = midBuffer;
+    midParam.slice[0] = midParam.buffer;
+    midParam.stride[0] = static_cast<int>(yDInfo.yWidth * BYTES_PER_PIXEL_RGB);
+    if (!SoftDecode(srcParam, midParam)) {
+        IMAGE_LOGE("RGB manual conversion to YUV failed!");
+        delete[] midBuffer;
+        return false;
+    }
+    RGBDataInfo rgbInfo;
+    rgbInfo.width = yDInfo.yWidth;

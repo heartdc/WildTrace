@@ -1,0 +1,24 @@
+        for (size_t i = 0; i < size; i++) {
+            ao->Set(i, AAFwk::String::Box(strVec[i]));
+        }
+        wantParams.SetParam(std::string(head->key), ao);
+        return true;
+    }
+    return false;
+}
+
+bool InnerSetWantParamsArrayInt(CParameters* head, WantParams &wantParams)
+{
+    if (head->key == nullptr || head->value == nullptr) { return false; }
+    int *intArr = static_cast<int *>(head->value);
+    std::vector<int> intVec(intArr, intArr + head->size);
+    size_t size = intVec.size();
+    sptr<AAFwk::IArray> ao = new (std::nothrow) AAFwk::Array(size, AAFwk::g_IID_IInteger);
+    if (ao != nullptr) {
+        for (size_t i = 0; i < size; i++) {
+            ao->Set(i, AAFwk::Integer::Box(intVec[i]));
+        }
+        wantParams.SetParam(std::string(head->key), ao);
+        return true;
+    }
+    return false;

@@ -88,5 +88,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 50 条。真库级新发现（非快照缺口）：树内 libcj_color_manager_ffi.z.so 直接驱动复现；CJ_ColorMgrCreate(errCode=NULL) 在 cj_color_manager.cpp:49/color_mgr_ffi.cpp:53 空指针读写 SIGSEGV（GetGamma 无效 id + NULL 亦于 color_mgr_ffi.cpp:106 崩溃）。v5.0/v5.1/v6.0/v7.0/master 受影响，v4.1 无文件；master 仍无修复。"
+  "notes": "第 50 条。真库级新发现（非快照缺口）：树内 libcj_color_manager_ffi.z.so 直接驱动复现；CJ_ColorMgrCreate(errCode=NULL) 在 cj_color_manager.cpp:49/color_mgr_ffi.cpp:53 空指针读写 SIGSEGV（GetGamma 无效 id + NULL 亦于 color_mgr_ffi.cpp:106 崩溃）。v5.0/v5.1/v6.0/v7.0/master 受影响，v4.1 无文件；master 仍无修复。",
+  "function_module": "foundation/graphic/graphic_2d · interfaces/kits/cj/color_manager",
+  "attack_path": "CJ_ColorMgrCreate（L45）/ CJ_ColorMgrGetColorSpaceName（L64）/ CJ_ColorMgrGetWhitePoint（L76）/ CJ_ColorMgrGetGamma（L101）（CJ_EXPORT，libcj_color_manager_ffi.z.so 导出）"
 }

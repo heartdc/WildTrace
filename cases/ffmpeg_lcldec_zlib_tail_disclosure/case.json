@@ -91,5 +91,6 @@
     "reason": "该解码器不在本次构建内。",
     "conclusion": "缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。"
   },
-  "status": "source_verified"
+  "status": "source_verified",
+  "function_module": "third_party/ffmpeg · libavcodec"
 }

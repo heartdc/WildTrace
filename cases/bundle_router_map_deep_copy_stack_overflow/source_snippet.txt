@@ -1,0 +1,27 @@
+    for (const std::string &ipcGroupId : declaredIds) {
+        if (seenIds.size() >= ServiceConstants::MAX_IPC_GROUP_IDS_COUNT) {
+            APP_LOGD("ipcGroupIds exceed max count, stop parsing");
+            break;
+        }
+        if (BundleUtil::TryAddIpcGroupId(seenIds, ipcGroupId)) {
+            ipcGroupIds.emplace_back(ipcGroupId);
+        }
+    }
+    APP_LOGD("parse ipcGroupIds success, count:%{public}zu", ipcGroupIds.size());
+    return ipcGroupIds;
+}
+
+ErrCode BundleParser::ParseExtTypeConfig(
+    const std::string &configFile, std::set<std::string> &extensionTypeList) const
+{
+    nlohmann::json jsonBuf;
+    if (!ReadFileIntoJson(configFile, jsonBuf)) {
+        return ERR_APPEXECFWK_PARSE_FILE_FAILED;
+    }
+
+    PreBundleProfile preBundleProfile;
+    return preBundleProfile.TransformJsonToExtensionTypeList(jsonBuf, extensionTypeList);
+}
+
+bool BundleParser::CheckRouterData(const nlohmann::json &data) const
+{

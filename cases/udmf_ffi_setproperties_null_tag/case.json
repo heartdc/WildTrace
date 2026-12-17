@@ -108,5 +108,7 @@
     "foundation/distributeddatamgr/udmf/utils.cpp:18（MallocCString 形参 const std::string&，char* NULL 隐式构造 std::string(nullptr) 触发 strlen(NULL)）",
     "tools/harness/repro/udmf_cj/evidence/run.log（真库驱动：case=0/1/2 正常，case=3 tag=NULL SIGSEGV）"
   ],
-  "trigger_conditions": "调用 FfiUDMFSetProperties 传入 CUnifiedDataProperties.tag=NULL（extras/timestamp 等其他字段正常），Utils::MallocCString 的 const std::string& 形参由空 char* 构造 std::string 并在 strlen(NULL) 崩溃；head=NULL/size=0 及旧候选对照不崩。"
+  "trigger_conditions": "调用 FfiUDMFSetProperties 传入 CUnifiedDataProperties.tag=NULL（extras/timestamp 等其他字段正常），Utils::MallocCString 的 const std::string& 形参由空 char* 构造 std::string 并在 strlen(NULL) 崩溃；head=NULL/size=0 及旧候选对照不崩。",
+  "function_module": "foundation/distributeddatamgr/udmf · interfaces/cj/src",
+  "attack_path": "FfiUDMFSetProperties（FFI 导出符号；CUnifiedDataProperties.tag 直传 Utils::MallocCString）"
 }

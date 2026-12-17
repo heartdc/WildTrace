@@ -1,0 +1,39 @@
+        APP_LOGI("BundleManager::FfiOHOSVerifyAbc success");
+        return code;
+    }
+
+    RetCArrString FfiGetProfileByExtensionAbility(char* moduleName, char* extensionAbilityName, char* metadataName)
+    {
+        APP_LOGI("BundleManager::FfiGetProfileByExtensionAbility");
+        RetCArrString res = { .code = -1, .value = {}};
+        auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByExtensionAbility(
+            std::string(moduleName), std::string(extensionAbilityName), metadataName);
+        if (status != 0) {
+            APP_LOGE("FfiGetProfileByExtensionAbility failed, code is %{public}d", status);
+            return {status, {}};
+        }
+        res.code = SUCCESS_CODE;
+        res.value = ConvertArrString(extensionAbilityInfo);
+        APP_LOGI("BundleManager::FfiGetProfileByExtensionAbility success");
+        return res;
+    }
+
+    RetCArrString FfiGetProfileByAbility(char* moduleName, char* extensionAbilityName, char* metadataName)
+    {
+        APP_LOGI("BundleManager::FfiGetProfileByAbility");
+        RetCArrString res = { .code = -1, .value = {}};
+        auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByAbility(
+            std::string(moduleName), std::string(extensionAbilityName), metadataName);
+        if (status != 0) {
+            APP_LOGE("FfiGetProfileByAbility failed, code is %{public}d", status);
+            return {status, {}};
+        }
+        res.code = SUCCESS_CODE;
+        res.value = ConvertArrString(extensionAbilityInfo);
+        APP_LOGI("BundleManager::FfiGetProfileByAbility success");
+        return res;
+    }
+
+    bool FfiBundleManagerCanOpenLink(char* link, int32_t& code)
+    {
+        std::string cLink(link);

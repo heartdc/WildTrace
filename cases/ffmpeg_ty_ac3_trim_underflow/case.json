@@ -99,5 +99,6 @@
     "archived": true
   },
   "case_id": "ffmpeg_ty_ac3_trim_underflow",
-  "status": "reproduced_rebuilt_library"
+  "status": "reproduced_rebuilt_library",
+  "function_module": "third_party/ffmpeg · libavformat"
 }

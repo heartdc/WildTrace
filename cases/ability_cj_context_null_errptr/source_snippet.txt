@@ -1,0 +1,18 @@
+    auto languageString = std::string(language);
+    context->OnSetLanguage(languageString);
+}
+
+void FfiCJApplicationContextSetColorMode(int64_t id, int32_t colorMode, int32_t *errCode)
+{
+    auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+    if (context == nullptr) {
+        TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+        *errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;
+        return;
+    }
+    context->OnSetColorMode(colorMode);
+}
+
+CjAppProcessState ConvertToJsAppProcessState(const AppExecFwk::AppProcessState &appProcessState, const bool &isFocused)
+{
+    CjAppProcessState processState;

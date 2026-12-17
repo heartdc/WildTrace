@@ -87,5 +87,7 @@
     "result": "REPRODUCED",
     "archived": true
   },
-  "legacy_status": "real_library_reproduction_confirmed"
+  "legacy_status": "real_library_reproduction_confirmed",
+  "function_module": "base/hiviewdfx/hiappevent · frameworks/cj/ffi/src",
+  "attack_path": "FfiOHOSHiAppEventWrite / FfiOHOSHiAppEventSetEventParam（FFI 导出符号）"
 }

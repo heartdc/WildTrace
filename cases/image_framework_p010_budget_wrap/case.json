@@ -109,7 +109,8 @@
       "library": "out/x86_64_virt/multimedia/image_framework/libimage_native.z.so（树内 x86_64_virt 产出；导出符号 OHOS::Media::ImageFormatConvertUtils::NV21P010ToNV12@@1.0）",
       "result": "trigger：dlopen 真库后调用 NV21P010ToNV12(src, yDInfo{uvStride=0x80000001, uvHeight=0xFFFFFFFE, uvOffset=3}, dest, SRGB)，midBufferSize=2 → SIGSEGV（run_exit=139），崩溃于 __libc_free；control：uvStride=2,uvHeight=1,uvOffset=4（budget=12）→ 返回 true，exit=0。",
       "frame_attribution": "gdb：SIGSEGV in __libc_free+150；栈上返回地址落 libimage_native.z.so r-xp 段 file offset 0xbcb59，llvm-addr2line（lib.unstripped）符号化为 OHOS::Media::YuvP010ToYuv（image_format_convert_utils.cpp）；ASan 等价 harness 已证明 2 字节 midBuffer 被写 6 字节（NV12P010ToNV21P010SoftDecode）。",
-      "record": "tools/harness/repro/image_p010_real/{client.cpp,run.sh,run_gdb.sh,evidence/{trigger,control,gdb_trigger}.log,evidence/symbolize.txt}"
+      "record": "tools/harness/repro/image_p010_real/{client.cpp,run.sh,run_gdb.sh,evidence/{trigger,control,gdb_trigger}.log,evidence/symbolize.txt}",
+      "evidence_zip_sha256": "e643611941a4a1a5ae3955361033aa3eb7d594c12fdf6778d56510f2fc2dcc0f（完整 evidence 目录：trigger.log、control.log、gdb_trigger.log、symbolize.txt；存档 tools/harness/repro/image_p010_real/evidence.zip）"
     },
     "equivalent_harness": {
       "build": "tools/harness/repro/image_p010/build.sh：host c++ -g -O0 -fsanitize=address -fno-omit-frame-pointer；harness.cpp 含 extracted.inc（image_format_convert_utils.cpp L159-174、L724-751、L753-803 逐字，取自本地 2026-12-10 01:22 检出）+ shim.h（YUVDataInfo / DestConvertInfo / 枚举与常量；SoftDecode 为桩）",
@@ -118,5 +119,7 @@
       "evidence": "tools/harness/repro/image_p010/evidence/{trigger,control}.log",
       "scope": "等价 harness：三个函数逐字取自本地修复前文件；shim 仅提供结构体/枚举/常量，SoftDecode（ffmpeg/libyuv 后端）为返回 true 的桩——触发路径在到达它之前即越界，对照路径只验证预算计算与返回。未在设备/服务上运行。"
     }
-  }
+  },
+  "function_module": "foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src",
+  "attack_path": "ImageFormatConvertUtils::NV21P010ToNV12 / NV21P010ToNV21（映射表 image_format_convert.cpp:164）→ YuvP010ToYuv（L753）→ L770-771 计算 midBufferSize → L777 new uint8_t[] → L782 NV12P010ToNV21P010SoftDecode（RGB 目标走 YuvP010ToRGB10 L301-330，同形）"
 }

@@ -91,5 +91,6 @@
     "reason": "PoC 的输入构造不合法：给解码器送了不满足其前置条件的包，触发框架断言。",
     "conclusion": "缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。"
   },
-  "status": "source_verified"
+  "status": "source_verified",
+  "function_module": "third_party/ffmpeg · libavcodec"
 }

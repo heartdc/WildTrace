@@ -90,5 +90,6 @@
     "reason": "两次 push 都返回失败（push1=0 push2=0），帧根本没有进入滤镜，触发条件未达成。",
     "conclusion": "缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。"
   },
-  "status": "source_verified"
+  "status": "source_verified",
+  "function_module": "third_party/ffmpeg · libavfilter"
 }

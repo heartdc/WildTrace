@@ -1,0 +1,19 @@
+{
+    delete static_cast<CjZipEntity*>(ffiInst);
+}
+
+FFI_EXPORT void FfiBundleManagerZipCompress(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+{
+    *errCode = 0;
+    if (ffiInst == nullptr || param == nullptr) {
+        *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+        APP_LOGE("FfiBundleManagerZipCompress param check failed");
+        return;
+    }
+    auto entity = static_cast<CjZipEntity*>(ffiInst);
+    *errCode = entity->Compress(param);
+    return;
+}
+
+FFI_EXPORT void FfiBundleManagerZipCompress2(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+{

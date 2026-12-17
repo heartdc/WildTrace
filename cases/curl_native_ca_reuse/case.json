@@ -93,5 +93,6 @@
     "third_party/curl/lib/urldata.h:340（ssl_primary_config.native_ca_store 字段定义）",
     "上游修复 lib/vtls/vtls_config.c:144（补充 native_ca_store 比较）"
   ],
-  "status": "source_verified"
+  "status": "source_verified",
+  "function_module": "third_party/curl · lib/vtls"
 }

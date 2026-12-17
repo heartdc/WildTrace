@@ -1,0 +1,22 @@
+    prop->shareOptions = UDMF::ShareOptions(properties.shareOptions);
+    data->unifiedData_->SetProperties(prop);
+}
+
+FFI_EXPORT void FfiUDMFFreeDataProperties(CUnifiedDataProperties *properties)
+{
+    CParameters *p = properties->extras.head;
+    for (int64_t i = 0; i < properties->extras.size; i++) {
+        free(p[i].key);
+        free(p[i].value);
+        p[i].key = nullptr;
+        p[i].value = nullptr;
+    }
+    free(p);
+    free(properties->tag);
+    p = nullptr;
+    properties->tag = nullptr;
+}
+
+FFI_EXPORT void FfiUDMFFreeCArrString(CArrString *arrStr)
+{
+    Utils::FreeCArrString(*arrStr);

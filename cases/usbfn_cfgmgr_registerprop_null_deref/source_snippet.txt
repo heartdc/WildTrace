@@ -1,0 +1,30 @@
+    }
+    return NULL;
+}
+
+static int32_t UsbFnCfgMgrCheckRegist(const struct UsbFnInterface *intf, const struct UsbFnRegistInfo *registInfo,
+    uint8_t isDevProp, int32_t isRegist, struct UsbFnCfgPropMgr *fnCfgPropMgr)
+{
+    if (isRegist != 0) {
+        if (isDevProp == 0) {
+            return HDF_FAILURE;
+        } else {
+            fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);
+            if (fnCfgPropMgr == NULL) {
+                HDF_LOGE("%{public}s:%{public}s not found", __func__, registInfo->name);
+                return HDF_FAILURE;
+            }
+        }
+    } else {
+        fnCfgPropMgr = UsbFnMemCalloc(sizeof(struct UsbFnCfgPropMgr));
+        if (fnCfgPropMgr == NULL) {
+            HDF_LOGE("%{public}s:%{public}d UsbFnMemCalloc failed", __func__, __LINE__);
+            return HDF_FAILURE;
+        }
+    }
+    return HDF_SUCCESS;
+}
+
+int32_t UsbFnCfgMgrRegisterProp(const struct UsbFnInterface *intf, const struct UsbFnRegistInfo *registInfo)
+{
+    if (intf == NULL || registInfo == NULL || registInfo->name == NULL) {

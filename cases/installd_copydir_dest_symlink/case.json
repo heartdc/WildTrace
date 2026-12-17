@@ -152,5 +152,7 @@
       "tier": "probe"
     }
   },
-  "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。本条汇总了 7 个同型位置，不再拆成多个案例——形态相同、修法相同，合并更能支撑「系统性」判断。扫描器在 LinkDedupedSo 处报的 P11_toctou 经核为误报：那里用 lstat() 取状态、rename() 操作链接本身，均不跟随符号链接。"
+  "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。本条汇总了 7 个同型位置，不再拆成多个案例——形态相同、修法相同，合并更能支撑「系统性」判断。扫描器在 LinkDedupedSo 处报的 P11_toctou 经核为误报：那里用 lstat() 取状态、rename() 操作链接本身，均不跟随符号链接。",
+  "function_module": "foundation/bundlemanager/bundle_framework · services/bundlemgr/src/installd",
+  "attack_path": "应用安装/更新时由 installd（root）执行目录拷贝 InstalldOperator::CopyDir（installd_operator.cpp:4167）：若目的目录位于应用可写路径，应用可预置指向目标文件的符号链接；CopyDir 普通文件分支在 CopyFile 后调用 ChangeFileAttr/chmod(destPath) 跟随符号链接，以 root 权限修改目标文件属主/权限（同函数链接分支已用 fchownat NOFOLLOW，普通文件分支缺少同等加固）。"
 }

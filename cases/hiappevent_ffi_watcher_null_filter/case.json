@@ -130,5 +130,7 @@
     "tools/harness/repro/hiappevent_watcher/evidence/run.log",
     "tools/harness/repro/hiappevent_watcher/evidence/gdb-full.txt",
     "tools/harness/repro/hiappevent_watcher/evidence/MANIFEST.txt"
-  ]
+  ],
+  "function_module": "base/hiviewdfx/hiappevent · frameworks/cj/ffi/src",
+  "attack_path": "FfiOHOSHiAppEventAddWatcher（FFI 导出符号；watcher.appEventFilters 嵌套过滤循环）"
 }

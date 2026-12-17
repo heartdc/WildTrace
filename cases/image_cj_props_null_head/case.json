@@ -88,5 +88,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 46 条。真库级新发现（非快照缺口）：树内 x86_64_virt 产出的 libcj_image_ffi.z.so 直接驱动复现；FfiOHOSCreateImageSourceByPath 取得合法 id 后，CArrString{head=NULL,size=1} 在 image_ffi.cpp:705 空指针解引用（gdb 符号化确认）。v5.1/v6.0/v7.0/master 受影响，v4.1 无文件、v5.0 未引入该批属性 FFI。master 仍无修复。"
+  "notes": "第 46 条。真库级新发现（非快照缺口）：树内 x86_64_virt 产出的 libcj_image_ffi.z.so 直接驱动复现；FfiOHOSCreateImageSourceByPath 取得合法 id 后，CArrString{head=NULL,size=1} 在 image_ffi.cpp:705 空指针解引用（gdb 符号化确认）。v5.1/v6.0/v7.0/master 受影响，v4.1 无文件、v5.0 未引入该批属性 FFI。master 仍无修复。",
+  "function_module": "foundation/multimedia/image_framework · frameworks/kits/cj/src",
+  "attack_path": "FfiImageImageSourceImplGetImageProperties（L695）/ GetImagePropertiesV2（L719）/ ModifyImageProperties（L757）；ImageSource id 经 FfiOHOSCreateImageSourceByPath 获取"
 }

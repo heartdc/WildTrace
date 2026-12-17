@@ -109,5 +109,6 @@
     "harness": "tools/harness/repro/ffmpeg/（poc.c 驱动与构建脚本；运行所需样本 cfhd_transform2_output_width_oob.avi 本机缺失）"
   },
   "fix_recommendation": "回移上游修复 db05df9d / 16b2049d：在 cfhd.c level-2 入口（L969/L1010）增加 lowpass_width*2 <= s->plane[plane].width 校验（与 L1052 的 level-3 既有校验一致），在写 subband[0] 前拒绝超宽 transform-2 输出。补丁见 cases/ffmpeg_cfhd_transform2_width_oob/patch.diff（镜像 patches/ffmpeg_cfhd_transform2_width_oob.patch）。",
-  "status": "source_verified"
+  "status": "source_verified",
+  "function_module": "third_party/ffmpeg · libavcodec"
 }

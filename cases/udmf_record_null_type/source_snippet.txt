@@ -1,0 +1,16 @@
+    }
+    return nativeCJUnifiedRecord->GetID();
+}
+
+int64_t FfiUDMFUnifiedRecordConstructorwithOnlyType(const char *type)
+{
+    auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type);
+    if (nativeCJUnifiedRecord == nullptr) {
+        return -1;
+    }
+    return nativeCJUnifiedRecord->GetID();
+}
+
+int64_t FfiUDMFUnifiedRecordConstructorwithType(const char *type, CJValueType value)
+{
+    auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type, value);

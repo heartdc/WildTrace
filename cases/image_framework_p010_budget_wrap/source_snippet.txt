@@ -1,0 +1,59 @@
+    destParam.format = dstFormat;
+    if (!YuvP010ToYuvParam(yDInfo, srcParam, destParam, destInfo)) {
+        IMAGE_LOGE("yuv conversion to yuv failed!");
+        return false;
+    }
+    if (srcParam.format == PixelFormat::YCRCB_P010) {
+        size_t midBufferSize = static_cast<size_t>((yDInfo.uvOffset + yDInfo.uvStride * yDInfo.uvHeight) * TWO_SLICES);
+        if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+            IMAGE_LOGE("Invalid destination buffer size is 0!");
+            return false;
+        }
+        uint8_t *midBuffer = nullptr;
+        midBuffer = new(std::nothrow) uint8_t[midBufferSize]();
+        if (midBuffer == nullptr) {
+            IMAGE_LOGE("Apply space for dest buffer failed!");
+            return false;
+        }
+        NV12P010ToNV21P010SoftDecode(srcParam.slice[0], yDInfo, midBuffer);
+        SrcConvertParam midParam = {yDInfo.yWidth, yDInfo.yHeight};
+        midParam.format = srcFormat;
+        midParam.buffer = midBuffer;
+        midParam.slice[0] = midParam.buffer + yDInfo.yOffset;
+        midParam.slice[1] = midParam.buffer + yDInfo.uvOffset * TWO_SLICES;
+        midParam.stride[0] = static_cast<int>(yDInfo.yStride) * TWO_SLICES;
+        midParam.stride[1] = static_cast<int>(yDInfo.uvStride) * TWO_SLICES;
+        if (!SoftDecode(midParam, destParam)) {
+            IMAGE_LOGE("yuv manual conversion to yuv failed!");
+            delete[] midBuffer;
+            return false;
+        }
+        delete[] midBuffer;
+        return true;
+    }
+    if (!SoftDecode(srcParam, destParam)) {
+        IMAGE_LOGE("yuv manual conversion to yuv failed!");
+        return false;
+    }
+    return true;
+}
+
+static bool YuvP010ToYuvP010Param(const YUVDataInfo &yDInfo, SrcConvertParam &srcParam, DestConvertParam &destParam,
+                                  DestConvertInfo &destInfo)
+{
+    srcParam.slice[0] = srcParam.buffer + yDInfo.yOffset;
+    srcParam.slice[1] = srcParam.buffer + yDInfo.uvOffset * TWO_SLICES;
+
+    srcParam.stride[0] = static_cast<int>(yDInfo.yStride) * TWO_SLICES;
+    srcParam.stride[1] = static_cast<int>(yDInfo.uvStride) * TWO_SLICES;
+
+    uint32_t dstyStride = 0;
+    uint32_t dstuvStride = 0;
+    if (destInfo.allocType == AllocatorType::DMA_ALLOC) {
+        dstyStride = destInfo.yStride;
+        dstuvStride = destInfo.uvStride;
+        destParam.slice[0] = destInfo.buffer + destInfo.yOffset;
+        destParam.slice[1] = destInfo.buffer + destInfo.uvOffset * TWO_SLICES;
+    } else {
+        dstyStride = destParam.width;
+        dstuvStride = (destParam.width % EVEN_ODD_DIVISOR == 0) ?

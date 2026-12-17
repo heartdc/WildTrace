@@ -83,5 +83,7 @@
       "tier": "probe"
     }
   },
-  "notes": "候选文档 docs/analysis/hdf_audio_usb_mixer_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 32 条。v4.1 为内联写法不受影响，缺陷随 helper 拆分（5.0）引入。v7.0 分支 gitee 未发布标 unknown。"
+  "notes": "候选文档 docs/analysis/hdf_audio_usb_mixer_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 32 条。v4.1 为内联写法不受影响，缺陷随 helper 拆分（5.0）引入。v7.0 分支 gitee 未发布标 unknown。",
+  "function_module": "drivers/hdf_core · framework/model/audio/usb/src",
+  "attack_path": "AudioUsbCreateMixer（audio_usb_codec_ops.c:34）→ AudioUsbMixerControls → AudioUsbParseUnit → AudioUsbBuildMixerUnitCtl"
 }

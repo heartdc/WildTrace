@@ -1,0 +1,8 @@
+    auto prop = data->unifiedData_->GetProperties();
+    AAFwk::WantParams wantP;
+    SetDataParameters(properties.extras, wantP);
+    prop->extras = wantP;
+    prop->tag = Utils::MallocCString(properties.tag);
+    prop->shareOptions = UDMF::ShareOptions(properties.shareOptions);
+    data->unifiedData_->SetProperties(prop);
+}

@@ -90,5 +90,7 @@
       "tier": "probe"
     }
   },
-  "notes": "CJ FFI 数组字段 head 未判空族的新实例（第 10 个组件：udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb/os_account 之后，common_event_service）。另 head->key 未判空（同族 os_account 在循环内有 key 判空，这里没有）。v7.0 分支 gitee 未发布标 unknown。"
+  "notes": "CJ FFI 数组字段 head 未判空族的新实例（第 10 个组件：udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb/os_account 之后，common_event_service）。另 head->key 未判空（同族 os_account 在循环内有 key 判空，这里没有）。v7.0 分支 gitee 未发布标 unknown。",
+  "function_module": "base/notification/common_event_service · interfaces/kits/cj/src",
+  "attack_path": "CJ_PublishEventWithData（common_event_manager_ffi.cpp:504）→ CommonEventManagerImpl::PublishEventWithData（common_event_manager_impl.cpp:45）→ SetDataParameters（parameter_parse.cpp:160）"
 }

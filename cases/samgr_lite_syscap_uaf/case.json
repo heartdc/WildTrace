@@ -83,5 +83,7 @@
       "tier": "probe"
     }
   },
-  "notes": "候选文档 docs/analysis/systemabilitymgr_samgr_lite_syscap_uaf_20261210.md；本轮（12-15）补等价 ASan 复现并立为第 29 条。v7.0 分支 gitee 尚未发布，标 unknown。缺陷属错误处理路径的 UAF 读（非写入），严重度按 AC:H 计 5.1。"
+  "notes": "候选文档 docs/analysis/systemabilitymgr_samgr_lite_syscap_uaf_20261210.md；本轮（12-15）补等价 ASan 复现并立为第 29 条。v7.0 分支 gitee 尚未发布，标 unknown。缺陷属错误处理路径的 UAF 读（非写入），严重度按 AC:H 计 5.1。",
+  "function_module": "foundation/systemabilitymgr/samgr_lite · samgr_server/source",
+  "attack_path": "InitializeRegistry → ParseSysCap（samgr_server.c:594-645）"
 }

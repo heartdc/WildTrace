@@ -91,5 +91,6 @@
     "poc_defect": "原 PoC 在创建滤镜上下文之前调用 av_opt_set(swaprect, ...)，把 AVFilter 定义当上下文用，av_opt_next 会把结构体首字段当 AVClass* 解引用而读越界——ASan 在 opt.c:54 报 global-buffer-overflow。该 PoC 从未真正跑通过，这也是本条一直没有对照日志的原因。已改为通过 avfilter_graph_create_filter 的参数字符串传选项。",
     "conclusion": "缺陷形态在源码中存在，但修正 PoC 后无法触发。证据层级由「已复现」下调为「源码级」，不再声称运行级证据。"
   },
-  "status": "source_verified"
+  "status": "source_verified",
+  "function_module": "third_party/ffmpeg · libavfilter"
 }

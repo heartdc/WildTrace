@@ -84,5 +84,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "候选文档 docs/analysis/dsoftbus_auth_compress_flag_prefix_cmp_20261210.md；2026-12-16 补等价 harness 并立为第 39 条。六分支均受影响（4.1 文件位置为 auth_session_message.c，5.0 起迁至 auth_session_json.c）。按候选文档口径定 Low：逻辑缺陷，非可利用的内存安全问题。"
+  "notes": "候选文档 docs/analysis/dsoftbus_auth_compress_flag_prefix_cmp_20261210.md；2026-12-16 补等价 harness 并立为第 39 条。六分支均受影响（4.1 文件位置为 auth_session_message.c，5.0 起迁至 auth_session_json.c）。按候选文档口径定 Low：逻辑缺陷，非可利用的内存安全问题。",
+  "function_module": "foundation/communication/dsoftbus · core/authentication/src",
+  "attack_path": "对端设备信息 JSON 的 supportInfoCompress → OptString（auth_session_json.c:2561）→ SetCompressFlag（2562）→ L2387 strncmp；连接类型不是 WIFI/USB/SESSION_KEY 时进入"
 }

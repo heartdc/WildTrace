@@ -89,5 +89,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "与 image_rgba1010102_budget_wrap 不同：本案不依赖整数回绕，而是目标分配尺寸（destInfo）与转换写入尺寸（yuvDataInfo）不一致且入口未校验。"
+  "notes": "与 image_rgba1010102_budget_wrap 不同：本案不依赖整数回绕，而是目标分配尺寸（destInfo）与转换写入尺寸（yuvDataInfo）不一致且入口未校验。",
+  "function_module": "foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src",
+  "attack_path": "ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)（L354）→ YUVConvert（L279）→ NV12P010ToNV12 → YuvP010ToYuv（image_format_convert_utils.cpp:738）"
 }

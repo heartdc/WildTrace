@@ -85,5 +85,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "候选文档 docs/analysis/tee_os_kernel_procmgr_unlock_after_free_20261210.md（原记'上游是否已修未核对'）；本轮核对：gitcode tee_tee_os_kernel 的 6.0/6.1/7.0/master 分支均在位，4.1/5.0/5.1 发布清单无此组件。立为第 38 条。等价 ASan 需解锁替身（ASan 不查 libc 内部），已在 runtime_evidence.scope 如实标注。"
+  "notes": "候选文档 docs/analysis/tee_os_kernel_procmgr_unlock_after_free_20261210.md（原记'上游是否已修未核对'）；本轮核对：gitcode tee_tee_os_kernel 的 6.0/6.1/7.0/master 分支均在位，4.1/5.0/5.1 发布清单无此组件。立为第 38 条。等价 ASan 需解锁替身（ASan 不查 libc 内部），已在 runtime_evidence.scope 如实标注。",
+  "function_module": "base/tee/tee_os_kernel · user/system-services/system-servers/procmgr",
+  "attack_path": "TEE 内进程 wait()/waitpid() → IPC PROC_REQ_WAIT → procmgr.c:343-344 case PROC_REQ_WAIT → handle_wait（L180）"
 }

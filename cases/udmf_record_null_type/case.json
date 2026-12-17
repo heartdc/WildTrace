@@ -93,5 +93,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 49 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；null type 构造返回合法 id 但 unifiedRecord_ 为空，GetType 解引用空指针（unified_record_impl.cpp:245）。v5.1（等价入口 withType）/v6.0/v7.0/master 受影响，v4.1/v5.0 无该文件；master 仍无修复。"
+  "notes": "第 49 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；null type 构造返回合法 id 但 unifiedRecord_ 为空，GetType 解引用空指针（unified_record_impl.cpp:245）。v5.1（等价入口 withType）/v6.0/v7.0/master 受影响，v4.1/v5.0 无该文件；master 仍无修复。",
+  "function_module": "foundation/distributeddatamgr/udmf · interfaces/cj/src",
+  "attack_path": "FfiUDMFUnifiedRecordConstructorwithOnlyType（L41）→ FfiUDMFUnifiedRecordGetType（L59）；实现 CUnifiedRecord 构造与 GetType 在 unified_record_impl.cpp:161,243"
 }

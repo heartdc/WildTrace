@@ -83,5 +83,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "候选文档 docs/analysis/drivers_peripheral_usb_ddk_permission_dangling_fnptr_20261209.md（原记 gitee master 未修，系 gitee 快照陈旧所致）；本轮查 gitcode：5.1/6.0/7.0 在位、master 已修、4.1/5.0 未引入。立为第 40 条。前置条件为 wrapper 与服务版本错配，按 Medium (5.3) 计。"
+  "notes": "候选文档 docs/analysis/drivers_peripheral_usb_ddk_permission_dangling_fnptr_20261209.md（原记 gitee master 未修，系 gitee 快照陈旧所致）；本轮查 gitcode：5.1/6.0/7.0 在位、master 已修、4.1/5.0 未引入。立为第 40 条。前置条件为 wrapper 与服务版本错配，按 Medium (5.3) 计。",
+  "function_module": "drivers/peripheral/usb · ddk_service/common/src",
+  "attack_path": "USB DDK 服务（usb_service/scsi_service 等）的权限检查 → DdkPermissionManager::VerifyPermission(permissionName) → InitVerifyAccessToken → L87 g_verifyAccessToken(callerToken, permissionName)"
 }

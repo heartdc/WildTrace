@@ -99,5 +99,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "同族 22 个入口全部为『先写 *errCode=0 再校验』；本 PoC 选择 FfiBundleManagerZipCompress 最小路径（ZipInstCreate 不需服务/文件系统）。"
+  "notes": "同族 22 个入口全部为『先写 *errCode=0 再校验』；本 PoC 选择 FfiBundleManagerZipCompress 最小路径（ZipInstCreate 不需服务/文件系统）。",
+  "function_module": "foundation/bundlemanager/bundle_framework · interfaces/kits/cj/src",
+  "attack_path": "FfiBundleManagerZipCompress（zip_ffi.cpp:408）；同族含 zip_ffi.cpp 13 个、gzip_ffi.cpp 8 个、checksum_ffi.cpp 1 个导出入口（共 22 个）"
 }

@@ -131,5 +131,6 @@
     "conclusion": "缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。"
   },
   "status": "source_verified",
-  "trigger_conditions": "滤镜图包含 quirc 且输入帧尺寸在 config_input 后变化（先 64x64 再 512x512 GRAY8，link 尺寸不变的透传路径亦触发）；filter_frame 不再 quirc_resize 即把新帧拷入按 64x64 分配的缓冲，写越界 4096B quirc 分配。"
+  "trigger_conditions": "滤镜图包含 quirc 且输入帧尺寸在 config_input 后变化（先 64x64 再 512x512 GRAY8，link 尺寸不变的透传路径亦触发）；filter_frame 不再 quirc_resize 即把新帧拷入按 64x64 分配的缓冲，写越界 4096B quirc 分配。",
+  "function_module": "third_party/ffmpeg · libavfilter"
 }

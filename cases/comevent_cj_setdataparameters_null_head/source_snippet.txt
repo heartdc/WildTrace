@@ -1,0 +1,14 @@
+        }
+        return;
+    }
+
+    void SetDataParameters(CArrParameters parameters, WantParams &wantP)
+    {
+        for (int i = 0; i < parameters.size; i++) {
+            auto head = parameters.head + i;
+            auto key = std::string(head->key);
+            if (head->valueType == I32_TYPE) { // int32_t
+                wantP.SetParam(key, OHOS::AAFwk::Integer::Box(*static_cast<int32_t *>(head->value)));
+            } else if (head->valueType == DOUBLE_TYPE) { // double
+                wantP.SetParam(key, OHOS::AAFwk::Double::Box(*static_cast<double *>(head->value)));
+            } else if (head->valueType == STR_TYPE) { // std::string

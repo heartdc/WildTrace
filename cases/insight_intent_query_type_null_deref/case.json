@@ -102,5 +102,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 42 条。快照缺口复核（本地 2026-12-10 01:22 缺少 7cdf147c 2026-12-13 修复）：CheckEntityQueryable 的 byProperty 专用判空被任意未知 queryType 绕过，parameters_=nullptr 时在 L1672 解引用空指针，导致 AMS 崩溃。前置条件为通过 CheckCallerPermission（shell 或 system app 带 EXECUTE_INSIGHT_INTENT 权限），如实按 Medium 4.4（PR:H/AC:L/A:H）计；危险面是系统服务对非 JS 直接 IPC 输入的校验缺失。"
+  "notes": "第 42 条。快照缺口复核（本地 2026-12-10 01:22 缺少 7cdf147c 2026-12-13 修复）：CheckEntityQueryable 的 byProperty 专用判空被任意未知 queryType 绕过，parameters_=nullptr 时在 L1672 解引用空指针，导致 AMS 崩溃。前置条件为通过 CheckCallerPermission（shell 或 system app 带 EXECUTE_INSIGHT_INTENT 权限），如实按 Medium 4.4（PR:H/AC:L/A:H）计；危险面是系统服务对非 JS 直接 IPC 输入的校验缺失。",
+  "function_module": "foundation/ability/ability_runtime · services/abilitymgr/src/insight_intent",
+  "attack_path": "AMS IPC QueryEntityInfo（ability_manager_stub.cpp:4748-4767 → ability_manager_service.cpp:16728 QueryEntityInfo → L16755 CheckAndUpdateQueryEntityParam → L16763 GenerateQueryEntityWant → L1718 CheckEntityQueryable）"
 }

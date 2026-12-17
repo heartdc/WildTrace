@@ -1,0 +1,15 @@
+    }
+    return std::char_traits<char>::copy(res, origin.c_str(), len);
+}
+
+NativeRdb::ValueObject ValueTypeToValueObjectBlob(const ValueType& value)
+{
+    std::vector<uint8_t> blob = std::vector<uint8_t>();
+    for (int64_t j = 0; j < value.Uint8Array.size; j++) {
+        blob.push_back(value.Uint8Array.head[j]);
+    }
+    return NativeRdb::ValueObject(blob);
+}
+
+NativeRdb::ValueObject ValueTypeToValueObjectAsset(const ValueType& value)
+{

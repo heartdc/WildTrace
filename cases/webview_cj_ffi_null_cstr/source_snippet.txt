@@ -1,0 +1,24 @@
+namespace OHOS {
+namespace Webview {
+extern "C" {
+// GeolocationPermissions
+void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)
+{
+    std::string originStr = std::string(origin);
+    GeolocationPermission::CjAllowGeolocation(originStr, incognito, errCode);
+}
+
+void FfiOHOSGeolocationDeleteGeolocation(char* origin, bool incognito, int32_t* errCode)
+{
+    std::string originStr = std::string(origin);
+    GeolocationPermission::CjDeleteGeolocation(originStr, incognito, errCode);
+}
+
+bool FfiOHOSGeolocationGetAccessibleGeolocation(char* origin, bool incognito, int32_t* errCode)
+{
+    std::string originStr = std::string(origin);
+    return GeolocationPermission::CjGetAccessibleGeolocation(originStr, incognito, errCode);
+}
+
+CArrString FfiOHOSGeolocationGetStoredGeolocation(bool incognito, int32_t* errCode)
+{

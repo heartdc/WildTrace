@@ -199,3 +199,23 @@ S06/S07 为 P8；S08 为 P7；S09 为 P4；S10 为 P5；S11 为 P1），只覆�
 2. ch3 修正"每个案例的完整补丁差异"→58/60 有补丁；ch3 小结"完整证据"改"对应证据…（完整度审计见表3-20）"。
 3. ch1 旧 55 案/53 补丁表述改 60 案/58 补丁。
 4. ch5 局限句由"证据质量实质率 64%"扩为四类口径分列说明。
+
+
+### 问题七·真实补料（不修改审计口径）：64% → 90%
+
+按"先做真实补料、不动审计规则"执行：`tools/evidence_quality_audit.py` 未修改。补料内容：
+1. 源码片段：60 案均写入 `source_snippet.txt`（59 案新增，udmf 原有并覆盖为统一片段）；源文件取自本地
+   `/d/oh-full/openharmony` 快照，按 evidence_locations 文件/行号截取（±4 行上下文）。dsoftbus
+   (SetCompressFlag) 与 installd (CopyDir) 两案证据行号与本地快照存在漂移，片段按同名函数实际位置截取。
+2. 模块定位：60 案新增 `function_module`（component · 子目录，如 `foundation/ability/ability_runtime · frameworks/cj/ffi`）。
+3. 攻击路径：44 案新增 `attack_path`（37 案取自 candidate.entry_point 显式路径；7 案按源码证据补写入口—传播—触发链）。
+4. 补丁：bundle_cj_ffi_null_cstr 补 1 份基于源码审阅的建议补丁（两个 GetProfile 入口判空，未构建验证）；
+   netmanager_ext 需调用者鉴权 API，暂未补，保留空缺。
+5. 真库证据：image_framework_p010_budget_wrap 归档 `tools/harness/repro/image_p010_real/evidence.zip`
+   （4 个日志/符号化文件），`evidence_zip_sha256=e643611941a4…` 写入 case.json。
+6. VULN_REPORT.md 仅重生成 60 个案例节（保留原页首、案例总览与附录），VULN_REPORT.pdf 重导出；
+   审计矩阵重跑：cases=60 cells=720 ●560 ◐53 ○7 —100，实质率 90%（90.32%，560/620）。
+
+剩余 60 格（9.68%）：PoC 用法 59 格（53 格有逐案 reproduction_commands、按现行判定口径仍为降级；
+6 格为源码级案例无运行命令）＋补丁 1 格（netmanager_ext）。报告 3.8 节、表 3-20、ch5 与 ch1/ch3
+补丁计数（59/60，1 份建议补丁）已同步。

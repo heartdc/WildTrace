@@ -95,5 +95,6 @@
     "scope": "真库：直接驱动 OH 自己构建的 libcrypto，非重建、非桩。"
   },
   "status": "reproduced_real_library",
-  "trigger_conditions": "AES-OCB 上下文此前无 streaming 调用，首次数据操作即使用 EVP_Cipher() 一次性接口（IV 仍缓冲未刷入）；OCB 有效 nonce 退化为 0，同密钥下造成 nonce 重用（one-shot 与 streaming 输出对比即可判读）。"
+  "trigger_conditions": "AES-OCB 上下文此前无 streaming 调用，首次数据操作即使用 EVP_Cipher() 一次性接口（IV 仍缓冲未刷入）；OCB 有效 nonce 退化为 0，同密钥下造成 nonce 重用（one-shot 与 streaming 输出对比即可判读）。",
+  "function_module": "third_party/openssl · providers/implementations/ciphers"
 }

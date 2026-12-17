@@ -1,0 +1,7 @@
+            }
+            maskbit = 0x80;
+        }
+    }
+
+    return destptr - destptr_bak;
+}

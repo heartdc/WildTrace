@@ -1,0 +1,44 @@
+
+namespace OHOS {
+namespace NetManagerStandard {
+constexpr int32_t BUFFER_MAX = 65535;
+NetworkSliceStub::NetworkSliceStub()
+{
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::SET_NETWORKSLICE_UEPOLICY)] =
+        &NetworkSliceStub::OnSetNetworkSlicePolicy;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_INIT_UEPOLICY)] =
+        &NetworkSliceStub::OnNetworkSliceInitUePolicy;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_ALLOWEDNSSAI_RPT)] =
+        &NetworkSliceStub::OnNetworkSliceAllowedNssaiRpt;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_EHPLMN_RPT)] =
+        &NetworkSliceStub::OnNetworkSliceEhplmnRpt;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_GETRSDBYDNN)] =
+        &NetworkSliceStub::OnGetRouteSelectionDescriptorByDNN;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_GETRSDBYNETCAP)] =
+        &NetworkSliceStub::OnGetRSDByNetCap;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_SETSASTATE)] =
+        &NetworkSliceStub::OnSetSaState;
+}
+
+int32_t NetworkSliceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
+    MessageOption &option)
+{
+    std::u16string myDescripter = NetworkSliceStub::GetDescriptor();
+    std::u16string remoteDescripter = data.ReadInterfaceToken();
+    if (myDescripter != remoteDescripter) {
+        NETMGR_EXT_LOG_E("descriptor checked fail");
+        return NETMANAGER_EXT_ERR_DESCRIPTOR_MISMATCH;
+    }
+    auto itFunc = memberFuncMap_.find(code);
+    if (itFunc != memberFuncMap_.end()) {
+        auto requestFunc = itFunc->second;
+        if (requestFunc != nullptr) {
+            return (this->*requestFunc)(data, reply);
+        }
+    }
+    return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
+}
+
+int32_t NetworkSliceStub::OnSetNetworkSlicePolicy(MessageParcel &data, MessageParcel &reply)
+{
+    NETMGR_EXT_LOG_I("NetworkSliceStub::OnSetNetworkSlicePolicy");

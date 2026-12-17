@@ -1,0 +1,33 @@
+{
+    return size.width > 0 && size.height > 0;
+}
+
+bool ImageFormatConvert::CheckConvertDataInfo(const ConvertDataInfo &convertDataInfo)
+{
+    if (convertDataInfo.buffer == nullptr) {
+        IMAGE_LOGE("buffer is null");
+        return false;
+    }
+
+    if (!IsSupport(convertDataInfo.pixelFormat)) {
+        IMAGE_LOGE("format is not support or invalid");
+        return false;
+    }
+
+    if (!IsValidSize(convertDataInfo.imageSize)) {
+        IMAGE_LOGE("image size is invalid");
+        return false;
+    }
+
+    size_t requiredSize = GetBufferSizeByFormat(convertDataInfo.pixelFormat, convertDataInfo.imageSize);
+    if (requiredSize == 0 || requiredSize > convertDataInfo.bufferSize) {
+        IMAGE_LOGE("buffer size is wrong");
+        return false;
+    }
+
+    return true;
+}
+
+size_t ImageFormatConvert::GetBufferSizeByFormat(PixelFormat format, const Size &size)
+{
+    size_t width = static_cast<size_t>(size.width);

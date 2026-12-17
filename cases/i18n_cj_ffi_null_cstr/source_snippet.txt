@@ -1,0 +1,25 @@
+}
+
+CArrStr VectorStringToCArr(const std::vector<std::string>& vectorString)
+{
+    CArrStr strArray;
+    strArray.length = static_cast<int64_t>(vectorString.size());
+    strArray.data = static_cast<char**>(malloc(strArray.length * sizeof(char*)));
+    if (strArray.data == nullptr) {
+        return CArrStr{0};
+    }
+    for (int64_t i = 0; i < strArray.length; i++) {
+        strArray.data[i] = MallocCString(vectorString[i]);
+    }
+    return strArray;
+}
+
+bool FfiOHOSIsRTL(char* locale)
+{
+    bool isRTL = LocaleConfig::IsRTL(std::string(locale));
+    return isRTL;
+}
+}
+}  // namespace I18n
+}  // namespace Global
+}  // namespace OHOS

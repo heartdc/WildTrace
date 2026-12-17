@@ -87,5 +87,6 @@
   "case_id": "cjson_merge_alias",
   "status": "reproduced_rebuilt_library",
   "readme_note": "README 中「runtime not executed」为旧状态；实际执行结果见 runtime_evidence。",
-  "fix_recommendation": "回移上游修复：cJSONUtils_MergePatch 在 cJSON_Delete(target) 前先 cJSON_Duplicate(patch)（或检测/拒绝 patch 指入 target 内部子树的自引用合并），避免 target 释放后读取已释放节点；同步刷新 cJSON_Utils 构建目标。补丁见 cases/cjson_merge_alias/patch.diff（镜像 patches/cjson_merge_alias.patch）。"
+  "fix_recommendation": "回移上游修复：cJSONUtils_MergePatch 在 cJSON_Delete(target) 前先 cJSON_Duplicate(patch)（或检测/拒绝 patch 指入 target 内部子树的自引用合并），避免 target 释放后读取已释放节点；同步刷新 cJSON_Utils 构建目标。补丁见 cases/cjson_merge_alias/patch.diff（镜像 patches/cjson_merge_alias.patch）。",
+  "function_module": "third_party/cJSON · cJSON_Utils.c"
 }

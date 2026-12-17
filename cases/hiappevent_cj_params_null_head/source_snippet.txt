@@ -1,0 +1,33 @@
+    conf.eventConfigs = eventConfigs;
+    return SUCCESS_CODE;
+}
+
+void AddParams2EventPack(const CArrParameters& params, std::shared_ptr<AppEventPack> appEventPack_)
+{
+    for (int i = 0; i < params.size; i++) {
+        auto head = params.head + i;
+        switch (head->valueType) {
+            case INT32_VALUE: // int32_t
+                appEventPack_->AddParam(std::string(head->key), *(static_cast<int32_t*>(head->value)));
+                break;
+            case INT64_VALUE: // int64_t
+                appEventPack_->AddParam(std::string(head->key), *(static_cast<int64_t*>(head->value)));
+                break;
+            case DOUBLE_VALUE: // double
+                appEventPack_->AddParam(std::string(head->key), *(static_cast<double*>(head->value)));
+                break;
+            case STRING_VALUE: // std::string
+                appEventPack_->AddParam(std::string(head->key), std::string(static_cast<char*>(head->value)));
+                break;
+            case BOOL_VALUE: // bool
+                appEventPack_->AddParam(std::string(head->key), *(static_cast<bool*>(head->value)));
+                break;
+            case INT32_ARRAY_VALUE: { // int32_array
+                int32_t* intArr = static_cast<int32_t*>(head->value);
+                std::vector<int32_t> intVec(intArr, intArr + head->size);
+                appEventPack_->AddParam(std::string(head->key), intVec);
+                break;
+            }
+            case INT64_ARRAY_VALUE: { // int64_array
+                int64_t* intArr = static_cast<int64_t*>(head->value);
+                std::vector<int64_t> intVec(intArr, intArr + head->size);

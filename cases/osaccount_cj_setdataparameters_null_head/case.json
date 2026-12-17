@@ -109,5 +109,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "同族 CJ 数组字段 head 未判空的第 9 个实例（udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb 之后，os_account 为新组件）。同批 P1_null_len 的另一条 bluetooth SppWrite 判为误报，见 docs/analysis/CANDIDATE_osaccount_setdataparameters_20261215.md。"
+  "notes": "同族 CJ 数组字段 head 未判空的第 9 个实例（udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb 之后，os_account 为新组件）。同批 P1_null_len 的另一条 bluetooth SppWrite 判为误报，见 docs/analysis/CANDIDATE_osaccount_setdataparameters_20261215.md。",
+  "function_module": "base/account/os_account · frameworks/appaccount/cj/src",
+  "attack_path": "应用侧 CJ 代码调用 FfiAppAccountAppAccountManagerVerifyCredential / FfiAppAccountAppAccountManagerSetAuthenticatorProperties（appaccount_ffi.cpp:283 等），把 options.parameters / properties 的 CArrParameters 设为 {head=NULL, size>0}；FFI 透传到 SetDataParameters（appaccount_parameter_parse.cpp:162），按 size 循环访问 head->key，首轮即解引用空指针。"
 }

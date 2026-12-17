@@ -128,5 +128,6 @@
     "evidence_log": "tools/harness/repro/ffmpeg/evidence/iamf_trigger_asan.log"
   },
   "fix_recommendation": "回移上游修复 8670835（2026-06-28）：读取 mix_presentation 的 count_label 后校验其不超过剩余输入可容纳的标签数（count_label > (len - avio_tell(pbc)) 等）后再 av_calloc，畸形 OBU 直接返回错误。补丁见 cases/ffmpeg_iamf_count_label_dos/patch.diff（镜像 patches/ffmpeg_iamf_count_label_dos.patch）。",
-  "status": "reproduced_rebuilt_library"
+  "status": "reproduced_rebuilt_library",
+  "function_module": "third_party/ffmpeg · libavformat"
 }

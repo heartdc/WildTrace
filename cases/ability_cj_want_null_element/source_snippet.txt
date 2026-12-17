@@ -1,0 +1,26 @@
+    return result;
+}
+
+// Attention: The function does not handle entities.
+WantHandle FFICJWantCreateWithWantInfo(CJWantParams params)
+{
+    Want* want = new (std::nothrow) Want();
+    if (want == nullptr) {
+        TAG_LOGE(AAFwkTag::DEFAULT, "null want");
+        return nullptr;
+    }
+
+    auto element = reinterpret_cast<ElementName*>(params.elementName);
+    want->SetElement(*element);
+    want->SetFlags(params.flags);
+    want->SetUri(params.uri);
+    want->SetAction(params.action);
+    want->SetType(params.wantType);
+    want->SetParams(OHOS::AAFwk::WantParamWrapper::ParseWantParamsWithBrackets(params.parameters));
+
+    return want;
+}
+
+WantHandle FFICJWantCreateWithWantInfoV2(CJWantParamsV2 params)
+{
+    Want* want = new (std::nothrow) Want();

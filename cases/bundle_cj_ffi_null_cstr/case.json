@@ -91,5 +91,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "与 i18n_cj_ffi_null_cstr、webview_cj_ffi_null_cstr 同属 P12 族。此前误判该组件库未构建（find 命令的 -o 优先级写错导致漏检 libcj_*.so），实际随树产出，故本条证据层级为真库。"
+  "notes": "与 i18n_cj_ffi_null_cstr、webview_cj_ffi_null_cstr 同属 P12 族。此前误判该组件库未构建（find 命令的 -o 优先级写错导致漏检 libcj_*.so），实际随树产出，故本条证据层级为真库。",
+  "function_module": "foundation/bundlemanager/bundle_framework · interfaces/kits/cj/src",
+  "attack_path": "应用侧 CJ 代码调用 libcj 导出的 FfiGetProfileByExtensionAbility / FfiGetProfileByAbility（bundle_manager_ffi.cpp:90,106），把 moduleName 或 extensionAbilityName 传空；入口直接执行 std::string(moduleName) / std::string(extensionAbilityName)，进入 strlen(NULL) 解引用。同进程 FFI 调用，无需跨进程权限。"
 }

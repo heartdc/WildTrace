@@ -93,5 +93,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "同库 FfiUDMFFreeStringData/free 与 FfiUDMFFreeArrI64Data 均安全接受 NULL，四个漏检函数属释放辅助族一致性缺陷；上游 master 770f3433 已按同一方向补判空。"
+  "notes": "同库 FfiUDMFFreeStringData/free 与 FfiUDMFFreeArrI64Data 均安全接受 NULL，四个漏检函数属释放辅助族一致性缺陷；上游 master 770f3433 已按同一方向补判空。",
+  "function_module": "foundation/distributeddatamgr/udmf · interfaces/cj/src",
+  "attack_path": "FfiUDMFFreeDataProperties（unified_data_ffi.cpp:139-152）；同族 FfiUDMFFreeCArrString（L154-157）、FfiUDMFFreeCjValueType（unified_record_ffi.cpp:288-299）、FfiUDMFFreeCRecord（L301-309）"
 }

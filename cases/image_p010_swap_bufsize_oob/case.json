@@ -88,5 +88,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "与 #54（RGBA1010102 中间缓冲 uint32 回绕）/#55（dest 尺寸不一致）不同：本案发生在 P010 输出的 SwapNV21P010 交换步骤，根因是 midBufferSize 未与 destInfo.bufferSize 校验；5.0-6.0 与 7.0 计算 midBufferSize 的字段不同但均缺该校验，同一组 (rgb 8×8, dest 64×64) 参数可在两条公式下均得到 12288。"
+  "notes": "与 #54（RGBA1010102 中间缓冲 uint32 回绕）/#55（dest 尺寸不一致）不同：本案发生在 P010 输出的 SwapNV21P010 交换步骤，根因是 midBufferSize 未与 destInfo.bufferSize 校验；5.0-6.0 与 7.0 计算 midBufferSize 的字段不同但均缺该校验，同一组 (rgb 8×8, dest 64×64) 参数可在两条公式下均得到 12288。",
+  "function_module": "foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src",
+  "attack_path": "ImageFormatConvertUtils::RGBA1010102ToNV21P010（→ RGBToYuvP010 → RGBA1010102ToP010SoftDecode → SwapNV21P010 L372-393，L387 memcpy_s）"
 }

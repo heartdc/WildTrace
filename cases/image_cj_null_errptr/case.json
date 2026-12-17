@@ -88,5 +88,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "崩溃 pc 落在 libimage_native.z.so 的 DoImageSourceCreate，是由于 C++ 引用参数由空指针形成后在其内部首次写入；触发仅需 dlopen libcj_image_ffi.z.so 并调用一个导出入口，无需有效图片文件或服务。"
+  "notes": "崩溃 pc 落在 libimage_native.z.so 的 DoImageSourceCreate，是由于 C++ 引用参数由空指针形成后在其内部首次写入；触发仅需 dlopen libcj_image_ffi.z.so 并调用一个导出入口，无需有效图片文件或服务。",
+  "function_module": "foundation/multimedia/image_framework · frameworks/kits/cj/src",
+  "attack_path": "FfiOHOSCreateImageSourceByPath（image_ffi.cpp:46-70）；同文件 20 个带 uint32_t* errCode/errorCode 的导出入口（51 处 *errCode + 23 处 *errorCode）"
 }

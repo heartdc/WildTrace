@@ -88,5 +88,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "与 image_convert_dest_size_mismatch_p010 不同：本案不涉及目标尺寸不一致或整数回绕，而是源 RGB 行跨距 stride 未做下界/缓冲边界校验，被 swscale 直接当 linesize 使用导致越界读。宽高取偶数以绕过 AlignSrcBuffer 的补齐复制。"
+  "notes": "与 image_convert_dest_size_mismatch_p010 不同：本案不涉及目标尺寸不一致或整数回绕，而是源 RGB 行跨距 stride 未做下界/缓冲边界校验，被 swscale 直接当 linesize 使用导致越界读。宽高取偶数以绕过 AlignSrcBuffer 的补齐复制。",
+  "function_module": "foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src",
+  "attack_path": "ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)（L354）→ RGBConvert（L319-352，L336-338 使用 srcDataInfo.stride）→ RGBToYuv → SoftDecode"
 }

@@ -88,5 +88,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 45 条。快照缺口复核（本地 2026-12-10 01:23 缺少 2026-12-15 9c208058 修复）：OPENGL_WRAPPER_ENABLE_GL4 的 mesa 分支不判空直接调用 gWrapperHook.egl.api；LoadEgl 对驱动未导出的入口存 nullptr，调用对应 EGL API 跳转空函数指针崩溃（ASan 实测 pc=0x0 SEGV）。v6.0/v7.0 affected，v4.1/v5.0/v5.1 无 mesa 分支，master 已修。前置条件为 GL4/GL-to-VK mesa 配置且驱动缺该入口（AC:H），按 Medium 4.7 计；未在真实设备/服务上端到端触发。"
+  "notes": "第 45 条。快照缺口复核（本地 2026-12-10 01:23 缺少 2026-12-15 9c208058 修复）：OPENGL_WRAPPER_ENABLE_GL4 的 mesa 分支不判空直接调用 gWrapperHook.egl.api；LoadEgl 对驱动未导出的入口存 nullptr，调用对应 EGL API 跳转空函数指针崩溃（ASan 实测 pc=0x0 SEGV）。v6.0/v7.0 affected，v4.1/v5.0/v5.1 无 mesa 分支，master 已修。前置条件为 GL4/GL-to-VK mesa 配置且驱动缺该入口（AC:H），按 Medium 4.7 计；未在真实设备/服务上端到端触发。",
+  "function_module": "foundation/graphic/graphic_2d · frameworks/opengl_wrapper/src/EGL",
+  "attack_path": "任意经 libEGL wrapper 调用的 EGL 入口（例如 eglCreateImageKHR，egl_hook_entries.in:148-149 生成）；EglWrapperLoader::LoadEgl（egl_wrapper_loader.cpp:50-84）把驱动缺失的入口存为 nullptr；EglCoreInit 开启 mesa 分支（egl_core.cpp:130 设置 useMesa=CheckIfEnableOpengl()，egl_core.cpp:34-44 要求 NEED_OPENGL=1 且 const.graphic.gl_to_vk_support 为真）"
 }

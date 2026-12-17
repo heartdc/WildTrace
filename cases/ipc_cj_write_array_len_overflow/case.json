@@ -94,5 +94,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "随树 x86_64_virt 库开启 libclang_rt.ubsan_minimal（NEEDED），故回绕在 incl 处被 trap 为 SIGILL 而非走到越界读；这恰证明溢出点在 L416。guard-page 客户端用于说明无插桩构建的后续访存后果。"
+  "notes": "随树 x86_64_virt 库开启 libclang_rt.ubsan_minimal（NEEDED），故回绕在 incl 处被 trap 为 SIGILL 而非走到越界读；这恰证明溢出点在 L416。guard-page 客户端用于说明无插桩构建的后续访存后果。",
+  "function_module": "foundation/communication/ipc/interfaces/innerkits/cj · src",
+  "attack_path": "FfiRpcMessageSequenceImplWriteIntArray → MessageSequenceImpl::CJ_WriteIntArray（L411）；同族 CJ_WriteByteArray L367/372、CJ_WriteShortArray L389/394、CJ_WriteBooleanArray L499/504、CJ_WriteCharArray L521/526"
 }

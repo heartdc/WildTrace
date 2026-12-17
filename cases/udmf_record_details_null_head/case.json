@@ -93,5 +93,7 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 48 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；UDMF record 的 File/Text SetDetails 仅校验 keys.size==values.size，不校验 CArrString.head，合法 general.file 记录下 {NULL,1} 触发 SIGSEGV（unified_record_ffi.cpp:122）。v6.0/v7.0/master 受影响；v4.1/v5.0 无该文件、v5.1 未引入 CRecord 详情 FFI。master 仍无修复。"
+  "notes": "第 48 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；UDMF record 的 File/Text SetDetails 仅校验 keys.size==values.size，不校验 CArrString.head，合法 general.file 记录下 {NULL,1} 触发 SIGSEGV（unified_record_ffi.cpp:122）。v6.0/v7.0/master 受影响；v4.1/v5.0 无该文件、v5.1 未引入 CRecord 详情 FFI。master 仍无修复。",
+  "function_module": "foundation/distributeddatamgr/udmf · interfaces/cj/src",
+  "attack_path": "FfiUDMFFileSetDetails（L109）/ FfiUDMFTextSetDetails（L183）；记录 id 经 FfiUDMFUnifiedRecordConstructorwithOnlyType 获取"
 }

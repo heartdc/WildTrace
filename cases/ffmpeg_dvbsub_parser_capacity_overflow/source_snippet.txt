@@ -1,0 +1,9 @@
+            }
+        }
+    }
+
+    if (buf_size - buf_pos + pc->packet_index > PARSE_BUF_SIZE)
+        return buf_size;
+
+/* if not currently in a packet, pass data */
+    if (pc->in_packet == 0)

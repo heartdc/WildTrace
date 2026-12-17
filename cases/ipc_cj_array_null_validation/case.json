@@ -123,5 +123,7 @@
     "foundation/communication/ipc/interfaces/innerkits/cj/include/ipc_utils_ffi.h:78-81（CArray/CJByteArray 字段定义）",
     "tools/harness/repro/ipc_cj/evidence/run.log（真库驱动：case=0 正常，case=1 SIGSEGV）"
   ],
-  "trigger_conditions": "通过 CJ FFI 导出入口 FfiOHOSIPCWriteByteArray 传入 data=NULL、len=1 的字节数组（ByteArray head 允许为空），CJ_WriteByteArray 循环对 data[i] 解引用；len=0 或有效 data 为对照不崩，len>0 且 data=NULL 在真库上 SIGSEGV。"
+  "trigger_conditions": "通过 CJ FFI 导出入口 FfiOHOSIPCWriteByteArray 传入 data=NULL、len=1 的字节数组（ByteArray head 允许为空），CJ_WriteByteArray 循环对 data[i] 解引用；len=0 或有效 data 为对照不崩，len>0 且 data=NULL 在真库上 SIGSEGV。",
+  "function_module": "foundation/communication/ipc/interfaces/innerkits/cj · src",
+  "attack_path": "foundation/communication/ipc/interfaces/innerkits/cj/src/ipc_ffi.cpp:365-381"
 }
