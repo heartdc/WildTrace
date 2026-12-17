@@ -92,5 +92,6 @@
       "tier": "branch_src"
     }
   },
-  "status": "reproduced_rebuilt_library"
+  "status": "reproduced_rebuilt_library",
+  "function_module": "third_party/ffmpeg · libavcodec"
 }

@@ -28,6 +28,9 @@
 | egl_mesa_null_hook | — | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 19/20 |
 | ffmpeg_cfhd_transform2_width_oob | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 21/22 |
 | ffmpeg_dvbsub_parser_capacity_overflow | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 21/22 |
+| ffmpeg_exr_dwa_dim8_oob_write | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 21/22 |
+| ffmpeg_exr_dwa_mixed_pixel_type | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 21/22 |
+| ffmpeg_exr_dwa_rle_raw_oob | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 21/22 |
 | ffmpeg_floodfill_point_stack_oob | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 21/22 |
 | ffmpeg_hqdn3d_dynamic_size_oob | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 21/22 |
 | ffmpeg_iamf_count_label_dos | ● | ● | ● | ● | ● | ● | ◐ | ● | ● | ● | ● | — | 21/22 |
@@ -72,18 +75,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| PoC用法 | 1 | 53 | 6 | 0 |
-| 补丁 | 59 | 0 | 1 | 0 |
-| CVE | 16 | 0 | 0 | 44 |
-| 漏洞描述 | 60 | 0 | 0 | 0 |
-| 触发条件 | 60 | 0 | 0 | 0 |
-| 攻击路径 | 60 | 0 | 0 | 0 |
-| 源码片段 | 60 | 0 | 0 | 0 |
-| PoC代码 | 60 | 0 | 0 | 0 |
-| 模块定位 | 60 | 0 | 0 | 0 |
-| 修复建议 | 60 | 0 | 0 | 0 |
-| 版本判定 | 60 | 0 | 0 | 0 |
-| 真库复现 | 4 | 0 | 0 | 56 |
+| PoC用法 | 1 | 56 | 6 | 0 |
+| 补丁 | 62 | 0 | 1 | 0 |
+| CVE | 19 | 0 | 0 | 44 |
+| 漏洞描述 | 63 | 0 | 0 | 0 |
+| 触发条件 | 63 | 0 | 0 | 0 |
+| 攻击路径 | 63 | 0 | 0 | 0 |
+| 源码片段 | 63 | 0 | 0 | 0 |
+| PoC代码 | 63 | 0 | 0 | 0 |
+| 模块定位 | 63 | 0 | 0 | 0 |
+| 修复建议 | 63 | 0 | 0 | 0 |
+| 版本判定 | 63 | 0 | 0 | 0 |
+| 真库复现 | 4 | 0 | 0 | 59 |
 
 ## 逐案降级/占位明细
 
@@ -150,6 +153,15 @@
 - 版本判定: 6实/0unknown
 
 ### ffmpeg_dvbsub_parser_capacity_overflow
+- 版本判定: 6实/0unknown
+
+### ffmpeg_exr_dwa_dim8_oob_write
+- 版本判定: 6实/0unknown
+
+### ffmpeg_exr_dwa_mixed_pixel_type
+- 版本判定: 6实/0unknown
+
+### ffmpeg_exr_dwa_rle_raw_oob
 - 版本判定: 6实/0unknown
 
 ### ffmpeg_floodfill_point_stack_oob
@@ -278,28 +290,29 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [60案] affected
+- [63案] affected
+- [50案] reproduced
 - [47案] REPRODUCED
-- [47案] reproduced
 - [44案] wildtrace-candidate-case-0.2
 - [42案] not_affected
 - [28案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [23案] OpenHarmony-4.1-Release
+- [23案] OpenHarmony-5.0-Release
+- [23案] OpenHarmony-5.1.0-Release
+- [23案] OpenHarmony-6.0-Release
+- [23案] OpenHarmony-7.0-Release
 - [21案] reproduced_real_library
-- [20案] OpenHarmony-4.1-Release
-- [20案] OpenHarmony-5.0-Release
-- [20案] OpenHarmony-5.1.0-Release
-- [20案] OpenHarmony-6.0-Release
-- [20案] OpenHarmony-7.0-Release
+- [19案] branch_src
+- [18案] case-specific-validation-0.2
 - [16案] reproduced_equivalent
-- [16案] branch_src
-- [15案] case-specific-validation-0.2
+- [15案] third_party/ffmpeg
+- [15案] https://gitcode.com/openharmony/third_party_ffmpeg
 - [14案] source_verified
-- [12案] third_party/ffmpeg
-- [12案] https://gitcode.com/openharmony/third_party_ffmpeg
+- [13案] reproduced_rebuilt_library
 - [12案] 0a0c4dd33c
-- [10案] reproduced_rebuilt_library
 - [9案] OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)
 - [9案] OpenHarmony-v7.0-Release（2026-08-21）
+- [9案] third_party/ffmpeg · libavcodec
 - [8案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H
 - [7案] 0a0c4dd33c (2026-09-10)
 - [7案] foundation/multimedia/image_framework
@@ -310,7 +323,7 @@
 - [7案] bb307c2d4d7ec9764fcd2d274b48fb916a6a7171
 - [7案] a495bcfa9f04fa7aca9071f67f35c2442adc128b
 - [6案] FFmpeg 7.1.1, snapshot 2026-06-01
-- [6案] third_party/ffmpeg · libavcodec
+- [6案] FFmpeg 7.1.1
 - [6案] build_all_cases.sh 宿主原生 ASan 重建
 - [6案] 缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。
 - [6案] 08b939bce6fc57bc449a89f3b01ac3c5767e466f
@@ -349,8 +362,11 @@
 - [3案] 5f3e103b24b8154957d846d3ada60fb1691d7dd4
 - [3案] dfe02461b19b000c4c1f157d5adcff3cd72293ec
 - [3案] 141a70d855a66586de48a980a27e3800d1e90b77
-- [3案] FFmpeg 7.1.1
 - [3案] NOT_REPRODUCED
+- [3案] Google LLC
+- [3案] Google Big Sleep
+- [3案] TRIGGERED
+- [3案] 工作树检出（b30801e3，gitcode master 同源）
 - [3案] 2026-07-13
 - [3案] FFmpeg 7.1.1, README.OpenSource last change 2026-06-01
 - [3案] CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N

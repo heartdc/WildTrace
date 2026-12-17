@@ -1813,6 +1813,258 @@
       "pin": 0
     }
   },
+  "ffmpeg_exr_dwa_dim8_oob_write": {
+    "cve": "CVE-2025-59732",
+    "severity": "High",
+    "cvss_score": 8.0,
+    "cvss_vector": "CVSS:4.0/AV:A/AC:H/AT:N/PR:N/UI:P/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
+    "component": "third_party/ffmpeg",
+    "component_type": "ffmpeg",
+    "introduced_version": "7.1.1",
+    "fixed_upstream": "8.0",
+    "observed_version": "7.1.1",
+    "evidence_rule": "kb-affected-range",
+    "kb_source": "cvelistV5",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "not_affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "工作树检出（b30801e3，gitcode master 同源）",
+        "reference": "exr.c sha256 12710c1dd96a…；yy<8/xx<8 固定循环在位、bw/bh FFMIN 特征 0 命中；ASan 重建库复现（exr.c:966 convert）",
+        "tier": "reproduced"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-4.1-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78177B sha256:b7d0a5206116；主色循环固定 yy<8/xx<8（L1143-1144），无 bw/bh → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e；固定 8x8 循环在位、无 bw/bh → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.1.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.0/v6.0 同哈希）；同形态 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-6.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e；同形态 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-7.0-Release",
+        "reference": "2026-12-17 实证：raw.gitcode raw libavcodec/exr.c 78361B sha256:12710c1dd96a（与 master 逐字节一致）；固定 8x8 循环（L1137）无 bw/bh → affected",
+        "tier": "branch_src"
+      }
+    },
+    "affected_count": 6,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "source": 0,
+      "branch_src": 5,
+      "probe": 0,
+      "pin": 0
+    }
+  },
+  "ffmpeg_exr_dwa_mixed_pixel_type": {
+    "cve": "CVE-2025-59733",
+    "severity": "High",
+    "cvss_score": 8.0,
+    "cvss_vector": "CVSS:4.0/AV:A/AC:H/AT:N/PR:N/UI:P/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
+    "component": "third_party/ffmpeg",
+    "component_type": "ffmpeg",
+    "introduced_version": "7.1.1",
+    "fixed_upstream": "8.0",
+    "observed_version": "7.1.1",
+    "evidence_rule": "kb-affected-range",
+    "kb_source": "cvelistV5",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "not_affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "工作树检出（b30801e3，gitcode master 同源）",
+        "reference": "exr.c sha256 12710c1dd96a…；无 mixed pixel type DWA 校验（grep 0 命中）；ASan 重建库复现（exr.c:966 convert）",
+        "tier": "reproduced"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-4.1-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78177B sha256:b7d0a5206116；无 mixed 校验、同深度检查仅覆盖映射通道 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e；同上 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.1.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.0/v6.0 同哈希）→ affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-6.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-7.0-Release",
+        "reference": "2026-12-17 实证：raw.gitcode raw libavcodec/exr.c 78361B sha256:12710c1dd96a（与 master 逐字节一致）；无 mixed 校验 → affected",
+        "tier": "branch_src"
+      }
+    },
+    "affected_count": 6,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "source": 0,
+      "branch_src": 5,
+      "probe": 0,
+      "pin": 0
+    }
+  },
+  "ffmpeg_exr_dwa_rle_raw_oob": {
+    "cve": "CVE-2025-59731",
+    "severity": "Medium",
+    "cvss_score": 6.9,
+    "cvss_vector": "CVSS:4.0/AV:A/AC:H/AT:N/PR:L/UI:P/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
+    "component": "third_party/ffmpeg",
+    "component_type": "ffmpeg",
+    "introduced_version": "7.1.1",
+    "fixed_upstream": "8.0",
+    "observed_version": "7.1.1",
+    "evidence_rule": "kb-affected-range",
+    "kb_source": "cvelistV5",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "not_affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "工作树检出（b30801e3，gitcode master 同源）",
+        "reference": "exr.c sha256 12710c1dd96ae…（与本地核验树一致）；修复特征 have_rle / 2LL*td->xsize / Too big rle_raw_size 0 命中；ASan 重建库复现（exr.c:1165）",
+        "tier": "reproduced"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-4.1-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78177B sha256:b7d0a5206116（独立旧版源）；dwa_uncompress 在位（rle_raw_size/2 形态 L1168 在位）、无任何修复特征 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.1/v6.0 同哈希）；dwa_uncompress 在位、rle_raw_size/2 形态 L1169 在位、无修复特征 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.1.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.0/v6.0 同哈希）；同上形态在位 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-6.0-Release",
+        "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.0/v5.1 同哈希）；同上形态在位 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-7.0-Release",
+        "reference": "2026-12-17 实证：raw.gitcode raw libavcodec/exr.c 78361B sha256:12710c1dd96a（与 master 逐字节一致）；rle_raw_size/2 形态 L1162 在位、无修复特征 → affected",
+        "tier": "branch_src"
+      }
+    },
+    "affected_count": 6,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "source": 0,
+      "branch_src": 5,
+      "probe": 0,
+      "pin": 0
+    }
+  },
   "ffmpeg_floodfill_point_stack_oob": {
     "cve": "CVE-2026-65705",
     "severity": "High",

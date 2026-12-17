@@ -25,6 +25,9 @@
 | egl_mesa_null_hook | — | Medium (4.7) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | ✅ | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 | ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | High (8.8) | ffmpeg | 4.4 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 | 0 |
 | ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | High (8.8) | ffmpeg | 0.5 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 | 0 |
+| ffmpeg_exr_dwa_dim8_oob_write | CVE-2025-59732 | High (8.0) | ffmpeg | 7.1.1 | 8.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 | 0 |
+| ffmpeg_exr_dwa_mixed_pixel_type | CVE-2025-59733 | High (8.0) | ffmpeg | 7.1.1 | 8.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 | 0 |
+| ffmpeg_exr_dwa_rle_raw_oob | CVE-2025-59731 | Medium (6.9) | ffmpeg | 7.1.1 | 8.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 | 0 |
 | ffmpeg_floodfill_point_stack_oob | CVE-2026-65705 | High (8.8) | ffmpeg | 3.4 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 | 0 |
 | ffmpeg_hqdn3d_dynamic_size_oob | CVE-2026-66036 | High (8.8) | ffmpeg | 0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 | 0 |
 | ffmpeg_iamf_count_label_dos | CVE-2026-66037 | Medium (6.5) | ffmpeg | 0 | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
@@ -65,7 +68,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 0 | 3 | 0 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
 
-**总计**：60 案 × 6 分支 = **360 格**（259 + 90 + 11 + 0）；🔴 判定 affected 259 格（运行实证 37 / 源码实证 13 / 分支源码核验 72 / 符号探测 137 / 版本推定 0）；— 判定不受影响 90 格；✅ 判定已修复 11 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：63 案 × 6 分支 = **378 格**（277 + 90 + 11 + 0）；🔴 判定 affected 277 格（运行实证 40 / 源码实证 13 / 分支源码核验 87 / 符号探测 137 / 版本推定 0）；— 判定不受影响 90 格；✅ 判定已修复 11 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 该格有源码级或运行级证据；上游版本推测不计为分支证据。  
 > 五列是 🔴 的证据强度，不可互换：**运行实证**＝master 树运行复现（真库/重建库/等价库）；**源码实证**＝master 树三侧源码对照（无运行）；**分支源码核验**＝第三方组件逐分支取 raw 源码，整文件 sha256 固化 + 漏洞形态检查；**符号探测**＝原生组件取分支 raw 源码核对漏洞函数/形态在位（有字节数与行号，未固化整文件 sha256）；**版本推定**＝仅 manifest 钉版→README 版本→kb 区间，因回移不改版本号，不作为受影响终判。前两类为实证级（50 格），后两类为分支级（209 格）。  
@@ -99,6 +102,9 @@
 | egl_mesa_null_hook | ？ | ？ | ？ | ？ | ？ | ？ |
 | ffmpeg_cfhd_transform2_width_oob | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | ffmpeg_dvbsub_parser_capacity_overflow | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
+| ffmpeg_exr_dwa_dim8_oob_write | — | — | — | — | 🔴 | 🔴 |
+| ffmpeg_exr_dwa_mixed_pixel_type | — | — | — | — | 🔴 | 🔴 |
+| ffmpeg_exr_dwa_rle_raw_oob | — | — | — | — | 🔴 | 🔴 |
 | ffmpeg_floodfill_point_stack_oob | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | ffmpeg_hqdn3d_dynamic_size_oob | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | ffmpeg_iamf_count_label_dos | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |

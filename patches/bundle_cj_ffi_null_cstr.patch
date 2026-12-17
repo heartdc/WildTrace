@@ -1,0 +1,30 @@
+# 建议补丁（bundle_cj_ffi_null_cstr）——基于源码审阅生成，未构建验证
+# 口径：两个 GetProfile 入口统一前置判空，返回 ERROR_PARAM_CHECK_ERROR
+# 基线：/d/oh-full 快照对应检出（见 case.json）
+# 生成：2026-12-17
+--- a/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/bundle_manager_ffi.cpp
++++ b/foundation/bundlemanager/bundle_framework/interfaces/kits/cj/src/bundle_manager_ffi.cpp
+@@ -91,6 +91,11 @@
+     {
+         APP_LOGI("BundleManager::FfiGetProfileByExtensionAbility");
+         RetCArrString res = { .code = -1, .value = {}};
++        if (moduleName == nullptr || extensionAbilityName == nullptr) {
++            APP_LOGE("FfiGetProfileByExtensionAbility moduleName or extensionAbilityName is nullptr");
++            res.code = ERROR_PARAM_CHECK_ERROR;
++            return res;
++        }
+         auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByExtensionAbility(
+             std::string(moduleName), std::string(extensionAbilityName), metadataName);
+         if (status != 0) {
+@@ -107,6 +112,11 @@
+     {
+         APP_LOGI("BundleManager::FfiGetProfileByAbility");
+         RetCArrString res = { .code = -1, .value = {}};
++        if (moduleName == nullptr || extensionAbilityName == nullptr) {
++            APP_LOGE("FfiGetProfileByAbility moduleName or extensionAbilityName is nullptr");
++            res.code = ERROR_PARAM_CHECK_ERROR;
++            return res;
++        }
+         auto [status, extensionAbilityInfo] = BundleManagerImpl::GetProfileByAbility(
+             std::string(moduleName), std::string(extensionAbilityName), metadataName);
+         if (status != 0) {

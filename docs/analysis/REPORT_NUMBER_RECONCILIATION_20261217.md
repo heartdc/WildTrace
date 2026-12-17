@@ -237,3 +237,27 @@ S06/S07 为 P8；S08 为 P7；S09 为 P4；S10 为 P5；S11 为 P1），只覆�
 3. ch2 §2.x 验证程序段补"默认关闭、按需启用、仅发送裁剪证据片段、扫描与判定不依赖网络"。
 4. ch5 局限段补一句 LLM 定位与未评测说明。
 5. back.tex 工具表行改"LLM 辅助审查执行器（提议非判定）"。
+
+
+## 补记（12-17 并入 EXR DWA 三案：60 → 63 案的口径重算）
+
+来源：`hunt/2026-12` 的 `25f5e66`（3 个新案：`ffmpeg_exr_dwa_rle_raw_oob` / `_dim8_oob_write` / `_mixed_pixel_type`，
+CVE-2025-59731/59732/59733，重建库 ASan 复现，分支证据五列 branch_src + master reproduced），cherry-pick 到 `master`（`6230abd`），
+并按报告口径补齐材料：3 案 `source_snippet.txt`（exr.c 对应行窗，取自 `/d/oh-full/openharmony`）与 `function_module`
+（`third_party/ffmpeg · libavcodec`）。三案均为公开 CVE 缺口（`new_discovery=false`），`cvss` 8.0/8.0/6.9，均无工单。
+
+重算后数字（全部已同步到 `VULN_REPORT.md`/`IMPACT_MATRIX.*`/`EVIDENCE_QUALITY_MATRIX` 与 Overleaf 报告）：
+
+| 项 | 旧（60 案） | 新（63 案） |
+|---|---|---|
+| 案例集 | 60 = 16 CVE + 44 新识别 | 63 = 19 CVE + 44 新识别 |
+| 证据层级 | 真库 21/重建 10/等价 16/源码 13 | 真库 21/重建 13/等价 16/源码 13（可执行 47→50） |
+| 缺口可执行 | 5（真库1＋重建4） | 8（真库1＋重建7） |
+| 矩阵 | 360 格：259/90/11 | 378 格：277/90/11 |
+| 受影响五级 | 37/13/72/137/0 | 40/13/87/137/0 |
+| 实证级/分支级 | 50 / 209 | 53 / 224 |
+| 主干外推差异 | 95/360=26.39%；95/300=31.67% | 95/378=25.13%；95/315=30.16%（95 不变：新案全分支 affected） |
+| 证据审计 | 720 格：●560 ◐53 ○7 —100（实质率 90%） | 756 格：●590 ◐56 ○7 —103（实质率 90.35%）；剩余 63 格 = PoC 用法 62 + 补丁 1 |
+| 补丁 | 59/60 | 62/63（patches/ 镜像同步补齐 4 份：bundle_cj 建议补丁 + 3 EXR；README 索引重建） |
+
+校验：`verify_evidence.py` 全部一致；`evidence_quality_audit.py` 63 案/756 格/实质率 90%；`tests.test_impact_matrix / test_impact_contract / test_report_robustness` 44 项通过。
