@@ -1,0 +1,96 @@
+{
+  "schema": "case-specific-validation-0.2",
+  "id": "ffmpeg-exr-dwa-rle-raw-oob",
+  "case_id": "ffmpeg_exr_dwa_rle_raw_oob",
+  "component": "third_party/ffmpeg",
+  "cve_reference": "CVE-2025-59731",
+  "cwe_candidate": "CWE-125",
+  "severity": "Medium",
+  "cvss_vector": "CVSS:4.0/AV:A/AC:H/AT:N/PR:L/UI:P/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
+  "cvss_score": 6.9,
+  "severity_rationale": "DWAA/DWAB 解码 RLE raw 缓冲越界读（Google Big Sleep 原评级 MEDIUM 6.9，CNA Google）",
+  "discovery_method": "kb 版本比对候选（GAP_TRIAGE_20261211 ffmpeg 命中 5 条之一）+ 函数级核验（上游修复特征三处全部缺失）+ 运行级 PoC 复现（2026-12-17）",
+  "new_discovery": false,
+  "confirmed_vulnerability": false,
+  "public_upstream": {
+    "fix_commit": "https://github.com/FFmpeg/FFmpeg/commit/0d9c003d76383e82b57b6d5aa33776709d0cda2c",
+    "fix_commit_backport": "https://github.com/FFmpeg/FFmpeg/commit/d7e188f33f638d85a1ab70943bde70359454b05c",
+    "fix_date": "2025-08-06",
+    "fix_subject": "avcodec/exr: Check rle_raw_data and surroundings (Fixes: BIGSLEEP-436510153)",
+    "cna": "Google LLC",
+    "found_by": "Google Big Sleep"
+  },
+  "oh_source": {
+    "repo": "https://gitcode.com/openharmony/third_party_ffmpeg",
+    "baseline": "FFmpeg 7.1.1",
+    "l4_evidence": "树内 exr.c（~/oh/third_party/ffmpeg，工作树哈希 12710c1d…）与上游 n7.1.1 同源；dwa_uncompress 的 rle_raw_size 取自输入 AV_RL64(src+56) 无 INT_MAX 上界；rle 分支无 2LL*xsize*ysize>raw_size 校验；alpha 循环（L1158-1168）用 td->rle_raw_data 非空判定而非 have_rle——上游修复三特征全部缺失（2026-12-17 grep 实测 0 命中）"
+  },
+  "vulnerability": {
+    "summary": "OpenEXR DWAA/DWAB 解码中，攻击者声明的 rle_raw_size 过小（如 8 字节）时，alpha 重建循环按 y*xsize 与 rle_raw_size/2 寻址读取 td->rle_raw_data，读越界至堆元数据区（CVE-2025-59731，上游 0d9c003d 修复）。",
+    "verification_level": "重建库级运行实证（ASan heap-buffer-overflow READ，exr.c:1165 dwa_uncompress）",
+    "runtime_status": "reproduced_rebuilt_library"
+  },
+  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_evidence": {
+    "archived": true,
+    "attempted": true,
+    "result": "TRIGGERED",
+    "evidence": "tools/harness/repro/ffmpeg/evidence/exr_dwa_rle_raw_oob_{control,trigger}.log",
+    "build": "build_all_cases.sh 重建（exr 解码器纳入本次构建；ASan；宿主原生 glibc 口径，同 iamf/rscc/ty 先例）",
+    "observed": "trigger（rle_raw_size=8, 64x40）ASan heap-buffer-overflow READ of size 1 at exr.c:1165 in dwa_uncompress（ai0[x] 越过 8+padding 分配）；control（rle_raw_size=4096）解码 64x40 帧正常 run_exit=0。",
+    "conclusion": "缺陷在重建库上被 ASan 定点观测；对照组合法输入同路径正常——缺陷形态成立（层级：重建库，非 OH 发布二进制）。"
+  },
+  "trigger_conditions": "OpenEXR DWAA/DWAB 压缩扫描线块：4 通道 HALF（B/G/R/A）；dwa 头 rle_raw_size=8（畸形小值）且 rle_csize/rle_usize>0（rle 分支激活）；zlib 流解压与 rle() 写满成立后，alpha 循环按 y*xsize（最大 2047）读 8 字节缓冲 → 越界读。",
+  "attack_path": "媒体管线经 ffmpeg 解析攻击者可影响的 OpenEXR 文件（AV_CODEC_ID_EXR）；控制权要求：媒体解析管线处理外部文件/流（如图片预览、附件解码）。影响为越界读（信息泄露/崩溃），CNA 评级 MEDIUM 6.9（CVSS4.0）。",
+  "fix_recommendation": "回移上游 0d9c003d（patch.diff 已按树内行号重排，git apply --check 通过）：have_rle 标志替代 rle_raw_data 非空判定、rle_raw_size>INT_MAX 拒绝、2LL*xsize*ysize>rle_raw_size 拒绝。",
+  "reproduction_commands": "wsl: FFSRC=/home/beichen/wt_rt/ffsrc bash tools/harness/repro/ffmpeg/run_case.sh cases/ffmpeg_exr_dwa_rle_raw_oob/poc.c trigger|control（trigger ASan 报告 exr.c:1165；control run_exit=0）",
+  "evidence_locations": [
+    "third_party/ffmpeg/libavcodec/exr.c:1008（rle_raw_size = AV_RL64(src+56)，输入可控）",
+    "third_party/ffmpeg/libavcodec/exr.c:1085-1105（rle 分支无 2*xsize*ysize 校验）",
+    "third_party/ffmpeg/libavcodec/exr.c:1157-1168（alpha 循环越界读点）",
+    "tools/harness/repro/ffmpeg/evidence/exr_dwa_rle_raw_oob_{control,trigger}.log"
+  ],
+  "controls": [
+    "control：rle_raw_size=4096（=2*xsize*ysize 合法值）同路径解码正常（64x40 帧 run_exit=0）——差异仅来自畸形 rle_raw_size 声明"
+  ],
+  "notes": "与 CVE-2025-59732（同函数维度越界写）、CVE-2025-59733（混合 pixel type）同文件同函数族，上游一次披露三联；本案为其中 RLE raw 缓冲读越界一支。证据层级：重建库（build_all_cases.sh 新增 exr 解码器构建，2026-12-17）。",
+  "branch_evidence": {
+    "master": {
+      "verdict": "affected",
+      "source_commit": "工作树检出（b30801e3，gitcode master 同源）",
+      "reference": "exr.c sha256 12710c1dd96ae…（与本地核验树一致）；修复特征 have_rle / 2LL*td->xsize / Too big rle_raw_size 0 命中；ASan 重建库复现（exr.c:1165）",
+      "tier": "reproduced"
+    },
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-4.1-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78177B sha256:b7d0a5206116（独立旧版源）；dwa_uncompress 在位（rle_raw_size/2 形态 L1168 在位）、无任何修复特征 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.1/v6.0 同哈希）；dwa_uncompress 在位、rle_raw_size/2 形态 L1169 在位、无修复特征 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.1.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.0/v6.0 同哈希）；同上形态在位 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-6.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.0/v5.1 同哈希）；同上形态在位 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-7.0-Release",
+      "reference": "2026-12-17 实证：raw.gitcode raw libavcodec/exr.c 78361B sha256:12710c1dd96a（与 master 逐字节一致）；rle_raw_size/2 形态 L1162 在位、无修复特征 → affected",
+      "tier": "branch_src"
+    }
+  },
+  "status": "reproduced_rebuilt_library"
+}

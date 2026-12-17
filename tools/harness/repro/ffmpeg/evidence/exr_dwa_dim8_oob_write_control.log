@@ -1,0 +1,6 @@
+[exr @ 0x519000000580] line order: 0.
+case=exr59732_control file=/tmp/exr59732_control.exr written (395 bytes)
+case=exr59732_control send_packet=0
+case=exr59732_control decoded frame 64x40 fmt=177
+case=exr59732_control done
+run_exit=0

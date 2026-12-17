@@ -1,0 +1,95 @@
+{
+  "schema": "case-specific-validation-0.2",
+  "id": "ffmpeg-exr-dwa-mixed-pixel-type",
+  "case_id": "ffmpeg_exr_dwa_mixed_pixel_type",
+  "component": "third_party/ffmpeg",
+  "cve_reference": "CVE-2025-59733",
+  "cwe_candidate": "CWE-787",
+  "severity": "High",
+  "cvss_vector": "CVSS:4.0/AV:A/AC:H/AT:N/PR:N/UI:P/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N",
+  "cvss_score": 8.0,
+  "severity_rationale": "DWA 混合 pixel type 时重建寻址与分配不一致 → 堆越界写（SUSE/redhat 评 High；CNA Google）",
+  "discovery_method": "kb 版本比对候选（GAP_TRIAGE_20261211 ffmpeg 命中 5 条之一）+ 函数级核验（mixed pixel type 校验缺失）+ 运行级 PoC 复现（2026-12-17）",
+  "new_discovery": false,
+  "confirmed_vulnerability": false,
+  "public_upstream": {
+    "fix_commit": "https://github.com/FFmpeg/FFmpeg/commit/0469d68acb52081ca8385b844b9650398242be0f",
+    "fix_date": "2025-08-09",
+    "fix_subject": "avcodec/exr: Check for pixel type consistency in DWA (Fixes: BIGSLEEP-436511754)",
+    "cna": "Google LLC",
+    "found_by": "Google Big Sleep"
+  },
+  "oh_source": {
+    "repo": "https://gitcode.com/openharmony/third_party_ffmpeg",
+    "baseline": "FFmpeg 7.1.1",
+    "l4_evidence": "树内 exr.c decode_header 仅对映射 R/G/B/Y/A/Z/W 的通道做同深度检查（'RGB channels not of the same depth'），未映射通道（如 'D'）只累加 current_channel_offset 不检查 pixel_type；decode_frame 无 DWA 混合类型拒绝（'mixed pixel type DWA' 树内 0 命中，2026-12-17 实测）"
+  },
+  "vulnerability": {
+    "summary": "OpenEXR DWA 解码隐含假设所有通道同 pixel type 且 4 通道为 B/G/R/A。附加未映射名通道声明 HALF（2 字节）而主色为 UINT（4 字节）时，decode_block 按 current_channel_offset（各通道字节和）分配，dwa_uncompress 按 nb_channels×4 字节浮点寻址写——写入量超出分配 → 堆越界写（CVE-2025-59733，上游 0469d68ac 修复）。",
+    "verification_level": "重建库级运行实证（ASan heap-buffer-overflow WRITE，exr.c:966 convert ← dwa_uncompress）",
+    "runtime_status": "reproduced_rebuilt_library"
+  },
+  "runtime_status": "reproduced_rebuilt_library",
+  "runtime_evidence": {
+    "archived": true,
+    "attempted": true,
+    "result": "TRIGGERED",
+    "evidence": "tools/harness/repro/ffmpeg/evidence/exr_dwa_mixed_pixel_type_{control,trigger}.log",
+    "build": "build_all_cases.sh 重建（exr 解码器；ASan；宿主原生 glibc 口径）",
+    "observed": "trigger（B/G/R/A=UINT + 附加 'D'=HALF，64x40 几何全对齐排除 59732 干扰）ASan heap-buffer-overflow WRITE at exr.c:966 in convert；control（B/G/R/A 全 HALF）解码正常 run_exit=0。",
+    "conclusion": "混合 pixel type 触发、全同型对照正常——分配/寻址不一致形态成立（层级：重建库）。"
+  },
+  "trigger_conditions": "OpenEXR DWAA/DWAB 扫描线块：B/G/R/A 主色 UINT（或 FLOAT）+ 附加未映射名通道（如 'D'/'depth'）HALF；RGB 同深度检查只覆盖映射通道，附加通道绕过；dwa 重建按 nb×4 寻址超过 current_channel_offset 分配。",
+  "attack_path": "媒体管线经 ffmpeg 解析攻击者可影响的 OpenEXR 文件；chlist 声明混合类型即触发堆越界写（redhat 评 High）。",
+  "fix_recommendation": "回移上游 0469d68ac（patch.diff 已按树内行号重排，git apply --check 通过）：decode_frame 对 DWA 压缩校验全部 channel->pixel_type == s->pixel_type，混合返回 AVERROR_PATCHWELCOME。",
+  "reproduction_commands": "wsl: FFSRC=/home/beichen/wt_rt/ffsrc bash tools/harness/repro/ffmpeg/run_case.sh cases/ffmpeg_exr_dwa_mixed_pixel_type/poc.c trigger|control（trigger ASan exr.c:966；control run_exit=0）",
+  "evidence_locations": [
+    "third_party/ffmpeg/libavcodec/exr.c:1727-1738（同深度检查仅对 channel_index>=0）",
+    "third_party/ffmpeg/libavcodec/exr.c:1126-1135（dwa 按 nb_channels×4 寻址）",
+    "third_party/ffmpeg/libavcodec/exr.c:1242/1267（channel_line_size 按 current_channel_offset 分配）",
+    "tools/harness/repro/ffmpeg/evidence/exr_dwa_mixed_pixel_type_{control,trigger}.log"
+  ],
+  "controls": [
+    "control：B/G/R/A 全 HALF（同深度合法组合）64x40 解码正常——差异仅来自混合 pixel type"
+  ],
+  "notes": "59731/59732/59733 三联的第三支。注意 CVE 原文描述的『4 通道即 B/G/R/A 假设另一半』（B/G/R 错位槽位）上游以 0469d68ac + 后续 patchwork 讨论（未合入 7.1.2）处理；本案证据聚焦 pixel-type 混合这一已修复分支。证据层级：重建库（2026-12-17）。",
+  "branch_evidence": {
+    "master": {
+      "verdict": "affected",
+      "source_commit": "工作树检出（b30801e3，gitcode master 同源）",
+      "reference": "exr.c sha256 12710c1dd96a…；无 mixed pixel type DWA 校验（grep 0 命中）；ASan 重建库复现（exr.c:966 convert）",
+      "tier": "reproduced"
+    },
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-4.1-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78177B sha256:b7d0a5206116；无 mixed 校验、同深度检查仅覆盖映射通道 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e；同上 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.1.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e（与 v5.0/v6.0 同哈希）→ affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-6.0-Release",
+      "reference": "2026-12-17 实证：gitee raw libavcodec/exr.c 78792B sha256:8db7514b028e → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-7.0-Release",
+      "reference": "2026-12-17 实证：raw.gitcode raw libavcodec/exr.c 78361B sha256:12710c1dd96a（与 master 逐字节一致）；无 mixed 校验 → affected",
+      "tier": "branch_src"
+    }
+  },
+  "status": "reproduced_rebuilt_library"
+}

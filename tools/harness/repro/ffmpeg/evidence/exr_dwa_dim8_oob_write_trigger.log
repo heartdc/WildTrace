@@ -1,0 +1,58 @@
+[exr @ 0x519000000580] line order: 0.
+=================================================================
+==677==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x52600000589c at pc 0x5f168e68a4f8 bp 0x7fff68441730 sp 0x7fff68441720
+WRITE of size 4 at 0x52600000589c thread T0
+    #0 0x5f168e68a4f7 in convert libavcodec/exr.c:966
+    #1 0x5f168e68a4f7 in dwa_uncompress libavcodec/exr.c:1141
+    #2 0x5f168e68a4f7 in decode_block libavcodec/exr.c:1341
+    #3 0x5f168e64976f in avcodec_default_execute2 libavcodec/avcodec.c:91
+    #4 0x5f168e681192 in decode_frame libavcodec/exr.c:2204
+    #5 0x5f168e6642f4 in decode_simple_internal libavcodec/decode.c:442
+    #6 0x5f168e6642f4 in decode_simple_receive_frame libavcodec/decode.c:612
+    #7 0x5f168e6642f4 in ff_decode_receive_frame_internal libavcodec/decode.c:648
+    #8 0x5f168e665524 in decode_receive_frame_internal libavcodec/decode.c:665
+    #9 0x5f168e665d49 in avcodec_send_packet libavcodec/decode.c:752
+    #10 0x5f168e64893e in main ../../../../../cases/ffmpeg_exr_dwa_dim8_oob_write/poc.c:258
+    #11 0x704fb9e2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #12 0x704fb9e2a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #13 0x5f168e647384 in _start (/home/beichen/wt_rt/ffrun/poc_trigger+0x86384) (BuildId: 612ddf67b7535e5ba453148da0aa885e1e96bafe)
+
+0x52600000589c is located 27 bytes after 10113-byte region [0x526000003100,0x526000005881)
+allocated by thread T0 here:
+    #0 0x704fba2fcf1d in posix_memalign ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:145
+    #1 0x5f168e6f254c in av_malloc libavutil/mem.c:107
+
+SUMMARY: AddressSanitizer: heap-buffer-overflow libavcodec/exr.c:966 in convert
+Shadow bytes around the buggy address:
+  0x526000005600: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x526000005680: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x526000005700: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x526000005780: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x526000005800: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+=>0x526000005880: 01 fa fa[fa]fa fa fa fa fa fa fa fa fa fa fa fa
+  0x526000005900: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x526000005980: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x526000005a00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x526000005a80: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+  0x526000005b00: fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa fa
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==677==ABORTING
+run_exit=1
