@@ -91,7 +91,7 @@ python -m unittest tests.test_impact_matrix tests.test_impact_contract tests.tes
   实为文件在位而 `QueryEntity` 符号 0 命中；404 不能直接当"未引入"。同类记录已逐格补树清单。
 - `ffmpeg_lcldec_zlib_tail_disclosure` 的 v4.1 单块路径长度校验反而更严，但 `FLAG_MULTITHREAD`
   （flags 取自 extradata，攻击者可控）路径不校验 `2×outlen==decomp_size`，同根形态在位。
-- 五类证据是**工程化分类，不是严格全序**；`reproduced` 只表示"案例在验证基线取得过运行证据"，
+- 五级证据是**工程化分类，不是严格全序**；`reproduced` 只表示"案例在验证基线取得过运行证据"，
   与"当前分支判决"是两个维度（master 已修复 10 格仍属 reproduced）。
 - 142 条去重 ≠ 误报；P8 的 379 与四轮 88 是规则修正后不再报告，不是已确认误报；
   全库精确率/召回率尚未测量，任何地方不得写"准确率提升"。
