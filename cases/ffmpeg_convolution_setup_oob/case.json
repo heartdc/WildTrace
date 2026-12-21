@@ -1,0 +1,98 @@
+{
+  "schema": "case-specific-validation-0.2",
+  "id": "ffmpeg-convolution-setup-oob",
+  "case_id": "ffmpeg_convolution_setup_oob",
+  "component": "third_party/ffmpeg",
+  "cve_reference": "CVE-2026-90815",
+  "cwe_candidate": "CWE-125",
+  "severity": "Low",
+  "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N",
+  "cvss_score": 5.3,
+  "severity_rationale": "小帧时 convolution 族滤镜 setup 边界镜像计算产生负偏移越界读（SUSE 评 low 5.3；GitHub advisory low）",
+  "discovery_method": "kb 版本比对候选（GAP_TRIAGE_20261211 ffmpeg 命中 5 条之末）+ 函数级核验（avpriv_mirror 与 left/right 裁剪双修复特征均缺失，2026-12-21）",
+  "new_discovery": false,
+  "confirmed_vulnerability": false,
+  "public_upstream": {
+    "fix_commit": "https://code.ffmpeg.org/FFmpeg/FFmpeg/commit/8970658472d1cb62d663ece0b6cacf4a1f465da3",
+    "fix_commit_backport": "https://code.ffmpeg.org/FFmpeg/FFmpeg/commit/eca698e916f3a3b9e8f1e308dd7b9c94465ca5af, https://code.ffmpeg.org/FFmpeg/FFmpeg/commit/c484631634b7abc1a74d1adfa2eef00012e92253",
+    "fix_date": "2026-02-24",
+    "fix_subject": "avfilter/vf_convolution: Handle corner cases with small frames / Use avpriv_mirror (Fixes: #YWH-PGM40646-35)",
+    "issue": "https://code.ffmpeg.org/FFmpeg/FFmpeg/issues/21487",
+    "found_by": "jpraveenrao"
+  },
+  "oh_source": {
+    "repo": "https://gitcode.com/openharmony/third_party_ffmpeg",
+    "baseline": "FFmpeg 7.1.1",
+    "l4_evidence": "树内 libavfilter/convolution.h setup_3x3（L68-80）与 vf_convolution.c filter_slice（L616-641）均为修复前形态：avpriv_mirror 0 命中（两文件合计）、left=FFMIN(radius,sizew) 裁剪 0 命中；FFABS+fold 镜像在 w/h 小于核尺寸时产生 2*w-1-xoff 负值（如 w=1、i%3=2 时 =-1）→ c[i]=src+负偏移越界读；param_init 无宽/高≥核尺寸守卫。同族 setup_5x5/7x7/row/column 同形态（上游 c4846316 一并修）。"
+  },
+  "vulnerability": {
+    "summary": "FFmpeg convolution 族滤镜（convolution/sobel/prewitt/roberts/scharr 等）处理宽/高小于卷积核尺寸的小帧时，setup_3x3 等函数的边界镜像计算（xoff >= w ? 2*w-1-xoff）产生负偏移，c[i] = src + 负偏移 → 越界读（CVE-2026-90815，上游 eca698e9/c4846316 修复）。",
+    "verification_level": "源码级确认（三侧对照：上游修复 diff 与树内逐行比对；运行级路径已梳理未执行——产品滤镜集合不含 convolution 族，重建验证增量有限，如实申报 source_verified）",
+    "runtime_status": "source_verified"
+  },
+  "runtime_status": "source_verified",
+  "runtime_evidence": {
+    "archived": false,
+    "attempted": false,
+    "result": "NOT_RUN",
+    "evidence": "无运行日志（source_verified 口径）",
+    "build": "—",
+    "observed": "—",
+    "reason": "convolution 族滤镜不在 OH 产品滤镜集合（ohos_config.sh 仅 enable crop,transpose,vflip,hflip；产品 libohosffmpeg.z.so 的 ff_vf_* 注册实测恰为这 4 个），产品可达性未建立；运行级复现路径（buffersrc 小帧 + convolution 滤镜 ASan 构建）已写入 poc.c 注释备查。",
+    "conclusion": "缺陷形态在源码中成立（修复前形态逐行在位）；运行级证据未取得，证据层级为源码级。"
+  },
+  "trigger_conditions": "输入帧宽/高小于卷积核尺寸（如 2x2 帧的 chroma 平面 w=1，经任何走 setup_3x3 的 convolution 族滤镜）；setup 的边界镜像计算 2*w-1-xoff 产生负偏移 → src+负偏移越界读；filter_slice 的 sizew-2*radius 亦可为负。",
+  "attack_path": "应用侧经 libavfilter filtergraph 对小尺寸帧应用 convolution/sobel 类滤镜。OH 产品滤镜集合（crop/transpose/vflip/hflip）不含该族，产品内不可达；仅自定义构建或第三方直接使用 libavfilter 时可达。影响为越界读。",
+  "fix_recommendation": "回移上游 eca698e9+c4846316（patch.diff 已按树内行号合并重排，git apply --check 通过）：filter_slice 补 left/right FFMIN/FFMAX 裁剪；五个 setup 函数改用 avpriv_mirror。",
+  "reproduction_commands": "源码级三侧对照（运行级路径见 poc.c 注释：重建构建加 --enable-filter=convolution 后以 buffersrc 推 2x2 YUV 帧经 sobel/convolution，ASan 观测 setup_3x3 越界读）。",
+  "evidence_locations": [
+    "third_party/ffmpeg/libavfilter/convolution.h:68-80（setup_3x3 FFABS+fold 负偏移形态）",
+    "third_party/ffmpeg/libavfilter/vf_convolution.c:616-641（filter_slice radius 未裁剪 + sizew-2*radius）",
+    "third_party/ffmpeg/libavfilter/vf_convolution.c:517-575（setup_5x5/7x7/row/column 同族形态）"
+  ],
+  "controls": [],
+  "limitations": [
+    "源码级验证：未构造运行级 ASan 证据（产品滤镜集合不含 convolution 族，重建验证增量有限）；",
+    "触发形态（负偏移量）由源码推演，未在目标代码上观测。"
+  ],
+  "notes": "GAP_TRIAGE_20261211 剩余候选核验收官条目。上游该 CVE 由同一 issue（YWH-PGM40646-35）的两个修复提交构成（filter_slice 裁剪 + avpriv_mirror），回移需两者同时。产品 so 的 'OpenEXR image' 字符串来自 codec_desc.c 描述表，不代表对应解码器/滤镜在产品构建内（本轮核验顺带澄清该口径，适用于既有 ffmpeg 案例的产品可达性表述）。证据层级：源码级（source_verified）。",
+  "branch_evidence": {
+    "master": {
+      "verdict": "affected",
+      "source_commit": "工作树检出（b30801e3，gitcode master 同源）",
+      "reference": "vf_convolution.c sha256 2212d9ebce43…（与 v7.0 同哈希）；avpriv_mirror / left=FFMIN 0 命中、FFABS+fold 形态在位 → affected（源码级）",
+      "tier": "source"
+    },
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-4.1-Release",
+      "reference": "2026-12-21 实证：gitee raw libavfilter/vf_convolution.c 37953B sha256:77a004798ecd（独立旧版）；FFABS+fold 形态在位（xoff>=w? 4 处）、无 avpriv_mirror → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.0-Release",
+      "reference": "2026-12-21 实证：gitee raw 同文件 40085B sha256:a974ca79ce15（与 v5.1/v6.0 同哈希）；同形态 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.1.0-Release",
+      "reference": "2026-12-21 实证：gitee raw 同文件 sha256:a974ca79ce15（与 v5.0/v6.0 同哈希）→ affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-6.0-Release",
+      "reference": "2026-12-21 实证：gitee raw 同文件 sha256:a974ca79ce15 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-7.0-Release",
+      "reference": "2026-12-21 实证：raw.gitcode raw 同文件 37627B sha256:2212d9ebce43（与 master 逐字节一致）；L715 setup_3x3 引用、L630 sizew-2*radius 在位 → affected",
+      "tier": "branch_src"
+    }
+  },
+  "status": "source_verified"
+}
