@@ -13,6 +13,7 @@
 | asset_group_ids_overflow | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | audio_usb_mixer_buildunitctl_null_deref | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | avsession_cj_array_negsize | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
+| bt_service_dereg_server_observer_null_deref | — | ● | ● | ● | ◐ | ● | ◐ | ◐ | ● | ● | ● | — | 17/20 |
 | bundle_cj_ffi_null_cstr | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ○ | ● | — | 11/20 |
 | bundle_cj_zip_null_errptr | — | ● | ● | ◐ | ○ | ● | ◐ | ◐ | ● | ● | ● | — | 15/20 |
 | bundle_ndk_resourceinfo_int_overflow | — | ● | ● | ○ | ○ | ● | ○ | ◐ | ● | ● | ● | — | 13/20 |
@@ -77,18 +78,18 @@
 
 | 字段 | ●实质 | ◐降级 | ○占位 | —不适用 |
 |---|---|---|---|---|
-| 源码片段 | 1 | 24 | 40 | 0 |
-| 攻击路径 | 21 | 37 | 7 | 0 |
-| PoC用法 | 1 | 58 | 6 | 0 |
-| 补丁 | 63 | 0 | 2 | 0 |
-| 模块定位 | 0 | 65 | 0 | 0 |
-| 真库复现 | 3 | 1 | 0 | 61 |
-| CVE | 21 | 0 | 0 | 44 |
-| 漏洞描述 | 65 | 0 | 0 | 0 |
-| 触发条件 | 65 | 0 | 0 | 0 |
-| PoC代码 | 65 | 0 | 0 | 0 |
-| 修复建议 | 65 | 0 | 0 | 0 |
-| 版本判定 | 65 | 0 | 0 | 0 |
+| 源码片段 | 1 | 25 | 40 | 0 |
+| 攻击路径 | 22 | 37 | 7 | 0 |
+| PoC用法 | 1 | 59 | 6 | 0 |
+| 补丁 | 64 | 0 | 2 | 0 |
+| 模块定位 | 0 | 66 | 0 | 0 |
+| 真库复现 | 3 | 1 | 0 | 62 |
+| CVE | 21 | 0 | 0 | 45 |
+| 漏洞描述 | 66 | 0 | 0 | 0 |
+| 触发条件 | 66 | 0 | 0 | 0 |
+| PoC代码 | 66 | 0 | 0 | 0 |
+| 修复建议 | 66 | 0 | 0 | 0 |
+| 版本判定 | 66 | 0 | 0 | 0 |
 
 ## 逐案降级/占位明细
 
@@ -125,6 +126,11 @@
 ### avsession_cj_array_negsize
 - 攻击路径: 回退到 candidate.entry_point
 - 源码片段: 裸指针(未捆绑源码树)
+- 模块定位: 缺省回退component尾段
+- 版本判定: 6实/0unknown
+
+### bt_service_dereg_server_observer_null_deref
+- 源码片段: 指针+证据引文,未嵌码
 - 模块定位: 缺省回退component尾段
 - 版本判定: 6实/0unknown
 
@@ -473,20 +479,20 @@
 
 > 其中 schema 标签、状态枚举（`verified`、`case-specific-validation-0.2`）、组件名/仓 URL、基线日期属正常复用，非文案问题；真正的模板文案见 PoC 用法字段。
 
-- [65案] affected
-- [51案] reproduced
+- [66案] affected
+- [52案] reproduced
 - [47案] REPRODUCED
 - [44案] wildtrace-candidate-case-0.2
-- [42案] not_affected
-- [28案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
-- [25案] OpenHarmony-4.1-Release
-- [25案] OpenHarmony-5.0-Release
-- [25案] OpenHarmony-5.1.0-Release
-- [25案] OpenHarmony-6.0-Release
-- [25案] OpenHarmony-7.0-Release
-- [21案] reproduced_real_library
-- [21案] branch_src
-- [20案] case-specific-validation-0.2
+- [43案] not_affected
+- [29案] CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H
+- [26案] OpenHarmony-4.1-Release
+- [26案] OpenHarmony-5.0-Release
+- [26案] OpenHarmony-5.1.0-Release
+- [26案] OpenHarmony-6.0-Release
+- [26案] OpenHarmony-7.0-Release
+- [22案] reproduced_real_library
+- [22案] branch_src
+- [21案] case-specific-validation-0.2
 - [17案] reproduced_equivalent
 - [16案] third_party/ffmpeg
 - [16案] https://gitcode.com/openharmony/third_party_ffmpeg
@@ -509,6 +515,7 @@
 - [6案] build_all_cases.sh 宿主原生 ASan 重建
 - [6案] 缺陷形态在源码中存在，但未能取得运行级证据，证据层级下调为源码级。
 - [6案] 08b939bce6fc57bc449a89f3b01ac3c5767e466f
+- [5案] TRIGGERED
 - [5案] foundation/bundlemanager/bundle_framework
 - [5案] 446a506197945a3c574ac48557c5f03bbda835f7
 - [5案] d88b1550841c6530ecb39da4a3cf327434e598ad
@@ -528,7 +535,6 @@
 - [4案] 2026-09-21
 - [4案] 2026-09-28
 - [4案] 工作树检出（b30801e3，gitcode master 同源）
-- [4案] TRIGGERED
 - [4案] CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:N/I:L/A:H
 - [4案] foundation/distributeddatamgr/udmf
 - [4案] 770f34338d05550e8ef7d23590c52cdbfcc506cc

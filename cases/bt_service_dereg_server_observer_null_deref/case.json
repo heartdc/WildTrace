@@ -1,0 +1,100 @@
+{
+  "schema": "case-specific-validation-0.2",
+  "id": "bt-service-dereg-server-observer-null-deref",
+  "case_id": "bt_service_dereg_server_observer_null_deref",
+  "component": "foundation/communication/bluetooth_service",
+  "cve_reference": null,
+  "cwe_candidate": "CWE-476",
+  "severity": "High",
+  "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+  "cvss_score": 5.5,
+  "severity_rationale": "任意应用经 SAMGR 取蓝牙 socket SA 代理发送省略 observer 远端对象的 DEREGISTER_SERVER_OBSERVER Parcel（无权限要求），系统服务进程 SIGSEGV——应用可达的系统服务崩溃（与已提交 OHSA26-092953990 IPC 案、hiappevent 工单同族）",
+  "discovery_method": "OPEN_CANDIDATES_LEDGER #19 候选（2026-10-17 人工源审 + 真库 PoC exit 139）；本轮（2026-12-21）分支核验修正判定矩阵：master/v7.0 键名正确且无判空 → 当前可达；v4.1-v6.0 存在键名手误 → 不可达",
+  "new_discovery": true,
+  "confirmed_vulnerability": false,
+  "public_upstream": {
+    "fix_commit": "未提交上游（无修复提交）",
+    "fix_date": null,
+    "fix_subject": "建议补丁（本案 patch.diff，双版本形态）：Inner 补 observer 判空 + Server 侧补判空；gitee 旧 map 形态另需键名修正",
+    "cna": null
+  },
+  "oh_source": {
+    "repo": "https://gitcode.com/openharmony/communication_bluetooth_service",
+    "baseline": "工作树检出 @2e9e230（gitcode master 同源）",
+    "l4_evidence": "服务链三段：bluetooth_socket_stub.cpp L38 memberFuncMap_ 以 STUB_FUNC(DEREGISTER_SERVER_OBSERVER, DeregisterServerObserverInner, nullptr) 注册（权限项 nullptr=无权限要求，对照 CONNECT/LISTEN 均要求 USE_BLUETOOTH+ACCESS_BLUETOOTH）；L121-127 DeregisterServerObserverInner 对 iface_cast(data.ReadRemoteObject()) 无判空即转发（对照同文件 RegisterClientObserverInner L145 有 CHECK_AND_RETURN_LOG_RET 判空，构成修复模式对照）；bluetooth_socket_server.cpp L52-55 DeregisterServerObserver 内 observer->AsObject() 解引用空指针。攻击链：正确 token + 省略 observer 的 Parcel → ReadRemoteObject 返回 null → 服务端 SIGSEGV"
+  },
+  "vulnerability": {
+    "summary": "bluetooth_service 系统进程的 socket 服务端 DEREGISTER_SERVER_OBSERVER 分发链存在无权限要求的空指针解引用：stub 层对 parcel 中的 observer 远端对象不做判空即转发，server 层直接解引用 AsObject()。任意可达蓝牙 socket SA 的应用可造成系统服务进程 SIGSEGV（新识别的安全缺陷候选，未经外部确认）。",
+    "verification_level": "真库级运行实证（官方完整树构建的 libbluetooth_server.z.so，PoC 以攻击者形态 Parcel 驱动真实 BluetoothSocketServer::OnRemoteRequest，exit 139，崩溃帧符号化 bluetooth_socket_server.cpp:54:51）",
+    "runtime_status": "reproduced_real_library"
+  },
+  "runtime_status": "reproduced_real_library",
+  "runtime_evidence": {
+    "archived": true,
+    "attempted": true,
+    "result": "TRIGGERED",
+    "evidence": "tools/harness/repro/bt_service/evidence/{run,gdb,build}.log",
+    "build": "官方完整树 ninja 产物（libbluetooth_server.z.so 零源码改动，x86_64_virt）；PoC 编译复用官方 bluetooth_socket_server.o 的 clang 参数与 musl sysroot",
+    "observed": "exit 139（SIGSEGV）；FAULT_PC 符号化：OHOS::Bluetooth::BluetoothSocketServer::DeregisterServerObserver(...) @ bluetooth_socket_server.cpp:54:51（非虚拟 thunk 同址）；崩溃 PC 落在真实 libbluetooth_server.z.so 段内（mapped-segment 归因，非 PoC 自身段）。",
+    "conclusion": "系统服务进程内空指针解引用被真库级复现（同 ipc/hiappevent 已提交工单的验证配方）。"
+  },
+  "trigger_conditions": "应用取得蓝牙 socket SA 代理（SAMGR 可达）；发送 DEREGISTER_SERVER_OBSERVER（code=2）请求：Parcel 携带正确接口 token（ohos.ipc.IBluetoothSocket）、省略 observer 远端对象。无权限要求（stub 权限项 nullptr），对照 CONNECT/LISTEN 均要求双权限。",
+  "attack_path": "任意应用 → SAMGR 取 BluetoothSocket SA 代理 → SendRequest(DEREGISTER_SERVER_OBSERVER, 正确 token + 无 observer 对象) → 权限检查通过（nullptr） → iface_cast(null) → DeregisterServerObserver → observer->AsObject() SIGSEGV → 蓝牙系统服务进程崩溃（拒绝服务）。服务端 DEREGISTER_CLIENT_OBSERVER 分发实现为空操作（stub 直接回 BT_NO_ERROR 不读 Parcel），故仅 Server 侧这一条可走。",
+  "fix_recommendation": "回移双守卫（patch.diff 对 master/v7.0 形态 git apply --check 通过）：DeregisterServerObserverInner 补 CHECK_AND_RETURN_LOG_RET(observer != nullptr, ERR_INVALID_VALUE)（参照同文件 RegisterClientObserverInner 模式）；BluetoothSocketServer::DeregisterServerObserver 补 CHECK_AND_RETURN_LOG 判空。另建议对 v4.1-v6.0 回移键名修正（DEREGISTER_SERVER_OBSERVER 二次赋值改 DEREGISTER_CLIENT_OBSERVER，见 D:/cve_data/gitee_master_dereg_server_observer_null_fix.diff）。",
+  "reproduction_commands": "wsl: cd tools/validation_cases && bash run_bt_dereg.sh /home/beichen/oh /home/beichen/oh/out/x86_64_virt <evidence_dir>（一键：编译官方参数 PoC → 真库 OnRemoteRequest → gdb 捕获 → llvm-symbolizer 归因；2026-12-21 复跑 run_exit=139）",
+  "evidence_locations": [
+    "foundation/communication/bluetooth_service/services/bluetooth/ipc/src/bluetooth_socket_stub.cpp:38（无权限注册）",
+    "foundation/communication/bluetooth_service/services/bluetooth/ipc/src/bluetooth_socket_stub.cpp:121-127（Inner 无判空转发）",
+    "foundation/communication/bluetooth_service/services/bluetooth/server/src/bluetooth_socket_server.cpp:52-55（AsObject() 解引用点）",
+    "tools/harness/repro/bt_service/evidence/（复跑全套）",
+    "tools/validation_cases/{run_bt_dereg.sh, bt_server_dereg_null.cpp}（一键复现入口）"
+  ],
+  "controls": [
+    "对照模式：同请求携带合法 observer 远端对象时 RegisterClientObserverInner 路径判空正常返回（同文件 L145 修复模式对照）；空操作键 DEREGISTER_CLIENT_OBSERVER（stub 直接回 BT_NO_ERROR）构成不可触发对照"
+  ],
+  "limitations": [
+    "新识别安全缺陷候选（未经外部确认，无 CVE/工单受理）；",
+    "PoC 以进程内直连 OnRemoteRequest 驱动（官方树构建产物 + 官方编译参数），非经 SAMGR 跨进程全链路——攻击链中 SAMGR 取代理段为既有架构事实，未逐跳复现；",
+    "真库为 x86_64_virt 构建口径（非目标设备 arch）。"
+  ],
+  "notes": "OPEN_CANDIDATES_LEDGER #19 的判定修正落地成案：台账 2026-10-17 记『键名手误疑似掩盖 master 入口』——本轮分支核验证实手误仅存在于 v4.1-v6.0 旧式 map（二次赋值 DEREGISTER_SERVER_OBSERVER），master/v7.0 已重构为 STUB_FUNC 正确映射且 Inner 无判空 → 缺陷在 master/v7.0 当前可达（真库复现佐证）。台账遗留事项随本案关闭。与 ipc_cj_array_null_validation（OHSA26-092953990）、hiappevent_ffi_watcher_null_filter 同族（应用可达的系统服务 SIGSEGV）。",
+  "branch_evidence": {
+    "master": {
+      "verdict": "affected",
+      "source_commit": "工作树检出 @2e9e230（gitcode master）",
+      "reference": "bluetooth_socket_stub.cpp sha256 c65d20d1…（与 v7.0 同哈希）；STUB_FUNC map 键名正确（DEREGISTER_SERVER_OBSERVER→DeregisterServerObserverInner）+ Inner 无判空 + 权限 nullptr；真库复现 run_exit=139（bluetooth_socket_server.cpp:54:51）",
+      "tier": "reproduced"
+    },
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "OpenHarmony-4.1-Release",
+      "reference": "2026-12-21 实证：gitee raw bluetooth_socket_stub.cpp 5703B sha256:01fca986e6c2（与 v5.0 同哈希）；旧式 map 构造函数中 DEREGISTER_SERVER_OBSERVER 被二次赋值为 DeregisterClientObserverInner（键名手误）→ IPC 入口实际分发到空操作实现，DeregisterServerObserverInner 不可达 → 缺陷入口被掩盖（上游修复键名后即恢复可达，双守卫补丁含键名修正在 gitee 形态 diff 中对 4.1 文件 apply 通过）",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "OpenHarmony-5.0-Release",
+      "reference": "2026-12-21 实证：gitee raw 同文件 sha256:01fca986e6c2（与 v4.1 同哈希）；同键名手误 → 不可达",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "not_affected",
+      "source_commit": "OpenHarmony-5.1.0-Release",
+      "reference": "2026-12-21 实证：gitee raw 同文件 6031B sha256:9e3637d3a6bc；旧式 map 同键名手误（L36 二次赋值）→ 不可达",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "not_affected",
+      "source_commit": "OpenHarmony-6.0-Release",
+      "reference": "2026-12-21 实证：gitee raw 同文件 6064B sha256:e75fd80f3139；旧式 map 同键名手误 → 不可达",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-7.0-Release",
+      "reference": "2026-12-21 实证：raw.gitcode raw 同文件 6119B sha256:c65d20d1（与 master 逐字节一致）；STUB_FUNC 键名正确 + Inner 无判空（L121-127）+ 权限 nullptr → 当前可达（未运行验证，源码级/分支级判定）",
+      "tier": "branch_src"
+    }
+  },
+  "status": "reproduced_real_library"
+}

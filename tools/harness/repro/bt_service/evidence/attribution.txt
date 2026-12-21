@@ -1,0 +1,10 @@
+FAULT_PC=0x7ffff573369c
+mapped-segment: 0x7ffff5703000-0x7ffff57ac000 object=/home/beichen/oh/out/x86_64_virt/communication/bluetooth_service/libbluetooth_server.z.so
+lib=/home/beichen/oh/out/x86_64_virt/communication/bluetooth_service/libbluetooth_server.z.so base=0x7ffff5680000 vaddr_offset=0xb369c
+symbolized (unstripped libbluetooth_server.z.so):
+OHOS::Bluetooth::BluetoothSocketServer::DeregisterServerObserver(OHOS::sptr<OHOS::Bluetooth::IBluetoothServerSocketObserver> const&)
+/home/beichen/oh/out/x86_64_virt/../../foundation/communication/bluetooth_service/services/bluetooth/server/src/bluetooth_socket_server.cpp:54:51
+non-virtual thunk to OHOS::Bluetooth::BluetoothSocketServer::DeregisterServerObserver(OHOS::sptr<OHOS::Bluetooth::IBluetoothServerSocketObserver> const&)
+/home/beichen/oh/out/x86_64_virt/../../foundation/communication/bluetooth_service/services/bluetooth/server/src/bluetooth_socket_server.cpp:0:0
+
+
