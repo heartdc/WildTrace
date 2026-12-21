@@ -127,9 +127,20 @@ def classify_outlet(case_dir: Path, kb_records: dict) -> tuple[dict, dict]:
 
     rlr = ((raw.get("validation_evidence") or {}).get("real_library_reproduction")
            if isinstance(raw.get("validation_evidence"), dict) else None)
-    f["真库复现"] = SUBSTANTIVE if rlr else NA
-    if rlr and not rlr.get("evidence_zip_sha256"):
+    rt = raw.get("runtime_evidence") if isinstance(raw.get("runtime_evidence"), dict) else None
+    real_lib_case = (raw.get("status") == "reproduced_real_library") or bool(rlr)
+    if not real_lib_case:
+        f["真库复现"] = NA
+    elif rlr and rlr.get("evidence_zip_sha256"):
+        f["真库复现"] = SUBSTANTIVE
+    elif rlr:
         f["真库复现"], notes["真库复现"] = DEGRADED, "缺evidence zip sha256"
+    else:
+        f["真库复现"], notes["真库复现"] = DEGRADED, (
+            "真库运行记录存于 runtime_evidence（archived=%s），"
+            "无 validation_evidence.real_library_reproduction 结构化块与证据包 sha256"
+            % bool((rt or {}).get("archived"))
+        )
 
     return f, notes
 
