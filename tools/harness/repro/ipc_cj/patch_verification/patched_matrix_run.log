@@ -1,0 +1,28 @@
+[1/2] 编译客户端
+clang-15: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/cases/ipc_cj_array_null_validation/poc.c:19:9: warning: '_GNU_SOURCE' macro redefined [-Wmacro-redefined]
+#define _GNU_SOURCE
+        ^
+<built-in>:411:9: note: previous definition is here
+#define _GNU_SOURCE 1
+        ^
+1 warning generated.
+[2/2] 运行
+case=0 name=null_len0_control start
+case=0 create_id=1
+case=0 calling write_array data=0 len=0
+case=0 name=null_len0_control done write_error=0
+case=1 name=null_len1_candidate start
+case=1 create_id=2
+case=1 calling write_array data=0 len=1
+case=1 name=null_len1_candidate done write_error=1900009
+case=2 name=null_len64_variant start
+case=2 create_id=3
+case=2 calling write_array data=0 len=64
+case=2 name=null_len64_variant done write_error=1900009
+case=3 name=valid_len1_postcontrol start
+case=3 create_id=4
+case=3 calling write_array data=0x7ffe3467c147 len=1
+case=3 name=valid_len1_postcontrol done write_error=0
+malformed_matrix=completed_no_crash
+run_exit=0

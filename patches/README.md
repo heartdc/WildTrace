@@ -51,7 +51,7 @@
 | `image_stride_oob_read` | `cases/image_stride_oob_read/patch.diff` | `foundation/multimedia/image_framework/frameworks/innerkitsimpl/converter/src/image_format_convert.cpp` | （OpenHarmony 源码根） | 1 |  |
 | `insight_intent_query_type_null_deref` | `cases/insight_intent_query_type_null_deref/patch.diff` | `foundation/ability/ability_runtime/services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp` | （OpenHarmony 源码根） | 1 |  |
 | `installd_copydir_dest_symlink` | `cases/installd_copydir_dest_symlink/patch.diff` | `foundation/bundlemanager/bundle_framework/services/bundlemgr/src/installd/installd_operator.cpp` | （OpenHarmony 源码根） | 1 |  |
-| `ipc_cj_array_null_validation` | `cases/ipc_cj_array_null_validation/patch.diff` | `foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp` | （OpenHarmony 源码根） | 1 |  |
+| `ipc_cj_array_null_validation` | `cases/ipc_cj_array_null_validation/patch.diff` | `foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp` | （OpenHarmony 源码根） | 1 | 2026-12-21 已完成隔离构建与四组输入回归验证（证据见 tools/harness/repro/ipc_cj/patch_verification/） |
 | `ipc_cj_write_array_len_overflow` | `cases/ipc_cj_write_array_len_overflow/patch.diff` | `foundation/communication/ipc/interfaces/innerkits/cj/src/message_sequence_impl.cpp` | （OpenHarmony 源码根） | 5 |  |
 | `kv_ffi_array_validation` | `cases/kv_ffi_array_validation/patch.diff` | `foundation/distributeddatamgr/kv_store/frameworks/cj/src/distributed_kv_store_impl.cpp` | （OpenHarmony 源码根） | 1 |  |
 | `netmanager_ext_networkslice_missing_authz` | — | — | — | — | 无补丁文件 |

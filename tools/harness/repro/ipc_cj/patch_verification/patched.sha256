@@ -1,0 +1,3 @@
+6208bdbf84b8ce3f147bc1b93bab3a61ed8b976926dbf53ebfea22191b3eccc4  libcj_ipc_ffi.patched.z.so
+97af1d1342fe0958c285aeef3173fdd88c349617846b7fbe1ea80a79204019a0  libcj_ipc_ffi.patched.unstripped.z.so
+06099abf864831010d53532699199d92278bf78ca94cc24b0a395d78d5b3b40e  message_sequence_impl.cpp (patched, build copy)

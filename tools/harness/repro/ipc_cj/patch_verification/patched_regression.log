@@ -1,0 +1,13 @@
+clang-15: warning: treating 'c' input as 'c++' when in C++ mode, this behavior is deprecated [-Wdeprecated]
+/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/ipc_cj/valid_roundtrip.c:11:9: warning: '_GNU_SOURCE' macro redefined [-Wmacro-redefined]
+#define _GNU_SOURCE
+        ^
+<built-in>:411:9: note: previous definition is here
+#define _GNU_SOURCE 1
+        ^
+1 warning generated.
+valid_write len=5 write_error=0
+valid_readback len=5 read_error=0 content_match=1
+null_len0_control write_error=0
+regression_valid_array=PASS
+run_exit=0

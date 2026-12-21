@@ -66,7 +66,7 @@
     "l4_evidence": "L4 链路（L4_TIER_A/B + REAL_BUILD_PROBE_20260925）：FFI 导出入口 FfiOHOSIPCWriteByteArray(const CJByteArray* array) 直传 CArray 指针，无 head/size 校验；调用链进入 IPC 序列化前对 array->head 解引用遍历（head==NULL 即空指针解引用）。真库级证实（2026-09-28）：隔离构建 libcj_ipc_ffi.z.so 正常导出符号路径下，len=0/空数组输入触发 SIGSEGV（run.exit=139，崩溃帧归属 libcj_ipc_ffi.z.so）；正常字节对照组通过。基础运行库带补丁、非完整产品服务环境（隔离构建口径红线三条如实声明）。"
   },
   "fix_recommendation": "建议 WriteByteArray 的 CJ FFI 入口对（数组指针, 长度）组合校验：length>0 时数组指针判空并返回参数校验错误码，与同文件其他 FFI 转换的既有检查口径对齐（真库级 SIGSEGV 证据：工单 OHSA26-092953990）。",
-  "reproduction_commands": "真库运行级：libcj_ipc_ffi.z.so 隔离构建 x86_64（IPC HEAD edc6f3ab，CJ 绑定与原仓 diff -qr 一致）dlopen 驱动 ipc_null_bytearray.c：对照（data=NULL len=0）→ write_error=0 正常返回；候选（data=NULL len=1）→ 立即 SIGSEGV（run.exit=139）；两次 ASLR gdb 复现 rip 落库内 file_offset 0x218c4（2026-10-21 复算；早期隔离构建记录为 0x1ed9b）。记录 docs/analysis/IPC_KV_REAL_LIBRARY_VALIDATION_20260928.md（PR #65）。",
+  "reproduction_commands": "真库运行级：libcj_ipc_ffi.z.so 隔离构建 x86_64（IPC HEAD edc6f3ab，CJ 绑定与原仓 diff -qr 一致）dlopen 驱动 ipc_null_bytearray.c：对照（data=NULL len=0）→ write_error=0 正常返回；候选（data=NULL len=1）→ 立即 SIGSEGV（run.exit=139）；两次 ASLR gdb 复现 rip 落库内 file_offset 0x218c4（2026-10-21 复算；早期隔离构建记录为 0x1ed9b）。记录 docs/analysis/IPC_KV_REAL_LIBRARY_VALIDATION_20260928.md（PR #65）。 补丁验证（2026-12-21）：在构建工作区临时应用 patch.diff 后重建 libcj_ipc_ffi.z.so，四组输入无崩溃（case1/2 返回 1900009），合法数组写入读回回归 PASS，导出符号 114 项一致，证据见 tools/harness/repro/ipc_cj/patch_verification/。",
   "branch_evidence": {
     "master": {
       "verdict": "affected",
@@ -125,5 +125,24 @@
   ],
   "trigger_conditions": "通过 CJ FFI 导出入口 FfiOHOSIPCWriteByteArray 传入 data=NULL、len=1 的字节数组（ByteArray head 允许为空），CJ_WriteByteArray 循环对 data[i] 解引用；len=0 或有效 data 为对照不崩，len>0 且 data=NULL 在真库上 SIGSEGV。",
   "function_module": "foundation/communication/ipc/interfaces/innerkits/cj · src",
-  "attack_path": "foundation/communication/ipc/interfaces/innerkits/cj/src/ipc_ffi.cpp:365-381"
+  "attack_path": "foundation/communication/ipc/interfaces/innerkits/cj/src/ipc_ffi.cpp:365-381",
+  "patch_verification": {
+    "date": "2026-12-21",
+    "patch": "cases/ipc_cj_array_null_validation/patch.diff",
+    "environment": "out/x86_64_virt（x86_64_virt 配置；clang 15.0.4 工具链；与 2026-09-28 验证基线相同构建目录）",
+    "baseline_source_sha256": "f5fbd7c5c8ce2c2e75389d9a5d7feb6292f8a60470da0d7a243ef6c3248d3e47",
+    "patched_source_sha256": "06099abf864831010d53532699199d92278bf78ca94cc24b0a395d78d5b3b40e",
+    "baseline_lib_sha256": "9a05f54e00667603199e0012e877158f0c31747f481339f00094ec0bf0a39f82",
+    "patched_lib_sha256": "6208bdbf84b8ce3f147bc1b93bab3a61ed8b976926dbf53ebfea22191b3eccc4",
+    "baseline_unstripped_sha256": "d9b418f7dbe0a169072fd3ed6d6f760cd64cc6e3466aed3047ff6a7d589383c7",
+    "patched_unstripped_sha256": "97af1d1342fe0958c285aeef3173fdd88c349617846b7fbe1ea80a79204019a0",
+    "baseline_matrix_result": "case0 write_error=0；case1（data=NULL,len=1）SIGSEGV，run_exit=139，四组矩阵在 case1 中止",
+    "patched_matrix_result": "case0 write_error=0；case1/case2（data=NULL,len=1/64）write_error=1900009（WRITE_DATA_TO_MESSAGE_SEQUENCE_ERROR）无崩溃；case3（valid,len=1）write_error=0；malformed_matrix=completed_no_crash，run_exit=0",
+    "valid_array_regression": "valid_roundtrip：5 字节合法数组写入并读回一致（write_error=0、read_error=0、content_match=1）；len=0/data=NULL 对照 write_error=0；基线重建库与补丁库均 PASS",
+    "exports_check": "nm -D --defined-only 导出符号名单 114/114 一致（无新增、无缺失；部分符号地址因新增分支平移 16 字节）",
+    "source_restore": "构建工作区临时应用 patch.diff；验证后源文件已还原为基线（sha256 一致），并重建基线库用于对照",
+    "result": "patched_build_verified",
+    "scope": "团队内部隔离构建验证（自定义 x86_64_virt 配置；无完整产品服务）；补丁尚未获上游采纳或官方确认，不改变 confirmed_vulnerability=false 与工单状态",
+    "evidence": "tools/harness/repro/ipc_cj/patch_verification/"
+  }
 }
