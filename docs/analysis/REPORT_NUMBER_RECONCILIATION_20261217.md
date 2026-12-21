@@ -257,7 +257,7 @@ CVE-2025-59731/59732/59733，重建库 ASan 复现，分支证据五列 branch_s
 | 受影响五级 | 37/13/72/137/0 | 40/13/87/137/0 |
 | 实证级/分支级 | 50 / 209 | 53 / 224 |
 | 主干外推差异 | 95/360=26.39%；95/300=31.67% | 95/378=25.13%；95/315=30.16%（95 不变：新案全分支 affected） |
-| 证据审计 | 720 格：●560 ◐53 ○7 —100（实质率 90%） | 756 格：●590 ◐56 ○7 —103（实质率 90.35%）；剩余 63 格 = PoC 用法 62 + 补丁 1 |
+| 证据审计 | 720 格：●560 ◐53 ○7 —100（实质率 90%） | 756 格：●590 ◐73 ○7 —86（实质率 88.06%；2026-12-21 修正真库复现适用口径：适用 21 格=4 完整+17 部分完整）；剩余 80 格 = PoC 用法 62 + 补丁 1 + 真库复现 17 |
 | 补丁 | 59/60 | 62/63（patches/ 镜像同步补齐 4 份：bundle_cj 建议补丁 + 3 EXR；README 索引重建） |
 
-校验：`verify_evidence.py` 全部一致；`evidence_quality_audit.py` 63 案/756 格/实质率 90%；`tests.test_impact_matrix / test_impact_contract / test_report_robustness` 44 项通过。
+校验：`verify_evidence.py` 全部一致；`evidence_quality_audit.py` 63 案/756 格/适用 670 格/实质率 88.06%（2026-12-21 真库复现口径修正后；见 `EVIDENCE_QUALITY_MATRIX_2026-12-21.md`）；`tests.test_impact_matrix / test_impact_contract / test_report_robustness` 44 项通过。
