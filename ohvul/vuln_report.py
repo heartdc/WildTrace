@@ -179,10 +179,15 @@ def read_case(case_dir: Path, kb_records: dict | None = None) -> dict:
             if match:
                 source_file, source_lines = match.groups()
     poc_path = case_dir / "poc.c"
+    if not poc_path.exists():
+        alt = case_dir / "poc"
+        if alt.exists():
+            poc_path = alt
     drivers = {'hiappevent_ffi_watcher_null_filter': 'hiappevent_null_watcher.c',
                'ipc_cj_array_null_validation': 'ipc_null_bytearray.c',
                'kv_ffi_array_validation': 'kv_null_entry.c',
-               'udmf_ffi_setproperties_null_tag': 'udmf_null_tag.c'}
+               'udmf_ffi_setproperties_null_tag': 'udmf_null_tag.c',
+               'bt_service_dereg_server_observer_null_deref': 'bt_server_dereg_null.cpp'}
     if not poc_path.exists() and case_dir.name in drivers:
         poc_path = case_dir.parent.parent / 'tools' / 'validation_cases' / drivers[case_dir.name]
     poc_code = ""
@@ -356,7 +361,7 @@ def generate_report(cases_dir: Path, output: Path, kb_path=None, force: bool = F
         elif isinstance(cwe, dict):
             cwe = "—"
         comp = record.get("component") or "—"
-        has_poc = "✅" if (cd / "poc.c").exists() else "源级"
+        has_poc = "✅" if any((cd / n).exists() for n in ("poc.c", "poc.cpp", "poc")) else "源级"
         new_disc = "新发现" if record.get("confirmed_vulnerability") else "缺口回验"
         header += (f"| {i} | {_md_cell(cd.name)} | {_md_cell(cve)} | {_md_cell(cwe)} "
                    f"| {_md_cell(comp)} | {new_disc} | {has_poc} |\n")

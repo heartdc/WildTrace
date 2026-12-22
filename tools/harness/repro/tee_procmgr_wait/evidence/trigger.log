@@ -1,32 +1,32 @@
 [run] handle_wait(pid=42, child=0x511000000180, child->state=3, child->exitstatus=9)
 =================================================================
-==625==ERROR: AddressSanitizer: heap-use-after-free on address 0x5110000001a8 at pc 0x5b921609fce5 bp 0x7ffdf64e3ad0 sp 0x7ffdf64e3ac0
+==3383==ERROR: AddressSanitizer: heap-use-after-free on address 0x5110000001a8 at pc 0x55d2acdc7ce5 bp 0x7ffc4b308020 sp 0x7ffc4b308010
 READ of size 4 at 0x5110000001a8 thread T0
-    #0 0x5b921609fce4 in wt_pthread_mutex_unlock /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/tee_procmgr_wait/shim.h:164
-    #1 0x5b921609fce4 in handle_wait /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/tee_procmgr_wait/extracted.inc:57
-    #2 0x5b921609fce4 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/tee_procmgr_wait/harness.c:69
-    #3 0x7143aee2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #4 0x7143aee2a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #5 0x5b921609f364 in _start (/home/beichen/wt_rt/tee_procmgr_wait/repro+0x2364) (BuildId: 1568e0e3d80c80d0039f17b25c610e8eeaf967c1)
+    #0 0x55d2acdc7ce4 in wt_pthread_mutex_unlock /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/tee_procmgr_wait/shim.h:164
+    #1 0x55d2acdc7ce4 in handle_wait /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/tee_procmgr_wait/extracted.inc:57
+    #2 0x55d2acdc7ce4 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/tee_procmgr_wait/harness.c:69
+    #3 0x74ad1c62a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #4 0x74ad1c62a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #5 0x55d2acdc7364 in _start (/home/beichen/wt_rt/tee_procmgr_wait/repro+0x2364) (BuildId: 6955b53a8ee202cb4f10e13913dc7e5a98e53b39)
 
 0x5110000001a8 is located 40 bytes inside of 240-byte region [0x511000000180,0x511000000270)
 freed by thread T0 here:
-    #0 0x7143af2fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52
-    #1 0x5b921609fc2f in handle_wait /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/tee_procmgr_wait/extracted.inc:55
-    #2 0x5b921609fc2f in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/tee_procmgr_wait/harness.c:69
-    #3 0x7143aee2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #4 0x7143aee2a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #5 0x5b921609f364 in _start (/home/beichen/wt_rt/tee_procmgr_wait/repro+0x2364) (BuildId: 1568e0e3d80c80d0039f17b25c610e8eeaf967c1)
+    #0 0x74ad1cafc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52
+    #1 0x55d2acdc7c2f in handle_wait /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/tee_procmgr_wait/extracted.inc:55
+    #2 0x55d2acdc7c2f in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/tee_procmgr_wait/harness.c:69
+    #3 0x74ad1c62a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #4 0x74ad1c62a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #5 0x55d2acdc7364 in _start (/home/beichen/wt_rt/tee_procmgr_wait/repro+0x2364) (BuildId: 6955b53a8ee202cb4f10e13913dc7e5a98e53b39)
 
 previously allocated by thread T0 here:
-    #0 0x7143af2fd340 in calloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:77
-    #1 0x5b921609f441 in make_node /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/tee_procmgr_wait/harness.c:36
-    #2 0x5b921609f688 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/tee_procmgr_wait/harness.c:54
-    #3 0x7143aee2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #4 0x7143aee2a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #5 0x5b921609f364 in _start (/home/beichen/wt_rt/tee_procmgr_wait/repro+0x2364) (BuildId: 1568e0e3d80c80d0039f17b25c610e8eeaf967c1)
+    #0 0x74ad1cafd340 in calloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:77
+    #1 0x55d2acdc7441 in make_node /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/tee_procmgr_wait/harness.c:36
+    #2 0x55d2acdc7688 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/tee_procmgr_wait/harness.c:54
+    #3 0x74ad1c62a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #4 0x74ad1c62a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #5 0x55d2acdc7364 in _start (/home/beichen/wt_rt/tee_procmgr_wait/repro+0x2364) (BuildId: 6955b53a8ee202cb4f10e13913dc7e5a98e53b39)
 
-SUMMARY: AddressSanitizer: heap-use-after-free /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/tee_procmgr_wait/shim.h:164 in wt_pthread_mutex_unlock
+SUMMARY: AddressSanitizer: heap-use-after-free /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/tee_procmgr_wait/shim.h:164 in wt_pthread_mutex_unlock
 Shadow bytes around the buggy address:
   0x510fffffff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
   0x510fffffff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -58,5 +58,5 @@ Shadow byte legend (one shadow byte represents 8 application bytes):
   ASan internal:           fe
   Left alloca redzone:     ca
   Right alloca redzone:    cb
-==625==ABORTING
+==3383==ABORTING
 trigger_exit=1

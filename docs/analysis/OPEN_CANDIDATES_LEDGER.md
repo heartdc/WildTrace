@@ -111,3 +111,19 @@ bluetooth_socket_server.cpp:52-55  socketObserverList_->RemoveObserver(
       `DeregisterClientObserverInner`（疑似 `DEREGISTER_CLIENT_OBSERVER` 键名手误），
       IPC 入口被意外掩盖——缺陷仍在，入口待上游修复键名后即恢复可达。报障版本：
       官方树 2e9e230（分发链完整）。gitcode master raw 不可达（返回门户页），待人工复核。
+
+### 2026-12-21 关闭追记（成案 + 判定修正）
+
+- **键名手误的归属修正**：逐分支核验（gitee/gitcode raw，六文件 sha256 固化）
+  确认——手误只存在于 **v4.1/v5.0/v5.1/v6.0** 的旧式 `memberFuncMap_[...] = &`
+  构造函数写法（`DEREGISTER_SERVER_OBSERVER` 二次赋值 → 入口被空操作实现掩盖，
+  该四分支 not_affected）；**master 与 v7.0 已重构为 STUB_FUNC 常量初始化 map，
+  键名正确**（哈希 c65d20d1 两端一致）——缺陷入口**当前可达**，与 2026-10-17
+  真库 PoC（exit 139）一致。当时「gitcode master raw 不可达」的复核空缺由本轮
+  raw.gitcode 实测补齐。
+- **成案**：`cases/bt_service_dereg_server_observer_null_deref/`（真库级
+  reproduced_real_library；2026-12-21 复跑 `run_bt_dereg.sh` 再获 exit 139，
+  崩溃帧符号化 `bluetooth_socket_server.cpp:54:51` 不变；证据全 14 项归档
+  `tools/harness/repro/bt_service/evidence/`）。#19 至此闭环：候选 → 真库
+  PoC → 分支影响矩阵 → 修复补丁（master 形态 apply 通过；v4.1-v6.0 形态
+  含键名修正的补丁在 D:/cve_data 归档）。

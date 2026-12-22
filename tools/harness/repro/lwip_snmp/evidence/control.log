@@ -1,0 +1,2 @@
+case=lwip8836_control auth_tlv_len=12 dec_raw_ret=0 write_count=12 field_len=12
+case=lwip8836_control done (no overflow, writes==12 expected)

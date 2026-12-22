@@ -1,30 +1,30 @@
 [run] trigger assetAccessGroups=600 groupIds.capacity=512
 =================================================================
-==639==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x525000004900 at pc 0x5612c430888a bp 0x7ffe40385690 sp 0x7ffe40385680
+==950==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x525000004900 at pc 0x5fc02a69688a bp 0x7ffc1426c2c0 sp 0x7ffc1426c2b0
 READ of size 4 at 0x525000004900 thread T0
-    #0 0x5612c4308889 in ProcessGroupIds(OHOS::AppExecFwk::AssetGroupInfo&, MutAssetBlobArrayChangeable*) /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/asset_group_ids_overflow/extracted.inc:10
-    #1 0x5612c4308f74 in run_case /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/asset_group_ids_overflow/harness.cpp:62
-    #2 0x5612c43094ae in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/asset_group_ids_overflow/harness.cpp:82
-    #3 0x7591e7e2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #4 0x7591e7e2a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #5 0x5612c43085e4 in _start (/home/beichen/wt_rt/asset_group_ids_overflow/repro+0x25e4) (BuildId: 38b86231d4bce47f577c7ed5ff22bec36daa437b)
+    #0 0x5fc02a696889 in ProcessGroupIds(OHOS::AppExecFwk::AssetGroupInfo&, MutAssetBlobArrayChangeable*) /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/asset_group_ids_overflow/extracted.inc:10
+    #1 0x5fc02a696f74 in run_case /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/asset_group_ids_overflow/harness.cpp:62
+    #2 0x5fc02a6974ae in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/asset_group_ids_overflow/harness.cpp:82
+    #3 0x7766d6e2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #4 0x7766d6e2a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #5 0x5fc02a6965e4 in _start (/home/beichen/wt_rt/asset_group_ids_overflow/repro+0x25e4) (BuildId: f7bccd7b80ff5ddf95a19231e28ecd1c16dfe4cd)
 
 0x525000004900 is located 0 bytes after 8192-byte region [0x525000002900,0x525000004900)
 allocated by thread T0 here:
-    #0 0x7591e86fe548 in operator new(unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:95
-    #1 0x5612c430d8bf in std::__new_allocator<Asset_Blob>::allocate(unsigned long, void const*) /usr/include/c++/13/bits/new_allocator.h:151
-    #2 0x5612c430c3a4 in std::allocator_traits<std::allocator<Asset_Blob> >::allocate(std::allocator<Asset_Blob>&, unsigned long) /usr/include/c++/13/bits/alloc_traits.h:482
-    #3 0x5612c430c3a4 in std::_Vector_base<Asset_Blob, std::allocator<Asset_Blob> >::_M_allocate(unsigned long) /usr/include/c++/13/bits/stl_vector.h:381
-    #4 0x5612c430b7a8 in std::vector<Asset_Blob, std::allocator<Asset_Blob> >::_M_default_append(unsigned long) /usr/include/c++/13/bits/vector.tcc:663
-    #5 0x5612c430a9ba in std::vector<Asset_Blob, std::allocator<Asset_Blob> >::resize(unsigned long) /usr/include/c++/13/bits/stl_vector.h:1016
-    #6 0x5612c4309828 in Fixture::Fixture() /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/asset_group_ids_overflow/harness.cpp:40
-    #7 0x5612c4308da7 in run_case /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/asset_group_ids_overflow/harness.cpp:56
-    #8 0x5612c43094ae in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/asset_group_ids_overflow/harness.cpp:82
-    #9 0x7591e7e2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #10 0x7591e7e2a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #11 0x5612c43085e4 in _start (/home/beichen/wt_rt/asset_group_ids_overflow/repro+0x25e4) (BuildId: 38b86231d4bce47f577c7ed5ff22bec36daa437b)
+    #0 0x7766d76fe548 in operator new(unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:95
+    #1 0x5fc02a69b8bf in std::__new_allocator<Asset_Blob>::allocate(unsigned long, void const*) /usr/include/c++/13/bits/new_allocator.h:151
+    #2 0x5fc02a69a3a4 in std::allocator_traits<std::allocator<Asset_Blob> >::allocate(std::allocator<Asset_Blob>&, unsigned long) /usr/include/c++/13/bits/alloc_traits.h:482
+    #3 0x5fc02a69a3a4 in std::_Vector_base<Asset_Blob, std::allocator<Asset_Blob> >::_M_allocate(unsigned long) /usr/include/c++/13/bits/stl_vector.h:381
+    #4 0x5fc02a6997a8 in std::vector<Asset_Blob, std::allocator<Asset_Blob> >::_M_default_append(unsigned long) /usr/include/c++/13/bits/vector.tcc:663
+    #5 0x5fc02a6989ba in std::vector<Asset_Blob, std::allocator<Asset_Blob> >::resize(unsigned long) /usr/include/c++/13/bits/stl_vector.h:1016
+    #6 0x5fc02a697828 in Fixture::Fixture() /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/asset_group_ids_overflow/harness.cpp:40
+    #7 0x5fc02a696da7 in run_case /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/asset_group_ids_overflow/harness.cpp:56
+    #8 0x5fc02a6974ae in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/asset_group_ids_overflow/harness.cpp:82
+    #9 0x7766d6e2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #10 0x7766d6e2a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #11 0x5fc02a6965e4 in _start (/home/beichen/wt_rt/asset_group_ids_overflow/repro+0x25e4) (BuildId: f7bccd7b80ff5ddf95a19231e28ecd1c16dfe4cd)
 
-SUMMARY: AddressSanitizer: heap-buffer-overflow /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/asset_group_ids_overflow/extracted.inc:10 in ProcessGroupIds(OHOS::AppExecFwk::AssetGroupInfo&, MutAssetBlobArrayChangeable*)
+SUMMARY: AddressSanitizer: heap-buffer-overflow /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/asset_group_ids_overflow/extracted.inc:10 in ProcessGroupIds(OHOS::AppExecFwk::AssetGroupInfo&, MutAssetBlobArrayChangeable*)
 Shadow bytes around the buggy address:
   0x525000004680: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
   0x525000004700: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -56,5 +56,5 @@ Shadow byte legend (one shadow byte represents 8 application bytes):
   ASan internal:           fe
   Left alloca redzone:     ca
   Right alloca redzone:    cb
-==639==ABORTING
+==950==ABORTING
 trigger_exit=1

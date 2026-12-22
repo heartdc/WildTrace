@@ -1,0 +1,99 @@
+{
+  "schema": "case-specific-validation-0.2",
+  "id": "lwip-snmp-auth-param-stack-overflow",
+  "case_id": "lwip_snmp_auth_param_stack_overflow",
+  "component": "third_party/lwip",
+  "cve_reference": "CVE-2026-8836",
+  "cwe_candidate": "CWE-121",
+  "severity": "Critical",
+  "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+  "cvss_score": 9.8,
+  "severity_rationale": "SNMPv3 USM 报文 msgAuthenticationParameters 长度未校验，远程可触发栈缓冲区溢出写（CNA vuldb 评 9.8；SUSE/Ubuntu 评 High/Critical）",
+  "discovery_method": "kb 版本比对候选（GAP_TRIAGE_20261211 lwIP 命中 1 条）+ 函数级核验（断言被注释 + dec_raw 上限误用 tlv.value_len）+ 等价运行 PoC 复现（2026-12-17）",
+  "new_discovery": false,
+  "confirmed_vulnerability": false,
+  "public_upstream": {
+    "fix_commit": "https://github.com/lwip-tcpip/lwip/commit/0c957ec03054eb6c8205e9c9d1d05d90ada3898c",
+    "fix_date": "2026-05-13",
+    "fix_subject": "snmpv3: fix handling packets with invalid msgAuthenticationParameters length",
+    "cna": "未知（vuldb 提交，两报告合并处理）"
+  },
+  "oh_source": {
+    "repo": "https://gitcode.com/openharmony/third_party_lwip",
+    "baseline": "lwIP 2.2.1",
+    "l4_evidence": "树内 src/apps/snmp/snmp_msg.c snmp_parse_inbound_frame L948-951：IF_PARSE_ASSERT(tlv.value_len <= SNMP_V3_MAX_AUTH_PARAM_LENGTH) 被注释；snmp_asn1_dec_raw(..., buf_max_len=tlv.value_len) 用攻击者 TLV 长度当目标上限，dec_raw 内建 len>buf_max_len 守卫恒不触发；写入目标 msg_authentication_parameters[12]（snmp_msg.h:120），request 为 snmp_receive 栈局部（L289）。上游 0c957ec0 两行修复的缺口形态在位（2026-12-17 实测）"
+  },
+  "vulnerability": {
+    "summary": "lwIP SNMPv3 USM 处理中，snmp_parse_inbound_frame 对 msgAuthenticationParameters 的 TLV 长度既不校验（断言被注释）又将该长度直接传给 snmp_asn1_dec_raw 作为目标缓冲上限，攻击者声明超长（如 64 字节）即可向 12 字节栈数组越界写（CVE-2026-8836，上游 0c957ec0 修复）。",
+    "verification_level": "等价运行级（形态级 harness：复用树内 dec_tlv/dec_raw/pbuf_stream 原语，pbuf 以内存桩替代；ASan 栈越界写观测）；产品可达性未建立（见 limitations）",
+    "runtime_status": "reproduced_equivalent"
+  },
+  "runtime_status": "reproduced_equivalent",
+  "runtime_evidence": {
+    "archived": true,
+    "attempted": true,
+    "result": "TRIGGERED",
+    "evidence": "tools/harness/repro/lwip_snmp/evidence/{control,trigger}.log",
+    "build": "宿主 cc -fsanitize=address 等价编译（cases/lwip_snmp_auth_param_stack_overflow/poc.c，单文件自包含）",
+    "observed": "trigger（auth TLV=64B）ASan stack-buffer-overflow WRITE（栈帧链 dec_raw←parse_auth_params←main，request 为栈局部与 snmp_receive 同构）；control（TLV=12B）write_count=12 在界内 run_exit=0。",
+    "conclusion": "缺陷本体（dec_raw 上限误用 + 断言缺失）在等价 harness 上被 ASan 定点观测；对照组合法长度正常。"
+  },
+  "trigger_conditions": "启用 LWIP_SNMP_V3 的 lwIP SNMP 代理收到 SNMPv3 报文，securityParameters 序列内 msgAuthenticationParameters OCTET STRING 长度 > 12（如 64）；解析进入 snmp_parse_inbound_frame 即触发（认证/加密层在解析之后才校验）。",
+  "attack_path": "远程网络可达的 SNMP 端口（UDP 161）发送畸形 SNMPv3 报文即可触发栈溢出写。**产品可达性未建立**：SNMP 应用文件（SNMPFILES，含 snmp_msg.c）在 OpenHarmony 当前树内无任何构建消费者（kernel liteos_a/m 的 lwip 构建只编译 LWIPNOAPPSFILES，全树 grep SNMPFILES 仅 lwip.gni 自身），LWIP_SNMP_V3 默认 0；该缺陷为 vendor 源码在位 + 产品编译范围之外，如实申报。",
+  "fix_recommendation": "回移上游 0c957ec0（patch.diff 对树内 lwip 仓库 git apply --check 通过）：恢复 IF_PARSE_ASSERT(tlv.value_len <= SNMP_V3_MAX_AUTH_PARAM_LENGTH) 并将 dec_raw 的 buf_max_len 改传 SNMP_V3_MAX_AUTH_PARAM_LENGTH。",
+  "reproduction_commands": "wsl: cc -std=c11 -O1 -g -fsanitize=address cases/lwip_snmp_auth_param_stack_overflow/poc.c -o /tmp/poc && /tmp/poc trigger|control（trigger ASan stack-buffer-overflow；control write_count=12）",
+  "evidence_locations": [
+    "third_party/lwip/src/apps/snmp/snmp_msg.c:948-951（断言注释 + dec_raw 误传上限）",
+    "third_party/lwip/src/apps/snmp/snmp_asn1.c:589-606（dec_raw 的 len>buf_max_len 守卫被绕过原理）",
+    "third_party/lwip/src/apps/snmp/snmp_msg.h:120（msg_authentication_parameters[12] 声明）",
+    "tools/harness/repro/lwip_snmp/evidence/{control,trigger}.log"
+  ],
+  "controls": [
+    "control：msgAuthenticationParameters TLV 长度=12（合法 auth param 长度），dec_raw 写 12 字节在界内"
+  ],
+  "limitations": [
+    "等价 harness 未编译完整 lwIP 协议栈（pbuf 为内存桩），运行级结论为形态级等价、非完整栈复现；",
+    "产品构建不编译 SNMP 应用（SNMPFILES 零消费者、LWIP_SNMP_V3 默认 0），OpenHarmony 产品内不可达性如实声明；",
+    "CVE 上游评 Critical（CVSS 3.1 9.8）以『若启用 SNMPv3 的 lwIP 部署』为前提。"
+  ],
+  "notes": "GAP_TRIAGE_20261211 剩余候选核验成果之一。lwip 2.2.1 与上游受影响区间（up to 2.2.1）精确命中；本树 lwip 用于轻量内核（liteos_a/m）网络栈，SNMP 应用未纳入构建。证据层级：等价 ASan（reproduced_equivalent）。",
+  "branch_evidence": {
+    "master": {
+      "verdict": "affected",
+      "source_commit": "工作树检出（83886e5，gitcode master 同源）",
+      "reference": "snmp_msg.c sha256 41b1581f17f7（与 v6.0/v7.0 同哈希）；断言被注释 + tlv.value_len 上限在位（L948-951）；等价 ASan 复现",
+      "tier": "reproduced"
+    },
+    "OpenHarmony-v4.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-4.1-Release",
+      "reference": "2026-12-17 实证：gitee raw src/apps/snmp/snmp_msg.c 76763B sha256:78a7ea5ff4ac（与 v5.0/v5.1 同哈希）；L924 断言被注释、L926 dec_raw 传 tlv.value_len → 形态在位",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.0-Release",
+      "reference": "2026-12-17 实证：gitee raw 同文件 sha256:78a7ea5ff4ac（与 v4.1/v5.1 同哈希）；同形态 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v5.1-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-5.1.0-Release",
+      "reference": "2026-12-17 实证：gitee raw 同文件 sha256:78a7ea5ff4ac；同形态 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v6.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-6.0-Release",
+      "reference": "2026-12-17 实证：gitee raw 同文件 77718B sha256:41b1581f17f7（与 master/v7.0 同哈希）；L949-951 同形态 → affected",
+      "tier": "branch_src"
+    },
+    "OpenHarmony-v7.0-Release": {
+      "verdict": "affected",
+      "source_commit": "OpenHarmony-7.0-Release",
+      "reference": "2026-12-17 实证：raw.gitcode raw 同文件 77718B sha256:41b1581f17f7（与 master 逐字节一致）→ affected",
+      "tier": "branch_src"
+    }
+  },
+  "status": "reproduced_equivalent"
+}

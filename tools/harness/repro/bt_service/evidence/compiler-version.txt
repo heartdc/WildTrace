@@ -1,0 +1,4 @@
+OHOS (dev) clang version 15.0.4 (llvm-project 02fbe8daf56b9704358bc2e7bea9da79938a7abf)
+Target: x86_64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /home/beichen/oh/prebuilts/clang/ohos/linux-x86_64/llvm/bin

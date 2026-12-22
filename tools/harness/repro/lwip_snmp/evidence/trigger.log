@@ -1,0 +1,60 @@
+=================================================================
+==756==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7e377cc000b0 at pc 0x583e51f65551 bp 0x7fff310da5b0 sp 0x7fff310da5a0
+WRITE of size 1 at 0x7e377cc000b0 thread T0
+    #0 0x583e51f65550 in memcpy /usr/include/x86_64-linux-gnu/bits/string_fortified.h:29
+    #1 0x583e51f65550 in pbuf_copy_partial_stub cases/lwip_snmp_auth_param_stack_overflow/poc.c:101
+    #2 0x583e51f65550 in snmp_pbuf_stream_read cases/lwip_snmp_auth_param_stack_overflow/poc.c:121
+    #3 0x583e51f66bba in snmp_asn1_dec_raw cases/lwip_snmp_auth_param_stack_overflow/poc.c:165
+    #4 0x583e51f66bba in parse_auth_params cases/lwip_snmp_auth_param_stack_overflow/poc.c:189
+    #5 0x583e51f66bba in main cases/lwip_snmp_auth_param_stack_overflow/poc.c:308
+    #6 0x7e377e82a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #7 0x7e377e82a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #8 0x583e51f65344 in _start (/home/beichen/wt_rt/lwip8836+0x2344) (BuildId: 14061dfb7e1fb1ad25be995d12e9d89d84799167)
+
+Address 0x7e377cc000b0 is located in stack of thread T0 at offset 176 in frame
+    #0 0x583e51f6582b in main cases/lwip_snmp_auth_param_stack_overflow/poc.c:222
+
+  This frame has 8 object(s):
+    [32, 35) 'tlv' (line 288)
+    [48, 64) 'pb' (line 274)
+    [80, 96) 's' (line 285)
+    [112, 176) 'request' (line 277) <== Memory access at offset 176 overflows this variable
+    [208, 224) 'gd' (line 254)
+    [240, 496) 'sec_body' (line 231)
+    [560, 860) 'inner' (line 264)
+    [928, 1440) 'pkt' (line 244)
+HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+      (longjmp and C++ exceptions *are* supported)
+SUMMARY: AddressSanitizer: stack-buffer-overflow /usr/include/x86_64-linux-gnu/bits/string_fortified.h:29 in memcpy
+Shadow bytes around the buggy address:
+  0x7e377cbffe00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7e377cbffe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7e377cbfff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7e377cbfff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7e377cc00000: f1 f1 f1 f1 03 f2 00 00 f2 f2 00 00 f2 f2 00 00
+=>0x7e377cc00080: 00 00 00 00 00 00[f2]f2 f2 f2 f8 f8 f2 f2 00 00
+  0x7e377cc00100: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  0x7e377cc00180: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 f2 f2
+  0x7e377cc00200: f2 f2 f2 f2 f2 f2 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8
+  0x7e377cc00280: f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8
+  0x7e377cc00300: f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f8 f2 f2 f2 f2
+Shadow byte legend (one shadow byte represents 8 application bytes):
+  Addressable:           00
+  Partially addressable: 01 02 03 04 05 06 07 
+  Heap left redzone:       fa
+  Freed heap region:       fd
+  Stack left redzone:      f1
+  Stack mid redzone:       f2
+  Stack right redzone:     f3
+  Stack after return:      f5
+  Stack use after scope:   f8
+  Global redzone:          f9
+  Global init order:       f6
+  Poisoned by user:        f7
+  Container overflow:      fc
+  Array cookie:            ac
+  Intra object redzone:    bb
+  ASan internal:           fe
+  Left alloca redzone:     ca
+  Right alloca redzone:    cb
+==756==ABORTING
