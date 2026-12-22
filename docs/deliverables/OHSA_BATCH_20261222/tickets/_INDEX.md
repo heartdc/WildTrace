@@ -1,5 +1,7 @@
 # 43 案工单索引
 
+> 本批 43 案已于 2026-12-22 提交 OpenHarmony 漏洞奖励计划；连同此前已提交的 IPC、HiAppEvent 两案，共 45 案已提交工单（第三方库 CVE 下游缺口不在受理范围）。
+
 01. 01_asset_group_ids_overflow.md — asset_group_ids_overflow（High）
 02. 02_bt_service_dereg_server_observer_null_deref.md — bt_service_dereg_server_observer_null_deref（High）
 03. 03_installd_copydir_dest_symlink.md — installd_copydir_dest_symlink（High）
