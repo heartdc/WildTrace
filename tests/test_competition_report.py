@@ -91,7 +91,7 @@ class CompetitionReportTests(unittest.TestCase):
         self.assertIn('## 证据完整度矩阵', text)
         self.assertIn('legacy-case', text)
         self.assertIn('缺失维度', text)
-        self.assertIn('确认产品漏洞数：0', text)
+        self.assertIn('供应商/平台确认数：0', text)
 
 
 if __name__ == '__main__':
