@@ -1,0 +1,62 @@
+diff --git a/libavfilter/convolution.h b/libavfilter/convolution.h
+--- a/libavfilter/convolution.h
++++ b/libavfilter/convolution.h
+@@ -22,6 +22,7 @@
+ #ifndef AVFILTER_CONVOLUTION_H
+ #define AVFILTER_CONVOLUTION_H
+ #include "avfilter.h"
++#include "libavutil/internal.h"
+ #include "libavutil/intreadwrite.h"
+ 
+ enum MatrixMode {
+@@ -69,14 +70,11 @@ void ff_sobel_init_x86(ConvolutionContext *s, int depth, int nb_planes);
+ static void setup_3x3(int radius, const uint8_t *c[], const uint8_t *src, int stride,
+                       int x, int w, int y, int h, int bpc)
+ {
+     int i;
+ 
+     for (i = 0; i < 9; i++) {
+-        int xoff = FFABS(x + ((i % 3) - 1));
+-        int yoff = FFABS(y + (i / 3) - 1);
+-
+-        xoff = xoff >= w ? 2 * w - 1 - xoff : xoff;
+-        yoff = yoff >= h ? 2 * h - 1 - yoff : yoff;
++        int xoff = avpriv_mirror(x + (i % 3) - 1, w - 1);
++        int yoff = avpriv_mirror(y + (i / 3) - 1, h - 1);
+ 
+         c[i] = src + xoff * bpc + yoff * stride;
+     }
+diff --git a/libavfilter/vf_convolution.c b/libavfilter/vf_convolution.c
+--- a/libavfilter/vf_convolution.c
++++ b/libavfilter/vf_convolution.c
+@@ -614,10 +614,12 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
+             continue;
+         }
+         for (y = slice_start; y < slice_end; y += step) {
+-            const int xoff = mode == MATRIX_COLUMN ? (y - slice_start) * bpc : radius * bpc;
+-            const int yoff = mode == MATRIX_COLUMN ? radius * dstride : 0;
++            const int left = FFMIN(radius, sizew);
++            const int right = FFMAX(left, sizew - radius);
++            const int xoff = mode == MATRIX_COLUMN ? (y - slice_start) * bpc : left * bpc;
++            const int yoff = mode == MATRIX_COLUMN ? left * dstride : 0;
+ 
+-            for (x = 0; x < radius; x++) {
++            for (x = 0; x < left; x++) {
+                 const int xoff = mode == MATRIX_COLUMN ? (y - slice_start) * bpc : x * bpc;
+                 const int yoff = mode == MATRIX_COLUMN ? x * dstride : 0;
+ 
+@@ -626,10 +628,10 @@ static int filter_slice(AVFilterContext *ctx, void *arg, int jobnr, int nb_jobs)
+                                  bias, matrix, c, s->max, radius,
+                                  dstride, stride, slice_end - step);
+             }
+-            s->setup[plane](radius, c, src, stride, radius, width, y, height, bpc);
+-            s->filter[plane](dst + yoff + xoff, sizew - 2 * radius,
++            s->setup[plane](radius, c, src, stride, left, width, y, height, bpc);
++            s->filter[plane](dst + yoff + xoff, right - left,
+                              rdiv, bias, matrix, c, s->max, radius,
+                              dstride, stride, slice_end - step);
+-            for (x = sizew - radius; x < sizew; x++) {
++            for (x = right; x < sizew; x++) {
+                 const int xoff = mode == MATRIX_COLUMN ? (y - slice_start) * bpc : x * bpc;
+                 const int yoff = mode == MATRIX_COLUMN ? x * dstride : 0;
+

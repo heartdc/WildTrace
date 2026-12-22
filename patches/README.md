@@ -1,6 +1,6 @@
 # 修复补丁索引
 
-补丁原件在各案目录：`cases/<case>/patch.diff`（63 案中 62 案有补丁，`netmanager_ext_networkslice_missing_authz` 无补丁文件）。
+补丁原件在各案目录：`cases/<case>/patch.diff`（66 案中 65 案有补丁，`netmanager_ext_networkslice_missing_authz` 无补丁文件）。
 本目录是它的**镜像 + 索引**，只为评审方便：内容与原件逐字节一致（仅行尾统一为 LF）。
 
 | 案例 | 原件 | 目标文件 | 执行目录 | hunk | 备注 |
@@ -69,6 +69,10 @@
 | `usbfn_cfgmgr_registerprop_null_deref` | `cases/usbfn_cfgmgr_registerprop_null_deref/patch.diff` | `drivers/peripheral/usb/ddk/device/src/usbfn_cfg_mgr.c` | （OpenHarmony 源码根） | 2 |  |
 | `webview_cj_ffi_null_cstr` | `cases/webview_cj_ffi_null_cstr/patch.diff` | `interfaces/kits/cj/src/geolocation_permission_ffi.cpp` | （OpenHarmony 源码根） | 3 |  |
 
+| `bt_service_dereg_server_observer_null_deref` | `cases/bt_service_dereg_server_observer_null_deref/patch.diff` | `services/bluetooth/ipc/src/bluetooth_socket_stub.cpp`、`services/bluetooth/server/src/bluetooth_socket_server.cpp` | `foundation/communication/bluetooth_service` | 2 | 双守卫补丁（stub 键名修正＋Inner 判空） |
+| `ffmpeg_convolution_setup_oob` | `cases/ffmpeg_convolution_setup_oob/patch.diff` | `libavfilter/convolution.h`、`libavfilter/vf_convolution.c` | third_party/ffmpeg | 4 |  |
+| `lwip_snmp_auth_param_stack_overflow` | `cases/lwip_snmp_auth_param_stack_overflow/patch.diff` | `src/apps/snmp/snmp_msg.c` | third_party/lwip | 1 | 回移上游 0c957ec0 |
+
 ## 应用方式
 
 ```bash
@@ -86,4 +90,7 @@ patch -p1 < patches/<case>.patch
   按现状编译不过；报告第 5 节给了可落地的方向。
 - 补丁未做「应用后重建」验证（缺少对应组件的完整检出树）；EXR DWA 三案的
   `git apply --check` 已对 `third_party/ffmpeg` 检出通过。
+- 2026-12-22 收尾核验：57 个 `patch.diff` 的 CRLF 行尾已规范为 LF；rscc、cfhd 两案重复 hunk 已去重；
+  curl_psl 的 hunk 计数已修正；可定位到独立 git 仓的 23 个补丁 `git apply --check` 全部通过，
+  其余 OH 主仓路径补丁在单仓检出形态下未独立验证。
 - `bundle_cj_ffi_null_cstr` 为基于源码审阅生成的建议补丁，未构建验证。

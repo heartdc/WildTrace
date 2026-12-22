@@ -1,0 +1,20 @@
+--- a/services/bluetooth/ipc/src/bluetooth_socket_stub.cpp
++++ b/services/bluetooth/ipc/src/bluetooth_socket_stub.cpp
+@@ -123,6 +123,7 @@
+     HILOGI("DeregisterServerObserverInner starts");
+     sptr<IBluetoothServerSocketObserver> observer =
+         OHOS::iface_cast<IBluetoothServerSocketObserver>(data.ReadRemoteObject());
++    CHECK_AND_RETURN_LOG_RET(observer != nullptr, ERR_INVALID_VALUE, "observer is nullptr");
+     DeregisterServerObserver(observer);
+ 
+     return NO_ERROR;
+--- a/services/bluetooth/server/src/bluetooth_socket_server.cpp
++++ b/services/bluetooth/server/src/bluetooth_socket_server.cpp
+@@ -51,6 +51,7 @@
+ 
+ int BluetoothSocketServer::DeregisterServerObserver(const sptr<IBluetoothServerSocketObserver> &observer)
+ {
++    CHECK_AND_RETURN_LOG(observer != nullptr, "observer is nullptr");
+     socketObserverList_->RemoveObserver(observer->AsObject());
+     return NO_ERROR;
+ }

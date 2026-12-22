@@ -11,6 +11,7 @@
 | branch_evidence 六分支 | 66/66（396 格） |
 | 修复表示（patch.diff 或 fix_recommendation） | 66/66 |
 | runtime_evidence 字段 | 4 案缺失属口径正常：3 案 source_verified 有 evidence_locations 源级定位替代（curl_native_ca/cfhd/nvdec），netmanager 有 result=SOURCE_ONLY 说明 |
+| 基本归档材料覆盖 | 66/66（案例级归档覆盖率 100%）；按 12 类证据字段审计：703 个适用字段中 613 个完整（证据字段完整率 87.20%），另 83 部分完整、7 空缺 |
 
 runtime_status 分布：真库 22 / 等价 17 / 源码级 14 / 重建库 13。
 
@@ -38,18 +39,19 @@ runtime_status 分布：真库 22 / 等价 17 / 源码级 14 / 重建库 13。
 - **hunk 计数修正**：curl_psl（new 13→14）。
 - **路径层级适配**：curl_native_ca 从 OH 根 `-p1`；samgr 从 samgr_lite 仓根 `-p4`；openssl/ffmpeg 系 `--ignore-whitespace`（树内部分文件 CRLF）。
 - **最终核验**：23/23 个可定位到独立 git 仓的 patch（ffmpeg×16、cJSON、curl×2、openssl、lwip、samgr_lite、bluetooth_service）全部 `git apply --check` 通过。其余 41 案 patch 为 OH 主仓路径，单仓检出形态下无法独立验证（需完整仓/repo 工具）——补丁内容均为源级建议，格式与已验证 23 案同构。
-- 2 案无 patch.diff（bundle_cj/netmanager）有文字修复建议（上游无修复版场景，口径合理）。
+- 合并后 65/66 案有 patch.diff；仅 netmanager_ext 无 patch.diff（有文字修复建议，口径合理）。`bundle_cj_ffi_null_cstr` 的后补建议补丁来自 master 回填，与其余 OH 主仓路径补丁一样未在单仓检出形态下独立 apply 验证。
+- 补丁镜像：`patches/` 已补齐 lwip、ffmpeg convolution、bt 三案的镜像，共 65 个 patch 文件。
 
 ## 5. 报告生成链路
 
-- `ohvul.vuln_report`：66 案全量生成成功（641KB），案例总览/CWE/CVSS/PoC 状态齐全。
+- `ohvul.vuln_report`：66 案全量重新生成成功，含「分析对象与版本窗口」与 66 行案例总览，CWE/CVSS/PoC 状态齐全。
 - 修复 PoC 状态判定：bt 案（poc.cpp 无扩展名兼容），总览表「源级」误标已修。
 - `ohvul.impact_matrix`：66 案 396 格矩阵生成正常。
-- 63 项单测通过（14 skip 既有惯例）；verify_evidence 仅剩 60 vs 66 报告差（预期状态，报告窗口统一重算）；质量矩阵重写至 2026-12-22。
+- 63 项单测通过（14 skip 既有惯例）；`verify_evidence` 对 66 案全部一致、未发现问题；质量矩阵按 66 案合并口径重生成至 2026-12-22（792 格：§613/◐83/○7/—89，证据字段完整率 87.20%）。
 - bt 案 runner（tools/validation_cases/run_bt_dereg.sh）include 解析修复已固化进仓库与归档证据目录（ashmem.h 用 commonlibrary/c_utils/base/include 的带 class 定义版本 + bluetooth 各层 include）。
 
 ## 遗留事项
 
 1. kv 真库级验证未完成（PoC 已写 poc.cpp 未提交；真库二进制链构建卡在 musl loader 静态初始化崩溃，等价级证据已在案）。
-2. 60 vs 66 报告差：报告轨道（docs/deliverables/）按 handoff 规则留待报告窗口 cherry-pick 后统一重算。
-3. 主仓 41 案 patch 无法在当前检出形态独立 apply 验证（非补丁缺陷，是工作树限制）。
+2. ~~60 vs 66 报告差~~：已随 master 合并统一重算，`VULN_REPORT.md` 与 `IMPACT_MATRIX.md/json` 均为 66 案口径。
+3. 42 案 OH 主仓路径 patch（原 41 案＋bundle_cj 后补补丁）无法在当前检出形态独立 apply 验证（非补丁缺陷，是工作树限制）。

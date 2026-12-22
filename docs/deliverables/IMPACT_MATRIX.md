@@ -1,6 +1,6 @@
 # 版本分支影响矩阵
 
-生成日期：2026-12-17（工具 `ohvul.impact_matrix` 从 cases/ 自动生成）
+生成日期：2026-12-22（工具 `ohvul.impact_matrix` 从 cases/ 自动生成）
 
 | 案例 | CVE | 严重程度 | 组件 | 引入版本 | 上游修复 | v4.1 | v5.0 | v5.1 | v6.0 | v7.0 | master | 受影响分支数 | 运行实证 | 源码实证 | 分支源码核验 | 符号探测 | 版本推定 | 待定格数 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -10,6 +10,7 @@
 | asset_group_ids_overflow | — | High (7.1) | oh_native | unknown | pending | — | — | — | — | 🔴 | ✅ | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | audio_usb_mixer_buildunitctl_null_deref | — | Medium (5.5) | other | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
 | avsession_cj_array_negsize | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 0 | 3 | 0 | 0 |
+| bt_service_dereg_server_observer_null_deref | — | High (5.5) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 1 | 0 | 0 | 0 |
 | bundle_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
 | bundle_cj_zip_null_errptr | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | 🔴 | 3 | 1 | 0 | 0 | 2 | 0 | 0 |
 | bundle_ndk_resourceinfo_int_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | — | — | 🔴 | 🔴 | 2 | 1 | 0 | 0 | 1 | 0 | 0 |
@@ -24,6 +25,7 @@
 | dsoftbus_compress_flag_prefix_cmp | — | Low (3.5) | oh_native | unknown | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 0 | 5 | 0 | 0 |
 | egl_mesa_null_hook | — | Medium (4.7) | oh_native | unknown | pending | — | — | — | 🔴 | 🔴 | ✅ | 2 | 0 | 0 | 0 | 2 | 0 | 0 |
 | ffmpeg_cfhd_transform2_width_oob | CVE-2026-70632 | High (8.8) | ffmpeg | 4.4 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 | 0 |
+| ffmpeg_convolution_setup_oob | CVE-2026-90815 | Low (5.3) | ffmpeg | 4.4.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 | 0 |
 | ffmpeg_dvbsub_parser_capacity_overflow | CVE-2026-70628 | High (8.8) | ffmpeg | 0.5 | 9.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 0 | 1 | 5 | 0 | 0 | 0 |
 | ffmpeg_exr_dwa_dim8_oob_write | CVE-2025-59732 | High (8.0) | ffmpeg | 7.1.1 | 8.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 | 0 |
 | ffmpeg_exr_dwa_mixed_pixel_type | CVE-2025-59733 | High (8.0) | ffmpeg | 7.1.1 | 8.0 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 | 0 |
@@ -53,6 +55,7 @@
 | ipc_cj_array_null_validation | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 0 | 3 | 0 | 0 |
 | ipc_cj_write_array_len_overflow | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 0 | 3 | 0 | 0 |
 | kv_ffi_array_validation | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
+| lwip_snmp_auth_param_stack_overflow | CVE-2026-8836 | Critical (9.8) | other | 2.1.0 | pending | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 | 0 |
 | netmanager_ext_networkslice_missing_authz | — | Medium (6.6) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 0 | 1 | 0 | 3 | 0 | 0 |
 | openssl_ocb_oneshot_iv_discard | CVE-2026-45445 | High (7.4) | openssl | 3.0.0 | 4.0.1 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 6 | 1 | 0 | 5 | 0 | 0 | 0 |
 | osaccount_cj_setdataparameters_null_head | — | Medium (5.5) | oh_native | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 0 | 3 | 0 | 0 |
@@ -68,7 +71,7 @@
 | usbfn_cfgmgr_registerprop_null_deref | — | Medium (5.5) | other | unknown | pending | — | — | 🔴 | 🔴 | 🔴 | 🔴 | 4 | 1 | 0 | 0 | 3 | 0 | 0 |
 | webview_cj_ffi_null_cstr | — | Medium (5.5) | oh_native | unknown | pending | — | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 5 | 1 | 0 | 0 | 4 | 0 | 0 |
 
-**总计**：63 案 × 6 分支 = **378 格**（277 + 90 + 11 + 0）；🔴 判定 affected 277 格（运行实证 40 / 源码实证 13 / 分支源码核验 87 / 符号探测 137 / 版本推定 0）；— 判定不受影响 90 格；✅ 判定已修复 11 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
+**总计**：66 案 × 6 分支 = **396 格**（291 + 94 + 11 + 0）；🔴 判定 affected 291 格（运行实证 42 / 源码实证 14 / 分支源码核验 98 / 符号探测 137 / 版本推定 0）；— 判定不受影响 94 格；✅ 判定已修复 11 格；？待定 0 格。本表只声明有证据的格子，？不是安全结论。
 
 > 🔴 affected = 该格有源码级或运行级证据；上游版本推测不计为分支证据。  
 > 五列是 🔴 的证据强度，不可互换：**运行实证**＝master 树运行复现（真库/重建库/等价库）；**源码实证**＝master 树三侧源码对照（无运行）；**分支源码核验**＝第三方组件逐分支取 raw 源码，整文件 sha256 固化 + 漏洞形态检查；**符号探测**＝原生组件取分支 raw 源码核对漏洞函数/形态在位（有字节数与行号，未固化整文件 sha256）；**版本推定**＝仅 manifest 钉版→README 版本→kb 区间，因回移不改版本号，不作为受影响终判。前两类为实证级（50 格），后两类为分支级（209 格）。  
@@ -87,6 +90,7 @@
 | asset_group_ids_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | audio_usb_mixer_buildunitctl_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | avsession_cj_array_negsize | ？ | ？ | ？ | ？ | ？ | ？ |
+| bt_service_dereg_server_observer_null_deref | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_cj_ffi_null_cstr | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_cj_zip_null_errptr | ？ | ？ | ？ | ？ | ？ | ？ |
 | bundle_ndk_resourceinfo_int_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
@@ -101,6 +105,7 @@
 | dsoftbus_compress_flag_prefix_cmp | ？ | ？ | ？ | ？ | ？ | ？ |
 | egl_mesa_null_hook | ？ | ？ | ？ | ？ | ？ | ？ |
 | ffmpeg_cfhd_transform2_width_oob | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
+| ffmpeg_convolution_setup_oob | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | ffmpeg_dvbsub_parser_capacity_overflow | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | ffmpeg_exr_dwa_dim8_oob_write | — | — | — | — | 🔴 | 🔴 |
 | ffmpeg_exr_dwa_mixed_pixel_type | — | — | — | — | 🔴 | 🔴 |
@@ -130,6 +135,7 @@
 | ipc_cj_array_null_validation | ？ | ？ | ？ | ？ | ？ | ？ |
 | ipc_cj_write_array_len_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | kv_ffi_array_validation | ？ | ？ | ？ | ？ | ？ | ？ |
+| lwip_snmp_auth_param_stack_overflow | ？ | ？ | ？ | ？ | ？ | ？ |
 | netmanager_ext_networkslice_missing_authz | ？ | ？ | ？ | ？ | ？ | ？ |
 | openssl_ocb_oneshot_iv_discard | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 |
 | osaccount_cj_setdataparameters_null_head | ？ | ？ | ？ | ？ | ？ | ？ |

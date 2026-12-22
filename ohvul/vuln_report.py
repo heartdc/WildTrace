@@ -341,19 +341,49 @@ def generate_report(cases_dir: Path, output: Path, kb_path=None, force: bool = F
         data = read_case(cd, kb_records)
         sections.append(REPORT_TEMPLATE.format(**data))
 
+    records = [json.loads((cd / "case.json").read_text(encoding="utf-8")) for cd in case_dirs]
+    tier_mark = {
+        "reproduced_real_library": "✅ 真库",
+        "reproduced_rebuilt_library": "✅ 重建库",
+        "reproduced_equivalent": "✅ 等价",
+        "source_verified": "源级",
+    }
+    tier_counts = {k: 0 for k in tier_mark}
+    for record in records:
+        status = record.get("runtime_status", "source_verified")
+        tier_counts[status] = tier_counts.get(status, 0) + 1
+    cve_n = sum(1 for r in records if r.get("cve_reference") or r.get("public_cve_reference"))
+    new_n = len(records) - cve_n
+    comp_total: dict[str, int] = {}
+    comp_exec: dict[str, int] = {}
+    for cd, record in zip(case_dirs, records):
+        comp = record.get("component") or "—"
+        comp_total[comp] = comp_total.get(comp, 0) + 1
+        if record.get("runtime_status") != "source_verified":
+            comp_exec[comp] = comp_exec.get(comp, 0) + 1
+
     header = f"""# OpenHarmony 漏洞分析报告
 
 生成日期：{date.today().isoformat()}
 工具版本：WildTrace (master)
-分析范围：{len(case_dirs)} 个案例（公开 CVE 缺口回验 + 新发现候选）
+分析范围：{len(case_dirs)} 个案例（公开 CVE 缺口回验 {cve_n} 条 + 新发现 {new_n} 条）；修复补丁 {sum(1 for d in case_dirs if (d / 'patch.diff').exists())}/{len(case_dirs)}；案例证据层级：真库 {tier_counts.get('reproduced_real_library', 0)}、重建库 {tier_counts.get('reproduced_rebuilt_library', 0)}、等价 {tier_counts.get('reproduced_equivalent', 0)}、源级 {tier_counts.get('source_verified', 0)}
 
-## 案例总览
+## 分析对象与版本窗口
 
-| # | 案例 | CVE | CWE | 组件 | 发现方式 | PoC |
-|---|---|---|---|---|---|---|
+本报告的分析对象是 OpenHarmony 主干代码的逐组件检出，而非某一个全量提交：各组件的检出/校验提交不同（随检出时点而变），逐案记录在 `cases/<case>/case.json` 的 `expected_commit` 与 `branch_evidence` 字段。当前 {len(case_dirs)} 个案例按组件统计如下：
+
+| 组件 | 案例数 | 其中可执行 PoC |
+|---|---|---|
 """
-    for i, cd in enumerate(case_dirs, 1):
-        record = json.loads((cd / "case.json").read_text(encoding="utf-8"))
+    for comp in sorted(comp_total):
+        header += f"| {comp} | {comp_total[comp]} | {comp_exec.get(comp, 0)} |\n"
+    header += (f"| **合计** | **{len(case_dirs)}** | **{sum(comp_exec.values())}** |\n\n"
+               "> 「可执行 PoC」指在真实库、重建库或等价环境取得运行级证据的案例；其余为源码级证据，原因见各案正文。\n\n"
+               "## 案例总览\n\n"
+               "| # | 案例 | CVE | CWE | 组件 | 发现方式 | 严重程度 | PoC / 运行证据 |\n"
+               "|---|---|---|---|---|---|---|---|\n")
+
+    for i, (cd, record) in enumerate(zip(case_dirs, records), 1):
         cve = record.get("cve_reference") or record.get("public_cve_reference") or "新发现"
         cwe = record.get("cwe_candidate", "—")
         if isinstance(cwe, list):
@@ -361,10 +391,12 @@ def generate_report(cases_dir: Path, output: Path, kb_path=None, force: bool = F
         elif isinstance(cwe, dict):
             cwe = "—"
         comp = record.get("component") or "—"
-        has_poc = "✅" if any((cd / n).exists() for n in ("poc.c", "poc.cpp", "poc")) else "源级"
-        new_disc = "新发现" if record.get("confirmed_vulnerability") else "缺口回验"
+        status = record.get("runtime_status", "source_verified")
+        tier = tier_mark.get(status, "源级")
+        new_disc = "新发现" if record.get("new_discovery") else "缺口回验"
+        sev = f"{record.get('severity', '—')} ({record.get('cvss_score', '—')})"
         header += (f"| {i} | {_md_cell(cd.name)} | {_md_cell(cve)} | {_md_cell(cwe)} "
-                   f"| {_md_cell(comp)} | {new_disc} | {has_poc} |\n")
+                   f"| {_md_cell(comp)} | {new_disc} | {_md_cell(sev)} | {tier} |\n")
 
     if output.exists() and not force:
         raise ValueError(f"output already exists: {output} (pass --force to overwrite)")

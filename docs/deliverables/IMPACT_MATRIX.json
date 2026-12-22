@@ -523,6 +523,90 @@
       "pin": 0
     }
   },
+  "bt_service_dereg_server_observer_null_deref": {
+    "cve": "",
+    "severity": "High",
+    "cvss_score": 5.5,
+    "cvss_vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+    "component": "foundation/communication/bluetooth_service",
+    "component_type": "oh_native",
+    "introduced_version": "unknown",
+    "fixed_upstream": "pending",
+    "observed_version": "",
+    "evidence_rule": "no-version-evidence",
+    "kb_source": "",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "not_affected",
+      "OpenHarmony-v5.0-Release": "not_affected",
+      "OpenHarmony-v5.1-Release": "not_affected",
+      "OpenHarmony-v6.0-Release": "not_affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "工作树检出 @2e9e230（gitcode master）",
+        "reference": "bluetooth_socket_stub.cpp sha256 c65d20d1…（与 v7.0 同哈希）；STUB_FUNC map 键名正确（DEREGISTER_SERVER_OBSERVER→DeregisterServerObserverInner）+ Inner 无判空 + 权限 nullptr；真库复现 run_exit=139（bluetooth_socket_server.cpp:54:51）",
+        "tier": "reproduced"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "OpenHarmony-4.1-Release",
+        "reference": "2026-12-21 实证：gitee raw bluetooth_socket_stub.cpp 5703B sha256:01fca986e6c2（与 v5.0 同哈希）；旧式 map 构造函数中 DEREGISTER_SERVER_OBSERVER 被二次赋值为 DeregisterClientObserverInner（键名手误）→ IPC 入口实际分发到空操作实现，DeregisterServerObserverInner 不可达 → 缺陷入口被掩盖（上游修复键名后即恢复可达，双守卫补丁含键名修正在 gitee 形态 diff 中对 4.1 文件 apply 通过）",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "OpenHarmony-5.0-Release",
+        "reference": "2026-12-21 实证：gitee raw 同文件 sha256:01fca986e6c2（与 v4.1 同哈希）；同键名手误 → 不可达",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "not_affected",
+        "source_commit": "OpenHarmony-5.1.0-Release",
+        "reference": "2026-12-21 实证：gitee raw 同文件 6031B sha256:9e3637d3a6bc；旧式 map 同键名手误（L36 二次赋值）→ 不可达",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "not_affected",
+        "source_commit": "OpenHarmony-6.0-Release",
+        "reference": "2026-12-21 实证：gitee raw 同文件 6064B sha256:e75fd80f3139；旧式 map 同键名手误 → 不可达",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-7.0-Release",
+        "reference": "2026-12-21 实证：raw.gitcode raw 同文件 6119B sha256:c65d20d1（与 master 逐字节一致）；STUB_FUNC 键名正确 + Inner 无判空（L121-127）+ 权限 nullptr → 当前可达（未运行验证，源码级/分支级判定）",
+        "tier": "branch_src"
+      }
+    },
+    "affected_count": 2,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "source": 0,
+      "branch_src": 1,
+      "probe": 0,
+      "pin": 0
+    }
+  },
   "bundle_cj_ffi_null_cstr": {
     "cve": "",
     "severity": "Medium",
@@ -1708,6 +1792,90 @@
         "verdict": "affected",
         "source_commit": "OpenHarmony-7.0-Release",
         "reference": "2026-12-17 源码核验：raw.gitcode.com/openharmony/third_party_ffmpeg raw libavcodec/cfhd.c 60994B sha256:41bce211c614，与已核验树 master 逐字节一致；cfhd.c L969/L1010 两处平面校验仍为 lowpass_width < 3 || lowpass_height < 3，缺 lowpass_width*2 ≤ plane.width 约束（仅 L1049 为既有 level-3 校验） → affected。",
+        "tier": "branch_src"
+      }
+    },
+    "affected_count": 6,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
+      "master": "source"
+    },
+    "tier_counts": {
+      "reproduced": 0,
+      "source": 1,
+      "branch_src": 5,
+      "probe": 0,
+      "pin": 0
+    }
+  },
+  "ffmpeg_convolution_setup_oob": {
+    "cve": "CVE-2026-90815",
+    "severity": "Low",
+    "cvss_score": 5.3,
+    "cvss_vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N",
+    "component": "third_party/ffmpeg",
+    "component_type": "ffmpeg",
+    "introduced_version": "4.4.0",
+    "fixed_upstream": "pending",
+    "observed_version": "7.1.1",
+    "evidence_rule": "kb-affected-range",
+    "kb_source": "cvelistV5",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "工作树检出（b30801e3，gitcode master 同源）",
+        "reference": "vf_convolution.c sha256 2212d9ebce43…（与 v7.0 同哈希）；avpriv_mirror / left=FFMIN 0 命中、FFABS+fold 形态在位 → affected（源码级）",
+        "tier": "source"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-4.1-Release",
+        "reference": "2026-12-21 实证：gitee raw libavfilter/vf_convolution.c 37953B sha256:77a004798ecd（独立旧版）；FFABS+fold 形态在位（xoff>=w? 4 处）、无 avpriv_mirror → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.0-Release",
+        "reference": "2026-12-21 实证：gitee raw 同文件 40085B sha256:a974ca79ce15（与 v5.1/v6.0 同哈希）；同形态 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.1.0-Release",
+        "reference": "2026-12-21 实证：gitee raw 同文件 sha256:a974ca79ce15（与 v5.0/v6.0 同哈希）→ affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-6.0-Release",
+        "reference": "2026-12-21 实证：gitee raw 同文件 sha256:a974ca79ce15 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-7.0-Release",
+        "reference": "2026-12-21 实证：raw.gitcode raw 同文件 37627B sha256:2212d9ebce43（与 master 逐字节一致）；L715 setup_3x3 引用、L630 sizew-2*radius 在位 → affected",
         "tier": "branch_src"
       }
     },
@@ -4261,6 +4429,90 @@
       "source": 0,
       "branch_src": 0,
       "probe": 4,
+      "pin": 0
+    }
+  },
+  "lwip_snmp_auth_param_stack_overflow": {
+    "cve": "CVE-2026-8836",
+    "severity": "Critical",
+    "cvss_score": 9.8,
+    "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+    "component": "third_party/lwip",
+    "component_type": "other",
+    "introduced_version": "2.1.0",
+    "fixed_upstream": "pending",
+    "observed_version": "2.2.1",
+    "evidence_rule": "kb-affected-range",
+    "kb_source": "cvelistV5",
+    "branches": {
+      "OpenHarmony-v4.1-Release": "affected",
+      "OpenHarmony-v5.0-Release": "affected",
+      "OpenHarmony-v5.1-Release": "affected",
+      "OpenHarmony-v6.0-Release": "affected",
+      "OpenHarmony-v7.0-Release": "affected",
+      "master": "affected"
+    },
+    "upstream_predictions": {
+      "OpenHarmony-v4.1-Release": "unknown",
+      "OpenHarmony-v5.0-Release": "unknown",
+      "OpenHarmony-v5.1-Release": "unknown",
+      "OpenHarmony-v6.0-Release": "unknown",
+      "OpenHarmony-v7.0-Release": "unknown",
+      "master": "unknown"
+    },
+    "branch_evidence": {
+      "master": {
+        "verdict": "affected",
+        "source_commit": "工作树检出（83886e5，gitcode master 同源）",
+        "reference": "snmp_msg.c sha256 41b1581f17f7（与 v6.0/v7.0 同哈希）；断言被注释 + tlv.value_len 上限在位（L948-951）；等价 ASan 复现",
+        "tier": "reproduced"
+      },
+      "OpenHarmony-v4.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-4.1-Release",
+        "reference": "2026-12-17 实证：gitee raw src/apps/snmp/snmp_msg.c 76763B sha256:78a7ea5ff4ac（与 v5.0/v5.1 同哈希）；L924 断言被注释、L926 dec_raw 传 tlv.value_len → 形态在位",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.0-Release",
+        "reference": "2026-12-17 实证：gitee raw 同文件 sha256:78a7ea5ff4ac（与 v4.1/v5.1 同哈希）；同形态 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v5.1-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-5.1.0-Release",
+        "reference": "2026-12-17 实证：gitee raw 同文件 sha256:78a7ea5ff4ac；同形态 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v6.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-6.0-Release",
+        "reference": "2026-12-17 实证：gitee raw 同文件 77718B sha256:41b1581f17f7（与 master/v7.0 同哈希）；L949-951 同形态 → affected",
+        "tier": "branch_src"
+      },
+      "OpenHarmony-v7.0-Release": {
+        "verdict": "affected",
+        "source_commit": "OpenHarmony-7.0-Release",
+        "reference": "2026-12-17 实证：raw.gitcode raw 同文件 77718B sha256:41b1581f17f7（与 master 逐字节一致）→ affected",
+        "tier": "branch_src"
+      }
+    },
+    "affected_count": 6,
+    "unknown_count": 0,
+    "branch_tiers": {
+      "OpenHarmony-v4.1-Release": "branch_src",
+      "OpenHarmony-v5.0-Release": "branch_src",
+      "OpenHarmony-v5.1-Release": "branch_src",
+      "OpenHarmony-v6.0-Release": "branch_src",
+      "OpenHarmony-v7.0-Release": "branch_src",
+      "master": "reproduced"
+    },
+    "tier_counts": {
+      "reproduced": 1,
+      "source": 0,
+      "branch_src": 5,
+      "probe": 0,
       "pin": 0
     }
   },
