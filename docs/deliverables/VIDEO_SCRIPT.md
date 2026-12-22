@@ -56,7 +56,7 @@ python -m ohvul.candidate_triage --result .\demo-out\findings.json --verify .\de
   的 ✓/—含义；
 - 重点三案：
   - **IPC / HiAppEvent**：真库 dlopen 复现 SIGSEGV（帧归因库内）→ 已按负责任      
-    披露提交漏洞奖励计划（17 单评审中）；
+    披露提交漏洞奖励计划（45 张原生缺陷工单待受理）；
   - **UDMF**：round-trip 自毁论据（getter 合法输出回喂 setter 必崩）+      
     run_malformed exit 139；
   - **cjson**：公开 CVE 回验（ASan 矩阵 + 第二人独立复现）。
