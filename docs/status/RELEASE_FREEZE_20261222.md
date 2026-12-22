@@ -9,19 +9,21 @@
 |---|---|---|
 | 软件基线（代码与测试） | GitHub `heartdc/WildTrace` `master` 提交 `88d35fd` | 本轮软件验收基线（含 `hunt/2026-12` 合并 `929fe34`）；代码与测试此后未再改动 |
 | 文档封版提交 | `master` 提交 `a44b69a` | 技术说明书 v3.0、视频脚本 v3、交付目录说明、历史草稿归档、工单去重说明、USAGE 计数同步；本记录另行提交 |
-| 作品报告 | Overleaf 工程 `main` 分支提交 `2ae1c47` | 80 页（正文 76 页，摘要单页）；含 3.8.1 验收小节与表 3-23 |
+| 作品报告 | Overleaf 工程 `main` 分支提交 `976d4cb` | 80 页（正文 76 页，摘要单页）；含 3.8.1 验收小节与表 3-23；封面提交日期 2026 年 12 月，工单状态更新至 2026-12-22 |
 | 封版日期 | 2026-12-22 | 本地全量回归与验收当日执行 |
 
 ## 2. 产物摘要（SHA-256）
 
 | 产物 | 字节数 | SHA-256 |
 |---|---:|---|
-| 作品报告 PDF（Overleaf 构建产物） | 1,491,675 | `e1d0f7690546d56df0bebcafd2b93d4d0323a741afe912228a5a5f7f6b3bdded` |
+| 作品报告 PDF（Overleaf 构建产物） | 1,491,682 | `ff2d3e21e1cea17849c02cf369091538c0f3be0053ca0dad8887ae022f4799de` |
 | `docs/deliverables/TECHNICAL_SPEC.md` | 64,802 | `7550c33eec714cefeef7ccdcb095f0afde18391434d5a4f80fc1e37236a825d2` |
 | `docs/deliverables/TECHNICAL_SPEC.pdf` | 927,579 | `0baa9358fdfb5176e86a66b1f15d243859002de472c41f27f30307f3d28cde61` |
 | `docs/deliverables/VIDEO_SCRIPT.md` | 8,203 | `8946e755bba041d670d4b41bec223839053f26a85177527a45ba5655c6e2fde1` |
-| `docs/deliverables/USAGE.md` | 12,407 | `b0a51dcc068597fbdf6d803c83024d311c119b0a4cafefaf204ae9c06d20887e` |
-| `docs/deliverables/USAGE.pdf` | 356,400 | `e400347ace49edf07bcb0757aafedad706f36d28792df771b5995c654a615464` |
+| `docs/deliverables/USAGE.md` | 12,464 | `dd1e8699f09dab436acc785c5bed2e87da2dd42d5738420e6a06bc92b920906b` |
+| `docs/deliverables/USAGE.pdf` | 356,688 | `b61f2938fc437b41bcf811e6abbffdbdece3cc74900ed5052b4ab78b7d8baf07` |
+| `docs/deliverables/PERFORMANCE.md` | 16,822 | `f2bcc3128b311d7b233c9086bd19f788dd2fb6198cd70725d530329242f7abc9` |
+| `docs/deliverables/PERFORMANCE.pdf` | 477,730 | `7fd59684c4ac8156576e39de89f89d5394c728cc0ce5f0be0f18c1e7c3d99803` |
 | `docs/deliverables/VULN_REPORT.md` | 714,268 | `292ab1b1131240d42343716a3fef4aba16424f6aac3b2e8f5c95baffe2e1c62c` |
 | `docs/deliverables/VULN_REPORT.pdf` | 2,690,242 | `5198a75e08cff5c27f4508e91472c8d4e36a01db95f67a5646c012a87b1a92b6` |
 | `docs/deliverables/IMPACT_MATRIX.md` | 19,817 | `b1ca5deaf0b2c9b3d9d53f05ba84283df87e08abfb4d6d63208ac751b852cdab` |

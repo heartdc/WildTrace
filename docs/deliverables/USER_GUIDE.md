@@ -39,7 +39,7 @@ python -m ohvul.cli .\authorized-source `
 ```
 
 profile 必须绑定本地 Git worktree、固定提交（40 位 SHA）、源文件清单、include
-目录和受限编译参数；钉版缺失时用 `ohvul.profile_capture` 以上述任一文件为模板补齐。
+目录和受限编译参数；版本锁定缺失时用 `ohvul.profile_capture` 以上述任一文件为模板补齐。
 
 profile 必须绑定本地 Git worktree、固定提交、源文件清单、include 目录和受限编译参数。报告中的编译器版本、命令、返回码和产物摘要属于证据绑定，不是工具安装路径的推断。
 
@@ -81,7 +81,7 @@ python -m ohvul.performance --files 100 --lines 100
 
 默认模式不联网、不执行目标、不访问设备、不提交外部报告。授权的隔离运行必须绑定授权记录、源码快照、工具链、PoC 摘要、资源限制和日志摘要。普通功能错误或没有安全影响的 DoS 不应升级为漏洞结论。
 
-## 8. 工作台与真库验证（2026-10 增补）
+## 8. 工作台与真实库验证（2026-10 增补）
 
 - **工作台**：`Start-Workbench.ps1` 启动本地 Web 界面（总览指标 / 案例证据
   三标签 / 候选审查 / 报告中心）。概览指标断言为计数无关口径；Joern 为
@@ -96,7 +96,7 @@ python -m ohvul.performance --files 100 --lines 100
   任一不满足时页面给出原因且不入队（设计如此，非缺陷）。
   准备这棵树可用已有克隆的 worktree，不必拉整仓：
   `git -C <third_party_cJSON 克隆> worktree add --detach C:/Projects/OpenHarmony/third_party/cJSON 388cfc9`
-- **真库 malformed 验证**：`tools/validation_cases/run_malformed.sh`（通用，
+- **真实库 malformed 验证**：`tools/validation_cases/run_malformed.sh`（通用，
   支持 udmf/ipc/kv/hiappevent 等客户端）与 `run_bt_dereg.sh`（bluetooth
   服务端空指针，含 ASan 构建、gdb 帧归因与 unstripped 符号化）。判读：
   run.exit∈{11,139} = 崩溃观测；证据目录含 inputs-before/after SHA-256。
@@ -104,12 +104,14 @@ python -m ohvul.performance --files 100 --lines 100
   `--key-file` 单行文件运行时注入）。模型输出恒为 proposal，
   final_verdict=undetermined。
 
-## 9. 影响矩阵与分支实证（2026-10 增补）
+## 9. 影响矩阵与分支实证（2026-12 封版口径）
 
 `python -m ohvul.impact_matrix --cases cases --output docs/deliverables/IMPACT_MATRIX.md`
-可复算。分支证据三层来源（case.json branch_evidence.reference 可溯源）：
-分支 manifest 钉版 → gitcode README.OpenSource 版本实证（第三方 16 案）；
-漏洞符号逐分支存在性探测（原生四案，2026-10-17）；master 检出三侧对照。
+可复算。当前 66 案 × 6 分支 = 396 格：291 受影响、94 不受影响、11 已修复，待定格清零；
+受影响格按证据来源分五类（运行实证 42、源码实证 14、分支源码核验 98、符号探测 137、
+版本推定 0）。分支证据来源（case.json `branch_evidence.reference` 可溯源）：分支 manifest
+版本锁定与 gitcode README.OpenSource 版本实证、分支 raw 源码整文件 sha256 固化与漏洞形态
+核验、原生组件漏洞符号/形态逐分支探测、master 检出三侧对照。
 
 ## 10. PoC 四道闸门（2026-10-22 增补）
 
@@ -127,6 +129,6 @@ python -m ohvul.poc_verify llm_pocs --source .\authorized-source ^
 - **帧归因**：崩溃帧不是 finding 所述函数时判 `wrong_site`——退出码 139 加
   "在库内"不足以证明打中了目标位置。
 
-真库场景（预编译 `.so`）用 `ohvul.poc_real` 或 `tools/harness/ohos/run_real.sh`；
+真实库场景（预编译 `.so`）用 `ohvul.poc_real` 或 `tools/harness/ohos/run_real.sh`；
 Windows 侧守卫堆见 `tools/harness/guarded_heap.h`，Linux 侧
 `tools/harness/linux/README.md`。口径与判定表见 `USAGE.md` §2.5。

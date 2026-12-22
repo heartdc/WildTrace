@@ -1,6 +1,6 @@
 # WildTrace 使用说明书（赛题交付件 3 · 文档部分）
 
-> 版本：1.1（2026-10-22，对应 master tag `v2.4`；1.0 为 2026-09-30 / `a023018`）。
+> 版本：1.2（2026-12-22，封版基线 master 提交 `88d35fd`；1.1 为 2026-10-22 / `v2.4`；1.0 为 2026-09-30 / `a023018`）。
 > 配套演示视频按 `docs/deliverables/VIDEO_SCRIPT.md` 的分镜录制。
 > 分工：**本文件是交付件三正文**（依赖环境 + 主命令 + 常见问题 + 交付件索引）；
 > `USER_GUIDE.md` 是同一交付件的命令行补充页（分步 walkthrough、安全边界与工作台
@@ -112,12 +112,12 @@ python -m ohvul.poc_verify llm_pocs --source .\authorized-source `
 
 | verdict | 含义 | 处置 |
 |---|---|---|
-| `confirmed` | 链真库 + 崩溃 + 帧与 finding 函数吻合 | 可入报告 |
+| `confirmed` | 链真实库 + 崩溃 + 帧与 finding 函数吻合 | 可入报告 |
 | `wrong_site` | 崩在库内，但帧在无关函数（ABI 猜错等） | 改 PoC 重跑，**不可**当 confirmed |
-| `refuted` | 链真库 + 跑完 + 库未崩（且该模式有内存检查器覆盖） | 该路径不可达 |
+| `refuted` | 链真实库 + 跑完 + 库未崩（且该模式有内存检查器覆盖） | 该路径不可达 |
 | `undetermined` | 未编译/未运行/副本崩溃/无检查器/未链库 | 不下结论 |
 
-真库（预编译 OHOS `.so`）走 `ohvul.poc_real` 或
+真实库（预编译 OHOS `.so`）走 `ohvul.poc_real` 或
 `tools/harness/ohos/run_real.sh <OH_ROOT> <BUILD_OUTPUT> <client.c> <lib.so> <evidence>`：
 WSL + musl 加载器 + gdb 两轮 + `llvm-addr2line -i`，输出逐帧 JSON。
 
@@ -163,7 +163,7 @@ VIDEO_SCRIPT（演示分镜）、USAGE（本文件，交付件三正文）、
 USER_GUIDE（同交付件的命令行补充页）。
 状态台账在 `docs/status/`，审计与实验记录在 `docs/analysis/`，
 PoC 验证 harness 在 `tools/harness/`（Windows 守卫堆 / Linux `LD_PRELOAD` /
-OHOS 真库 `run_real.sh`）。
+OHOS 真实库 `run_real.sh`）。
 
 交付件导出（Markdown → PDF，需要 `pip install markdown` 与本机 Chrome/Edge）：
 
@@ -210,7 +210,7 @@ python tools/export_pdf.py docs/deliverables/VULN_REPORT.md --output docs/delive
 
 | runner | 用途 |
 |---|---|
-| `run_malformed.sh` | 任意真库 malformed 客户端的编译-加载-执行-封存（udmf/ipc/kv/hiappevent 等，exit 139 判读） |
+| `run_malformed.sh` | 任意真实库 malformed 客户端的编译-加载-执行-封存（udmf/ipc/kv/hiappevent 等，exit 139 判读） |
 | `run_ipc_normal.sh` | IPC 正常路径 round-trip（对照组） |
 | `run_bt_dereg.sh` | bluetooth 服务端 DeregisterServerObserver PoC：构建到帧归因一键完成（符号化 `bluetooth_socket_server.cpp:54`） |
 
