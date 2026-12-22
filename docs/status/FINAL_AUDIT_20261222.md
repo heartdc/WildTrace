@@ -17,6 +17,8 @@ runtime_status 分布：真库 22 / 等价 17 / 源码级 14 / 重建库 13。
 
 工单状态：45 案已提交 OpenHarmony 漏洞奖励计划（截至 2026-12-22；21 个第三方 CVE 下游缺口不在受理范围，其中 IPC、HiAppEvent 2 案此前已提交，其余 43 案本轮提交），官方确认尚未反馈。
 
+工单统计口径：45 项独立候选案例 = 本轮 43 项新增提交记录 + 2 项历史提交记录（IPC、HiAppEvent），按案例编号去重；45 案与 45 个互异工单号一一对应，即 45 张独立工单。已提交数与官方确认数分列：已提交 45，官方确认 0（截至 2026-12-22 尚未反馈）；第三方库 CVE 下游缺口 15 张工单已被退回，不计入 45。
+
 ## 2. PoC 复跑（分层抽样 + 全量可跑面）
 
 **真库层（22 案中 15 案复跑）**：ability×2、bundle_zip、color、image_null、udmf_free、ipc_len_overflow（exit 132 断言形态符合）、openssl（VULNERABLE 语义差异判定）、ipc_cj、udmf_setproperties、hiappevent、i18n、osaccount、webview、comevent、**bt（修复 runner 的 include 解析后 exit=139，归因帧 bluetooth_socket_server.cpp:54:51 与 case.json 逐字一致）**——全部复现，control 全部 exit=0。

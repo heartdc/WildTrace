@@ -2,6 +2,8 @@
 
 > 本批 43 案已于 2026-12-22 提交 OpenHarmony 漏洞奖励计划（账号 北辰522），工单号见各行；每张正式工单均已按工单号拉取详情核对附件、文件路径、Commit Hash 与描述五段。连同此前已提交的 IPC（OHSA26-092953990）、HiAppEvent（OHSA26-100821855）两案，共 45 张工单在平台（第三方库 CVE 下游缺口不在受理范围）。
 
+> **提交记录与去重说明**：本轮汇总 43 项新增提交记录（下表 01–43），另有 2 项历史提交记录（IPC：OHSA26-092953990，2026-09-29；HiAppEvent：OHSA26-100821855，2026-10-08），按案例编号去重后合计 45 项独立候选案例已提交；45 案各对应 1 个互异工单号，即 45 张独立工单。已提交数与官方确认数分列：已提交 45，官方确认 0（截至 2026-12-22 尚未收到反馈）。第三方库 CVE 下游缺口 15 张工单已被退回，不计入上述 45 案。
+
 01. 01_asset_group_ids_overflow.md — asset_group_ids_overflow（High）— 工单 OHSA26-122202317
 02. 02_bt_service_dereg_server_observer_null_deref.md — bt_service_dereg_server_observer_null_deref（High）— 工单 OHSA26-122228575
 03. 03_installd_copydir_dest_symlink.md — installd_copydir_dest_symlink（High）— 工单 OHSA26-122247656

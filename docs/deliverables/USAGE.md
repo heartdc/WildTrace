@@ -23,7 +23,7 @@
 ```powershell
 # ① 核心功能（扫描 / 报告 / 影响矩阵 / PoC 闸门）：不装任何第三方包
 python -m pip install -e . --no-deps
-python -m unittest discover -s tests -q        # 当前用例 1,248 项（发现计数）
+python -m unittest discover -s tests -q        # 当前用例 1,402 项（发现计数；2026-12-22 本地全量回归 1,382 通过、19 跳过、1 预期失败，退出码 0）
 python -m ohvul.toolchain --output preflight.json   # 工具链预检（演示第一步）
 
 # ② 工作台（可选）：Web 依赖走 extras，另需 Node 18+ 构建前端
