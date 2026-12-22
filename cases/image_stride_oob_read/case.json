@@ -90,5 +90,23 @@
   },
   "notes": "与 image_convert_dest_size_mismatch_p010 不同：本案不涉及目标尺寸不一致或整数回绕，而是源 RGB 行跨距 stride 未做下界/缓冲边界校验，被 swscale 直接当 linesize 使用导致越界读。宽高取偶数以绕过 AlignSrcBuffer 的补齐复制。",
   "function_module": "foundation/multimedia/image_framework · frameworks/innerkitsimpl/converter/src",
-  "attack_path": "ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)（L354）→ RGBConvert（L319-352，L336-338 使用 srcDataInfo.stride）→ RGBToYuv → SoftDecode"
+  "attack_path": "ImageFormatConvert::ConvertImageFormat(const ConvertDataInfo&, DestConvertInfo&)（L354）→ RGBConvert（L319-352，L336-338 使用 srcDataInfo.stride）→ RGBToYuv → SoftDecode",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122213017",
+    "submission_id": "261128697480744960",
+    "draft_id": "261128693143834624",
+    "submitted_at": "2026-12-22T13:52:13（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 越界读写 (Out-of-Bounds Read/Write)",
+      "repo": "multimedia_image_framework",
+      "file_path": "frameworks/innerkitsimpl/converter/src/image_format_convert.cpp / 代码行:415",
+      "commit_hash": "5fbe952024f16cb518a5a7cec24063cffcc038bd",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "27_image_stride_oob_read_evidence.zip (sha256 c415933de26d918141926ae941322623a8ce62773949517c02e1ea5a5b0b5cf4)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

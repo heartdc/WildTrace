@@ -96,5 +96,23 @@
   },
   "notes": "P7_alloc_overflow 全树仅 4 处，前 3 处（VectorToCArrString、OnChangeFormVisibility、ConvertArrString）的乘数是 std::vector/std::map 的 size()，受内存上限约束，2^61 量级不可达，判为不可利用；本条是唯一乘数直接来自外部参数的。 关键佐证：同一目录下的 native_interface_bundle.cpp 第 34 行定义了 const size_t MAX_ALLOWED_SIZE = 1024 * 1024，并在 AllocateModuleMetadata（L395）与 metadataArray 分配（L448）两处都做了上界校验——说明该 NDK 层已知需要限制尺寸，唯独 OH_AbilityResourceInfo_Create 没有，属遗漏而非整体设计缺失。",
   "function_module": "foundation/bundlemanager/bundle_framework · interfaces/kits/native/bundle/src",
-  "attack_path": "应用进程调用公开 NDK 接口 OH_AbilityResourceInfo_Create(elementSize)（ability_resource_info.cpp:144-157）传入超大 elementSize；L151 malloc(elementSize * sizeof(...)) 发生 size_t 乘法回绕后分配过小缓冲，L157 ResetResourceInfo 按 elementSize 写入导致越界写。仅需普通 NDK 调用能力。"
+  "attack_path": "应用进程调用公开 NDK 接口 OH_AbilityResourceInfo_Create(elementSize)（ability_resource_info.cpp:144-157）传入超大 elementSize；L151 malloc(elementSize * sizeof(...)) 发生 size_t 乘法回绕后分配过小缓冲，L157 ResetResourceInfo 按 elementSize 写入导致越界写。仅需普通 NDK 调用能力。",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122212580",
+    "submission_id": "261128947306074112",
+    "draft_id": "261128943036272640",
+    "submitted_at": "2026-12-22T13:53:13（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 缓冲区溢出",
+      "repo": "bundlemanager_bundle_framework",
+      "file_path": "interfaces/kits/native/bundle/src/ability_resource_info.cpp / 代码行:151",
+      "commit_hash": "9e67186cfade9714c7c212f374c7ff870524a63e",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "12_bundle_ndk_resourceinfo_int_overflow_evidence.zip (sha256 f8372c69f1069222109293ff40e68d696cc5f2fc270f6fa5c920456f4978c528)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

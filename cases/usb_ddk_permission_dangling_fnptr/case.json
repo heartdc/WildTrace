@@ -85,5 +85,23 @@
   },
   "notes": "候选文档 docs/analysis/drivers_peripheral_usb_ddk_permission_dangling_fnptr_20261209.md（原记 gitee master 未修，系 gitee 快照陈旧所致）；本轮查 gitcode：5.1/6.0/7.0 在位、master 已修、4.1/5.0 未引入。立为第 40 条。前置条件为 wrapper 与服务版本错配，按 Medium (5.3) 计。",
   "function_module": "drivers/peripheral/usb · ddk_service/common/src",
-  "attack_path": "USB DDK 服务（usb_service/scsi_service 等）的权限检查 → DdkPermissionManager::VerifyPermission(permissionName) → InitVerifyAccessToken → L87 g_verifyAccessToken(callerToken, permissionName)"
+  "attack_path": "USB DDK 服务（usb_service/scsi_service 等）的权限检查 → DdkPermissionManager::VerifyPermission(permissionName) → InitVerifyAccessToken → L87 g_verifyAccessToken(callerToken, permissionName)",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122235138",
+    "submission_id": "261129796895903744",
+    "draft_id": "261129792567382016",
+    "submitted_at": "2026-12-22T13:56:35（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "drivers_peripheral",
+      "file_path": "usb/ddk_service/common/src/usb_ddk_permission.cpp / 代码行:58",
+      "commit_hash": "141a70d855a66586de48a980a27e3800d1e90b77",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "40_usb_ddk_permission_dangling_fnptr_evidence.zip (sha256 dabf1ab24d8df8b8d06bb6b9eac1b0576bcbd047a994aabb567ea0169c632181)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

@@ -85,5 +85,23 @@
   },
   "notes": "候选文档 docs/analysis/systemabilitymgr_samgr_lite_syscap_uaf_20261210.md；本轮（12-15）补等价 ASan 复现并立为第 29 条。v7.0 分支 gitee 尚未发布，标 unknown。缺陷属错误处理路径的 UAF 读（非写入），严重度按 AC:H 计 5.1。",
   "function_module": "foundation/systemabilitymgr/samgr_lite · samgr_server/source",
-  "attack_path": "InitializeRegistry → ParseSysCap（samgr_server.c:594-645）"
+  "attack_path": "InitializeRegistry → ParseSysCap（samgr_server.c:594-645）",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122226675",
+    "submission_id": "261129761399508992",
+    "draft_id": "261129757066792960",
+    "submitted_at": "2026-12-22T13:56:27（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 释放后使用 (Use-After-Free, UAF)",
+      "repo": "systemabilitymgr_samgr_lite",
+      "file_path": "samgr_server/source/samgr_server.c / 代码行:639",
+      "commit_hash": "4ec0d916e3d5d94a4621672e6d983c2784d8869a",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "35_samgr_lite_syscap_uaf_evidence.zip (sha256 1a48ebeb1a1f150d5aa87673449a636ebddc4a3ae71232494de6733f6b13d640)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

@@ -94,5 +94,23 @@
   },
   "notes": "同文件所有入口共享 GetData 取句柄 + 错误分支写 *errCode 的模式；本 PoC 选 SetColorMode 最小路径，无需注册任何 context，纯本地 dlopen 即可触发。",
   "function_module": "foundation/ability/ability_runtime · frameworks/cj/ffi",
-  "attack_path": "FfiCJApplicationContextSetColorMode（L162-171，L167 写 *errCode）；同文件另有 13 个带 int32_t *errCode 的导出入口（共 14 个，16 处写点）"
+  "attack_path": "FfiCJApplicationContextSetColorMode（L162-171，L167 写 *errCode）；同文件另有 13 个带 int32_t *errCode 的导出入口（共 14 个，16 处写点）",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122259925",
+    "submission_id": "261127887594196992",
+    "draft_id": "261127882112241664",
+    "submitted_at": "2026-12-22T13:49:00（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "ability_ability_runtime",
+      "file_path": "frameworks/cj/ffi/cj_application_context_ffi.cpp / 代码行:167",
+      "commit_hash": "3d7d46a7b2d8df981e4863e2ce7bddd869b146d4",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "05_ability_cj_context_null_errptr_evidence.zip (sha256 a5cb12bb73fc337493cd98d9dd9f937fc92324c6e090b6377fcfe9694a506d20)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

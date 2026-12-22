@@ -181,5 +181,23 @@
   "site_count_note": "经判空正则修正（补齐 nullptr 与 == 0 形式）后复核：18 处 / 13 个入口。此前记的 23 处 / 17 个入口含 4 个因正则漏判而误报的入口（ClearHostIP / SetHostIP / WarmupServiceWorker / SetDataDirectorySuffix）。",
   "legacy_status": "real_library_reproduction_confirmed",
   "function_module": "base/web/webview · interfaces/kits/cj/src",
-  "attack_path": "应用侧 CJ 代码调用 libwebview 的 CJ FFI 导出入口（如 FfiOHOSGeolocationAllowGeolocation(char* origin,...)，geolocation_permission_ffi.cpp:31，共 13 个入口），把 char* 形参传 NULL；入口直接 std::string(origin) 构造，strlen(NULL) 触发空指针解引用。同进程 FFI 调用。"
+  "attack_path": "应用侧 CJ 代码调用 libwebview 的 CJ FFI 导出入口（如 FfiOHOSGeolocationAllowGeolocation(char* origin,...)，geolocation_permission_ffi.cpp:31，共 13 个入口），把 char* 形参传 NULL；入口直接 std::string(origin) 构造，strlen(NULL) 触发空指针解引用。同进程 FFI 调用。",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122253598",
+    "submission_id": "261129119348035584",
+    "draft_id": "261129115086622720",
+    "submitted_at": "2026-12-22T13:53:54（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "web_webview",
+      "file_path": "interfaces/kits/cj/src/geolocation_permission_ffi.cpp / 代码行:33",
+      "commit_hash": "f244d09fc13afd86235bb759f8d692692d4b57a3",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "42_webview_cj_ffi_null_cstr_evidence.zip (sha256 bb85133510eb054853ab02cb7214421e7b72e60d16a4cfb72dad7c98491ad380)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

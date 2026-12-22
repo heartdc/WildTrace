@@ -90,5 +90,23 @@
   },
   "notes": "第 47 条。真库级新发现（非快照缺口）：树内 x86_64_virt 产出的 libcj_ability_ffi.z.so 直接驱动复现；CJWantParams.elementName=NULL 时 FFICJWantCreateWithWantInfo 在 SetElement(*element) 处空指针解引用，gdb 返回地址符号化到 cj_want_ffi.cpp:142（V2 同形）。v5.0/v5.1/v6.0/v7.0/master 受影响，v4.1 无文件。master 仍无修复。",
   "function_module": "foundation/ability/ability_runtime · frameworks/cj/ffi",
-  "attack_path": "FFICJWantCreateWithWantInfo（L132）/ FFICJWantCreateWithWantInfoV2（L151）（CJ_EXPORT，libcj_ability_ffi.z.so 导出）"
+  "attack_path": "FFICJWantCreateWithWantInfo（L132）/ FFICJWantCreateWithWantInfoV2（L151）（CJ_EXPORT，libcj_ability_ffi.z.so 导出）",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122233968",
+    "submission_id": "261128282039128064",
+    "draft_id": "261128273503719424",
+    "submitted_at": "2026-12-22T13:50:34（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "ability_ability_runtime",
+      "file_path": "frameworks/cj/ffi/cj_want_ffi.cpp / 代码行:141",
+      "commit_hash": "3d7d46a7b2d8df981e4863e2ce7bddd869b146d4",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "07_ability_cj_want_null_element_evidence.zip (sha256 1a4b8cc7d24f25c9eaaf4d605ee702496a6be86907685063c974f7d336989928)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

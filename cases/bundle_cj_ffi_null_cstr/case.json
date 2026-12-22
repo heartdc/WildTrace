@@ -93,5 +93,23 @@
   },
   "notes": "与 i18n_cj_ffi_null_cstr、webview_cj_ffi_null_cstr 同属 P12 族。此前误判该组件库未构建（find 命令的 -o 优先级写错导致漏检 libcj_*.so），实际随树产出，故本条证据层级为真库。",
   "function_module": "foundation/bundlemanager/bundle_framework · interfaces/kits/cj/src",
-  "attack_path": "应用侧 CJ 代码调用 libcj 导出的 FfiGetProfileByExtensionAbility / FfiGetProfileByAbility（bundle_manager_ffi.cpp:90,106），把 moduleName 或 extensionAbilityName 传空；入口直接执行 std::string(moduleName) / std::string(extensionAbilityName)，进入 strlen(NULL) 解引用。同进程 FFI 调用，无需跨进程权限。"
+  "attack_path": "应用侧 CJ 代码调用 libcj 导出的 FfiGetProfileByExtensionAbility / FfiGetProfileByAbility（bundle_manager_ffi.cpp:90,106），把 moduleName 或 extensionAbilityName 传空；入口直接执行 std::string(moduleName) / std::string(extensionAbilityName)，进入 strlen(NULL) 解引用。同进程 FFI 调用，无需跨进程权限。",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122256460",
+    "submission_id": "261128376377413632",
+    "draft_id": "261128372061474816",
+    "submitted_at": "2026-12-22T13:50:56（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "bundlemanager_bundle_framework",
+      "file_path": "interfaces/kits/cj/src/bundle_manager_ffi.cpp / 代码行:111",
+      "commit_hash": "9e67186cfade9714c7c212f374c7ff870524a63e",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "10_bundle_cj_ffi_null_cstr_evidence.zip (sha256 31bb4df390457d692fb16586d6c83fdde76ba933017407401f7ee4c557071e9c)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

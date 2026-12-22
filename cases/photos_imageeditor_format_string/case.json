@@ -83,5 +83,23 @@
   },
   "notes": "候选文档 docs/analysis/applications_photos_imageeditor_format_string_20261210.md；2026-12-16 补等价 ASan 复现并立为第 36 条。可达性如实标注：需路径中含 %，素材导入链路未追到底；v4.1-6.0 无 imageEditor 目录（未引入），7.0/master 在位（gitcode；gitee master 停在 6.0）。",
   "function_module": "applications/standard/photos · imageEditor/common/src/main/cpp/sdk/src/Base/file",
-  "attack_path": "HmcMaterialContent::DeleteDiskFile（sdk/src/Service/Material/Entity/HmcMaterialContent.cpp:441）把 contentId 拼进路径 → HmcRemoveDirTree（L445/L451）；或 L102 递归把子目录名带入下一轮 dir_path"
+  "attack_path": "HmcMaterialContent::DeleteDiskFile（sdk/src/Service/Material/Entity/HmcMaterialContent.cpp:441）把 contentId 拼进路径 → HmcRemoveDirTree（L445/L451）；或 L102 递归把子目录名带入下一轮 dir_path",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122257420",
+    "submission_id": "261129638695145472",
+    "draft_id": "261129634446315520",
+    "submitted_at": "2026-12-22T13:55:57（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 缓冲区溢出",
+      "repo": "applications_photos",
+      "file_path": "imageEditor/common/src/main/cpp/sdk/src/Base/file/HmcDir.cpp / 代码行:96",
+      "commit_hash": "ca93d98afe8537319d3b010a454d7f96cebd2633",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "33_photos_imageeditor_format_string_evidence.zip (sha256 6b7cb69384589ee2efac8685acf1f3c1b9afedac3ba5b0e664d3c96ada896fad)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

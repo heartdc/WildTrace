@@ -90,5 +90,23 @@
   },
   "notes": "第 50 条。真库级新发现（非快照缺口）：树内 libcj_color_manager_ffi.z.so 直接驱动复现；CJ_ColorMgrCreate(errCode=NULL) 在 cj_color_manager.cpp:49/color_mgr_ffi.cpp:53 空指针读写 SIGSEGV（GetGamma 无效 id + NULL 亦于 color_mgr_ffi.cpp:106 崩溃）。v5.0/v5.1/v6.0/v7.0/master 受影响，v4.1 无文件；master 仍无修复。",
   "function_module": "foundation/graphic/graphic_2d · interfaces/kits/cj/color_manager",
-  "attack_path": "CJ_ColorMgrCreate（L45）/ CJ_ColorMgrGetColorSpaceName（L64）/ CJ_ColorMgrGetWhitePoint（L76）/ CJ_ColorMgrGetGamma（L101）（CJ_EXPORT，libcj_color_manager_ffi.z.so 导出）"
+  "attack_path": "CJ_ColorMgrCreate（L45）/ CJ_ColorMgrGetColorSpaceName（L64）/ CJ_ColorMgrGetWhitePoint（L76）/ CJ_ColorMgrGetGamma（L101）（CJ_EXPORT，libcj_color_manager_ffi.z.so 导出）",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122212896",
+    "submission_id": "261128445314994176",
+    "draft_id": "261128440982278144",
+    "submitted_at": "2026-12-22T13:51:13（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "graphic_graphic_2d",
+      "file_path": "interfaces/kits/cj/color_manager/color_mgr_ffi.cpp / 代码行:53",
+      "commit_hash": "286721f97d69fe04f9327ce38227c73e6f86160b",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "16_color_cj_null_errptr_evidence.zip (sha256 bf1b668826712e23487aa35a4495154269fef09d5f473632ac60ba453f932d76)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

@@ -90,5 +90,23 @@
   },
   "notes": "第 46 条。真库级新发现（非快照缺口）：树内 x86_64_virt 产出的 libcj_image_ffi.z.so 直接驱动复现；FfiOHOSCreateImageSourceByPath 取得合法 id 后，CArrString{head=NULL,size=1} 在 image_ffi.cpp:705 空指针解引用（gdb 符号化确认）。v5.1/v6.0/v7.0/master 受影响，v4.1 无文件、v5.0 未引入该批属性 FFI。master 仍无修复。",
   "function_module": "foundation/multimedia/image_framework · frameworks/kits/cj/src",
-  "attack_path": "FfiImageImageSourceImplGetImageProperties（L695）/ GetImagePropertiesV2（L719）/ ModifyImageProperties（L757）；ImageSource id 经 FfiOHOSCreateImageSourceByPath 获取"
+  "attack_path": "FfiImageImageSourceImplGetImageProperties（L695）/ GetImagePropertiesV2（L719）/ ModifyImageProperties（L757）；ImageSource id 经 FfiOHOSCreateImageSourceByPath 获取",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122229280",
+    "submission_id": "261128514034470912",
+    "draft_id": "261128509768863744",
+    "submitted_at": "2026-12-22T13:51:29（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "multimedia_image_framework",
+      "file_path": "frameworks/kits/cj/src/image_ffi.cpp / 代码行:705",
+      "commit_hash": "5fbe952024f16cb518a5a7cec24063cffcc038bd",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "22_image_cj_props_null_head_evidence.zip (sha256 c984966eef017bdcc0bf1c2ab1f3bd3f92d712ed55f128e39f0e66487c3ef4a8)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

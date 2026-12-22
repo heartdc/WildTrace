@@ -86,5 +86,23 @@
   },
   "notes": "候选文档 docs/analysis/dsoftbus_auth_compress_flag_prefix_cmp_20261210.md；2026-12-16 补等价 harness 并立为第 39 条。六分支均受影响（4.1 文件位置为 auth_session_message.c，5.0 起迁至 auth_session_json.c）。按候选文档口径定 Low：逻辑缺陷，非可利用的内存安全问题。",
   "function_module": "foundation/communication/dsoftbus · core/authentication/src",
-  "attack_path": "对端设备信息 JSON 的 supportInfoCompress → OptString（auth_session_json.c:2561）→ SetCompressFlag（2562）→ L2387 strncmp；连接类型不是 WIFI/USB/SESSION_KEY 时进入"
+  "attack_path": "对端设备信息 JSON 的 supportInfoCompress → OptString（auth_session_json.c:2561）→ SetCompressFlag（2562）→ L2387 strncmp；连接类型不是 WIFI/USB/SESSION_KEY 时进入",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122238658",
+    "submission_id": "261130314976333824",
+    "draft_id": "261130310706532352",
+    "submitted_at": "2026-12-22T13:58:39（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "组件通信与逻辑类（未选子类型）",
+      "repo": "communication_dsoftbus",
+      "file_path": "core/authentication/src/auth_session_json.c / 代码行:1961",
+      "commit_hash": "78e7835a3673fb41399c6c2f5e86c578530046a3",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "43_dsoftbus_compress_flag_prefix_cmp_evidence.zip (sha256 690c94f565c7e766316c8396343988d9c5dd5bf528695d1c509ec34f4730f7a0)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

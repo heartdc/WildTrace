@@ -96,5 +96,23 @@
   },
   "notes": "随树 x86_64_virt 库开启 libclang_rt.ubsan_minimal（NEEDED），故回绕在 incl 处被 trap 为 SIGILL 而非走到越界读；这恰证明溢出点在 L416。guard-page 客户端用于说明无插桩构建的后续访存后果。",
   "function_module": "foundation/communication/ipc/interfaces/innerkits/cj · src",
-  "attack_path": "FfiRpcMessageSequenceImplWriteIntArray → MessageSequenceImpl::CJ_WriteIntArray（L411）；同族 CJ_WriteByteArray L367/372、CJ_WriteShortArray L389/394、CJ_WriteBooleanArray L499/504、CJ_WriteCharArray L521/526"
+  "attack_path": "FfiRpcMessageSequenceImplWriteIntArray → MessageSequenceImpl::CJ_WriteIntArray（L411）；同族 CJ_WriteByteArray L367/372、CJ_WriteShortArray L389/394、CJ_WriteBooleanArray L499/504、CJ_WriteCharArray L521/526",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122221779",
+    "submission_id": "261128734231236608",
+    "draft_id": "261128729932075008",
+    "submitted_at": "2026-12-22T13:52:22（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 越界读写 (Out-of-Bounds Read/Write)",
+      "repo": "communication_ipc",
+      "file_path": "interfaces/innerkits/cj/src/message_sequence_impl.cpp / 代码行:416",
+      "commit_hash": "5903fd5f7332a427cb3f6915b0202ee5c76c63b5",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "29_ipc_cj_write_array_len_overflow_evidence.zip (sha256 f12ec56335c71656708c77e7ed228cd281a6fc9b6fcf3d0096145030789f5b40)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

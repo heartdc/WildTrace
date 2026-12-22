@@ -40,6 +40,24 @@
     "asan": "WSL Clang 21.1.8; zero-page SEGV for null head in both conversion paths; controls normal",
     "platform_binary_linked": false
   },
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122248642",
+    "submission_id": "261129601877544960",
+    "draft_id": "261129597557411840",
+    "submitted_at": "2026-12-22T13:55:49（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "distributeddatamgr_kv_store",
+      "file_path": "frameworks/cj/src/distributed_kv_store_impl.cpp / 代码行:378",
+      "commit_hash": "64e48eb1d97b45f44125761f16811f78be609a4a",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "30_kv_ffi_array_validation_evidence.zip (sha256 9e09c489ba2f16988fd1411a53816d20e2f3c817efc79c7a9a4b95a8df57d164)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  },
   "oh_source": {
     "l4_evidence": "L4 源级定位（L4_TIER_C + kv_null_entry 执行件）：FFI 侧以 CArray/CJByteArray 形态传入键值数据，C++ 侧 distributed_kv_store 接口在 entry/data 为空数组时未做空校验即遍历。 pinned 树的 FfiOHOSDistributedKVStoreCreateKVManager ABI 为 (const char*, Context*)——无错误出参且 Context 无法在纯 C 侧构造（2026-09-28 真库实测：历史 ABI 形态调用即 SIGSEGV），记录为隔离限制并以 tools/validation_cases/kv_null_entry.c 执行件保留 malformed 入口矩阵（run_malformed.sh）。"
   },

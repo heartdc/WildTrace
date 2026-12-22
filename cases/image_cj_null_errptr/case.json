@@ -90,5 +90,23 @@
   },
   "notes": "崩溃 pc 落在 libimage_native.z.so 的 DoImageSourceCreate，是由于 C++ 引用参数由空指针形成后在其内部首次写入；触发仅需 dlopen libcj_image_ffi.z.so 并调用一个导出入口，无需有效图片文件或服务。",
   "function_module": "foundation/multimedia/image_framework · frameworks/kits/cj/src",
-  "attack_path": "FfiOHOSCreateImageSourceByPath（image_ffi.cpp:46-70）；同文件 20 个带 uint32_t* errCode/errorCode 的导出入口（51 处 *errCode + 23 处 *errorCode）"
+  "attack_path": "FfiOHOSCreateImageSourceByPath（image_ffi.cpp:46-70）；同文件 20 个带 uint32_t* errCode/errorCode 的导出入口（51 处 *errCode + 23 处 *errorCode）",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122221075",
+    "submission_id": "261128479616012288",
+    "draft_id": "261128475371376640",
+    "submitted_at": "2026-12-22T13:51:21（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "multimedia_image_framework",
+      "file_path": "frameworks/kits/cj/src/image_ffi.cpp / 代码行:50",
+      "commit_hash": "5fbe952024f16cb518a5a7cec24063cffcc038bd",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "21_image_cj_null_errptr_evidence.zip (sha256 c09dc31fd7f2a7fbdb96897ef05f0cb85df0e928f59e1c529f5e7825aecc757e)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

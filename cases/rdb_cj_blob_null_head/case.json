@@ -124,5 +124,23 @@
   },
   "notes": "与 udmf_ffi_setproperties_null_tag、ipc_cj_array_null_validation、kv_ffi_array_validation、hiappevent_cj_params_null_head 同属「CJ 数组字段未判空」一族，本条是该族在 relational_store 上的实例。该族已在 ipc / udmf / kv / hiappevent 四处取得运行级证据，本条因 CJ 库未构建而停在源码级。",
   "function_module": "foundation/distributeddatamgr/relational_store · frameworks/cj/src",
-  "attack_path": "应用侧 CJ 代码调用含 ValueType 参数的 RdbPredicates 接口（如 FfiOHOSRelationalStoreEqualTo，relational_store_predicates_ffi.cpp:268），把 value 设为 TYPE_BLOB、Uint8Array{head=NULL, size>0}；透传到 ValueTypeToValueObjectBlob（relational_store_utils.cpp:74）按 size 循环访问 head[i]，首轮即解引用空指针。"
+  "attack_path": "应用侧 CJ 代码调用含 ValueType 参数的 RdbPredicates 接口（如 FfiOHOSRelationalStoreEqualTo，relational_store_predicates_ffi.cpp:268），把 value 设为 TYPE_BLOB、Uint8Array{head=NULL, size>0}；透传到 ValueTypeToValueObjectBlob（relational_store_utils.cpp:74）按 size 循环访问 head[i]，首轮即解引用空指针。",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122205765",
+    "submission_id": "261129673696612352",
+    "draft_id": "261129669393256448",
+    "submitted_at": "2026-12-22T13:56:06（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "distributeddatamgr_relational_store",
+      "file_path": "frameworks/cj/src/relational_store_utils.cpp / 代码行:78",
+      "commit_hash": "9fa3a57e6657275d03e25f2e319dab55f894d1e8",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "34_rdb_cj_blob_null_head_evidence.zip (sha256 5065861a11f944b865220dccd15e955c0050dfaf5ebc03ca5fe90df1694cb295)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

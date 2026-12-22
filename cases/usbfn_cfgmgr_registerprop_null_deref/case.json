@@ -86,5 +86,23 @@
   },
   "notes": "候选文档 docs/analysis/drivers_peripheral_usbfn_cfgmgr_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 30 条。v4.1/v5.0 为重构前内联写法不受影响，缺陷随 CheckRegist 拆分引入。v7.0 分支 gitee 未发布，标 unknown。",
   "function_module": "drivers/peripheral/usb · ddk/device/src",
-  "attack_path": "UsbFnRegistInterfaceProp（usbfn_sdk_if.c:230）← cdcacm.c:918 USB_SERIAL_REGIST_PROP ioctl → UsbSerialRegistProp（cdcacm.c:888）"
+  "attack_path": "UsbFnRegistInterfaceProp（usbfn_sdk_if.c:230）← cdcacm.c:918 USB_SERIAL_REGIST_PROP ioctl → UsbSerialRegistProp（cdcacm.c:888）",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122243948",
+    "submission_id": "261129833847721984",
+    "draft_id": "261129829548560384",
+    "submitted_at": "2026-12-22T13:56:44（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "拒绝服务与配置类 / 系统拒绝服务 (DoS)",
+      "repo": "drivers_peripheral",
+      "file_path": "usb/ddk/device/src/usbfn_cfg_mgr.c / 代码行:1241",
+      "commit_hash": "747879f3753367562a62bd02df2da65556f8bfce",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "41_usbfn_cfgmgr_registerprop_null_deref_evidence.zip (sha256 7349c885c7778ce88a3c240d4eec2966a1d0df0147d621dbf7d777ba0518c448)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

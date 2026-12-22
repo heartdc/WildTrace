@@ -104,5 +104,23 @@
   },
   "notes": "第 42 条。快照缺口复核（本地 2026-12-10 01:22 缺少 7cdf147c 2026-12-13 修复）：CheckEntityQueryable 的 byProperty 专用判空被任意未知 queryType 绕过，parameters_=nullptr 时在 L1672 解引用空指针，导致 AMS 崩溃。前置条件为通过 CheckCallerPermission（shell 或 system app 带 EXECUTE_INSIGHT_INTENT 权限），如实按 Medium 4.4（PR:H/AC:L/A:H）计；危险面是系统服务对非 JS 直接 IPC 输入的校验缺失。",
   "function_module": "foundation/ability/ability_runtime · services/abilitymgr/src/insight_intent",
-  "attack_path": "AMS IPC QueryEntityInfo（ability_manager_stub.cpp:4748-4767 → ability_manager_service.cpp:16728 QueryEntityInfo → L16755 CheckAndUpdateQueryEntityParam → L16763 GenerateQueryEntityWant → L1718 CheckEntityQueryable）"
+  "attack_path": "AMS IPC QueryEntityInfo（ability_manager_stub.cpp:4748-4767 → ability_manager_service.cpp:16728 QueryEntityInfo → L16755 CheckAndUpdateQueryEntityParam → L16763 GenerateQueryEntityWant → L1718 CheckEntityQueryable）",
+"submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122240381",
+    "submission_id": "261129567228399616",
+    "draft_id": "261129562845351936",
+    "submitted_at": "2026-12-22T13:55:40（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "拒绝服务与配置类 / 系统拒绝服务 (DoS)",
+      "repo": "ability_ability_runtime",
+      "file_path": "services/abilitymgr/src/insight_intent/insight_intent_execute_manager.cpp / 代码行:1010",
+      "commit_hash": "3d7d46a7b2d8df981e4863e2ce7bddd869b146d4",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "28_insight_intent_query_type_null_deref_evidence.zip (sha256 c5bea2056cdc45f4c86cce4e8727238fa65bf3411246e74dc9e2cbf7a05496bc)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }
