@@ -254,7 +254,7 @@ HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
-[run] control FfiCJApplicationContextSetColorMode(id=-1, colorMode=0, errCode=0x7ffc6e7a86fc)
+[run] control FfiCJApplicationContextSetColorMode(id=-1, colorMode=0, errCode=0x7ffe211993dc)
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
@@ -264,7 +264,7 @@ HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 [run] returned err=401
-[run] control FfiCJApplicationContextClearUpApplicationData(id=-1, errCode=0x7ffc6e7a86fc)
+[run] control FfiCJApplicationContextClearUpApplicationData(id=-1, errCode=0x7ffe211993dc)
 [run] returned err=401
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2

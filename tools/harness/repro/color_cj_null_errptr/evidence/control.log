@@ -105,7 +105,7 @@ HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
-[run] control CJ_ColorMgrCreate(errCode=0x7ffdf4fc743c)
+[run] control CJ_ColorMgrCreate(errCode=0x7ffd76f50bdc)
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2

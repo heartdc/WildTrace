@@ -1,30 +1,30 @@
 [run] CArrEventfree(size=2, arr.head=0x516000000080)
 =================================================================
-==669==ERROR: AddressSanitizer: heap-use-after-free on address 0x5160000001d0 at pc 0x594cf6fd99ab bp 0x7fffb326f800 sp 0x7fffb326f7f0
+==993==ERROR: AddressSanitizer: heap-use-after-free on address 0x5160000001d0 at pc 0x572599d149ab bp 0x7ffc0d2c59a0 sp 0x7ffc0d2c5990
 READ of size 8 at 0x5160000001d0 thread T0
-    #0 0x594cf6fd99aa in OHOS::CalendarApi::CJCalendar::CArrEventfree(CArrEvents) /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/calendar_cj/extracted.inc:45
-    #1 0x594cf6fd9f76 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/calendar_cj/harness.cpp:43
-    #2 0x7c3b5442a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #3 0x7c3b5442a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #4 0x594cf6fd92e4 in _start (/home/beichen/wt_rt/calendar_cj/repro+0x12e4) (BuildId: 4f6e35cbc704f01600a44f0d6e56007f3a93ccad)
+    #0 0x572599d149aa in OHOS::CalendarApi::CJCalendar::CArrEventfree(CArrEvents) /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/calendar_cj/extracted.inc:45
+    #1 0x572599d14f76 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/calendar_cj/harness.cpp:43
+    #2 0x70e76dc2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #3 0x70e76dc2a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #4 0x572599d142e4 in _start (/home/beichen/wt_rt/calendar_cj/repro+0x12e4) (BuildId: c6f92e4efabff9911a4efed89acdb17b0fa6ca34)
 
 0x5160000001d0 is located 336 bytes inside of 608-byte region [0x516000000080,0x5160000002e0)
 freed by thread T0 here:
-    #0 0x7c3b54cfc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52
-    #1 0x594cf6fd9afa in OHOS::CalendarApi::CJCalendar::CArrEventfree(CArrEvents) /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/calendar_cj/extracted.inc:77
-    #2 0x594cf6fd9f76 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/calendar_cj/harness.cpp:43
-    #3 0x7c3b5442a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #4 0x7c3b5442a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #5 0x594cf6fd92e4 in _start (/home/beichen/wt_rt/calendar_cj/repro+0x12e4) (BuildId: 4f6e35cbc704f01600a44f0d6e56007f3a93ccad)
+    #0 0x70e76e4fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52
+    #1 0x572599d14afa in OHOS::CalendarApi::CJCalendar::CArrEventfree(CArrEvents) /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/calendar_cj/extracted.inc:77
+    #2 0x572599d14f76 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/calendar_cj/harness.cpp:43
+    #3 0x70e76dc2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #4 0x70e76dc2a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #5 0x572599d142e4 in _start (/home/beichen/wt_rt/calendar_cj/repro+0x12e4) (BuildId: c6f92e4efabff9911a4efed89acdb17b0fa6ca34)
 
 previously allocated by thread T0 here:
-    #0 0x7c3b54cfd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69
-    #1 0x594cf6fd9e33 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/calendar_cj/harness.cpp:34
-    #2 0x7c3b5442a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #3 0x7c3b5442a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #4 0x594cf6fd92e4 in _start (/home/beichen/wt_rt/calendar_cj/repro+0x12e4) (BuildId: 4f6e35cbc704f01600a44f0d6e56007f3a93ccad)
+    #0 0x70e76e4fd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69
+    #1 0x572599d14e33 in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/calendar_cj/harness.cpp:34
+    #2 0x70e76dc2a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #3 0x70e76dc2a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #4 0x572599d142e4 in _start (/home/beichen/wt_rt/calendar_cj/repro+0x12e4) (BuildId: c6f92e4efabff9911a4efed89acdb17b0fa6ca34)
 
-SUMMARY: AddressSanitizer: heap-use-after-free /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/calendar_cj/extracted.inc:45 in OHOS::CalendarApi::CJCalendar::CArrEventfree(CArrEvents)
+SUMMARY: AddressSanitizer: heap-use-after-free /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/calendar_cj/extracted.inc:45 in OHOS::CalendarApi::CJCalendar::CArrEventfree(CArrEvents)
 Shadow bytes around the buggy address:
   0x515fffffff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
   0x515fffffff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -56,5 +56,5 @@ Shadow byte legend (one shadow byte represents 8 application bytes):
   ASan internal:           fe
   Left alloca redzone:     ca
   Right alloca redzone:    cb
-==669==ABORTING
+==993==ABORTING
 trigger_exit=1

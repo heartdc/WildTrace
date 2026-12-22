@@ -103,7 +103,7 @@ HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
-[run] control WriteIntArray(id=1, data=0x7ffc2f31f048, len=2)
+[run] control WriteIntArray(id=1, data=0x7ffe8459bc08, len=2)
 [run] returned err=0
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2

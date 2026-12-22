@@ -105,7 +105,7 @@ HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
-[run] trigger FfiBundleManagerZipCompress(inst=0x7ff64af5f240, destBufLen=128, errCode=0)
+[run] trigger FfiBundleManagerZipCompress(inst=0x73cd55d8b240, destBufLen=128, errCode=0)
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2
 HiLogAdapter_init: Can't connect to server. Errno: 2

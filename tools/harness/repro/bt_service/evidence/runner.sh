@@ -21,7 +21,7 @@ fi
 source_root=$(realpath -e -- "$1")
 build_output=$(realpath -e -- "$2")
 evidence=$(realpath -m -- "$3")
-script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+script_dir=/mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/validation_cases
 
 llvm="$source_root/prebuilts/clang/ohos/linux-x86_64/llvm"
 sysroot="$build_output/obj/third_party/musl"
@@ -50,7 +50,7 @@ inc_list=$(cd "$build_output" && ninja() { :; }; \
     /home/beichen/oh/prebuilts/build-tools/linux-x86/bin/ninja -C "$build_output" -t commands \
     obj/foundation/communication/bluetooth_service/services/bluetooth/server/src/bluetooth_server/bluetooth_socket_server.o 2>/dev/null \
     | grep 'bluetooth_socket_server.cpp' | head -1 | tr ' ' '\n' | grep '^-I' | sed 's/^-I//' || true)
-inc_args=(-I"$sysroot/usr/include/x86_64-linux-ohos")
+inc_args=(-I"/home/beichen/wt_rt/shim_inc" -I"$sysroot/usr/include/x86_64-linux-ohos" -I"/home/beichen/oh/commonlibrary/c_utils/base/include" -I"/home/beichen/oh/foundation/communication/bluetooth/frameworks/inner/ipc/common" -I"/home/beichen/oh/foundation/communication/bluetooth/frameworks/inner/ipc/interface" -I"/home/beichen/oh/foundation/communication/bluetooth_service/frameworks/inner/ipc/interface" -I"/home/beichen/oh/foundation/communication/bluetooth_service/services/bluetooth/service/src/permission" -I"/home/beichen/oh/foundation/communication/bluetooth_service/services/bluetooth/service/src/base" -I"/home/beichen/oh/foundation/communication/bluetooth_service/services/bluetooth/common/include" -I"/home/beichen/oh/base/startup/init/interfaces/innerkits/include/syspara" -I"/home/beichen/oh/foundation/communication/bluetooth_service/services/bluetooth/server/include" -I"/home/beichen/oh/foundation/communication/bluetooth_service/services/bluetooth/ipc/include")
 while IFS= read -r d; do
     [ -n "$d" ] || continue
     abs="$d"; case "$d" in /*) ;; *) abs="$build_output/$d";; esac

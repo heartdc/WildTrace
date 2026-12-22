@@ -1,39 +1,39 @@
 [run] ParseSysCap with growth allocation refused (size=32)
-[dbg] root=0x5df732c8a060 arr=0x5df732c8a0c0 isArray=1 size=1
+[dbg] root=0x5d3eeb44e060 arr=0x5d3eeb44e0c0 isArray=1 size=1
 [alloc] #1 size=72
 [alloc] #2 size=32
 [inject] refusing 32-byte allocation (call #2)
 =================================================================
-==692==ERROR: AddressSanitizer: heap-use-after-free on address 0x507000000090 at pc 0x7747b5ca1a6a bp 0x7fffc86e1f40 sp 0x7fffc86e16b8
+==3286==ERROR: AddressSanitizer: heap-use-after-free on address 0x507000000090 at pc 0x7ed7366a1a6a bp 0x7fffbad93990 sp 0x7fffbad93108
 READ of size 2 at 0x507000000090 thread T0
-    #0 0x7747b5ca1a69 in printf_common ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_format.inc:563
-    #1 0x7747b5cce44b in vfprintf ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1648
-    #2 0x7747b5cd03e3 in __fprintf_chk ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1710
-    #3 0x5df732c86b7c in fprintf /usr/include/x86_64-linux-gnu/bits/stdio2.h:79
-    #4 0x5df732c86b7c in ParseSysCap /home/beichen/wt_rt/samgr/parse_syscap_body.inc:46
-    #5 0x5df732c86b7c in main /home/beichen/wt_rt/samgr/harness.c:98
-    #6 0x7747b582a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #7 0x7747b582a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #8 0x5df732c86294 in _start (/home/beichen/wt_rt/samgr/repro+0x2294) (BuildId: d24c8550392168d692e5ad1a56d430ac7268734e)
+    #0 0x7ed7366a1a69 in printf_common ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_format.inc:563
+    #1 0x7ed7366ce44b in vfprintf ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1648
+    #2 0x7ed7366d03e3 in __fprintf_chk ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:1710
+    #3 0x5d3eeb44ab7c in fprintf /usr/include/x86_64-linux-gnu/bits/stdio2.h:79
+    #4 0x5d3eeb44ab7c in ParseSysCap /home/beichen/wt_rt/samgr/parse_syscap_body.inc:46
+    #5 0x5d3eeb44ab7c in main /home/beichen/wt_rt/samgr/harness.c:98
+    #6 0x7ed73622a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #7 0x7ed73622a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #8 0x5d3eeb44a294 in _start (/home/beichen/wt_rt/samgr/repro+0x2294) (BuildId: d24c8550392168d692e5ad1a56d430ac7268734e)
 
 0x507000000090 is located 0 bytes inside of 72-byte region [0x507000000090,0x5070000000d8)
 freed by thread T0 here:
-    #0 0x7747b5cfc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52
-    #1 0x5df732c864cc in SAMGR_Free /home/beichen/wt_rt/samgr/harness.c:64
-    #2 0x5df732c86b44 in ParseSysCap /home/beichen/wt_rt/samgr/parse_syscap_body.inc:45
-    #3 0x5df732c86b44 in main /home/beichen/wt_rt/samgr/harness.c:98
-    #4 0x7747b582a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #5 0x7747b582a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #6 0x5df732c86294 in _start (/home/beichen/wt_rt/samgr/repro+0x2294) (BuildId: d24c8550392168d692e5ad1a56d430ac7268734e)
+    #0 0x7ed7366fc4d8 in free ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:52
+    #1 0x5d3eeb44a4cc in SAMGR_Free /home/beichen/wt_rt/samgr/harness.c:64
+    #2 0x5d3eeb44ab44 in ParseSysCap /home/beichen/wt_rt/samgr/parse_syscap_body.inc:45
+    #3 0x5d3eeb44ab44 in main /home/beichen/wt_rt/samgr/harness.c:98
+    #4 0x7ed73622a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #5 0x7ed73622a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #6 0x5d3eeb44a294 in _start (/home/beichen/wt_rt/samgr/repro+0x2294) (BuildId: d24c8550392168d692e5ad1a56d430ac7268734e)
 
 previously allocated by thread T0 here:
-    #0 0x7747b5cfd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69
-    #1 0x5df732c86460 in SAMGR_Malloc /home/beichen/wt_rt/samgr/harness.c:56
-    #2 0x5df732c869a1 in ParseSysCap /home/beichen/wt_rt/samgr/parse_syscap_body.inc:35
-    #3 0x5df732c869a1 in main /home/beichen/wt_rt/samgr/harness.c:98
-    #4 0x7747b582a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #5 0x7747b582a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #6 0x5df732c86294 in _start (/home/beichen/wt_rt/samgr/repro+0x2294) (BuildId: d24c8550392168d692e5ad1a56d430ac7268734e)
+    #0 0x7ed7366fd9c7 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69
+    #1 0x5d3eeb44a460 in SAMGR_Malloc /home/beichen/wt_rt/samgr/harness.c:56
+    #2 0x5d3eeb44a9a1 in ParseSysCap /home/beichen/wt_rt/samgr/parse_syscap_body.inc:35
+    #3 0x5d3eeb44a9a1 in main /home/beichen/wt_rt/samgr/harness.c:98
+    #4 0x7ed73622a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #5 0x7ed73622a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #6 0x5d3eeb44a294 in _start (/home/beichen/wt_rt/samgr/repro+0x2294) (BuildId: d24c8550392168d692e5ad1a56d430ac7268734e)
 
 SUMMARY: AddressSanitizer: heap-use-after-free ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_format.inc:563 in printf_common
 Shadow bytes around the buggy address:
@@ -67,5 +67,5 @@ Shadow byte legend (one shadow byte represents 8 application bytes):
   ASan internal:           fe
   Left alloca redzone:     ca
   Right alloca redzone:    cb
-==692==ABORTING
+==3286==ABORTING
 trigger_exit=1

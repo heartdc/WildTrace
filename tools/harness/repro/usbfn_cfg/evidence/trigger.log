@@ -1,16 +1,16 @@
 [run] UsbFnCfgMgrRegisterProp(name=myProp value=1)
 AddressSanitizer:DEADLYSIGNAL
 =================================================================
-==615==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000088 (pc 0x61b820214850 bp 0x7ffc4d8d0980 sp 0x7ffc4d8d0930 T0)
-==615==The signal is caused by a WRITE memory access.
-==615==Hint: address points to the zero page.
-    #0 0x61b820214850 in UsbFnCfgMgrRegisterProp /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/usbfn_cfg/extracted.inc:94
-    #1 0x61b820214bfa in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/usbfn_cfg/harness.c:37
-    #2 0x7d695482a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
-    #3 0x7d695482a28a in __libc_start_main_impl ../csu/libc-start.c:360
-    #4 0x61b820214244 in _start (/home/beichen/wt_rt/usbfn_cfg/repro+0x2244) (BuildId: 7fc5b526680fd0283941acecceb49c6d8385ec7b)
+==3396==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000088 (pc 0x6442fb277850 bp 0x7ffdfb4f9700 sp 0x7ffdfb4f96b0 T0)
+==3396==The signal is caused by a WRITE memory access.
+==3396==Hint: address points to the zero page.
+    #0 0x6442fb277850 in UsbFnCfgMgrRegisterProp /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/usbfn_cfg/extracted.inc:94
+    #1 0x6442fb277bfa in main /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/usbfn_cfg/harness.c:37
+    #2 0x7ab38b82a1c9 in __libc_start_call_main ../sysdeps/nptl/libc_start_call_main.h:58
+    #3 0x7ab38b82a28a in __libc_start_main_impl ../csu/libc-start.c:360
+    #4 0x6442fb277244 in _start (/home/beichen/wt_rt/usbfn_cfg/repro+0x2244) (BuildId: 81e2eb57012d8c16955f0aef5f0566e78bcab6f9)
 
 AddressSanitizer can not provide additional info.
-SUMMARY: AddressSanitizer: SEGV /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace/tools/harness/repro/usbfn_cfg/extracted.inc:94 in UsbFnCfgMgrRegisterProp
-==615==ABORTING
+SUMMARY: AddressSanitizer: SEGV /mnt/c/Users/lenovo/WorkBuddy/2026-08-31-16-30-31/WildTrace-hunt/tools/harness/repro/usbfn_cfg/extracted.inc:94 in UsbFnCfgMgrRegisterProp
+==3396==ABORTING
 trigger_exit=1

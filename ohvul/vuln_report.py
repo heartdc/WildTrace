@@ -361,7 +361,7 @@ def generate_report(cases_dir: Path, output: Path, kb_path=None, force: bool = F
         elif isinstance(cwe, dict):
             cwe = "—"
         comp = record.get("component") or "—"
-        has_poc = "✅" if (cd / "poc.c").exists() else "源级"
+        has_poc = "✅" if any((cd / n).exists() for n in ("poc.c", "poc.cpp", "poc")) else "源级"
         new_disc = "新发现" if record.get("confirmed_vulnerability") else "缺口回验"
         header += (f"| {i} | {_md_cell(cd.name)} | {_md_cell(cve)} | {_md_cell(cwe)} "
                    f"| {_md_cell(comp)} | {new_disc} | {has_poc} |\n")
