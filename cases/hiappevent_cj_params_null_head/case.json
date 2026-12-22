@@ -87,5 +87,23 @@
     "result": "REPRODUCED",
     "archived": true
   },
-  "legacy_status": "real_library_reproduction_confirmed"
+  "legacy_status": "real_library_reproduction_confirmed",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122229014",
+    "submission_id": "261129016235266048",
+    "draft_id": "261129011936104448",
+    "submitted_at": "2026-12-22T13:53:29（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "hiviewdfx_hiappevent",
+      "file_path": "frameworks/cj/ffi/src/hiappevent_ffi.cpp / 代码行:139",
+      "commit_hash": "040bfb43314da22f2adb496bb70ede56b9e9d8f5",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "19_hiappevent_cj_params_null_head_evidence.zip (sha256 0a19912b28fb72a51aa7d9d96bc03f80e8bf5c92c948bdc4283f263ec92a5e0c)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

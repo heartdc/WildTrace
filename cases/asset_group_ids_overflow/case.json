@@ -90,5 +90,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 44 条。快照缺口复核（本地 2026-12-10 01:21 缺少 2026-12-12 7ca53ef3 修复）：asset_service 的 ProcessGroupIds 对 BMS 返回的 assetAccessGroups 无容量检查，而 Rust 调用方只分配 512 项；HAP profile 的 assetAccessGroups 允许最多 2048 项（MAX_JSON_ARRAY_LENGTH），恶意应用声明 600–2048 个组可在特权 asset_service 进程越界读写 8192B 堆数组。ASan 等价 harness 实测 heap-buffer-overflow READ（blob[512] 越界索引；L223 的 size 写与 memcpy_s 写入同样越界）；按 High 7.1（AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H）计。需要应用安装及 asset 预加载扩展触发，未做设备端到端验证。"
+  "notes": "第 44 条。快照缺口复核（本地 2026-12-10 01:21 缺少 2026-12-12 7ca53ef3 修复）：asset_service 的 ProcessGroupIds 对 BMS 返回的 assetAccessGroups 无容量检查，而 Rust 调用方只分配 512 项；HAP profile 的 assetAccessGroups 允许最多 2048 项（MAX_JSON_ARRAY_LENGTH），恶意应用声明 600–2048 个组可在特权 asset_service 进程越界读写 8192B 堆数组。ASan 等价 harness 实测 heap-buffer-overflow READ（blob[512] 越界索引；L223 的 size 写与 memcpy_s 写入同样越界）；按 High 7.1（AV:L/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:H）计。需要应用安装及 asset 预加载扩展触发，未做设备端到端验证。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122202317",
+    "submission_id": "261129155918172160",
+    "draft_id": "261129151644176384",
+    "submitted_at": "2026-12-22T13:54:02（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 缓冲区溢出",
+      "repo": "security_asset",
+      "file_path": "services/asset/os_dependency/src/bms_wrapper.cpp / 代码行:214",
+      "commit_hash": "ba838521100389fabccf4c54dcef7021215c8014",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "01_asset_group_ids_overflow_evidence.zip (sha256 dfda29d5c5900c93653b3532a82ae99fab23f26254c66fa37b366826d833e620)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

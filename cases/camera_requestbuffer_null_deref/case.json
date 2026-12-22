@@ -85,5 +85,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "候选文档 docs/analysis/drivers_peripheral_camera_requestbuffer_null_deref_20261209.md；2026-12-16 补等价 ASan 复现并立为第 34 条。注意本地树 /d/oh_full 的该文件是带 mutex 的版本（176 行），与 gitee/gitcode 各分支（4113 字节、146 行）不同；harness 与补丁均以上游分支版本为准（六分支逐字节一致）。"
+  "notes": "候选文档 docs/analysis/drivers_peripheral_camera_requestbuffer_null_deref_20261209.md；2026-12-16 补等价 ASan 复现并立为第 34 条。注意本地树 /d/oh_full 的该文件是带 mutex 的版本（176 行），与 gitee/gitcode 各分支（4113 字节、146 行）不同；harness 与补丁均以上游分支版本为准（六分支逐字节一致）。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122222585",
+    "submission_id": "261129492586565632",
+    "draft_id": "261129488341929984",
+    "submitted_at": "2026-12-22T13:55:23（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "拒绝服务与配置类 / 系统拒绝服务 (DoS)",
+      "repo": "drivers_peripheral",
+      "file_path": "camera/hal_c/hdi_cif/src/buffer_producer_wrapper.cpp / 代码行:51",
+      "commit_hash": "747879f3753367562a62bd02df2da65556f8bfce",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "15_camera_requestbuffer_null_deref_evidence.zip (sha256 002f3a8191b40a41c56fb36c2d7738b04bbe1abaa36cf4708cec5becf06df6f8)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

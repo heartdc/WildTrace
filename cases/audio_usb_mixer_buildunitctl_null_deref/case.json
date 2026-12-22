@@ -83,5 +83,23 @@
       "tier": "probe"
     }
   },
-  "notes": "候选文档 docs/analysis/hdf_audio_usb_mixer_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 32 条。v4.1 为内联写法不受影响，缺陷随 helper 拆分（5.0）引入。v7.0 分支 gitee 未发布标 unknown。"
+  "notes": "候选文档 docs/analysis/hdf_audio_usb_mixer_null_deref_20261209.md；2026-12-15 补等价 ASan 复现并立为第 32 条。v4.1 为内联写法不受影响，缺陷随 helper 拆分（5.0）引入。v7.0 分支 gitee 未发布标 unknown。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122247383",
+    "submission_id": "261129344938676224",
+    "draft_id": "261129336323575808",
+    "submitted_at": "2026-12-22T13:54:47（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "拒绝服务与配置类 / 系统拒绝服务 (DoS)",
+      "repo": "drivers_hdf_core",
+      "file_path": "framework/model/audio/usb/src/audio_usb_mixer.c / 代码行:1649",
+      "commit_hash": "46bb9fc209c07a3800e56751717d39d2251b60d8",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "08_audio_usb_mixer_buildunitctl_null_deref_evidence.zip (sha256 f7cc236085f6d9d4dc25e8afc897e4848259d47844f5d0e21b8dd15314a37995)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

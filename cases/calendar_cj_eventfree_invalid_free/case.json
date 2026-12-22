@@ -89,5 +89,23 @@
       "tier": "probe"
     }
   },
-  "notes": "候选文档 docs/analysis/applications_calendar_cj_eventfree_invalid_free_20261210.md；2026-12-15 补等价 ASan 复现并立为第 31 条。v4.1/5.0/5.1 无 CJ 目录（该桥接层 6.0 引入）。v7.0 分支未发布标 unknown。"
+  "notes": "候选文档 docs/analysis/applications_calendar_cj_eventfree_invalid_free_20261210.md；2026-12-15 补等价 ASan 复现并立为第 31 条。v4.1/5.0/5.1 无 CJ 目录（该桥接层 6.0 引入）。v7.0 分支未发布标 unknown。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122213772",
+    "submission_id": "261129455622164480",
+    "draft_id": "261129451360751616",
+    "submitted_at": "2026-12-22T13:55:14（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 释放后使用 (Use-After-Free, UAF)",
+      "repo": "applications_calendar_data",
+      "file_path": "calendarmanager/cj/src/cj_calendar.cpp / 代码行:300",
+      "commit_hash": "549606cb7589d73fa85fdb1bc5a89d75a4636650",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "14_calendar_cj_eventfree_invalid_free_evidence.zip (sha256 ce51fe76089bfc9dc4db3d1b93fe0dc4bc2d9829bd720092879eda8f2a11a62e)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

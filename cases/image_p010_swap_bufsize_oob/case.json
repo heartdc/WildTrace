@@ -88,5 +88,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "与 #54（RGBA1010102 中间缓冲 uint32 回绕）/#55（dest 尺寸不一致）不同：本案发生在 P010 输出的 SwapNV21P010 交换步骤，根因是 midBufferSize 未与 destInfo.bufferSize 校验；5.0-6.0 与 7.0 计算 midBufferSize 的字段不同但均缺该校验，同一组 (rgb 8×8, dest 64×64) 参数可在两条公式下均得到 12288。"
+  "notes": "与 #54（RGBA1010102 中间缓冲 uint32 回绕）/#55（dest 尺寸不一致）不同：本案发生在 P010 输出的 SwapNV21P010 交换步骤，根因是 midBufferSize 未与 destInfo.bufferSize 校验；5.0-6.0 与 7.0 计算 midBufferSize 的字段不同但均缺该校验，同一组 (rgb 8×8, dest 64×64) 参数可在两条公式下均得到 12288。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122255436",
+    "submission_id": "261128623740686336",
+    "draft_id": "261128619466690560",
+    "submitted_at": "2026-12-22T13:51:55（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 越界读写 (Out-of-Bounds Read/Write)",
+      "repo": "multimedia_image_framework",
+      "file_path": "frameworks/innerkitsimpl/converter/src/image_format_convert_utils.cpp / 代码行:387",
+      "commit_hash": "5fbe952024f16cb518a5a7cec24063cffcc038bd",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "25_image_p010_swap_bufsize_oob_evidence.zip (sha256 cc46a20b10951f496ab0b88cc4064ccc07fbcc92fb4dfedc9c2584fd71f5bb96)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

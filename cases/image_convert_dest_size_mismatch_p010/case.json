@@ -89,5 +89,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "与 image_rgba1010102_budget_wrap 不同：本案不依赖整数回绕，而是目标分配尺寸（destInfo）与转换写入尺寸（yuvDataInfo）不一致且入口未校验。"
+  "notes": "与 image_rgba1010102_budget_wrap 不同：本案不依赖整数回绕，而是目标分配尺寸（destInfo）与转换写入尺寸（yuvDataInfo）不一致且入口未校验。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122237980",
+    "submission_id": "261128550524915712",
+    "draft_id": "261128545990873088",
+    "submitted_at": "2026-12-22T13:51:38（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 缓冲区溢出",
+      "repo": "multimedia_image_framework",
+      "file_path": "frameworks/innerkitsimpl/converter/src/image_format_convert.cpp / 代码行:356",
+      "commit_hash": "5fbe952024f16cb518a5a7cec24063cffcc038bd",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "23_image_convert_dest_size_mismatch_p010_evidence.zip (sha256 4b0f111dbbcf7f3ba0f0c536a7473e6ad2adbc62d68fb8f667889a2d835c23eb)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

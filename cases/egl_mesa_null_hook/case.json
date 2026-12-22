@@ -88,5 +88,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 45 条。快照缺口复核（本地 2026-12-10 01:23 缺少 2026-12-15 9c208058 修复）：OPENGL_WRAPPER_ENABLE_GL4 的 mesa 分支不判空直接调用 gWrapperHook.egl.api；LoadEgl 对驱动未导出的入口存 nullptr，调用对应 EGL API 跳转空函数指针崩溃（ASan 实测 pc=0x0 SEGV）。v6.0/v7.0 affected，v4.1/v5.0/v5.1 无 mesa 分支，master 已修。前置条件为 GL4/GL-to-VK mesa 配置且驱动缺该入口（AC:H），按 Medium 4.7 计；未在真实设备/服务上端到端触发。"
+  "notes": "第 45 条。快照缺口复核（本地 2026-12-10 01:23 缺少 2026-12-15 9c208058 修复）：OPENGL_WRAPPER_ENABLE_GL4 的 mesa 分支不判空直接调用 gWrapperHook.egl.api；LoadEgl 对驱动未导出的入口存 nullptr，调用对应 EGL API 跳转空函数指针崩溃（ASan 实测 pc=0x0 SEGV）。v6.0/v7.0 affected，v4.1/v5.0/v5.1 无 mesa 分支，master 已修。前置条件为 GL4/GL-to-VK mesa 配置且驱动缺该入口（AC:H），按 Medium 4.7 计；未在真实设备/服务上端到端触发。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122230978",
+    "submission_id": "261129527785164800",
+    "draft_id": "261129523238539264",
+    "submitted_at": "2026-12-22T13:55:31（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "graphic_graphic_2d",
+      "file_path": "frameworks/opengl_wrapper/src/EGL/egl.cpp / 代码行:26",
+      "commit_hash": "286721f97d69fe04f9327ce38227c73e6f86160b",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "18_egl_mesa_null_hook_evidence.zip (sha256 2cbfdb0a269ada8b41d2fd6a732a40102fe13ca7367ad27440ae52f07fd831c1)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

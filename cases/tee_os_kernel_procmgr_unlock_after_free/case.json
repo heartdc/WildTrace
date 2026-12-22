@@ -85,5 +85,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "候选文档 docs/analysis/tee_os_kernel_procmgr_unlock_after_free_20261210.md（原记'上游是否已修未核对'）；本轮核对：gitcode tee_tee_os_kernel 的 6.0/6.1/7.0/master 分支均在位，4.1/5.0/5.1 发布清单无此组件。立为第 38 条。等价 ASan 需解锁替身（ASan 不查 libc 内部），已在 runtime_evidence.scope 如实标注。"
+  "notes": "候选文档 docs/analysis/tee_os_kernel_procmgr_unlock_after_free_20261210.md（原记'上游是否已修未核对'）；本轮核对：gitcode tee_tee_os_kernel 的 6.0/6.1/7.0/master 分支均在位，4.1/5.0/5.1 发布清单无此组件。立为第 38 条。等价 ASan 需解锁替身（ASan 不查 libc 内部），已在 runtime_evidence.scope 如实标注。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122237598",
+    "submission_id": "261129303897411584",
+    "draft_id": "261129298260267008",
+    "submitted_at": "2026-12-22T13:54:38（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类 / 释放后使用 (Use-After-Free, UAF)",
+      "repo": "tee_tee_os_kernel",
+      "file_path": "user/system-services/system-servers/procmgr/procmgr.c / 代码行:235",
+      "commit_hash": "f4ef1dbe90ad73d57a1084719a314e5ba6830bb2",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "04_tee_os_kernel_procmgr_unlock_after_free_evidence.zip (sha256 ba4631e7dddf39cf5b2fa04a73b9e942b700a82f646286227ac55b6db33e8398)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

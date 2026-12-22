@@ -90,5 +90,23 @@
       "tier": "probe"
     }
   },
-  "notes": "CJ FFI 数组字段 head 未判空族的新实例（第 10 个组件：udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb/os_account 之后，common_event_service）。另 head->key 未判空（同族 os_account 在循环内有 key 判空，这里没有）。v7.0 分支 gitee 未发布标 unknown。"
+  "notes": "CJ FFI 数组字段 head 未判空族的新实例（第 10 个组件：udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb/os_account 之后，common_event_service）。另 head->key 未判空（同族 os_account 在循环内有 key 判空，这里没有）。v7.0 分支 gitee 未发布标 unknown。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122220772",
+    "submission_id": "261128981661618176",
+    "draft_id": "261128977429565440",
+    "submitted_at": "2026-12-22T13:53:21（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "notification_common_event_service",
+      "file_path": "interfaces/kits/cj/src/parameter_parse.cpp / 代码行:164",
+      "commit_hash": "4ffb20eb9ac63a053aa099fb5a31c17fcd872e53",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "17_comevent_cj_setdataparameters_null_head_evidence.zip (sha256 ed6b5e846d9498b69d72a46fb88afc74ff166b952c5a4c3f57d6e82044b5266b)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

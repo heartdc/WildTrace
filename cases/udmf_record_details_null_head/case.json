@@ -93,5 +93,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "第 48 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；UDMF record 的 File/Text SetDetails 仅校验 keys.size==values.size，不校验 CArrString.head，合法 general.file 记录下 {NULL,1} 触发 SIGSEGV（unified_record_ffi.cpp:122）。v6.0/v7.0/master 受影响；v4.1/v5.0 无该文件、v5.1 未引入 CRecord 详情 FFI。master 仍无修复。"
+  "notes": "第 48 条。真库级新发现（非快照缺口）：树内 libcj_unified_data_channel_ffi.z.so 直接驱动复现；UDMF record 的 File/Text SetDetails 仅校验 keys.size==values.size，不校验 CArrString.head，合法 general.file 记录下 {NULL,1} 触发 SIGSEGV（unified_record_ffi.cpp:122）。v6.0/v7.0/master 受影响；v4.1/v5.0 无该文件、v5.1 未引入 CRecord 详情 FFI。master 仍无修复。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122255702",
+    "submission_id": "261128876514611200",
+    "draft_id": "261128872236421120",
+    "submitted_at": "2026-12-22T13:52:56（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "distributeddatamgr_udmf",
+      "file_path": "interfaces/cj/src/unified_record_ffi.cpp / 代码行:122",
+      "commit_hash": "d1b9c48c6410eecc6ee4db80ce0e586609d7d050",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "38_udmf_record_details_null_head_evidence.zip (sha256 0827f995cdefa5023489f1cd05c8d5cfcb6b8f807f7f9f5fec2568498aca9ba7)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

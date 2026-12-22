@@ -18,6 +18,24 @@
     "fix_subject": "建议补丁（本案 patch.diff，双版本形态）：Inner 补 observer 判空 + Server 侧补判空；gitee 旧 map 形态另需键名修正",
     "cna": null
   },
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122228575",
+    "submission_id": "261127504444526592",
+    "draft_id": "261127123584946176",
+    "submitted_at": "2026-12-22T13:47:29（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "拒绝服务与配置类 / 系统拒绝服务 (DoS)",
+      "repo": "communication_bluetooth_service",
+      "file_path": "services/bluetooth/server/src/bluetooth_socket_server.cpp / 代码行:54",
+      "commit_hash": "2e9e230dd54ca45caadc5b1edd24f57bf02fb20f",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "02_bt_service_dereg_server_observer_null_deref_evidence.zip (sha256 b361aab479ab41246c8f4080857933f0d3f11ce1e473ff449041cfabbac8716c)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  },
   "oh_source": {
     "repo": "https://gitcode.com/openharmony/communication_bluetooth_service",
     "baseline": "工作树检出 @2e9e230（gitcode master 同源）",

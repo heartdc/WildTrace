@@ -93,5 +93,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "同库 FfiUDMFFreeStringData/free 与 FfiUDMFFreeArrI64Data 均安全接受 NULL，四个漏检函数属释放辅助族一致性缺陷；上游 master 770f3433 已按同一方向补判空。"
+  "notes": "同库 FfiUDMFFreeStringData/free 与 FfiUDMFFreeArrI64Data 均安全接受 NULL，四个漏检函数属释放辅助族一致性缺陷；上游 master 770f3433 已按同一方向补判空。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122239338",
+    "submission_id": "261128807879020544",
+    "draft_id": "261128803575664640",
+    "submitted_at": "2026-12-22T13:52:39（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "distributeddatamgr_udmf",
+      "file_path": "interfaces/cj/src/unified_data_ffi.cpp / 代码行:141",
+      "commit_hash": "d1b9c48c6410eecc6ee4db80ce0e586609d7d050",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "36_udmf_cj_free_null_evidence.zip (sha256 3b9271ecdeafa245430ace4c80835089f48b1b0a1e0dd4940311bccf033bf6fc)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

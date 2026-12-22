@@ -87,5 +87,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "同文件删除/增实体/解析 URI 入口已判空，两个 Getter 遗漏；触发无需服务端，纯本地 dlopen 即可。"
+  "notes": "同文件删除/增实体/解析 URI 入口已判空，两个 Getter 遗漏；触发无需服务端，纯本地 dlopen 即可。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122226881",
+    "submission_id": "261128252314095616",
+    "draft_id": "261128248040099840",
+    "submitted_at": "2026-12-22T13:50:27（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "ability_ability_runtime",
+      "file_path": "frameworks/cj/ffi/cj_want_ffi.cpp / 代码行:196",
+      "commit_hash": "3d7d46a7b2d8df981e4863e2ce7bddd869b146d4",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "06_ability_cj_getwantinfo_null_handle_evidence.zip (sha256 42cd595f7dfb55c46e9e6222131255c06bf130f81b6580cd9fbf3a04f6da7fca)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

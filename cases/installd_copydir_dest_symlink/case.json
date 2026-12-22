@@ -152,5 +152,23 @@
       "tier": "probe"
     }
   },
-  "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。本条汇总了 7 个同型位置，不再拆成多个案例——形态相同、修法相同，合并更能支撑「系统性」判断。扫描器在 LinkDedupedSo 处报的 P11_toctou 经核为误报：那里用 lstat() 取状态、rename() 操作链接本身，均不跟随符号链接。"
+  "notes": "与本报告 bundle_cj_ffi_null_cstr 同属「防护不一致」类：同一文件内部分路径已加固、部分未加固。本条汇总了 7 个同型位置，不再拆成多个案例——形态相同、修法相同，合并更能支撑「系统性」判断。扫描器在 LinkDedupedSo 处报的 P11_toctou 经核为误报：那里用 lstat() 取状态、rename() 操作链接本身，均不跟随符号链接。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122247656",
+    "submission_id": "261130352716681216",
+    "draft_id": "261130348476239872",
+    "submitted_at": "2026-12-22T13:58:48（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "权限管理与绕过类 / 权限提升 (Privilege Escalation)",
+      "repo": "bundlemanager_bundle_framework",
+      "file_path": "services/bundlemgr/src/installd/installd_operator.cpp / 代码行:4215",
+      "commit_hash": "9e67186cfade9714c7c212f374c7ff870524a63e",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "03_installd_copydir_dest_symlink_evidence.zip (sha256 754f7150682f784641c458dd7e2fd6e867673460c3380360a3f60767c23f7a52)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

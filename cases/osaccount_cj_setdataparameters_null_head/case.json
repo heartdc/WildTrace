@@ -109,5 +109,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "同族 CJ 数组字段 head 未判空的第 9 个实例（udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb 之后，os_account 为新组件）。同批 P1_null_len 的另一条 bluetooth SppWrite 判为误报，见 docs/analysis/CANDIDATE_osaccount_setdataparameters_20261215.md。"
+  "notes": "同族 CJ 数组字段 head 未判空的第 9 个实例（udmf/ipc/kv/hiappevent/i18n/webview/bundle/rdb 之后，os_account 为新组件）。同批 P1_null_len 的另一条 bluetooth SppWrite 判为误报，见 docs/analysis/CANDIDATE_osaccount_setdataparameters_20261215.md。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122245427",
+    "submission_id": "261129085076377600",
+    "draft_id": "261129080781410304",
+    "submitted_at": "2026-12-22T13:53:45（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "内存破坏与执行类（未选子类型）",
+      "repo": "account_os_account",
+      "file_path": "frameworks/appaccount/cj/src/appaccount_parameter_parse.cpp / 代码行:166",
+      "commit_hash": "af2e349854d83ffd0f4e766e0a8b315388d7315a",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "32_osaccount_cj_setdataparameters_null_head_evidence.zip (sha256 ff9380ab51f3c66ed18a490de54a7b820c226fe618069c7220b3ed3ee415eedb)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }

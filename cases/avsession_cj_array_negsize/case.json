@@ -85,5 +85,23 @@
       "tier": "reproduced"
     }
   },
-  "notes": "来源：cjffi_sweep 20260928 的 av_session 9 条 CParameters 线索 → 核读发现 size 负值路径；2026-12-16 补等价 ASan 复现并立为第 37 条。v4.1/v5.0 无 frameworks/cj（未引入）；v5.1 为内联写法（L269）同形；v6.0/v7.0/master 为 InnerSetWantParamsArrayInt（L169）同形。"
+  "notes": "来源：cjffi_sweep 20260928 的 av_session 9 条 CParameters 线索 → 核读发现 size 负值路径；2026-12-16 补等价 ASan 复现并立为第 37 条。v4.1/v5.0 无 frameworks/cj（未引入）；v5.1 为内联写法（L269）同形；v6.0/v7.0/master 为 InnerSetWantParamsArrayInt（L169）同形。",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-122256171",
+    "submission_id": "261129381798219776",
+    "draft_id": "261129377511641088",
+    "submitted_at": "2026-12-22T13:54:56（平台时间）",
+    "account": "北辰522",
+    "status": "已提交（待受理）",
+    "form": {
+      "type": "拒绝服务与配置类 / 系统拒绝服务 (DoS)",
+      "repo": "multimedia_av_session",
+      "file_path": "frameworks/cj/src/cj_avsession_utils.cpp / 代码行:175",
+      "commit_hash": "630e13fb3f709d2a62f97547ca5497a6bd3d66b4",
+      "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
+      "attachments": "09_avsession_cj_array_negsize_evidence.zip (sha256 ebda364ba9818e5c26f9594dd9e41c518af735f5157147cddf2bd006cf3b7e0c)"
+    },
+    "discovery_class": "new_discovery（OH 原生组件新发现）"
+  }
 }
