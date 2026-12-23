@@ -9,14 +9,14 @@
 |---|---|---|
 | 软件基线（代码与测试） | GitHub `heartdc/WildTrace` `master` 提交 `88d35fd` | 本轮软件验收基线（含 `hunt/2026-12` 合并 `929fe34`）；代码与测试此后未再改动 |
 | 文档封版提交 | `master` 提交 `a44b69a` | 技术说明书 v3.0、视频脚本 v3、交付目录说明、历史草稿归档、工单去重说明、USAGE 计数同步；本记录另行提交 |
-| 作品报告 | Overleaf 工程 `main` 分支提交 `976d4cb` | 80 页（正文 76 页，摘要单页）；含 3.8.1 验收小节与表 3-23；封面提交日期 2026 年 12 月，工单状态更新至 2026-12-22 |
+| 作品报告 | Overleaf 工程 `main` 分支提交 `4e9e2f4` | 81 页（正文 77 页，摘要单页）；含 3.8.1 验收小节与表 3-23；封面提交日期 2026 年 12 月，表 B-2 状态与 45 案口径一致，附录 C.6 使用占位路径 |
 | 封版日期 | 2026-12-22 | 本地全量回归与验收当日执行 |
 
 ## 2. 产物摘要（SHA-256）
 
 | 产物 | 字节数 | SHA-256 |
 |---|---:|---|
-| 作品报告 PDF（Overleaf 构建产物） | 1,491,682 | `ff2d3e21e1cea17849c02cf369091538c0f3be0053ca0dad8887ae022f4799de` |
+| 作品报告 PDF（Overleaf 构建产物） | 1,492,401 | `c528b2b8cadacb7006809aa517cc3366b3c3c5398b3202865a084e2058bac9c1` |
 | `docs/deliverables/TECHNICAL_SPEC.md` | 64,802 | `7550c33eec714cefeef7ccdcb095f0afde18391434d5a4f80fc1e37236a825d2` |
 | `docs/deliverables/TECHNICAL_SPEC.pdf` | 927,579 | `0baa9358fdfb5176e86a66b1f15d243859002de472c41f27f30307f3d28cde61` |
 | `docs/deliverables/VIDEO_SCRIPT.md` | 8,203 | `8946e755bba041d670d4b41bec223839053f26a85177527a45ba5655c6e2fde1` |
@@ -65,7 +65,7 @@
 
 | 检查对象 | 结果 |
 |---|---|
-| 作品报告（`main.tex`、`sections/*.tex`、`main.pdf`） | 无姓名、学校、院系、指导教师、邮箱、电话、学号与本地路径；PDF 元数据无 Author 字段；文本中“学校”“指导教师”仅出现在模板自带的填写说明页。工单号（OHSA26-…）作为证据追溯保留，若要求严格双向匿名可考虑脱敏 |
+| 作品报告（`main.tex`、`sections/*.tex`、`main.pdf`） | 无姓名、学校、院系、指导教师、邮箱、电话、学号与本地路径（附录 C.6 以占位路径 A/B 说明默认白名单与预检示例）；PDF 元数据无 Author 字段；文本中“学校”“指导教师”仅出现在模板自带的填写说明页。工单号（OHSA26-…）作为证据追溯保留，若要求严格双向匿名可考虑脱敏 |
 | 正式交付件（TECHNICAL_SPEC、VIDEO_SCRIPT、USAGE、USER_GUIDE、VULN_REPORT、IMPACT_MATRIX、deliverables/README） | 无姓名、本地路径、邮箱；未检出 `sk-` 形态密钥 |
 | 内部状态文档（`docs/status/` 等 10 个文件） | 含漏洞奖励计划平台账号昵称“北辰522”与工单号；属内部工作记录，如需对外分享仓库建议统一脱敏 |
 
