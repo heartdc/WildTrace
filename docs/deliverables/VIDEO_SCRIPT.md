@@ -63,9 +63,11 @@ python -m ohvul.candidate_triage --result .\demo-out\findings.json --verify .\de
 
 - 画面：`python -m ohvul.vuln_report --cases cases --output docs/deliverables/VULN_REPORT.md --force`
   生成的报告头部与案例总览（66 行）
-- 旁白逐层讲：66 案 = 21 个公开 CVE 下游缺口 + 45 项新识别安全缺陷候选；52 个有可执行
-  证据（真实库 22 / 重建库 13 / 等价库 17），14 个为源码级；65/66 附补丁文件（23 个通过
-  独立适用性检查、42 个未在单仓检出形态下独立检查、仅 IPC 案完成隔离构建与回归验证）
+- 旁白逐层讲（统一成果表述）：系统累计归档 66 个安全案例，其中包括 21 个公开 CVE 下游
+  缺口和 45 项新识别安全缺陷候选。52 个案例具有可执行证据，45 项新识别安全缺陷候选均
+  已提交 OpenHarmony 漏洞奖励计划工单。展开：52 个可执行证据 = 真实库 22 / 重建库 13 /
+  等价库 17，14 个为源码级；65/66 附补丁文件（23 个通过独立适用性检查、42 个未在单仓
+  检出形态下独立检查、仅 IPC 案完成隔离构建与回归验证）
 - 重点三案：
   - **IPC / HiAppEvent**：真实库 dlopen 复现 SIGSEGV（帧归因库内）→ 已提交漏洞奖励计划
     （IPC：OHSA26-092953990；HiAppEvent：OHSA26-100821855），属 45 案中的历史 2 项；
