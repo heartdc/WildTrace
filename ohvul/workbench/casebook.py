@@ -9,7 +9,7 @@ import re
 import uuid
 from pathlib import Path
 
-from .data import ROOT, case_detail, contained
+from .data import ROOT, case_detail, contained, is_poc
 
 FIELDS = {
     "title",
@@ -88,20 +88,31 @@ class Casebook:
             raise ValueError("案例标识无效")
         versions = self.store.case_versions(cid)
         if versions:
+            # The base is a projection of the repository record. Project it again on
+            # every read, so an edit to the record or a fix in the projection reaches
+            # cases that already have versions; a record no longer on disk (a case
+            # created from a candidate) keeps its stored base.
+            try:
+                base = case_detail(cid)
+            except (OSError, ValueError):
+                base = versions[0]["base"]
             if revision is None:
-                return copy.deepcopy(versions[-1])
-            if revision == 0:
-                return {
-                    "revision": 0,
-                    "base": versions[0]["base"],
-                    "fields": {},
-                    "attachments": [],
-                    "links": [],
-                }
-            item = next((v for v in versions if v["revision"] == revision), None)
-            if item is None:
-                raise ValueError("案例版本不存在")
-            return copy.deepcopy(item)
+                item = copy.deepcopy(versions[-1])
+            else:
+                if revision == 0:
+                    return {
+                        "revision": 0,
+                        "base": copy.deepcopy(base),
+                        "fields": {},
+                        "attachments": [],
+                        "links": [],
+                    }
+                item = next((v for v in versions if v["revision"] == revision), None)
+                if item is None:
+                    raise ValueError("案例版本不存在")
+                item = copy.deepcopy(item)
+            item["base"] = copy.deepcopy(base)
+            return item
         if revision not in (0, None):
             raise ValueError("案例版本不存在")
         return {
@@ -301,8 +312,7 @@ class Casebook:
         ):
             missing.append("固定版本源码片段")
         has_poc = any(
-            a.get("role") == "poc" or a["name"].endswith((".c", ".cpp"))
-            for a in value["assets"]
+            a.get("role") == "poc" or is_poc(a["name"]) for a in value["assets"]
         )
         if not has_poc:
             missing.append("PoC 源代码")
@@ -321,18 +331,21 @@ class Casebook:
         for link in snap["links"]:
             if link["kind"] == "task":
                 task = self.store.task(link["id"])
-                result_path = Path(task["folder"]) / "result.json"
-                result = (
-                    json.loads(result_path.read_text(encoding="utf-8"))
-                    if result_path.is_file()
-                    else {}
-                )
+                # Only the cJSON driver's own run can match; other linked tasks
+                # (whole source scans) are not parsed just to learn that.
                 eligible = cid == "cjson_merge_alias" and task["kind"] == "cjson"
-                passed = (
-                    eligible
-                    and task["status"] == "completed"
-                    and result.get("status") == "passed"
-                )
+                passed = False
+                if eligible:
+                    result_path = Path(task["folder"]) / "result.json"
+                    result = (
+                        json.loads(result_path.read_text(encoding="utf-8"))
+                        if result_path.is_file()
+                        else {}
+                    )
+                    passed = (
+                        task["status"] == "completed"
+                        and result.get("status") == "passed"
+                    )
                 run_passed |= passed
                 linked.append(
                     {

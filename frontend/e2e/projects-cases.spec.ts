@@ -11,6 +11,11 @@ test("source project can be saved, browsed and selected for a scan", async ({
   await page.getByLabel("项目名称", { exact: true }).fill(projectName);
   await page.getByLabel("项目源码根目录").fill(health.repository + "/bench");
   await page.getByRole("button", { name: "保存项目", exact: true }).click();
+  // a saved project joins the end of the list, which may sit on a later page
+  const pager = page.locator(".ant-pagination");
+  if (await pager.count()) {
+    await pager.locator(".ant-pagination-item").last().click();
+  }
   await expect(page.getByText(projectName, { exact: true })).toBeVisible();
   const row = page.getByRole("row").filter({ hasText: projectName });
   await row.getByRole("button", { name: "预检", exact: true }).click();

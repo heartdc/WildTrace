@@ -53,6 +53,36 @@ class CompetitionReportTests(unittest.TestCase):
         self.assertFalse(case['evidence_dimensions']['product_impact'])
         self.assertEqual(case['submission']['ticket'], 'none')
 
+    def test_runtime_tiers_count_as_reproduction_records(self):
+        # The case records name their tiers 真库 / 重建库 / 等价; each is a recorded
+        # reproduction. Source-only and never-run records stay unflagged.
+        for status, expected in (
+            ('reproduced_real_library', True),
+            ('reproduced_rebuilt_library', True),
+            ('reproduced_equivalent', True),
+            ('source_verified', False),
+            ('not_run', False),
+        ):
+            case = project_case({'component': 'base/example', 'runtime_status': status}, 'x')
+            self.assertEqual(
+                case['evidence_dimensions']['equivalent_or_runtime_reproduction'],
+                expected,
+                status,
+            )
+
+    def test_returned_tickets_are_counted_apart_and_never_listed_as_accepted(self):
+        root = self._root()
+        _write(root, 'returned', {'component': 'third_party/x', 'submission': {
+            'ticket': 'OHSA26-1', 'status': '已驳回', 'official_status': 'rejected'}})
+        _write(root, 'pending', {'component': 'base/y', 'submission': {
+            'ticket': 'OHSA26-2', 'status': '已提交（待受理）'}})
+        report = assemble(root)
+        self.assertEqual(len(report['submitted_tickets']), 2)
+        self.assertEqual(report['returned_tickets'], 1)
+        self.assertEqual(report['official_acceptance'], [])
+        self.assertFalse(report['cases'][0]['evidence_dimensions']['official_acceptance'])
+        self.assertIn('已被平台退回：1 张', render_markdown(report))
+
     def test_confirmed_flag_is_projected_never_inferred(self):
         root = self._root()
         _write(root, 'confirmed-case', {

@@ -28,6 +28,18 @@ DIMENSIONS = ('source_verification', 'equivalent_or_runtime_reproduction',
               'product_impact', 'fix_reference', 'submission_record',
               'official_acceptance')
 
+# runtime_status values that stand for a recorded reproduction. The first three are how the
+# case records name their tiers (真库 / 重建库 / 等价, see vuln_report.py and
+# tools/verify_evidence.py); the rest are older spellings kept for records written before
+# that vocabulary. 'source_verified' and 'not_run' are deliberately absent.
+RUNTIME_REPRODUCED = ('reproduced_real_library', 'reproduced_rebuilt_library',
+                      'reproduced_equivalent', 'library_level_reproduced',
+                      'real_library_reproduction_confirmed', 'reproduced', 'passed')
+
+# official_status values that mean the platform accepted a ticket. Anything else
+# ('unknown', 'rejected') is not an acceptance and is never listed as one.
+OFFICIAL_ACCEPTED = ('accepted', 'confirmed', '已接受', '已确认', '奖励已发放')
+
 
 def _load_case(path: Path) -> dict:
     data = json.loads(path.read_text(encoding='utf-8'))
@@ -61,7 +73,7 @@ def _tier_flags(record: dict) -> dict:
         'source_verification': bool(_first(record, 'discovery_method', 'cve_reference',
                                            'public_cve_reference', 'candidate')),
         'equivalent_or_runtime_reproduction': bool(
-            runtime_status in ('library_level_reproduced', 'real_library_reproduction_confirmed', 'reproduced', 'passed')
+            runtime_status in RUNTIME_REPRODUCED
             or bool(validation.get('real_library_reproduction')) or bool(validation.get('asan'))
             or bool(validation.get('equivalent_reproduction')) or bool(record.get('source_equivalent_result'))),
         'product_impact': bool(
@@ -71,7 +83,7 @@ def _tier_flags(record: dict) -> dict:
                                      'public_upstream', 'patch')),
         'submission_record': bool(submission and submission.get('ticket')),
         'official_acceptance': bool(submission and submission.get('official_status') in
-                                   ('accepted', 'confirmed', '已接受', '已确认', '奖励已发放')),
+                                    OFFICIAL_ACCEPTED),
     }
 
 
@@ -125,9 +137,11 @@ def assemble(cases_root: Path) -> dict:
         'confirmed_vulnerabilities': confirmed,
         'submitted_tickets': sorted({c['submission']['ticket']
                                      for c in projected if c['submission']['ticket'] != 'none'}),
+        'returned_tickets': sum(1 for c in projected
+                                if c['submission']['official_status'] == 'rejected'),
         'official_acceptance': sorted({c['submission']['official_status']
                                        for c in projected
-                                       if c['submission']['official_status'] not in ('unknown', 'none')}),
+                                       if c['submission']['official_status'] in OFFICIAL_ACCEPTED}),
         'completeness': {
             dimension: sum(1 for c in projected if c['evidence_dimensions'][dimension])
             for dimension in DIMENSIONS
@@ -144,6 +158,8 @@ def render_markdown(report: dict) -> str:
     lines.append(f"- 案例数：{report['case_count']}（源：`{report['cases_root']}` 各 case.json 投影）")
     lines.append(f"- 已提交工单：{len(report['submitted_tickets'])} 张"
                  + (f"（{', '.join(report['submitted_tickets'])}）" if report['submitted_tickets'] else ''))
+    if report.get('returned_tickets'):
+        lines.append(f"- 已被平台退回：{report['returned_tickets']} 张（记录中 official_status=rejected）")
     lines.append(f"- 官方接受：{report['official_acceptance'] or '无记录（未知）'}")
     lines.append(f"- 供应商/平台确认数：{report['confirmed_vulnerabilities']}"
                  '（仅投影各案 confirmed_vulnerability 字段，不做推断；'

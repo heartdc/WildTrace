@@ -7,9 +7,12 @@ import json
 import os
 import re
 import subprocess
+import threading
 import zipfile
 import uuid
+from collections import Counter
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlparse
@@ -167,8 +170,21 @@ def create_app(data_dir=None):
         "timeout": 1800,
     }
 
+    def warm_caches():
+        # Resolving every WSL project root and projecting every case takes a few
+        # seconds after a start. A cold cache is only slower, never wrong, and
+        # the server may be shutting down while this runs.
+        try:
+            allowed_roots()
+            list_cases()
+            findings_body()
+            cases_linking(None)
+        except Exception:
+            pass
+
     @asynccontextmanager
     async def lifespan(app):
+        threading.Thread(target=warm_caches, daemon=True).start()
         yield
         jobs.close()
         key["value"] = ""
@@ -234,6 +250,17 @@ def create_app(data_dir=None):
     def allowed_roots():
         return settings()["source_roots"] + [host_root(p) for p in store.projects()]
 
+    scan_roots = {}
+
+    def scan_root(task):
+        """Source root a scan ran on, checked against the configured roots once
+        per root: resolving a WSL path costs about half a second, and the root
+        of a finished scan does not move."""
+        value = task["params"]["source_root"]
+        if value not in scan_roots:
+            scan_roots[value] = contained(value, allowed_roots())
+        return scan_roots[value]
+
     @app.get("/api/projects")
     def projects():
         return store.projects()
@@ -269,24 +296,93 @@ def create_app(data_dir=None):
     def browse_draft(body: ProjectRequest):
         return read_probe(validate_project(body.model_dump()), "browse", path=".")
 
+    def task_findings(task):
+        """Normalised candidates of one scan; empty until its result exists."""
+        result = Path(task["folder"]) / "result.json"
+        if task["kind"] != "scan" or not result.is_file():
+            return []
+        return normalize_findings(read_json(result), task["id"])
+
+    # candidate id -> the scan that produced it, filled as the list is built
+    finding_task = {}
+
     def findings():
         rows = []
         for task in store.tasks():
-            result = Path(task["folder"]) / "result.json"
-            if task["kind"] != "scan" or not result.is_file():
-                continue
-            for item in normalize_findings(read_json(result), task["id"]):
-                reviews = store.reviews(item["id"])
-                item["review"] = reviews[-1] if reviews else None
+            for item in task_findings(task):
                 item["task_status"] = task["status"]
+                finding_task[item["id"]] = task["id"]
                 rows.append(item)
+        latest = store.latest_reviews(item["id"] for item in rows)
+        for item in rows:
+            item["review"] = latest.get(item["id"])
         return rows
 
     def finding(fid):
-        item = next((f for f in findings() if f["id"] == fid), None)
+        # With thirty scans, reading every result to answer for one candidate is
+        # half a second per detail page; the list has already said which scan it is.
+        def scan_of(cid):
+            return next((t for t in store.tasks() if t["id"] == finding_task.get(cid)), None)
+
+        task = scan_of(fid)
+        item = (
+            next((f for f in task_findings(task) if f["id"] == fid), None)
+            if task
+            else None
+        )
+        if item is None:
+            # nothing has built the list since the server started
+            item = next((f for f in findings() if f["id"] == fid), None)
+            task = scan_of(fid) if item else None
         if item is None:
             raise ValueError("Candidate not found")
+        item["task_status"] = task["status"]
+        reviews = store.reviews(fid)
+        item["review"] = reviews[-1] if reviews else None
         return item
+
+    linking = {"signature": None, "index": {}}
+
+    def cases_linking(fid):
+        """Cases whose current version links this candidate. The index is rebuilt
+        only when a case gains a version; a candidate page used to reopen every
+        case to answer this."""
+        signature = store.case_revisions()
+        if linking["signature"] != signature:
+            index = {}
+            for cid in signature:
+                snap = book.snapshot(cid)
+                title = snap["fields"].get("title") or snap["base"]["title"]
+                for link in snap["links"]:
+                    if link.get("kind") == "finding":
+                        index.setdefault(link["id"], []).append({"id": cid, "title": title})
+            linking["signature"], linking["index"] = signature, index
+        return linking["index"].get(fid, [])
+
+    def describe_links(case):
+        # A case page lists its linked candidates by rule and place; only that
+        # page pays for reading the linked scans' results.
+        wanted = {l["id"] for l in case.get("links", []) if l.get("kind") == "finding"}
+        if not wanted:
+            return case
+        found = {}
+        for link in case["links"]:
+            if link.get("kind") != "task":
+                continue
+            task = store.task(link["id"])
+            found.update(
+                (item["id"], {k: item[k] for k in ("rule", "file", "line", "severity", "confidence")})
+                for item in task_findings(task)
+                if item["id"] in wanted
+            )
+        reviews = store.latest_reviews(found)
+        for link in case["links"]:
+            if link.get("kind") == "finding" and link["id"] in found:
+                link.update(found[link["id"]])
+                link["decision"] = (reviews.get(link["id"]) or {}).get(
+                    "decision", "needs_verification"
+                )
+        return case
 
     def model_plan(body):
         from ohvul.llm_poc import _build_prompt, _extract_context, _extract_includes
@@ -367,7 +463,7 @@ def create_app(data_dir=None):
 
     @app.get("/api/cases/{cid}")
     def get_case(cid, revision: int | None = None):
-        return book.get(cid, revision)
+        return describe_links(book.get(cid, revision))
 
     @app.post("/api/cases")
     def create_case(body: CaseCreate):
@@ -391,7 +487,7 @@ def create_app(data_dir=None):
         for tid in body.task_ids:
             store.task(tid)
             links.append({"kind": "task", "id": tid})
-        return book.link(cid, body.revision, links, body.author)
+        return describe_links(book.link(cid, body.revision, links, body.author))
 
     @app.post("/api/cases/{cid}/attachments")
     def attach_case(cid, body: CaseAttachment):
@@ -469,7 +565,36 @@ def create_app(data_dir=None):
 
     @app.get("/api/tasks")
     def tasks():
-        return store.tasks()
+        rows = store.tasks()
+        for task in rows:
+            # Filled once per finished scan, so lists can show candidate counts
+            # at any confidence floor without re-reading every result file on
+            # each poll.
+            if (
+                task["kind"] == "scan"
+                and task["status"] == "completed"
+                and (
+                    "candidate_count" not in task
+                    or "confidence_counts" not in task
+                )
+            ):
+                result = Path(task["folder"]) / "result.json"
+                if result.is_file():
+                    findings = read_json(result).get("findings") or []
+                    counts = Counter(
+                        "unknown" if item.get("confidence") is None else item["confidence"]
+                        for item in findings
+                    )
+                    task["candidate_count"] = len(findings)
+                    task["confidence_counts"] = {
+                        str(level): counts[level] for level in sorted(counts, key=str)
+                    }
+                    store.update(
+                        task["id"],
+                        candidate_count=task["candidate_count"],
+                        confidence_counts=task["confidence_counts"],
+                    )
+        return rows
 
     @app.post("/api/tasks/scan")
     def scan(body: ScanRequest):
@@ -511,12 +636,10 @@ def create_app(data_dir=None):
     @app.get("/api/tasks/{tid}/triage")
     def task_triage(tid):
         task = store.task(tid)
-        rows = [row for row in findings() if row["task_id"] == tid]
-        reviews = {}
+        rows = task_findings(task)
         for row in rows:
-            history = store.reviews(row["id"])
-            if history:
-                reviews[row["id"]] = history[-1]
+            row["task_status"] = task["status"]
+        reviews = store.latest_reviews(row["id"] for row in rows)
         return build_triage(rows, reviews)
 
     @app.post("/api/tasks/{tid}/cancel")
@@ -554,15 +677,44 @@ def create_app(data_dir=None):
             headers={"X-Accel-Buffering": "no"},
         )
 
+    finding_list = {"version": None, "body": None}
+
+    def findings_version():
+        """What can change the candidate list: a scan's result file, a task's
+        state, or any saved review."""
+        marks = []
+        for task in store.tasks():
+            if task["kind"] != "scan":
+                continue
+            try:
+                stat = (Path(task["folder"]) / "result.json").stat()
+                marks.append((task["id"], task["status"], stat.st_mtime_ns, stat.st_size))
+            except OSError:
+                marks.append((task["id"], task["status"], None, None))
+        return (tuple(marks), store.latest_review_seq())
+
+    def findings_body():
+        # Tens of thousands of rows: build the body once per unchanged list, and
+        # send rows without their evidence -- the candidate page loads that per
+        # candidate.
+        version = findings_version()
+        if finding_list["version"] != version:
+            finding_list["version"] = version
+            finding_list["body"] = json.dumps(
+                [{k: v for k, v in row.items() if k != "raw"} for row in findings()],
+                ensure_ascii=False,
+            ).encode("utf-8")
+        return finding_list["body"]
+
     @app.get("/api/findings")
     def get_findings():
-        return findings()
+        return Response(findings_body(), media_type="application/json")
 
     @app.get("/api/findings/{fid}")
     def get_finding(fid):
         item = finding(fid)
         task = store.task(item["task_id"])
-        root = contained(task["params"]["source_root"], allowed_roots())
+        root = scan_root(task)
         model_results = []
         for t in store.tasks():
             p = Path(t["folder"]) / "result.json"
@@ -577,11 +729,7 @@ def create_app(data_dir=None):
             "source": source_context(root, item),
             "reviews": store.reviews(fid),
             "model_results": model_results,
-            "linked_cases": [
-                {"id": cid, "title": book.get(cid)["title"]}
-                for cid in book.ids()
-                if {"kind": "finding", "id": fid} in book.snapshot(cid)["links"]
-            ],
+            "linked_cases": cases_linking(fid),
         }
 
     @app.post("/api/reviews/{item}")
@@ -738,9 +886,11 @@ def create_app(data_dir=None):
                 missing[t["id"]] = ["任务未成功完成"]
             elif t["kind"] == "scan":
                 missing[t["id"]] = ["扫描结果为候选，尚缺逐案运行及产品影响证据"]
+        # JSON payload keeps the ISO instant; the human-readable header shows local time
+        stamp = datetime.now(timezone.utc).astimezone()
         md = (
             "# WildTrace 审计报告\n\n生成时间："
-            + now()
+            + f"{stamp:%Y-%m-%d %H:%M:%S}（UTC{stamp:%z}）"
             + "\n\n状态："
             + ("待补充" if missing else "材料字段齐全；不代表漏洞已确认")
         )

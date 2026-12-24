@@ -113,6 +113,11 @@ export function Projects() {
           }}
           rowKey="id"
           dataSource={projects.value}
+          pagination={{
+            pageSize: 20,
+            showSizeChanger: false,
+            showTotal: (total) => `共 ${total} 个项目`,
+          }}
           columns={[
             {
               title: "项目",

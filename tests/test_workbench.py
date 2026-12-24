@@ -21,7 +21,13 @@ except ImportError:
 
 from ohvul.competition_report import project_case
 from ohvul.impact_matrix import affected_range_verdict, evaluate_case
-from ohvul.workbench.data import digest, normalize_findings, source_context
+from ohvul.workbench.data import (
+    case_detail,
+    digest,
+    is_poc,
+    normalize_findings,
+    source_context,
+)
 from ohvul.workbench.store import Store
 from ohvul.workbench.triage import build as build_triage
 
@@ -212,6 +218,41 @@ class WebTests(unittest.TestCase):
             headers={"Last-Event-ID": str(events[-1]["id"])},
         ).text
         self.assertNotIn("event: log", resumed)
+
+    def test_linked_candidate_shows_its_rule_and_place_on_the_case_page(self):
+        fid = self.seed()
+        before = self.client.get("/api/cases/cjson_merge_alias").json()
+        linked = self.client.post(
+            "/api/cases/cjson_merge_alias/links",
+            json={"revision": before["revision"], "finding_ids": [fid], "task_ids": [], "author": "tester"},
+        ).json()
+        row = next(l for l in linked["links"] if l["kind"] == "finding")
+        self.assertEqual((row["rule"], row["file"], row["line"]), ("P6", "sample.c", 1))
+        self.assertEqual(row["decision"], "needs_verification")
+        # the case list does not carry the extra read
+        listed = next(c for c in self.client.get("/api/cases").json() if c["id"] == "cjson_merge_alias")
+        self.assertNotIn("rule", next(l for l in listed["links"] if l["kind"] == "finding"))
+
+    def test_candidate_list_is_light_and_follows_new_reviews(self):
+        fid = self.seed()
+        rows = self.client.get("/api/findings").json()
+        # the list leaves the evidence to the candidate page
+        self.assertNotIn("raw", rows[0])
+        self.assertIn("raw", self.client.get("/api/findings/" + fid).json())
+        self.assertIsNone(rows[0]["review"])
+        self.client.post(
+            "/api/reviews/" + fid,
+            json={"decision": "rejected_candidate", "reviewer": "tester", "note": "seen"},
+        )
+        row = next(r for r in self.client.get("/api/findings").json() if r["id"] == fid)
+        self.assertEqual(row["review"]["decision"], "rejected_candidate")
+
+    def test_scan_rows_carry_a_confidence_histogram(self):
+        self.seed()
+        task = next(t for t in self.client.get("/api/tasks").json() if t["id"] == "seed")
+        self.assertEqual(task["candidate_count"], 1)
+        # the seeded candidate has no confidence; the histogram keeps it rather than dropping it
+        self.assertEqual(task["confidence_counts"], {"unknown": 1})
 
     def test_invalid_source_and_host_origin_are_blocked(self):
         for root in (self.source / "missing", self.root):
@@ -561,6 +602,56 @@ class WebTests(unittest.TestCase):
                 self.assertEqual(
                     transport.call_args.args[0], plan["items"][0]["messages"]
                 )
+
+
+class CaseBaseProjectionTests(unittest.TestCase):
+    def test_versions_follow_the_current_projection_of_the_record(self):
+        from ohvul.workbench import casebook as module
+        from ohvul.workbench.casebook import Casebook
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        store = Store(directory.name)
+        self.addCleanup(store.db.close)          # Windows keeps an open file locked
+        book = Casebook(store)
+        cid = "hiappevent_ffi_watcher_null_filter"
+        first = book.snapshot(cid)
+        first["fields"] = {"description": "edited in the workbench"}
+        book.save(cid, first, "tester", "edit")
+        # a fix to how the record is projected must reach a case that already has versions
+        projected = {**first["base"], "status": "changed-by-projection"}
+        with patch.object(module, "case_detail", return_value=projected):
+            current = book.get(cid)
+        self.assertEqual(current["status"], "changed-by-projection")
+        self.assertEqual(current["description"], "edited in the workbench")
+        # a record that is no longer on disk keeps the base it was saved with
+        with patch.object(module, "case_detail", side_effect=FileNotFoundError):
+            self.assertEqual(book.get(cid)["status"], first["base"]["status"])
+
+
+class MaterialRecognitionTests(unittest.TestCase):
+    def test_extension_less_poc_file_is_the_poc_source(self):
+        # the Bluetooth case keeps its PoC in a file named `poc`, the name vuln_report reads
+        case = case_detail("bt_service_dereg_server_observer_null_deref")
+        poc = next(a for a in case["assets"] if a["name"] == "poc")
+        self.assertTrue(poc["text"].startswith("// PoC harness"))
+        self.assertNotIn("PoC 源代码", case["missing"])
+        self.assertTrue(is_poc("poc"))
+        self.assertTrue(is_poc("driver.cpp"))
+        self.assertFalse(is_poc("patch.diff"))
+
+    def test_latest_review_per_item_comes_from_one_query(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        store = Store(directory.name)
+        self.addCleanup(store.db.close)
+        for item, decision in (("a", "needs_verification"), ("b", "confirmed"), ("a", "rejected")):
+            store.review(item, {"decision": decision})
+        latest = store.latest_reviews(["a", "b", "c"])
+        self.assertEqual(latest["a"]["decision"], "rejected")
+        self.assertEqual(latest["b"]["decision"], "confirmed")
+        self.assertNotIn("c", latest)
+        self.assertEqual(store.latest_reviews([]), {})
 
 
 if __name__ == "__main__":

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from ohvul.competition_report import project_case
@@ -26,17 +28,65 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def is_poc(name):
+    """A PoC is a C/C++ file, or the extension-less `poc` the case folders use."""
+    return name.endswith((".c", ".cpp")) or name == "poc"
+
+
+@lru_cache(maxsize=64)
+def _resolved(root: str):
+    # Resolving a path is slow on Windows, and a configured root does not move.
+    return Path(root).resolve()
+
+
 def contained(path, roots):
     value = Path(path).resolve()
-    if not any(value.is_relative_to(Path(r).resolve()) for r in roots):
+    if not any(value.is_relative_to(_resolved(str(r))) for r in roots):
         raise ValueError("Path is outside configured roots")
     return value
 
 
+def _file_signature(path: Path):
+    """Name, mtime and size of one file; empty when the file is absent."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return ()
+    return (path.name, stat.st_mtime_ns, stat.st_size)
+
+
+_details = {}
+
+
 def case_detail(name):
+    """Projection of one repository case record.
+
+    The projection only reads files, so it is kept until one of those files
+    changes; the case list is requested by most pages and took two seconds.
+    """
     if not name or Path(name).name != name or "/" in name or "\\" in name:
         raise ValueError("Invalid case ID")
     folder = contained(ROOT / "cases" / name, [ROOT / "cases"])
+    try:
+        signature = (
+            tuple(sorted(_file_signature(p) for p in folder.iterdir() if p.is_file())),
+            _file_signature(ROOT / "kb/third_party_targets/records.json"),
+            _file_signature(ROOT / "tools/validation_cases" / DRIVERS[name])
+            if name in DRIVERS
+            else (),
+        )
+    except OSError:
+        signature = None
+    hit = _details.get((str(ROOT), name))
+    if hit and signature is not None and hit[0] == signature:
+        return copy.deepcopy(hit[1])
+    value = _project_case(folder, name)
+    if signature is not None:
+        _details[(str(ROOT), name)] = (signature, value)
+    return copy.deepcopy(value)
+
+
+def _project_case(folder, name):
     record = read_json(folder / "case.json")
     # One kb load feeds both outlets: read_case renders upstream
     # predictions and branch verdicts, and `impact` below evaluates the
@@ -75,7 +125,8 @@ def case_detail(name):
                 "sha256": digest(p),
                 "text": (
                     p.read_text(encoding="utf-8", errors="replace")
-                    if p.suffix in (".c", ".h", ".md", ".diff", ".patch", ".txt")
+                    if (p.suffix in (".c", ".h", ".md", ".diff", ".patch", ".txt")
+                        or p.name == "poc")
                     and p.stat().st_size < 262144
                     else None
                 ),
@@ -86,7 +137,7 @@ def case_detail(name):
         missing.append("源码位置")
     if not any(a["name"].startswith("source_snippet") for a in assets):
         missing.append("固定版本源码片段")
-    if not any(a["name"].endswith(".c") for a in assets):
+    if not any(is_poc(a["name"]) for a in assets):
         missing.append("PoC 源代码")
     if rendered["attack_path"].startswith("未记录"):
         missing.append("产品影响路径")
@@ -101,6 +152,8 @@ def case_detail(name):
         "component": record.get("component", "unknown"),
         "cwe": flags["cwe"],
         "cve": flags["cve"],
+        "severity": flags["severity"],
+        "cvss_score": flags["cvss_score"],
         "status": record.get("runtime_status")
         or record.get("status")
         or (record.get("vulnerability") or {}).get("runtime_status")

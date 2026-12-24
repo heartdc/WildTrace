@@ -106,6 +106,31 @@ class Store:
                 )
             ]
 
+    def latest_reviews(self, items):
+        # One pass for a whole candidate list; a query per row made the list
+        # slower with every scan.
+        latest = {}
+        items = list(items)
+        with self.lock:
+            for i in range(0, len(items), 500):
+                chunk = items[i : i + 500]
+                rows = self.db.execute(
+                    "SELECT item, body FROM reviews WHERE item IN ("
+                    + ",".join("?" * len(chunk))
+                    + ") ORDER BY seq",
+                    chunk,
+                )
+                for item, body in rows:
+                    latest[item] = json.loads(body)
+        return latest
+
+    def latest_review_seq(self):
+        with self.lock:
+            row = self.db.execute(
+                "SELECT COALESCE(MAX(seq), 0) FROM reviews"
+            ).fetchone()
+        return row[0]
+
     def settings(self, default):
         with self.lock:
             row = self.db.execute("SELECT body FROM settings WHERE id=1").fetchone()
@@ -158,6 +183,14 @@ class Store:
                     (cid,),
                 )
             ]
+
+    def case_revisions(self):
+        """Latest revision number of every case that has versions."""
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT case_id, MAX(revision) FROM case_versions GROUP BY case_id"
+            ).fetchall()
+        return {row[0]: row[1] for row in rows}
 
     def append_case(self, cid, expected_revision, body, author, note):
         with self.lock, self.db:

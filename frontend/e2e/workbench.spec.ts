@@ -16,11 +16,13 @@ test("overview, real case, impact and attachment export", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText(
     "hiappevent_null_watcher.c",
   );
+  // download the driver itself; the case's material list keeps growing
   const download = page.waitForEvent("download");
   await page
     .getByRole("dialog")
+    .locator(".asset")
+    .filter({ hasText: "hiappevent_null_watcher.c" })
     .getByText("下载", { exact: false })
-    .last()
     .click();
   expect((await download).suggestedFilename()).toContain(".c");
   await page.getByRole("tab", { name: "版本影响" }).click();

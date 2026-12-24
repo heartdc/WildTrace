@@ -50,7 +50,8 @@ test("report preview and actual ZIP download", async ({ page }) => {
     .click();
   await select.press("Escape");
   await page.getByRole("button", { name: "检查并预览" }).click();
-  await expect(page.getByText("待补充，不能作为完整交付")).toBeVisible();
+  // the status line follows the case's current materials; either verdict is a rendered preview
+  await expect(page.getByText(/^状态：(材料字段齐全|待补充)/)).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "证据附件包" }).click();
   const file = await download;

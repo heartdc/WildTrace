@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CandidateCaseActions, CaseEditor } from "./case-editor";
 import { Donut, BarList, Histogram, Timeline, frequencies } from "./charts";
+import { Markdown } from "./markdown";
 import {
   CheckList,
   KeyValue,
@@ -48,10 +49,129 @@ import {
   query,
   downloadReport,
   stateLabels,
+  kindLabels,
+  ruleName,
+  DEFAULT_MIN_CONFIDENCE,
+  candidatesAtLeast,
   type Row,
 } from "./client";
 
 const terminal = ["completed", "failed", "cancelled", "interrupted"];
+// a count shown large gets thousands separators, so 30628 reads as 30,628
+const countText = (value: number | string) =>
+  typeof value === "number" && Math.abs(value) >= 1000
+    ? value.toLocaleString("en-US")
+    : String(value);
+const LIBRARY_REPRODUCED = [
+  "reproduced_real_library",
+  "reproduced_rebuilt_library",
+  "library_level_reproduced",
+  "real_library_reproduction_confirmed",
+];
+const severityOrder = ["Critical", "High", "Medium", "Low"];
+const severityLabels: Row = {
+  Critical: "严重",
+  High: "高危",
+  Medium: "中危",
+  Low: "低危",
+};
+const severityBarColors: Row = {
+  Critical: "var(--danger)",
+  High: "var(--ev-pending)",
+  Medium: "var(--ev-candidate)",
+  Low: "var(--text-3)",
+};
+const severityTagColors: Row = {
+  Critical: "red",
+  High: "volcano",
+  Medium: "gold",
+  Low: "default",
+};
+const severityOf = (x: Row) => x.severity ?? x.raw?.severity ?? "unknown";
+const tierOrder = [
+  "reproduced_real_library",
+  "reproduced_rebuilt_library",
+  "reproduced_equivalent",
+  "source_verified",
+];
+const tierColors: Row = {
+  reproduced_real_library: "var(--ev-lib)",
+  reproduced_rebuilt_library: "var(--ev-product)",
+  reproduced_equivalent: "var(--ev-official)",
+  source_verified: "var(--text-3)",
+};
+// ranked bars for a fixed set of keys instead of by frequency
+function ranked(keys: string[], values: string[], labels: Row, colors: Row) {
+  return keys
+    .map((k) => ({
+      label: labels[k] || k,
+      value: values.filter((x) => x === k).length,
+      color: colors[k],
+    }))
+    .filter((d) => d.value > 0);
+}
+function SeverityTag({ value }: { value?: string }) {
+  return (
+    <Tag
+      className="nowrap-tag"
+      color={severityTagColors[value || ""]}
+      title={value === "unknown" ? undefined : value}
+    >
+      {severityLabels[value || ""] || "未评级"}
+    </Tag>
+  );
+}
+function ticketColor(status?: string) {
+  if (!status) return "default";
+  if (/驳回|拒绝|rejected/i.test(status)) return "red";
+  if (/待受理|已提交|submitted/i.test(status)) return "processing";
+  if (/接受|确认|奖励|accepted|confirmed/i.test(status)) return "green";
+  return "default";
+}
+// short label for table cells; the platform's full wording stays in the tooltip
+function ticketLabel(status?: string) {
+  if (!status || status === "not_submitted") return "未提交";
+  if (/驳回|拒绝|rejected/i.test(status)) return "已驳回";
+  if (/待受理/.test(status)) return "待受理";
+  if (/已提交|submitted/i.test(status)) return "已提交";
+  if (/接受|确认|奖励|accepted|confirmed/i.test(status)) return "已接受";
+  return status;
+}
+const officialLabels: Row = {
+  unknown: "官方尚未反馈",
+  accepted: "官方已接受",
+  confirmed: "官方已确认",
+};
+// one line for the case page: no ticket, the platform's verdict, or submission + official state
+function ticketNote(submission: Row) {
+  if (!submission?.ticket || submission.ticket === "none") return "未提交工单";
+  if (submission.official_status === "rejected") return submission.status;
+  return `${submission.status} · ${officialLabels[submission.official_status] || submission.official_status}`;
+}
+// seconds a task ran for; a running task reports its age so far
+function duration(task: Row, nowMs: number) {
+  const start = Date.parse(task.started_at || "");
+  if (Number.isNaN(start)) return "—";
+  const end = Date.parse(task.finished_at || "") || nowMs;
+  return `${Math.max(0, Math.round((end - start) / 1000))}s`;
+}
+// what the isolated verification matrix observed, per row
+const observedLabels: Row = {
+  functional_control_passed: "对照通过",
+  library_uaf_observed: "复现 UAF",
+  unexpected: "意外结果",
+};
+const observedColors: Row = {
+  functional_control_passed: "green",
+  library_uaf_observed: "red",
+  unexpected: "gold",
+};
+const variantLabels: Row = {
+  original: "原版",
+  independent: "独立构建",
+  patched: "补丁版",
+};
+const phaseLabels: Row = { build: "编译", run: "运行" };
 function Title({ eyebrow, title, children }: Row) {
   return (
     <div className="toolbar">
@@ -70,7 +190,13 @@ export function Overview() {
     f = useApi<Row[]>("/api/findings", []);
   if (c.loading || t.loading || f.loading)
     return <LoadingState label="加载审计数据" />;
-  const pending = f.value.filter(
+  // totals and charts start from the default confidence floor; results below it
+  // stay on the candidate page for anyone who lowers the filter
+  const kept = f.value.filter(
+    (x) => (x.confidence ?? 0) >= DEFAULT_MIN_CONFIDENCE,
+  );
+  const floorText = `置信度 ≥ ${DEFAULT_MIN_CONFIDENCE}`;
+  const pending = kept.filter(
     (x) =>
       !x.review ||
       ["needs_verification", "approved_for_verification"].includes(
@@ -78,10 +204,8 @@ export function Overview() {
       ),
   ).length;
   const reproduced = c.value.filter((x) =>
-    [
-      "library_level_reproduced",
-      "real_library_reproduction_confirmed",
-    ].includes(x.status),
+    // real and rebuilt library runs count; an equivalent harness does not
+    LIBRARY_REPRODUCED.includes(x.status),
   ).length;
   const confirmed = c.value.filter(
     (x) => x.raw?.confirmed_vulnerability === true,
@@ -111,6 +235,15 @@ export function Overview() {
         (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0),
     )
     .slice(0, 5);
+  // candidates are grouped by the project their scan ran on; scans started from a
+  // bare directory keep the first path segment of the file
+  const projectOf = Object.fromEntries(
+    t.value.map((x) => [x.id, x.params?.project?.name]),
+  );
+  const componentOf = (x: Row) =>
+    projectOf[x.task_id] || x.component || "未知组件";
+  const sourceOf = (x: Row) =>
+    x.params?.project?.name || x.params?.source_root || "未记录";
   const dateText = (value: string) =>
     value && !Number.isNaN(Date.parse(value))
       ? new Date(value).toLocaleString()
@@ -132,8 +265,8 @@ export function Overview() {
     {
       icon: ShieldCheck,
       label: "扫描候选",
-      value: f.value.length,
-      detail: "与案例记录分别统计",
+      value: kept.length,
+      detail: `${floorText} · 扫描结果共 ${countText(f.value.length)} 条`,
     },
     {
       icon: TerminalSquare,
@@ -174,7 +307,7 @@ export function Overview() {
             </div>
             <div>
               <small>{m.label}</small>
-              <strong>{m.value}</strong>
+              <strong>{countText(m.value)}</strong>
               <span>{m.detail}</span>
             </div>
           </div>
@@ -190,8 +323,8 @@ export function Overview() {
             [
               "candidate",
               "扫描候选",
-              c.error || f.error ? "—" : f.value.length,
-              "扫描结果条目",
+              c.error || f.error ? "—" : kept.length,
+              `${floorText} 的扫描结果条目`,
             ],
             [
               "pending",
@@ -203,13 +336,24 @@ export function Overview() {
               "lib",
               "库级复现",
               c.error ? "—" : reproduced,
-              "仅计明确库级复现状态",
+              "真库与重建库复现；不含等价复现",
             ],
             [
               "product",
               "已确认产品漏洞",
               c.error ? "—" : confirmed,
               "仅计明确确认记录",
+            ],
+            [
+              "ticket",
+              "已提交工单",
+              c.error
+                ? "—"
+                : c.value.filter(
+                    (x) =>
+                      x.submission?.ticket && x.submission.ticket !== "none",
+                  ).length,
+              "案例记录中登记的工单号",
             ],
             [
               "official",
@@ -220,7 +364,7 @@ export function Overview() {
           ].map(([key, label, value, detail]) => (
             <div key={String(key)} className={`tier-item ${key}`}>
               <span className="tier-label">{label}</span>
-              <strong>{value}</strong>
+              <strong>{countText(value as number)}</strong>
               <span className="hint">{detail}</span>
             </div>
           ))}
@@ -255,14 +399,54 @@ export function Overview() {
         </section>
         <section className="chart-section">
           <div className="section-head">
-            <h3>候选 CWE 分布</h3>
-            <span className="hint">Top 8 · 按告警条目计数</span>
+            <h3>案例严重度分布</h3>
+            <span className="hint">按案例记录</span>
           </div>
-          {f.value.length ? (
+          {c.error ? (
+            <EmptyState title="案例数据加载失败" />
+          ) : (
+            <BarList
+              label="案例严重度分布"
+              data={ranked(
+                severityOrder,
+                c.value.map(severityOf),
+                severityLabels,
+                severityBarColors,
+              )}
+              empty={c.value.length ? "案例记录均未评级" : "暂无案例记录"}
+            />
+          )}
+        </section>
+        <section className="chart-section">
+          <div className="section-head">
+            <h3>案例运行记录</h3>
+            <span className="hint">真库 / 重建库 / 等价 / 源码级</span>
+          </div>
+          {c.error ? (
+            <EmptyState title="案例数据加载失败" />
+          ) : (
+            <BarList
+              label="案例运行记录"
+              data={ranked(
+                tierOrder,
+                c.value.map((x) => x.status),
+                stateLabels,
+                tierColors,
+              )}
+              empty={c.value.length ? "暂无运行记录" : "暂无案例记录"}
+            />
+          )}
+        </section>
+        <section className="chart-section">
+          <div className="section-head">
+            <h3>候选 CWE 分布</h3>
+            <span className="hint">Top 8 · {floorText}</span>
+          </div>
+          {kept.length ? (
             <BarList
               label="候选 CWE 分布"
               data={frequencies(
-                f.value.flatMap((x) =>
+                kept.flatMap((x) =>
                   Array.isArray(x.cwe) ? x.cwe : [x.cwe || "未知"],
                 ),
               )}
@@ -274,12 +458,12 @@ export function Overview() {
         <section className="chart-section">
           <div className="section-head">
             <h3>候选组件分布</h3>
-            <span className="hint">Top 8 · 不合并不同任务</span>
+            <span className="hint">Top 8 · 按扫描项目统计 · {floorText}</span>
           </div>
-          {f.value.length ? (
+          {kept.length ? (
             <BarList
               label="候选组件分布"
-              data={frequencies(f.value.map((x) => x.component || "未知组件"))}
+              data={frequencies(kept.map(componentOf))}
             />
           ) : (
             chartEmpty
@@ -288,7 +472,9 @@ export function Overview() {
         <section className="chart-section">
           <div className="section-head">
             <h3>置信度分布</h3>
-            <span className="hint">规则排序分</span>
+            <span className="hint">
+              全部扫描结果 · 其余候选数字只计 {floorText}
+            </span>
           </div>
           <Histogram
             label="候选置信度分布"
@@ -306,14 +492,27 @@ export function Overview() {
             label="最近任务时间线"
             items={recent.map((x) => ({
               id: x.id,
-              label: `${x.kind} ${stateLabels[x.status] || x.status}`,
+              label: `${kindLabels[x.kind] || x.kind} ${stateLabels[x.status] || x.status}`,
               title: (
                 <>
-                  {x.kind} · {x.id.slice(0, 10)} <Status value={x.status} />
+                  {kindLabels[x.kind] || x.kind} · {x.id.slice(0, 10)}{" "}
+                  <Status value={x.status} />
                 </>
               ),
               detail: (
                 <>
+                  <span>{sourceOf(x)}</span>
+                  <br />
+                  {x.kind === "scan" && (
+                    <>
+                      <span>
+                        候选 {countText(candidatesAtLeast(x) ?? "—")} 条（
+                        {floorText}）· 共 {countText(x.candidate_count ?? "—")}{" "}
+                        条
+                      </span>
+                      <br />
+                    </>
+                  )}
                   <span>创建 {dateText(x.created_at)}</span>
                   <br />
                   <span>
@@ -621,7 +820,10 @@ export function TaskDetail({ id }: { id: string }) {
               <>
                 <KeyValue
                   items={[
-                    { label: "任务类型", value: task.kind },
+                    {
+                      label: "任务类型",
+                      value: kindLabels[task.kind] || task.kind,
+                    },
                     {
                       label: "任务状态",
                       value: <Status value={task.status} />,
@@ -635,9 +837,23 @@ export function TaskDetail({ id }: { id: string }) {
                     {
                       label: "候选数量",
                       value: Array.isArray(task.result.findings)
-                        ? task.result.findings.length
+                        ? countText(task.result.findings.length)
                         : "不适用",
                     },
+                    ...(task.kind === "scan" &&
+                    Array.isArray(task.result.findings)
+                      ? [
+                          {
+                            label: `其中置信度 ≥ ${DEFAULT_MIN_CONFIDENCE}`,
+                            value: countText(
+                              task.result.findings.filter(
+                                (x: Row) =>
+                                  (x.confidence ?? 0) >= DEFAULT_MIN_CONFIDENCE,
+                              ).length,
+                            ),
+                          },
+                        ]
+                      : []),
                   ]}
                 />
                 {task.result.summary && (
@@ -653,6 +869,88 @@ export function TaskDetail({ id }: { id: string }) {
                       },
                     ]}
                   />
+                )}
+                {task.kind === "scan" && task.result.summary && (
+                  <>
+                    <div className="result-layers">
+                      <h4>已执行的扫描层</h4>
+                      <Space wrap>
+                        {(task.result.summary.scanners || []).map(
+                          (s: string) => (
+                            <Tag className="nowrap-tag" key={s}>
+                              {ruleName(s, true)}
+                            </Tag>
+                          ),
+                        )}
+                      </Space>
+                    </div>
+                    <KeyValue
+                      items={[
+                        {
+                          label: "Joern 代码图谱层",
+                          value:
+                            task.result.joern?.enabled === false
+                              ? "未启用"
+                              : task.result.joern?.available === false
+                                ? "环境不可用，已跳过"
+                                : `已执行 · 候选 ${task.result.joern?.findings ?? 0} 条`,
+                        },
+                        ...(task.result.surface
+                          ? [
+                              {
+                                label: "源码规模",
+                                value: `${task.result.surface.c ?? 0} 个 C 文件、${task.result.surface.cpp ?? 0} 个 C++ 文件 · 约 ${task.result.surface.lines_est ?? 0} 行`,
+                              },
+                            ]
+                          : []),
+                        ...(task.result.summary.code_kind
+                          ? [
+                              {
+                                label: "产品 / 测试代码候选",
+                                value: `${task.result.summary.code_kind.product ?? 0} / ${task.result.summary.code_kind.test ?? 0}`,
+                              },
+                            ]
+                          : []),
+                        ...(task.result.summary.suppressed
+                          ? [
+                              {
+                                label: "已抑制的候选",
+                                value: `${task.result.summary.suppressed.total ?? 0} 条`,
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                    {!!Object.keys(
+                      task.result.summary.suppressed?.by_reason || {},
+                    ).length && (
+                      <p className="hint">
+                        抑制原因：
+                        {Object.entries(
+                          task.result.summary.suppressed.by_reason,
+                        )
+                          .map(([reason, n]) => `${reason} ${n}` as string)
+                          .join(" · ")}
+                      </p>
+                    )}
+                    {task.result.summary.patterns && (
+                      <div className="result-bars">
+                        <h4>规则命中分布</h4>
+                        <BarList
+                          label="规则命中分布"
+                          data={Object.entries(
+                            task.result.summary.patterns || {},
+                          )
+                            .map(([label, value]) => ({
+                              label: ruleName(label),
+                              value: Number(value),
+                            }))
+                            .sort((a, b) => b.value - a.value)}
+                          empty="本次扫描没有命中"
+                        />
+                      </div>
+                    )}
+                  </>
                 )}
                 {task.kind === "model" && (
                   <>
@@ -684,13 +982,36 @@ export function TaskDetail({ id }: { id: string }) {
                       }}
                       rowKey={(_, i) => String(i)}
                       size="small"
+                      pagination={false}
                       dataSource={task.result.rows || []}
                       columns={[
-                        { title: "阶段", dataIndex: "phase" },
-                        { title: "版本", dataIndex: "variant" },
+                        {
+                          title: "阶段",
+                          dataIndex: "phase",
+                          render: (x) => phaseLabels[x] || x,
+                        },
+                        {
+                          title: "版本",
+                          dataIndex: "variant",
+                          render: (x) => variantLabels[x] || x,
+                        },
                         { title: "对照", dataIndex: "case" },
                         { title: "退出码", dataIndex: "exit_code" },
-                        { title: "观察", dataIndex: "classification" },
+                        {
+                          title: "观察",
+                          dataIndex: "classification",
+                          render: (x) =>
+                            x ? (
+                              <Tag
+                                className="nowrap-tag"
+                                color={observedColors[x] || "default"}
+                              >
+                                {observedLabels[x] || x}
+                              </Tag>
+                            ) : (
+                              "—"
+                            ),
+                        },
                         {
                           title: "符合预期",
                           dataIndex: "passed",
@@ -747,7 +1068,7 @@ export function Scans() {
       query("project") || undefined,
     ),
     [mode, setMode] = useState("autopilot"),
-    [confidence, setConfidence] = useState(0),
+    [confidence, setConfidence] = useState(DEFAULT_MIN_CONFIDENCE),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [id, setId] = useState(query("task"));
@@ -873,17 +1194,45 @@ export function Scans() {
               render: (_, r) => (
                 <>
                   <code>{r.id.slice(0, 12)}</code>
-                  <small className="table-sub">{r.params.source_root}</small>
+                  <small className="table-sub">
+                    {r.params?.project?.name || r.params.source_root}
+                  </small>
                 </>
               ),
             },
-            { title: "类型", dataIndex: "kind" },
+            {
+              title: "类型",
+              dataIndex: "kind",
+              render: (x) => kindLabels[x] || x,
+            },
             {
               title: "状态",
               dataIndex: "status",
               render: (x) => <Status value={x} />,
             },
             { title: "阶段", dataIndex: "stage" },
+            {
+              // the count the workbench starts from, with the scan's full output beneath
+              title: `候选数（≥ ${DEFAULT_MIN_CONFIDENCE}）`,
+              render: (_, r) => {
+                if (r.kind !== "scan") return "—";
+                const kept = candidatesAtLeast(r);
+                return kept === undefined ? (
+                  countText(r.candidate_count ?? "—")
+                ) : (
+                  <>
+                    {countText(kept)}
+                    <small className="table-sub">
+                      共 {countText(r.candidate_count ?? "—")} 条
+                    </small>
+                  </>
+                );
+              },
+            },
+            {
+              title: "耗时",
+              render: (_, r) => duration(r, Date.now()),
+            },
             {
               title: "创建时间",
               dataIndex: "created_at",
@@ -1046,7 +1395,7 @@ export function Findings() {
     [component, setComponent] = useState<string>(),
     [cwe, setCwe] = useState<string>(),
     [review, setReview] = useState<string>(),
-    [confidence, setConfidence] = useState(0),
+    [confidence, setConfidence] = useState(DEFAULT_MIN_CONFIDENCE),
     [selected, setSelected] = useState<React.Key[]>([]),
     [id, setId] = useState(query("finding")),
     [modelIds, setModelIds] = useState<string[]>([]);
@@ -1326,6 +1675,8 @@ export function Cases() {
   const [id, setId] = useState(query("case")),
     [item, setItem] = useState<Row>(),
     [search, setSearch] = useState(""),
+    [tier, setTier] = useState<string>(),
+    [material, setMaterial] = useState<string>(),
     [error, setError] = useState("");
   const load = () => {
     if (id)
@@ -1356,8 +1707,11 @@ export function Cases() {
   const assetPane = (kinds: string[]) => {
     if (!item) return <LoadingState />;
     const assets =
-      item?.assets.filter((a: Row) => kinds.some((k) => a.name.endsWith(k))) ||
-      [];
+      item?.assets.filter(
+        (a: Row) =>
+          kinds.some((k) => a.name.endsWith(k)) ||
+          (kinds.includes(".c") && a.name === "poc"),
+      ) || [];
     if (!assets.length)
       return (
         <EmptyState
@@ -1385,25 +1739,63 @@ export function Cases() {
     <>
       <Title eyebrow="CASE LIBRARY" title={`案例库 · ${all.value.length}`}>
         <Input.Search
-          placeholder="案例、组件或 CVE"
+          placeholder="案例、组件、CVE 或工单号"
           style={{ width: 280 }}
           onChange={(e) => setSearch(e.target.value)}
         />
       </Title>
       <ErrorBox error={error || all.error} />
+      <div className="filter-chips" role="group" aria-label="按运行记录筛选">
+        <span className="hint">运行记录</span>
+        {[undefined, ...tierOrder].map((key) => (
+          <Tag.CheckableTag
+            key={key || "all"}
+            checked={tier === key}
+            onChange={() => setTier(key)}
+          >
+            {key ? stateLabels[key] : "全部"}{" "}
+            {all.value.filter((x) => !key || x.status === key).length}
+          </Tag.CheckableTag>
+        ))}
+      </div>
+      <div className="filter-chips" role="group" aria-label="按材料筛选">
+        <span className="hint">材料</span>
+        {[
+          ["all", "全部"],
+          ["ok", "字段齐全"],
+          ["gap", "待补充"],
+        ].map(([key, label]) => (
+          <Tag.CheckableTag
+            key={key}
+            checked={material === key}
+            onChange={() => setMaterial(key)}
+          >
+            {label}{" "}
+            {
+              all.value.filter(
+                (x) => key === "all" || (key === "ok") === x.complete,
+              ).length
+            }
+          </Tag.CheckableTag>
+        ))}
+      </div>
       <div className="panel">
         <Table
           rowKey="id"
           loading={all.loading}
+          pagination={{ pageSize: 20, showSizeChanger: false }}
           locale={{
             emptyText: (
               <EmptyState title={search ? "没有匹配的案例" : "暂无案例记录"} />
             ),
           }}
-          dataSource={all.value.filter((x) =>
-            `${x.title} ${x.component} ${x.cve}`
-              .toLowerCase()
-              .includes(search.toLowerCase()),
+          dataSource={all.value.filter(
+            (x) =>
+              `${x.title} ${x.component} ${x.cve} ${severityLabels[severityOf(x)] || ""} ${x.submission?.ticket || ""}`
+                .toLowerCase()
+                .includes(search.toLowerCase()) &&
+              (!tier || x.status === tier) &&
+              (!material || (material === "ok") === x.complete),
           )}
           columns={[
             {
@@ -1419,15 +1811,45 @@ export function Cases() {
               title: "CVE / CWE",
               render: (_, r) => (
                 <>
-                  {r.cve}
+                  {r.cve === "none" ? (
+                    <Tag className="nowrap-tag" color="green">
+                      新发现
+                    </Tag>
+                  ) : (
+                    <Tag className="nowrap-tag">{r.cve}</Tag>
+                  )}
                   <small className="table-sub">{r.cwe.join(", ")}</small>
                 </>
               ),
             },
             {
+              title: "严重度",
+              render: (_, r) => <SeverityTag value={severityOf(r)} />,
+            },
+            {
               title: "运行记录",
               dataIndex: "status",
               render: (x) => <Status value={x} />,
+            },
+            {
+              title: "工单",
+              render: (_, r) =>
+                r.submission?.ticket && r.submission.ticket !== "none" ? (
+                  <>
+                    <span>{r.submission.ticket}</span>
+                    <small className="table-sub">
+                      <Tag
+                        className="nowrap-tag"
+                        color={ticketColor(r.submission.status)}
+                        title={r.submission.status}
+                      >
+                        {ticketLabel(r.submission.status)}
+                      </Tag>
+                    </small>
+                  </>
+                ) : (
+                  <span className="hint">未提交</span>
+                ),
             },
             {
               title: "材料完整度",
@@ -1483,10 +1905,14 @@ export function Cases() {
                       />
                       <h4>平台记录</h4>
                       <p>
-                        {item.submission.ticket}
-                        <br />
-                        {item.submission.status} ·{" "}
-                        {item.submission.official_status}
+                        {item.submission.ticket &&
+                          item.submission.ticket !== "none" && (
+                            <>
+                              {item.submission.ticket}
+                              <br />
+                            </>
+                          )}
+                        {ticketNote(item.submission)}
                       </p>
                       {item.runtime_supported ? (
                         <Button
@@ -1524,7 +1950,12 @@ export function Cases() {
                   <>
                     {assetPane([".c", ".h", ".md", ".txt", ".zip"])}
                     <h4>复现说明</h4>
-                    <p>{item.rendered.poc_usage}</p>
+                    {item.fields.reproduction_commands ||
+                    item.raw.reproduction_commands ? (
+                      <pre>{item.rendered.poc_usage}</pre>
+                    ) : (
+                      <p>{item.rendered.poc_usage}</p>
+                    )}
                   </>
                 ),
               },
@@ -1558,16 +1989,24 @@ export function Cases() {
                         }),
                       )}
                       columns={[
-                        { title: "分支", dataIndex: "branch" },
+                        { title: "分支", dataIndex: "branch", width: 200 },
                         {
                           title: "分支实证",
                           dataIndex: "verdict",
-                          render: (x) => <Status value={x} />,
+                          width: 120,
+                          render: (x) => (
+                            <Status value={x} className="nowrap-tag" />
+                          ),
                         },
                         {
                           title: "上游版本推测",
                           dataIndex: "prediction",
-                          render: (x) => <Tag>{x || "unknown"}</Tag>,
+                          width: 120,
+                          render: (x) => (
+                            <Tag className="nowrap-tag">
+                              {stateLabels[x] || x || "未知"}
+                            </Tag>
+                          ),
                         },
                         {
                           title: "证据引用",
@@ -1630,6 +2069,17 @@ export function Runtime() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const tasks = useApi<Row[]>("/api/tasks", []);
+  // runtime evidence the case records carry; kept apart from the tasks run above
+  const cases = useApi<Row[]>("/api/cases", []);
+  const archived = cases.value
+    .filter((x) => tierOrder.includes(x.status))
+    .sort(
+      (a, b) =>
+        tierOrder.indexOf(a.status) - tierOrder.indexOf(b.status) ||
+        a.id.localeCompare(b.id),
+    );
+  const tierCount = (tier: string) =>
+    archived.filter((x) => x.status === tier).length;
   async function check() {
     setBusy(true);
     setError("");
@@ -1697,6 +2147,74 @@ export function Runtime() {
           <PreflightDetails data={preflight} />
         </div>
       )}
+      <section className="section">
+        <div className="section-head">
+          <h3>已归档的运行验证记录</h3>
+          <span className="hint">
+            来自案例记录 · 真库复现 {tierCount("reproduced_real_library")} ·
+            重建库复现 {tierCount("reproduced_rebuilt_library")} · 等价复现{" "}
+            {tierCount("reproduced_equivalent")}
+          </span>
+        </div>
+        <Table
+          rowKey="id"
+          size="small"
+          loading={cases.loading}
+          pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          locale={{
+            emptyText: <EmptyState title="案例记录中没有运行验证记录" />,
+          }}
+          dataSource={archived}
+          expandRowByClick
+          expandable={{
+            expandedRowRender: (r) => {
+              const e = r.raw?.runtime_evidence || {};
+              return (
+                <KeyValue
+                  items={[
+                    { label: "验证范围", value: e.scope },
+                    { label: "构建方式", value: e.build },
+                    { label: "复现命令", value: e.command },
+                    { label: "观察结果", value: e.observed },
+                    { label: "证据文件", value: e.evidence },
+                    ...(e.conclusion
+                      ? [{ label: "结论", value: e.conclusion }]
+                      : []),
+                  ]}
+                />
+              );
+            },
+          }}
+          columns={[
+            {
+              title: "案例 / 组件",
+              render: (_, r) => (
+                <a onClick={() => route("cases", { case: r.id })}>
+                  {r.title}
+                  <small className="table-sub">{r.component}</small>
+                </a>
+              ),
+            },
+            {
+              title: "严重度",
+              render: (_, r) => <SeverityTag value={severityOf(r)} />,
+            },
+            {
+              title: "运行记录",
+              dataIndex: "status",
+              render: (x) => <Status value={x} />,
+            },
+            {
+              title: "观察结果",
+              render: (_, r) => (
+                <span className="clamp">
+                  {r.raw?.runtime_evidence?.observed || "未记录"}
+                </span>
+              ),
+            },
+          ]}
+        />
+      </section>
       <section className="section">
         <h3>历史验证任务</h3>
         <Table
@@ -1803,7 +2321,7 @@ export function Reports() {
           }}
           options={tasks.value.map((t) => ({
             value: t.id,
-            label: `${t.kind} · ${t.id.slice(0, 10)} · ${t.status}`,
+            label: `${kindLabels[t.kind] || t.kind} · ${t.id.slice(0, 10)} · ${stateLabels[t.status] || t.status}`,
           }))}
         />
       </div>
@@ -1835,7 +2353,9 @@ export function Reports() {
               />
             </section>
           ))}
-          <pre className="report-preview">{preview.markdown}</pre>
+          <div className="report-preview">
+            <Markdown text={preview.markdown} />
+          </div>
         </>
       )}
     </>

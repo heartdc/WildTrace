@@ -21,6 +21,9 @@ import {
   ErrorBox,
   Status,
   downloadReport,
+  kindLabels,
+  ruleName,
+  stateLabels,
   type Row,
 } from "./client";
 
@@ -467,7 +470,7 @@ export function CaseEditor({ item, after }: { item: Row; after: () => void }) {
                   onChange={setTaskIds}
                   options={tasks.value.map((t) => ({
                     value: t.id,
-                    label: `${t.kind} · ${t.id.slice(0, 10)} · ${t.status}`,
+                    label: `${kindLabels[t.kind] || t.kind} · ${t.id.slice(0, 10)} · ${stateLabels[t.status] || t.status}`,
                   }))}
                 />
                 <Button
@@ -494,35 +497,62 @@ export function CaseEditor({ item, after }: { item: Row; after: () => void }) {
                     emptyText: <EmptyState title="尚未关联任务或候选" />,
                   }}
                   columns={[
-                    { title: "类型", render: (_, r) => r.task_kind || r.kind },
+                    {
+                      title: "类型",
+                      render: (_, r) =>
+                        r.kind === "finding"
+                          ? "扫描候选"
+                          : kindLabels[r.task_kind || r.kind] ||
+                            r.task_kind ||
+                            r.kind,
+                    },
                     {
                       title: "记录",
+                      // a linked candidate also shows its rule and place, when the API sends them
                       render: (_, r) => (
-                        <a
-                          onClick={() =>
-                            route(
-                              r.kind === "finding" ? "findings" : "scans",
-                              r.kind === "finding"
-                                ? { finding: r.id }
-                                : { task: r.id },
-                            )
-                          }
-                        >
-                          {r.id.slice(0, 16)}
-                        </a>
+                        <>
+                          <a
+                            onClick={() =>
+                              route(
+                                r.kind === "finding" ? "findings" : "scans",
+                                r.kind === "finding"
+                                  ? { finding: r.id }
+                                  : { task: r.id },
+                              )
+                            }
+                          >
+                            {r.id.slice(0, 16)}
+                          </a>
+                          {r.kind === "finding" && r.rule && (
+                            <small className="table-sub">
+                              {ruleName(r.rule)} · {r.file}:{r.line}
+                            </small>
+                          )}
+                        </>
                       ),
                     },
                     {
                       title: "状态",
-                      dataIndex: "status",
-                      render: (x) => <Status value={x} />,
+                      // a candidate shows its review state; a task its run state
+                      render: (_, r) => (
+                        <Status
+                          value={
+                            r.kind === "finding"
+                              ? r.decision || "needs_verification"
+                              : r.status
+                          }
+                        />
+                      ),
                     },
                     {
                       title: "运行判读",
+                      // only a run of this case's own driver can raise its conclusion
                       render: (_, r) =>
-                        r.run_matches_expectation
-                          ? "本案例运行符合预期"
-                          : "不自动提升案例结论",
+                        r.kind === "finding"
+                          ? "—"
+                          : r.run_matches_expectation
+                            ? "本案例运行符合预期"
+                            : "不自动提升案例结论",
                     },
                   ]}
                 />
