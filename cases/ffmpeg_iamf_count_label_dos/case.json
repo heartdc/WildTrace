@@ -35,13 +35,14 @@
     "ticket": "OHSA26-092835171",
     "submitted_at": "2026-09-28",
     "account": "北辰522",
-    "status": "已提交",
+    "status": "已驳回（平台意见：三方库不在奖励计划受理范围内）",
     "form": {
       "type": "拒绝服务与配置类 / 系统拒绝服务 (DoS)",
       "repo": "third_party_ffmpeg",
       "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
       "attachments": "附件包_CVE-2026-66037.zip, patch.diff, upstream_fix_8670835.diff, 上游修复对照.txt"
-    }
+    },
+    "official_status": "rejected"
   },
   "trigger_conditions": "IAMF mix_presentation OBU 的 count_label 为极大 leb128 值（2^32-1 量级）而实际剩余载荷远小：iamf_parse.c:864 读取后无 count_label > len - avio_tell(pbc) 校验直接 av_calloc。",
   "attack_path": "产品用 ffmpeg 解复用/解析不可信 IAMF 音频流（媒体处理服务、文件探测）：攻击者提供构造 OBU → 巨量分配 → 内存耗尽拒绝服务。",

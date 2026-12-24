@@ -51,6 +51,15 @@
     }
   ],
   "notes": "part of the ffmpeg gap batch (audit 2026-09-21); candidate for platform submission after optional runtime matrix",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-092224881",
+    "submitted_at": "2026-09-22T15:46:25（平台时间）",
+    "account": "北辰522",
+    "status": "已驳回（平台意见：三方库不在奖励计划受理范围内）",
+    "official_status": "rejected",
+    "recorded_from": "工单号与提交时间取自 docs/status/TICKET_FOLLOWUP_20261007.md；退回结论取自 docs/status/FINAL_AUDIT_20261222.md"
+  },
   "evidence_locations": {
     "source_file": "libavfilter/vf_quirc.c",
     "lines": [

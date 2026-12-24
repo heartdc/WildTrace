@@ -35,13 +35,14 @@
     "ticket": "OHSA26-092850129",
     "submitted_at": "2026-09-28",
     "account": "北辰522",
-    "status": "已提交",
+    "status": "已驳回（平台意见：三方库不在奖励计划受理范围内）",
     "form": {
       "type": "信息与隐私泄露类 / 敏感信息泄露",
       "repo": "third_party_ffmpeg",
       "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
       "attachments": "附件包_CVE-2026-70629.zip, patch.diff, upstream_fix2_a5fe21a.diff, upstream_fix_cd1f545.diff, 上游修复对照.txt"
-    }
+    },
+    "official_status": "rejected"
   },
   "trigger_conditions": "RSCC 流 zlib 分支解压输出短于帧需求（len < pixel_size）：rscc.c 无尾部清零，帧尾保持未初始化（上游 cd1f545c/a5fe21a1 以 memset 补零修复）。",
   "attack_path": "产品用 ffmpeg 解码不可信屏幕捕获视频（远程支持/录屏处理场景）：攻击者提供短 deflate 输出的构造 RSCC 流 → 解码帧尾泄露未初始化堆内存。",

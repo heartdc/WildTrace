@@ -31,6 +31,15 @@
   "controls": [],
   "submission_materials": "D:/cve_data/submission_66038/ (对照.txt, patch.diff = upstream verbatim applies clean, upstream_fix_e7cbfd1.diff, form draft)",
   "notes": "closes the ffmpeg gap batch: 66038 was one of the two pending manual-L4 candidates noted in ffmpeg_wmaenc/ffmpeg_ty cases (2026-09-22)",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-092831132",
+    "submitted_at": "2026-09-28T14:44:31（平台时间）",
+    "account": "北辰522",
+    "status": "已驳回（平台意见：三方库不在奖励计划受理范围内）",
+    "official_status": "rejected",
+    "recorded_from": "工单号与提交时间取自 docs/status/TICKET_FOLLOWUP_20261007.md；退回结论取自 docs/status/FINAL_AUDIT_20261222.md"
+  },
   "evidence_locations": {
     "source_file": "libavcodec/lcldec.c",
     "lines": [

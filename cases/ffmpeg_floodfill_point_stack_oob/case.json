@@ -30,6 +30,15 @@
   "controls": [],
   "submission_materials": "D:/cve_data/submission_65705/",
   "notes": "size-family member 4 of 4; runtime evidence for the family carried by hqdn3d/quirc",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-092800126",
+    "submitted_at": "2026-09-28T14:40:00（平台时间）",
+    "account": "北辰522",
+    "status": "已驳回（平台意见：三方库不在奖励计划受理范围内）",
+    "official_status": "rejected",
+    "recorded_from": "工单号与提交时间取自 docs/status/TICKET_FOLLOWUP_20261007.md；退回结论取自 docs/status/FINAL_AUDIT_20261222.md"
+  },
   "evidence_locations": {
     "source_file": "libavfilter/vf_floodfill.c",
     "lines": [

@@ -42,14 +42,15 @@
     "ticket": "OHSA26-092224773",
     "submission_id": "228180643375222784",
     "submitted_at": "2026-09-21",
-    "status": "已提交",
+    "status": "已驳回（平台意见：三方库不在奖励计划受理范围内）",
     "form": {
       "type": "内存破坏与执行类 / 释放后使用(UAF)（子类型清单无双重释放专项，取同族最近项；CWE-415 在描述明确）",
       "repo": "third_party_ffmpeg",
       "file_path": "libavcodec/nvdec.c / 代码行:616",
       "introduced_by": "72982f8cb5dad6252a14226d28128313eed4a5ff",
       "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）"
-    }
+    },
+    "official_status": "rejected"
   },
   "notes": "part of the ffmpeg gap batch (audit 2026-09-21)\n2026-10-17：补入 PoC 驱动 poc.c（GPU/NVDEC 环境门槛如实申报，无环境时返回明确退出码不冒充复现）。",
   "attack_path": "NVIDIA 平台产品用 ffmpeg NVDEC 硬解且码流走独立参考帧路径：攻击者以 crafted 视频流耗尽 decoder surface 池命中 sep_ref 错误分支（nvdec.c:612-616 goto fail）→ fail 标签对已移交 FrameDecodeData 的 cf 二次释放（double free）。",

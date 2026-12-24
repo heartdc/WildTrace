@@ -31,6 +31,15 @@
   "controls": [],
   "submission_materials": "D:/cve_data/submission_52296/ (对照.txt, patch.diff = upstream verbatim applies clean, form draft, attachments zip)",
   "notes": "ffmpeg gap batch case 5 of 5 gap_likely; 66038/70628 + 2 already_fixed re-checks still pending",
+  "submission": {
+    "platform": "OpenHarmony 漏洞奖励计划 (https://bugbounty.openharmony.cn)",
+    "ticket": "OHSA26-092819230",
+    "submitted_at": "2026-09-28T14:35:19（平台时间）",
+    "account": "北辰522",
+    "status": "已驳回（平台意见：三方库不在奖励计划受理范围内）",
+    "official_status": "rejected",
+    "recorded_from": "工单号与提交时间取自 docs/status/TICKET_FOLLOWUP_20261007.md；退回结论取自 docs/status/FINAL_AUDIT_20261222.md"
+  },
   "evidence_locations": {
     "source_file": "libavcodec/wmaenc.c",
     "lines": [

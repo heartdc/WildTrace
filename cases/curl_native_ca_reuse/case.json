@@ -32,7 +32,7 @@
     "submission_id": "228161199659814912",
     "submitted_at": "2026-09-21",
     "account": "北辰522",
-    "status": "已提交",
+    "status": "已驳回（平台意见：三方库不在奖励计划受理范围内）",
     "form": {
       "type": "组件通信与逻辑类 (子类型留空：四个选项均不匹配 CWE-488，非必填)",
       "repo": "third_party_curl",
@@ -40,7 +40,8 @@
       "introduced_by": "148534db57dda611cf8516e92e4d6e35fc1e5074",
       "oh_version": "OpenHarmony-v7.0-Release（2026-08-21）",
       "attachments": "附件包_CVE-2026-80231.zip (curl_gap_verification.json / 82209运行验证记录_姊妹案参考.md / 上游公告及修复对照.txt / 复核脚本_80231.sh)"
-    }
+    },
+    "official_status": "rejected"
   },
   "fix_recommendation": "上游修复口径：match_ssl_primary_config() 的配置字段枚举补入 native_ca_store，使 HTTPS 连接复用时校验原生 CA 存储设置差异（字段枚举遗漏定位见 case.json oh_source.gap_evidence 与工单 OHSA26-092209031 源码级证据评论）。",
   "trigger_conditions": "同一主机先后两次 HTTPS 请求间混用 CURLSSLOPT_NATIVE_CA 开关（默认 CA → NATIVE_CA 或反向）；该选项仅 Schannel/GnuTLS 等特定 TLS 后端支持，运行级复现需对应后端环境（Linux 最小构建不触发，本案如实申报为源级）。",
